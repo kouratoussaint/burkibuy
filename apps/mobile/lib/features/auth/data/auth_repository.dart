@@ -62,6 +62,10 @@ class AuthRepository {
 
 /// Traduit les erreurs Supabase Auth en messages des maquettes (planche 11).
 AuthFailure mapAuthError(AuthException e) {
+  // Réseau absent ou serveur injoignable : pas de réponse HTTP, donc pas de code.
+  if (e is AuthRetryableFetchException || (e.code == null && e.statusCode == null)) {
+    return const AuthFailure('Connexion impossible. Vérifiez votre réseau et réessayez.');
+  }
   final code = e.code ?? '';
   switch (code) {
     case 'invalid_credentials':

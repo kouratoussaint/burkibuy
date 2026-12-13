@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monmood/features/auth/data/auth_repository.dart';
 import 'package:monmood/features/auth/domain/auth_validators.dart';
@@ -43,6 +45,18 @@ void main() {
     test('e-mail non confirmé', () => expect(map('email_not_confirmed').emailNotConfirmed, isTrue));
     test('erreur inconnue : message générique sans détail technique', () {
       expect(map('unexpected_failure').message, 'Une erreur est survenue. Réessayez.');
+    });
+    test('réseau absent : message de connexion (et non l\'erreur générique)', () {
+      const network = 'Connexion impossible. Vérifiez votre réseau et réessayez.';
+      expect(mapAuthError(AuthRetryableFetchException(message: 'SocketException')).message, network);
+      expect(mapAuthError(const AuthException('Failed host lookup')).message, network);
+    });
+  });
+
+  group('Manifeste Android', () {
+    test('permission Internet déclarée pour la version release', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(manifest, contains('android.permission.INTERNET'));
     });
   });
 }
