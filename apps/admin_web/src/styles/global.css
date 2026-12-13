@@ -205,6 +205,7 @@ h2 {
 }
 .mm-toolbar {
   display: flex;
+  flex-direction: row;
   gap: var(--mm-space-4);
   align-items: center;
   flex-wrap: wrap;
@@ -315,4 +316,55 @@ h2 {
   * {
     transition: none !important;
   }
+}
+
+/* Règle UI-01 : tuiles blanches (docs/ux/REGLES_UI.md) */
+.mm-tile {
+  background: var(--mm-color-tile);
+  border-radius: var(--mm-radius-tile);
+  box-shadow: var(--mm-shadow-light);
+  padding: var(--mm-size-tile-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mm-size-tile-gap);
+}
+.mm-tile--highlighted {
+  border: 1.5px solid var(--mm-color-primary);
+}
+.mm-tile__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--mm-font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+.mm-tile__icon {
+  width: var(--mm-size-tile-icon);
+  height: var(--mm-size-tile-icon);
+  border-radius: 8px;
+  background: var(--mm-color-icon-tint);
+  display: grid;
+  place-items: center;
+}
+/* Dans une tuile (ou une carte blanche), les champs prennent le fond gris clair. */
+.mm-tile .mm-input,
+.mm-tile .mm-field input,
+.mm-card .mm-field input,
+.mm-dialog .mm-input {
+  background: var(--mm-color-field-on-tile);
+}
+
+/* Règle UI-02 : barre d'actions blanche en bas */
+.mm-action-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: var(--mm-space-3);
+  justify-content: flex-end;
+  padding: 14px var(--mm-size-page-gutter);
+  background: var(--mm-color-tile);
+  border-top: 1px solid var(--mm-color-border);
+  box-shadow: 0 -4px 12px rgb(17 24 39 / 0.06);
 }

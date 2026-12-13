@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_tile.dart';
+import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 
 /// Coquille de l'espace client : navigation Accueil, Boutique, Créer, Commandes,
@@ -21,6 +24,19 @@ class HomeShellPage extends ConsumerStatefulWidget {
 class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
   DateTime? _lastBack;
+  bool _reminderShown = false;
+
+  /// Après connexion, propose « Compléter mon profil » une fois par lancement
+  /// (« Plus tard » est permis ; le profil sera exigé avant la première commande).
+  void _maybeRemindProfile() {
+    if (_reminderShown || ref.read(profileReminderDismissedProvider)) return;
+    final profile = ref.read(profileProvider).value;
+    if (profile == null || profile.isComplete) return;
+    _reminderShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.push(Routes.completeProfile);
+    });
+  }
 
   void _onBack() {
     if (_tab != 0) {
@@ -39,6 +55,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
+    _maybeRemindProfile();
     const pending = {
       0: ('Accueil', 'Les collections et les nouveautés arrivent au jalon 3.'),
       1: ('Boutique', 'Le catalogue arrive au jalon 3.'),
@@ -128,8 +146,9 @@ class _Pending extends StatelessWidget {
   }
 }
 
-/// Onglet Profil : accès « Administration » affiché seulement si le serveur
-/// renvoie au moins une permission (décision D3). Déconnexion.
+/// Onglet Profil (règle UI-01 : sections sur tuiles blanches).
+/// L'accès « Administration » n'apparaît que si le serveur renvoie au moins une
+/// permission (décision D3) ; les droits restent vérifiés en base.
 class _ProfileTab extends ConsumerWidget {
   const _ProfileTab();
 
@@ -139,30 +158,70 @@ class _ProfileTab extends ConsumerWidget {
     final email = ref.watch(supabaseClientProvider).auth.currentUser?.email ?? '';
     final permissions = ref.watch(myPermissionsProvider);
     final isStaff = permissions.value?.isNotEmpty ?? false;
+    final profile = ref.watch(profileProvider).value;
+    final fullName = [profile?.firstName, profile?.lastName].whereType<String>().join(' ').trim();
 
     return ListView(
-      padding: const EdgeInsets.all(MmSpace.s6),
+      padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
         Text('Mon compte', style: text.headlineMedium),
-        const SizedBox(height: MmSpace.s2),
-        Text(email, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
-        const SizedBox(height: MmSpace.s6),
-        if (isStaff)
-          ListTile(
-            leading: const Icon(Icons.admin_panel_settings_outlined),
-            title: const Text('Administration'),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
-              decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(MmRadius.sm)),
-              child: const Text(
-                'Admin',
-                style: TextStyle(color: MmColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-              ),
+        const SizedBox(height: MmSpace.s4),
+        MmTile(
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: MmColors.iconTint,
+                  child: Icon(Icons.person, color: MmColors.ink),
+                ),
+                const SizedBox(width: MmSpace.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fullName.isEmpty ? 'Mon profil' : fullName,
+                        style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                      Text(email, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            onTap: () => context.push(Routes.admin),
-          ),
+            if (profile != null && !profile.isComplete)
+              const MmBanner(
+                kind: MmBannerKind.warning,
+                message: 'Profil incomplet : il sera demandé avant votre première commande.',
+              ),
+          ],
+        ),
+        const SizedBox(height: MmSpace.s4),
+        MmTile(
+          padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
+          children: [
+            _MenuRow(
+              icon: Icons.badge_outlined,
+              label: 'Mes informations',
+              onTap: () => context.push(Routes.completeProfile),
+            ),
+            _MenuRow(
+              icon: Icons.location_on_outlined,
+              label: 'Mes adresses',
+              onTap: () => context.push(Routes.addresses),
+            ),
+            if (isStaff)
+              _MenuRow(
+                icon: Icons.admin_panel_settings_outlined,
+                label: 'Administration',
+                badge: 'Admin',
+                onTap: () => context.push(Routes.admin),
+              ),
+          ],
+        ),
         if (permissions.isLoading) const LinearProgressIndicator(color: MmColors.primary),
-        const SizedBox(height: MmSpace.s8),
+        const SizedBox(height: MmSpace.s6),
         MmButton(
           label: 'Déconnexion',
           variant: MmButtonVariant.danger,
@@ -173,6 +232,45 @@ class _ProfileTab extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.label, required this.onTap, this.badge});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: MmSizes.tilePadding),
+      leading: Container(
+        width: MmSizes.tileIcon,
+        height: MmSizes.tileIcon,
+        decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
+        child: Icon(icon, size: 18, color: MmColors.ink),
+      ),
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (badge != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
+              decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(MmRadius.sm)),
+              child: Text(
+                badge!,
+                style: const TextStyle(color: MmColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+        ],
+      ),
+      onTap: onTap,
     );
   }
 }

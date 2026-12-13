@@ -15,7 +15,7 @@ Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCH
 | D7 | SMTP dédié : Brevo, domaine fasosoft.com | Nom d'expéditeur « MON MOOD. » ; SPF/DKIM à configurer |
 | D8 | Mot de passe : 8 caractères min, 1 majuscule, 1 minuscule, 1 chiffre | App + Supabase Auth |
 | D9 | Stock quantitatif retenu au MVP | Module Stock (stock_levels, stock_movements) ; règles en attente de S1 à S5 |
-| D10 | Écran « Compléter mon profil » décliné en Thème B | Maquette soumise avant code |
+| D10 | Écran « Compléter mon profil » décliné en Thème B | Maquette validée le 13/12/2026 (planche 01 + tuiles blanches) ; devient la règle UI-01/UI-02 |
 | D11 | Prototype 3D après l'éditeur 2D | J5 séquentiel ; planning total ≈ 31 à 43 semaines |
 
 ## Informations reçues
@@ -33,3 +33,7 @@ Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCH
 - S1 à S5 : règles du stock (objets suivis, réservation, stock insuffisant, lieux, alertes).
 - Sous-domaine de l'admin Web.
 - Fichier source du logo (T8).
+
+## Règle d'interface ajoutée le 13/12/2026
+
+**UI-01 — Tuiles blanches** (et UI-02 — barre d'actions en bas), demandée par le porteur du projet après validation de la maquette : toute section de contenu est posée sur une tuile blanche sur le fond `#F9FAFB`. Détail et tokens : `docs/ux/REGLES_UI.md`. S'applique à l'application Android et à l'admin Web.

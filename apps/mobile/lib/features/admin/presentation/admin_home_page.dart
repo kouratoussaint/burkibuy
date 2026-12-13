@@ -33,25 +33,32 @@ class AdminHomePage extends ConsumerWidget {
             );
           }
           return ListView.separated(
-            padding: const EdgeInsets.all(MmSpace.s4),
+            padding: const EdgeInsets.all(MmSizes.pageGutter),
             itemCount: modules.length,
-            separatorBuilder: (_, _) => const SizedBox(height: MmSpace.s2),
+            separatorBuilder: (_, _) => const SizedBox(height: MmSpace.s3),
             itemBuilder: (_, i) {
               final m = modules[i];
-              return Material(
-                color: MmColors.surface,
-                borderRadius: BorderRadius.circular(MmRadius.lg),
-                child: ListTile(
-                  minTileHeight: MmSizes.touchTarget + 8,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.lg)),
-                  title: Text(m.label, style: text.titleMedium),
-                  subtitle: m.available ? null : Text('Disponible au jalon ${m.milestone}', style: text.bodySmall),
-                  trailing: Icon(
-                    m.available ? Icons.chevron_right : Icons.schedule,
-                    color: m.available ? MmColors.ink : MmColors.disabled,
+              // Règle UI-01 : chaque module sur une tuile blanche.
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(MmRadius.tile),
+                  boxShadow: MmShadows.light,
+                ),
+                child: Material(
+                  color: MmColors.tile,
+                  borderRadius: BorderRadius.circular(MmRadius.tile),
+                  child: ListTile(
+                    minTileHeight: MmSizes.touchTarget + 8,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.tile)),
+                    title: Text(m.label, style: text.titleMedium),
+                    subtitle: m.available ? null : Text('Disponible au jalon ${m.milestone}', style: text.bodySmall),
+                    trailing: Icon(
+                      m.available ? Icons.chevron_right : Icons.schedule,
+                      color: m.available ? MmColors.ink : MmColors.disabled,
+                    ),
+                    enabled: m.available,
+                    onTap: m.available ? () => context.push(m.route) : null,
                   ),
-                  enabled: m.available,
-                  onTap: m.available ? () => context.push(m.route) : null,
                 ),
               );
             },

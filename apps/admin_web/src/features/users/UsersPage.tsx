@@ -43,7 +43,7 @@ export function UsersPage() {
         <h1>Utilisateurs & Rôles</h1>
       </header>
 
-      <div className="mm-toolbar">
+      <div className="mm-tile mm-toolbar">
         <input
           type="search"
           className="mm-input"

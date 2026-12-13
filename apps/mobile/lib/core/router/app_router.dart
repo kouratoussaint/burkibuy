@@ -15,6 +15,10 @@ import '../../features/auth/presentation/sign_up_page.dart';
 import '../../features/auth/presentation/splash_page.dart';
 import '../../features/auth/presentation/verify_email_page.dart';
 import '../../features/home/presentation/home_shell_page.dart';
+import '../../features/profile/data/profile_repository.dart';
+import '../../features/profile/presentation/address_form_page.dart';
+import '../../features/profile/presentation/addresses_page.dart';
+import '../../features/profile/presentation/complete_profile_page.dart';
 import '../supabase/providers.dart';
 
 abstract final class Routes {
@@ -28,6 +32,9 @@ abstract final class Routes {
   static const home = '/accueil';
   static const admin = '/admin';
   static const adminUsers = '/admin/utilisateurs';
+  static const completeProfile = '/profil/completer';
+  static const addresses = '/profil/adresses';
+  static const addressForm = AddressFormPage.route;
 
   /// Écrans accessibles sans session.
   static const public = {splash, onboarding, signUp, verifyEmail, signIn, forgotPassword};
@@ -97,6 +104,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: Routes.resetPassword, builder: (_, _) => const ResetPasswordPage()),
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
+      GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfilePage()),
+      GoRoute(path: Routes.addresses, builder: (_, _) => const AddressesPage()),
+      GoRoute(
+        path: Routes.addressForm,
+        builder: (_, state) => AddressFormPage(address: state.extra as Address?),
+      ),
       // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/admin_users_repository.dart';
 
@@ -103,30 +104,34 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
         color: MmColors.primary,
         onRefresh: _reload,
         child: ListView(
-          padding: const EdgeInsets.all(MmSpace.s4),
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
           children: [
-            TextField(
-              controller: _search,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Rechercher un utilisateur…',
-                prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
-              ),
-            ),
-            const SizedBox(height: MmSpace.s3),
-            Wrap(
-              spacing: MmSpace.s2,
+            // Règle UI-01 : recherche et filtres sur une tuile blanche.
+            MmTile(
               children: [
-                FilterChip(
-                  label: const Text('Équipe uniquement'),
-                  selected: _staffOnly,
-                  selectedColor: MmColors.primary.withValues(alpha: 0.2),
-                  checkmarkColor: MmColors.ink,
-                  onSelected: (v) {
-                    setState(() => _staffOnly = v);
-                    _reload();
-                  },
+                TextField(
+                  controller: _search,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    hintText: 'Rechercher un utilisateur…',
+                    prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
+                  ),
+                ),
+                Wrap(
+                  spacing: MmSpace.s2,
+                  children: [
+                    FilterChip(
+                      label: const Text('Équipe uniquement'),
+                      selected: _staffOnly,
+                      selectedColor: MmColors.primary.withValues(alpha: 0.2),
+                      checkmarkColor: MmColors.ink,
+                      onSelected: (v) {
+                        setState(() => _staffOnly = v);
+                        _reload();
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -142,7 +147,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
               ),
             for (final u in _users) ...[
               _UserTile(user: u, roleName: _roleName, onTap: () => _edit(u)),
-              const SizedBox(height: MmSpace.s2),
+              const SizedBox(height: MmSpace.s3),
             ],
             if (_loading)
               const Padding(
@@ -175,35 +180,39 @@ class _UserTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: MmColors.surface,
-      borderRadius: BorderRadius.circular(MmRadius.lg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(MmRadius.lg),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(MmSpace.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(user.displayName, style: text.titleMedium, overflow: TextOverflow.ellipsis),
-                  ),
-                  _StatusBadge(active: user.active),
-                ],
-              ),
-              if (user.email != null) Text(user.email!, style: text.bodySmall),
-              const SizedBox(height: MmSpace.s2),
-              Wrap(
-                spacing: MmSpace.s1,
-                runSpacing: MmSpace.s1,
-                children: user.roles.isEmpty
-                    ? [Text('Client', style: text.bodySmall)]
-                    : [for (final r in user.roles) _Badge(label: roleName(r), color: MmColors.border)],
-              ),
-            ],
+    // Règle UI-01 : tuile blanche (rayon, ombre et marge des tokens « tile »).
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(MmRadius.tile), boxShadow: MmShadows.light),
+      child: Material(
+        color: MmColors.tile,
+        borderRadius: BorderRadius.circular(MmRadius.tile),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(MmRadius.tile),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(MmSpace.s4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(user.displayName, style: text.titleMedium, overflow: TextOverflow.ellipsis),
+                    ),
+                    _StatusBadge(active: user.active),
+                  ],
+                ),
+                if (user.email != null) Text(user.email!, style: text.bodySmall),
+                const SizedBox(height: MmSpace.s2),
+                Wrap(
+                  spacing: MmSpace.s1,
+                  runSpacing: MmSpace.s1,
+                  children: user.roles.isEmpty
+                      ? [Text('Client', style: text.bodySmall)]
+                      : [for (final r in user.roles) _Badge(label: roleName(r), color: MmColors.border)],
+                ),
+              ],
+            ),
           ),
         ),
       ),

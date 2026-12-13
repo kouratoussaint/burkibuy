@@ -6,7 +6,10 @@
   --mm-color-ink-muted: #4B5563;
   --mm-color-background: #F9FAFB;
   --mm-color-surface: #FFFFFF;
+  --mm-color-tile: #FFFFFF;
   --mm-color-border: #E5E7EB;
+  --mm-color-field-on-tile: #F9FAFB;
+  --mm-color-icon-tint: #FFE7D1;
   --mm-color-success: #10B981;
   --mm-color-on-success: #111827;
   --mm-color-error: #EF4444;
@@ -38,6 +41,7 @@
   --mm-radius-md: 10px;
   --mm-radius-lg: 12px;
   --mm-radius-xl: 16px;
+  --mm-radius-tile: 16px;
   --mm-shadow-light: 0 1px 3px rgba(17, 24, 39, 0.08);
   --mm-shadow-medium: 0 4px 12px rgba(17, 24, 39, 0.1);
   --mm-shadow-strong: 0 10px 24px rgba(17, 24, 39, 0.14);
@@ -48,4 +52,8 @@
   --mm-size-touch-target: 48px;
   --mm-size-button-height: 52px;
   --mm-size-input-height: 52px;
+  --mm-size-tile-padding: 16px;
+  --mm-size-tile-gap: 14px;
+  --mm-size-page-gutter: 16px;
+  --mm-size-tile-icon: 32px;
 }

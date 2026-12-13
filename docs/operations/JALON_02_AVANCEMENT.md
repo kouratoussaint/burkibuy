@@ -44,12 +44,20 @@ git push origin HEAD:deploy/staging
 
 ## Reste à faire pour clore le jalon 2
 
-1. Validation de la maquette Thème B « Compléter mon profil » et adresses (4 écrans soumis le 13/12/2026, D10), puis implémentation.
+1. ~~Validation de la maquette « Compléter mon profil » et adresses (D10).~~ Validée le 13/12/2026 (planche 01 + tuiles blanches) ; règle UI-01/UI-02 ajoutée (`docs/ux/REGLES_UI.md`). Écrans implémentés ; migration `20261213170000_adresses_defaut_et_avatars` à appliquer en staging.
 2. Pull request ouverte et CI verte sur GitHub (dont tests pgTAP sur la vraie stack Supabase).
 3. ~~SMTP Brevo et URL de redirection `monmood://auth-callback` configurés dans le tableau de bord Supabase, premier super admin créé (`private.bootstrap_super_admin`).~~ Fait le 13/12/2026.
 4. Démonstration sur le Samsung S22 Ultra et l'Itel (Android 12) : inscription, vérification, connexion, menus selon le rôle.
 
+## Lot « Profil et adresses » (13/12/2026)
+
+- Base : `set_default_address` (changement d'adresse par défaut en une seule instruction, refus si l'adresse n'est pas la sienne), première adresse automatiquement par défaut, bucket privé `avatars` (2 Mo, JPEG/PNG/WebP, un dossier par client), chemin de photo contrôlé. 14 tests pgTAP (55 au total).
+- Android : Compléter mon profil (proposé une fois par lancement tant que le profil est incomplet ; « Plus tard » permis), Mes adresses (suppression confirmée), Nouvelle adresse / Modifier, onglet Profil sur tuiles. 50 tests Flutter.
+- Le profil complet sera **exigé côté serveur** au moment de la commande (RPC de commande, jalon 6), pas seulement dans l'interface.
+
 ## Limites connues
+
+- Liste des villes desservies inconnue : la ville est en saisie libre. Dès que l'atelier fournit la liste, il suffit d'ajouter le paramètre public `address.cities` (tableau JSON) dans `app_settings` : l'écran affiche alors un menu, sans nouvelle version de l'application.
 
 - Logo : emplacement neutre tant que le fichier officiel n'est pas fourni (T8).
 - Visuels de la présentation : illustrations neutres en attendant les images officielles.
