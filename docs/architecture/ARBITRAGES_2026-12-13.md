@@ -44,10 +44,14 @@ Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCH
 | --- | --- | --- |
 | S1 | Périmètre du stock | Les articles (vierges), par variante. Pas de consommables. |
 | S2 | Réservation à la confirmation, sortie au lancement en production | Oui |
-| S3 | Stock insuffisant : commande bloquée ou acceptée avec délai ? | « Oui » : **à préciser** (les deux options étaient proposées) |
+| S3 | Stock insuffisant : commande bloquée ou acceptée avec délai ? | **B** : commande acceptée avec un délai plus long ; l'atelier est alerté pour se réapprovisionner |
 | S4 | Un seul lieu de stockage | Oui |
 | S5 | Alerte de réapprovisionnement par variante | Oui |
 
 ## Logo officiel (T8, 13/12/2026)
 
 Reçu et intégré sans retouche (`docs/brand/`). Fond blanc opaque : posé sur une tuile blanche sur fond sombre. Restent souhaités : version à fond transparent et symbole carré pour l'icône Android.
+
+## Règle de fusion (13/12/2026)
+
+Le porteur de projet demande que les pull requests soient fusionnées dès que tout est vert (CI et tests), sans attendre une validation manuelle supplémentaire. La démonstration sur appareil reste nécessaire pour déclarer un jalon terminé.
