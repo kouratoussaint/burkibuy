@@ -10,6 +10,7 @@ import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_toast.dart';
 
 /// Coquille de l'espace client : navigation Accueil, Boutique, Créer, Commandes,
 /// Profil (Design System). Les onglets se remplissent aux jalons suivants.
@@ -49,8 +50,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       return;
     }
     _lastBack = now;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Appuyez encore pour quitter'), duration: Duration(seconds: 2)));
+    MmToast.show(context, 'Appuyez encore pour quitter', duration: const Duration(seconds: 2));
   }
 
   @override

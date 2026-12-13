@@ -45,6 +45,13 @@ Texte `#111827` sur l'orange `#FF7A00` et sur le vert `#10B981`. Le texte blanc 
 
 L'élément de droite d'un titre de tuile (`trailing`) se réduit au besoin : aucun débordement sur un écran de 360 dp (Itel).
 
+## UI-04 — Toasts en haut de l'écran (demandé le 13/12/2026)
+
+- Les messages temporaires (toasts) s'affichent **en haut de l'écran**, sous la barre d'état, sur une tuile blanche avec une bande de couleur à gauche (succès #10B981, erreur #EF4444, attention #F59E0B, information #3B82F6) et l'icône correspondante.
+- Un seul toast à la fois ; un nouveau remplace le précédent. Fermeture automatique (3 s par défaut), par appui ou en le glissant vers le haut. Annoncé par le lecteur d'écran.
+- Composant unique : `MmToast.show(context, message, kind:)` (Flutter). Les `SnackBar` en bas d'écran ne sont plus utilisés. L'admin Web suivra la même règle quand il affichera des toasts.
+- Les erreurs de formulaire restent affichées dans le bandeau de l'écran (`MmBanner`), comme sur la planche 11.
+
 ## Écrans conformes (13/12/2026)
 
 | Écran | Plateforme | Tuiles | Barre d'actions |

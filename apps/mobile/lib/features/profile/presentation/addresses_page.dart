@@ -6,6 +6,7 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_toast.dart';
 import '../data/profile_repository.dart';
 import '../domain/phone.dart';
 import 'address_form_page.dart';
@@ -21,7 +22,7 @@ class AddressesPage extends ConsumerWidget {
       await action();
       ref.invalidate(addressesProvider);
     } on ProfileFailure catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
     }
   }
 

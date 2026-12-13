@@ -9,6 +9,7 @@ import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_toast.dart';
 import '../data/profile_repository.dart';
 import '../domain/phone.dart';
 import 'profile_providers.dart';
@@ -108,7 +109,7 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
         ..invalidate(profileProvider)
         ..invalidate(addressesProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profil enregistré')));
+      MmToast.show(context, 'Profil enregistré', kind: MmBannerKind.success);
       _leave();
     } on ProfileFailure catch (e) {
       setState(() => _error = e.message);

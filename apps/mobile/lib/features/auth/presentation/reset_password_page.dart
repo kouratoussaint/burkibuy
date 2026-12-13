@@ -8,6 +8,7 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_toast.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_validators.dart';
 import 'widgets/auth_scaffold.dart';
@@ -43,7 +44,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     try {
       await ref.read(authRepositoryProvider).updatePassword(_password.text);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mot de passe modifié.')));
+        MmToast.show(context, 'Mot de passe modifié.', kind: MmBannerKind.success);
         context.go(Routes.home);
       }
     } on AuthFailure catch (e) {

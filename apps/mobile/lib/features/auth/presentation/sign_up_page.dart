@@ -9,6 +9,7 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_toast.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_validators.dart';
 import 'widgets/auth_scaffold.dart';
@@ -164,10 +165,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   TextSpan _link(String label) => TextSpan(
     text: label,
     style: const TextStyle(color: MmColors.primary, decoration: TextDecoration.underline),
-    recognizer: TapGestureRecognizer()
-      ..onTap = () =>
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('$label : document en cours de rédaction.'))),
+    recognizer: TapGestureRecognizer()..onTap = () => MmToast.show(context, '$label : document en cours de rédaction.'),
   );
 }
 

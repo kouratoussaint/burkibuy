@@ -10,6 +10,7 @@ import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_toast.dart';
 import '../data/auth_repository.dart';
 import 'widgets/auth_scaffold.dart';
 
@@ -72,8 +73,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
       ).launch();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Aucune application de messagerie trouvée sur ce téléphone.')));
+        MmToast.show(context, 'Aucune application de messagerie trouvée sur ce téléphone.', kind: MmBannerKind.warning);
       }
     }
   }
