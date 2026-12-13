@@ -9,7 +9,7 @@ Ce dépôt est **public**. Il ne doit contenir aucun secret :
 - `.env.example` ne liste que des **noms** de variables ;
 - la CI exécute `gitleaks` sur chaque pull request.
 
-Les clients (Android et Web) n'utilisent que l'URL du projet Supabase et sa clé publique `anon`, conçue pour être publique : la sécurité repose sur la RLS et les fonctions RPC côté serveur.
+Les clients (Android et Web) n'utilisent que l'URL du projet Supabase et sa clé publique (`publishable`, ou `anon` sur les anciens projets), conçue pour être publique : la sécurité repose sur la RLS et les fonctions RPC côté serveur.
 
 ## Principes appliqués
 
