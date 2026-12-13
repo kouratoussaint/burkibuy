@@ -29,16 +29,16 @@ class _MissingConfigApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Configuration manquante : compiler avec --dart-define-from-file=env/dev.json',
-                textAlign: TextAlign.center,
-              ),
-            ),
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Configuration manquante : compiler avec --dart-define-from-file=env/dev.json',
+            textAlign: TextAlign.center,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

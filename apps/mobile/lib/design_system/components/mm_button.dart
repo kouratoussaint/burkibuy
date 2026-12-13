@@ -37,10 +37,7 @@ class MmButton extends StatelessWidget {
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-              ),
+              SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: foreground)),
               const SizedBox(width: MmSpace.s3),
               const Text('Chargement…'),
             ],

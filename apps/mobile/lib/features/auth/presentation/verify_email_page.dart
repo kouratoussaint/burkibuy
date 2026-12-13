@@ -29,8 +29,10 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
   Timer? _timer;
   late int _remaining = widget.cooldown.inSeconds;
   bool _sending = false;
-  ({MmBannerKind kind, String message})? _feedback =
-      (kind: MmBannerKind.success, message: 'Compte créé avec succès ! Un lien de vérification a été envoyé à votre e-mail.');
+  ({MmBannerKind kind, String message})? _feedback = (
+    kind: MmBannerKind.success,
+    message: 'Compte créé avec succès ! Un lien de vérification a été envoyé à votre e-mail.',
+  );
 
   @override
   void initState() {
@@ -70,9 +72,8 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
       ).launch();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Aucune application de messagerie trouvée sur ce téléphone.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Aucune application de messagerie trouvée sur ce téléphone.')));
       }
     }
   }
@@ -107,7 +108,10 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
             style: text.bodyLarge,
             children: [
               const TextSpan(text: 'Nous avons envoyé un lien de vérification à\n'),
-              TextSpan(text: widget.email, style: const TextStyle(fontWeight: FontWeight.w700)),
+              TextSpan(
+                text: widget.email,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           textAlign: TextAlign.center,

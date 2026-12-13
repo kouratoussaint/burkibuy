@@ -52,12 +52,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Saisissez votre adresse e-mail.'), findsOneWidget);
       expect(find.text('Saisissez votre mot de passe.'), findsOneWidget);
-      verifyNever(() => repo.signIn(email: any(named: 'email'), password: any(named: 'password')));
+      verifyNever(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
     });
 
     testWidgets('affiche « E-mail ou mot de passe incorrect. » en cas d\'échec', (tester) async {
-      when(() => repo.signIn(email: any(named: 'email'), password: any(named: 'password')))
-          .thenThrow(const AuthFailure('E-mail ou mot de passe incorrect.'));
+      when(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const AuthFailure('E-mail ou mot de passe incorrect.'));
       await _pump(tester, const SignInPage(), repo);
       await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Mauvais1');
@@ -67,8 +76,12 @@ void main() {
     });
 
     testWidgets('redirige vers la vérification si l\'e-mail n\'est pas confirmé', (tester) async {
-      when(() => repo.signIn(email: any(named: 'email'), password: any(named: 'password')))
-          .thenThrow(const AuthFailure('x', emailNotConfirmed: true));
+      when(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const AuthFailure('x', emailNotConfirmed: true));
       final visited = await _pump(tester, const SignInPage(), repo);
       await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
@@ -78,7 +91,12 @@ void main() {
     });
 
     testWidgets('ouvre l\'accueil après une connexion réussie', (tester) async {
-      when(() => repo.signIn(email: any(named: 'email'), password: any(named: 'password'))).thenAnswer((_) async {});
+      when(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async {});
       final visited = await _pump(tester, const SignInPage(), repo);
       await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
@@ -97,7 +115,12 @@ void main() {
       await tester.tap(find.text('S\'inscrire'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Acceptez les Conditions'), findsOneWidget);
-      verifyNever(() => repo.signUp(email: any(named: 'email'), password: any(named: 'password')));
+      verifyNever(
+        () => repo.signUp(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
     });
 
     testWidgets('refuse un mot de passe qui ne respecte pas les règles', (tester) async {
@@ -109,11 +132,21 @@ void main() {
       await tester.tap(find.text('S\'inscrire'));
       await tester.pumpAndSettle();
       expect(find.text('Le mot de passe ne respecte pas toutes les règles.'), findsOneWidget);
-      verifyNever(() => repo.signUp(email: any(named: 'email'), password: any(named: 'password')));
+      verifyNever(
+        () => repo.signUp(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
     });
 
     testWidgets('crée le compte puis ouvre la vérification d\'e-mail', (tester) async {
-      when(() => repo.signUp(email: any(named: 'email'), password: any(named: 'password'))).thenAnswer((_) async {});
+      when(
+        () => repo.signUp(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async {});
       final visited = await _pump(tester, const SignUpPage(), repo);
       await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');

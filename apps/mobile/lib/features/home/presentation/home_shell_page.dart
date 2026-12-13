@@ -33,9 +33,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       return;
     }
     _lastBack = now;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Appuyez encore pour quitter'), duration: Duration(seconds: 2)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Appuyez encore pour quitter'), duration: Duration(seconds: 2)));
   }
 
   @override
@@ -46,9 +45,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       2: ('Créer', 'L\'éditeur de personnalisation arrive au jalon 4.'),
       3: ('Commandes', 'Les commandes et leur suivi arrivent au jalon 6.'),
     };
-    final body = _tab == 4
-        ? const _ProfileTab()
-        : _Pending(title: pending[_tab]!.$1, message: pending[_tab]!.$2);
+    final body = _tab == 4 ? const _ProfileTab() : _Pending(title: pending[_tab]!.$1, message: pending[_tab]!.$2);
 
     return PopScope(
       canPop: false,
@@ -56,15 +53,28 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        body: SafeArea(child: AnimatedSwitcher(duration: MmMotion.transition, child: KeyedSubtree(key: ValueKey(_tab), child: body))),
+        body: SafeArea(
+          child: AnimatedSwitcher(
+            duration: MmMotion.transition,
+            child: KeyedSubtree(key: ValueKey(_tab), child: body),
+          ),
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
           backgroundColor: MmColors.surface,
           indicatorColor: MmColors.primary.withValues(alpha: 0.15),
           destinations: [
-            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Accueil'),
-            const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'Boutique'),
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Accueil',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view),
+              label: 'Boutique',
+            ),
             NavigationDestination(
               icon: Container(
                 width: 44,
@@ -74,8 +84,16 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
               ),
               label: 'Créer',
             ),
-            const NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'Commandes'),
-            const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profil'),
+            const NavigationDestination(
+              icon: Icon(Icons.inventory_2_outlined),
+              selectedIcon: Icon(Icons.inventory_2),
+              label: 'Commandes',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profil',
+            ),
           ],
         ),
       ),
@@ -99,7 +117,11 @@ class _Pending extends StatelessWidget {
         children: [
           Text(title, textAlign: TextAlign.center, style: text.headlineMedium),
           const SizedBox(height: MmSpace.s3),
-          Text(message, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium?.copyWith(color: MmColors.inkMuted),
+          ),
         ],
       ),
     );
@@ -132,7 +154,10 @@ class _ProfileTab extends ConsumerWidget {
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
               decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(MmRadius.sm)),
-              child: const Text('Admin', style: TextStyle(color: MmColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+              child: const Text(
+                'Admin',
+                style: TextStyle(color: MmColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
             ),
             onTap: () => showModalBottomSheet<void>(
               context: context,

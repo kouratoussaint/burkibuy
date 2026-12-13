@@ -162,13 +162,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
   // Les textes juridiques (J1) ne sont pas encore rédigés : le lien informe en attendant.
   TextSpan _link(String label) => TextSpan(
-        text: label,
-        style: const TextStyle(color: MmColors.primary, decoration: TextDecoration.underline),
-        recognizer: TapGestureRecognizer()
-          ..onTap = () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$label : document en cours de rédaction.')),
-              ),
-      );
+    text: label,
+    style: const TextStyle(color: MmColors.primary, decoration: TextDecoration.underline),
+    recognizer: TapGestureRecognizer()
+      ..onTap = () =>
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$label : document en cours de rédaction.'))),
+  );
 }
 
 /// Liste de contrôle des règles du mot de passe (D8), mise à jour en temps réel.
@@ -205,9 +205,7 @@ class _PasswordChecklist extends StatelessWidget {
                   Expanded(
                     child: Text(
                       rule.label,
-                      style: text.bodySmall?.copyWith(
-                        color: rule.test(password) ? MmColors.ink : MmColors.inkMuted,
-                      ),
+                      style: text.bodySmall?.copyWith(color: rule.test(password) ? MmColors.ink : MmColors.inkMuted),
                     ),
                   ),
                 ],

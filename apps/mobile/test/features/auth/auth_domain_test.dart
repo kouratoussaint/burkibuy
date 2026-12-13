@@ -35,7 +35,10 @@ void main() {
   group('Messages d\'erreur (planche 11)', () {
     AuthFailure map(String code) => mapAuthError(AuthException('x', code: code));
 
-    test('identifiants incorrects', () => expect(map('invalid_credentials').message, 'E-mail ou mot de passe incorrect.'));
+    test(
+      'identifiants incorrects',
+      () => expect(map('invalid_credentials').message, 'E-mail ou mot de passe incorrect.'),
+    );
     test('lien expiré', () => expect(map('otp_expired').message, 'Le lien a expiré. Demandez un nouveau lien.'));
     test('e-mail non confirmé', () => expect(map('email_not_confirmed').emailNotConfirmed, isTrue));
     test('erreur inconnue : message générique sans détail technique', () {

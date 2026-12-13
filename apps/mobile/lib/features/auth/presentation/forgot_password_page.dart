@@ -78,8 +78,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     message: 'Consultez votre boîte mail pour réinitialiser votre mot de passe.',
                   )
                 : _error != null
-                    ? MmBanner(key: const ValueKey('error'), kind: MmBannerKind.error, message: _error!)
-                    : const SizedBox.shrink(),
+                ? MmBanner(key: const ValueKey('error'), kind: MmBannerKind.error, message: _error!)
+                : const SizedBox.shrink(),
           ),
         ],
       ),

@@ -1,0 +1,30 @@
+name: ci-db
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/ci-db.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/ci-db.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  migrations-et-tests:
+    name: Migrations + tests pgTAP (stack Supabase réelle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Démarrer la base Supabase locale
+        run: supabase db start
+      - name: Appliquer toutes les migrations depuis zéro
+        run: supabase db reset
+      - name: Tests pgTAP (RLS, RPC, audit)
+        run: supabase test db
+      - name: Lint de la base (fonctions, search_path)
+        run: supabase db lint --level warning --fail-on error

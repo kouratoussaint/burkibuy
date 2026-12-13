@@ -26,8 +26,16 @@ class OnboardingPage extends StatefulWidget {
 
 class _OnboardingPageState extends State<OnboardingPage> {
   static const _slides = [
-    _Slide('Personnalisez\nvos articles', 'Tee-shirts, polos, sweats, mugs, coques, sacs et bien plus.', Icons.checkroom),
-    _Slide('Commandez en\ntoute simplicité', 'Créez, commandez et recevez vos articles chez vous.', Icons.shopping_cart_outlined),
+    _Slide(
+      'Personnalisez\nvos articles',
+      'Tee-shirts, polos, sweats, mugs, coques, sacs et bien plus.',
+      Icons.checkroom,
+    ),
+    _Slide(
+      'Commandez en\ntoute simplicité',
+      'Créez, commandez et recevez vos articles chez vous.',
+      Icons.shopping_cart_outlined,
+    ),
     _Slide('Exprimez\nvotre style', 'Un design unique, à votre image.', Icons.auto_awesome),
   ];
 
@@ -57,7 +65,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _finish,
-                child: const Text('Passer', style: TextStyle(color: MmColors.primary, fontWeight: FontWeight.w600)),
+                child: const Text(
+                  'Passer',
+                  style: TextStyle(color: MmColors.primary, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
             Expanded(
@@ -84,7 +95,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         const SizedBox(height: MmSpace.s8),
                         Text(s.title, textAlign: TextAlign.center, style: text.headlineMedium),
                         const SizedBox(height: MmSpace.s3),
-                        Text(s.text, textAlign: TextAlign.center, style: text.bodyLarge?.copyWith(color: MmColors.inkMuted)),
+                        Text(
+                          s.text,
+                          textAlign: TextAlign.center,
+                          style: text.bodyLarge?.copyWith(color: MmColors.inkMuted),
+                        ),
                       ],
                     ),
                   );

@@ -23,29 +23,29 @@ class AuthRepository {
   Stream<AuthState> get changes => _auth.onAuthStateChange;
 
   Future<void> signUp({required String email, required String password}) => _guard(() async {
-        await _auth.signUp(
-          email: email.trim(),
-          password: password,
-          emailRedirectTo: Env.authRedirect,
-          data: {'terms_version': Env.termsVersion},
-        );
-      });
+    await _auth.signUp(
+      email: email.trim(),
+      password: password,
+      emailRedirectTo: Env.authRedirect,
+      data: {'terms_version': Env.termsVersion},
+    );
+  });
 
   Future<void> signIn({required String email, required String password}) => _guard(() async {
-        await _auth.signInWithPassword(email: email.trim(), password: password);
-      });
+    await _auth.signInWithPassword(email: email.trim(), password: password);
+  });
 
   Future<void> resendVerification(String email) => _guard(() async {
-        await _auth.resend(type: OtpType.signup, email: email.trim(), emailRedirectTo: Env.authRedirect);
-      });
+    await _auth.resend(type: OtpType.signup, email: email.trim(), emailRedirectTo: Env.authRedirect);
+  });
 
   Future<void> sendPasswordReset(String email) => _guard(() async {
-        await _auth.resetPasswordForEmail(email.trim(), redirectTo: Env.authRedirect);
-      });
+    await _auth.resetPasswordForEmail(email.trim(), redirectTo: Env.authRedirect);
+  });
 
   Future<void> updatePassword(String password) => _guard(() async {
-        await _auth.updateUser(UserAttributes(password: password));
-      });
+    await _auth.updateUser(UserAttributes(password: password));
+  });
 
   Future<void> signOut() => _guard(() => _auth.signOut());
 

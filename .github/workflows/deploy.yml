@@ -1,0 +1,81 @@
+name: deploy
+
+# Déploiement manuel uniquement (rapport §8) : choisir l'environnement et la cible.
+# Secrets requis dans l'environnement GitHub choisi :
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
+#   FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_TARGET_DIR
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement
+        type: choice
+        options: [staging, production]
+        default: staging
+      target:
+        description: Cible
+        type: choice
+        options: [database, admin-web, both]
+        default: database
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    if: inputs.target == 'database' || inputs.target == 'both'
+    name: Migrations Supabase
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      - run: supabase db push
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+  admin-web:
+    # Après les migrations si elles sont demandées ; seul si la cible est admin-web.
+    needs: [database]
+    if: >-
+      always() &&
+      (inputs.target == 'admin-web' || inputs.target == 'both') &&
+      needs.database.result != 'failure' && needs.database.result != 'cancelled'
+    name: Admin Web (FTP FasoSoft)
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        working-directory: apps/admin_web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/admin_web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: apps/admin_web/dist/
+          server-dir: ${{ secrets.FTP_TARGET_DIR }}
