@@ -18,7 +18,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/tableau-de-bord', 'Tableau de bord', ['stats.read', 'orders.read'], milestone: 'J7'),
   AdminModule('/admin/commandes', 'Commandes', ['orders.read'], milestone: 'J6'),
   AdminModule('/admin/production', 'Production', ['production.read'], milestone: 'J8'),
-  AdminModule('/admin/catalogue', 'Catalogue', ['catalog.manage', 'stock.read'], milestone: 'J3'),
+  AdminModule('/admin/catalogue', 'Catalogue', ['catalog.manage', 'stock.read']),
   AdminModule('/admin/personnalisation', 'Personnalisation', ['zones.manage', 'templates.manage'], milestone: 'J4'),
   AdminModule('/admin/tarification', 'Tarification', ['pricing.read'], milestone: 'J6'),
   AdminModule('/admin/clients', 'Clients', ['customers.read'], milestone: 'J7'),
