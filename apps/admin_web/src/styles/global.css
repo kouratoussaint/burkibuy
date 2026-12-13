@@ -43,7 +43,7 @@ h2 {
 }
 
 /* Logo : emplacement neutre tant que le fichier officiel n'est pas fourni (D1, T8). */
-/* Logo officiel (fichier non retouché, fond blanc opaque : tuile blanche sur fond sombre). */
+/* Logo officiel (fond transparent ; sur fond sombre, tuile blanche car le bleu nuit serait illisible). */
 .mm-logo {
   display: block;
   width: auto;

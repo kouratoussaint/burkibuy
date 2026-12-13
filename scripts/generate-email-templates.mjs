@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const LOGO_URL = 'https://cdn.jsdelivr.net/gh/kouratoussaint/monmood@main/docs/brand/logo-officiel.png'
+const LOGO_URL = 'https://cdn.jsdelivr.net/gh/kouratoussaint/monmood@main/docs/brand/logo-email.png'
 
 const c = {
   bg: '#F9FAFB',
@@ -93,7 +93,7 @@ function layout({ preheader, badgeHtml = '', title, body }) {
       <table role="presentation" class="mm-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
         <tr>
           <td class="mm-card" bgcolor="${c.tile}" style="background:${c.tile};border-radius:16px;padding:28px 36px 40px;border-top:4px solid ${c.primary};box-shadow:0 1px 3px rgba(17,24,39,0.08);">
-            <!-- Logo officiel non retouché : fond blanc, donc posé sur la tuile blanche (règle UI-01). -->
+            <!-- Logo officiel (fond transparent), redimensionné pour l'e-mail : docs/brand/logo-email.png. -->
             <img src="${LOGO_URL}" width="156" alt="MON MOOD." style="display:block;margin:0 auto 20px;width:156px;max-width:156px;height:auto;border:0;outline:none;font-family:${fontHead};font-size:22px;font-weight:700;color:${c.ink};text-align:center;">
             <div style="height:1px;line-height:1px;font-size:0;background:${c.border};margin:0 0 28px;">&nbsp;</div>
             ${badgeHtml}
