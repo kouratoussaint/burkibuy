@@ -1,0 +1,35 @@
+# MON MOOD. — Arbitrages du 13 décembre 2026
+
+Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCHITECTURE.md). En cas d'écart, il prévaut. L'architecture a été validée explicitement le 13 décembre 2026.
+
+## Décisions d'architecture
+
+| # | Choix | Conséquence |
+| --- | --- | --- |
+| D1 | Logo orange et noir du Design System Thème B, seul utilisé partout | Fichiers violets écartés ; fichier source à fournir (T8) |
+| D2 | Texte #111827 sur orange #FF7A00 et sur vert #10B981 | Tous les composants Flutter et React |
+| D3 | Un seul APK, module admin selon permissions serveur | — |
+| D4 | Tarification en PL/pgSQL appelée en RPC | ADR-008 accepté |
+| D5 | Paquet de production au MVP (manifeste mm + sources + aperçus) | Export final après audit atelier (ADR-005) |
+| D6 | Push par Firebase Cloud Messaging + notifications in-app | Projet Firebase à créer avant J6 |
+| D7 | SMTP dédié : Brevo, domaine fasosoft.com | Nom d'expéditeur « MON MOOD. » ; SPF/DKIM à configurer |
+| D8 | Mot de passe : 8 caractères min, 1 majuscule, 1 minuscule, 1 chiffre | App + Supabase Auth |
+| D9 | Stock quantitatif retenu au MVP | Module Stock (stock_levels, stock_movements) ; règles en attente de S1 à S5 |
+| D10 | Écran « Compléter mon profil » décliné en Thème B | Maquette soumise avant code |
+| D11 | Prototype 3D après l'éditeur 2D | J5 séquentiel ; planning total ≈ 31 à 43 semaines |
+
+## Informations reçues
+
+- Appareils de test : Samsung Galaxy S22 Ultra (Android 16) ; appareil modeste de référence : Itel, Android 12, 32 Go.
+- Version Android minimale supportée : Android 8.0 (API 26).
+- Supabase : projet gratuit pour dev et staging ; plan payant avant la production.
+- Dépôt : kouratoussaint/monmood, public par choix.
+- Admin Web : hébergement mutualisé FasoSoft, déploiement FTP ; sous-domaine à décider avant le premier déploiement.
+- Adresse : ville, quartier, secteur, repère (pas de GPS).
+- Rôles : super admin, manager, designer, production, livraison, caissier (+ client).
+
+## Questions ouvertes
+
+- S1 à S5 : règles du stock (objets suivis, réservation, stock insuffisant, lieux, alertes).
+- Sous-domaine de l'admin Web.
+- Fichier source du logo (T8).
