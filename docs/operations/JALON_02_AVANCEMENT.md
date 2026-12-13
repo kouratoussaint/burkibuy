@@ -69,3 +69,7 @@ git push origin HEAD:build/apk-staging
 - Identifiant Android `bf.monmood.app` provisoire (T6).
 - APK non compilé localement (pas de SDK Android dans l'environnement de travail) : la CI le compile.
 - Bundle de l'admin Web > 500 Ko : découpage par module prévu quand les modules arriveront.
+
+## Clôture
+
+Rapport de jalon : `JALON_02_RAPPORT.md` (13/12/2026).
