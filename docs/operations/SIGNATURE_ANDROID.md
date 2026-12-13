@@ -22,7 +22,7 @@ SHA256: 93:2C:11:B5:B1:C7:08:CE:45:85:0D:75:F4:F0:36:F7:11:DD:B8:96:DB:65:3E:D2:
 | `ANDROID_KEYSTORE_BASE64` | Fichier `.jks` encodé en base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | Mot de passe du fichier |
 | `ANDROID_KEY_ALIAS` | `monmood` |
-| `ANDROID_KEY_PASSWORD` | Mot de passe de la clé |
+| `ANDROID_KEY_PASSWORD` | Inutilisé : clé PKCS12, le mot de passe de la clé est celui du fichier |
 
 ## Fonctionnement
 
