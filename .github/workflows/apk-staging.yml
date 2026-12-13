@@ -6,13 +6,17 @@ name: apk-staging
 # Secrets lus dans l'environnement staging (valeurs publiques, aucune clé service_role) :
 #   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
 # Signature : clé de débogage Flutter (démonstration uniquement, jamais publié sur le Play Store).
+# Publication (demandée par le porteur de projet le 13/12/2026) : release GitHub publique
+# « apk-staging » (pré-version), remplacée à chaque build. Lien direct stable :
+#   https://github.com/kouratoussaint/monmood/releases/download/apk-staging/MONMOOD-staging.apk
+# L'APK ne contient que l'URL et la clé publishable (publiques par nature) ; la sécurité repose sur la RLS.
 on:
   workflow_dispatch:
   push:
     branches: ['build/apk-staging']
 
 permissions:
-  contents: read
+  contents: write # création de la release apk-staging
 
 jobs:
   apk:
@@ -51,6 +55,8 @@ jobs:
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY"
+          mkdir -p build/out
+          cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-staging.apk
           mv build/app/outputs/flutter-apk/app-release.apk "build/MONMOOD-staging-${GITHUB_SHA::7}.apk"
       - id: upload
         uses: actions/upload-artifact@v4
@@ -63,3 +69,13 @@ jobs:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           echo "APK (connexion GitHub requise) - $ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le lien direct (release apk-staging)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-staging --cleanup-tag --yes 2>/dev/null || true
+          gh release create apk-staging build/out/MONMOOD-staging.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "APK de test (staging) - ${GITHUB_SHA::7}" \
+            --notes "Version de démonstration reliée au projet Supabase de test. Commit ${GITHUB_SHA::7}. Non destinée au Play Store."
+          echo "Lien direct public - https://github.com/${GITHUB_REPOSITORY}/releases/download/apk-staging/MONMOOD-staging.apk" >> "$GITHUB_STEP_SUMMARY"
