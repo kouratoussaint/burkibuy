@@ -1,0 +1,508 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_button.dart';
+import '../../../../design_system/components/mm_text_field.dart';
+import '../../../../design_system/components/mm_tile.dart';
+import '../../../../design_system/components/mm_toast.dart';
+import '../../../../design_system/tokens.g.dart';
+import '../../data/catalog_repository.dart';
+import '../../domain/catalog_helpers.dart';
+import 'admin_product_editor_page.dart';
+import 'catalog_admin_providers.dart';
+
+/// Catalogue du module admin Android (lot 3.2). Motifs des maquettes ADM-06 et ADM-08 :
+/// bouton « + » orange dans la barre, filtres en pastilles, tuiles avec vignette et chevron.
+class AdminCatalogPage extends ConsumerStatefulWidget {
+  const AdminCatalogPage({super.key});
+
+  static const route = '/admin/catalogue';
+
+  @override
+  ConsumerState<AdminCatalogPage> createState() => _AdminCatalogPageState();
+}
+
+class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
+  bool _showCategories = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Catalogue', style: text.titleLarge),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: MmSpace.s3),
+            child: IconButton.filled(
+              tooltip: _showCategories ? 'Ajouter une catégorie' : 'Ajouter un produit',
+              style: IconButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
+              icon: const Icon(Icons.add),
+              onPressed: () => _showCategories
+                  ? showCategorySheet(context, ref, null)
+                  : context.push(AdminProductEditorPage.routeFor(null)),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSpace.s2, MmSizes.pageGutter, 0),
+            // Wrap : jamais de débordement sur un écran étroit (Itel 360 dp).
+            child: Wrap(
+              spacing: MmSpace.s2,
+              runSpacing: MmSpace.s2,
+              children: [
+                _Segment(
+                  label: 'Produits',
+                  selected: !_showCategories,
+                  onTap: () => setState(() => _showCategories = false),
+                ),
+                _Segment(
+                  label: 'Catégories',
+                  selected: _showCategories,
+                  onTap: () => setState(() => _showCategories = true),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: _showCategories ? const _CategoriesList() : const _ProductsList()),
+        ],
+      ),
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      showCheckmark: false,
+      selectedColor: MmColors.primary,
+      backgroundColor: MmColors.tile,
+      side: BorderSide(color: selected ? MmColors.primary : MmColors.border),
+      labelStyle: TextStyle(color: MmColors.ink, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+class _ProductsList extends ConsumerStatefulWidget {
+  const _ProductsList();
+
+  @override
+  ConsumerState<_ProductsList> createState() => _ProductsListState();
+}
+
+class _ProductsListState extends ConsumerState<_ProductsList> {
+  final _search = TextEditingController();
+  Timer? _debounce;
+  String _query = '';
+  PublicationStatus? _status;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  ProductFilter get _filter => (search: _query, status: _status);
+
+  @override
+  Widget build(BuildContext context) {
+    final products = ref.watch(adminProductsProvider(_filter));
+    final repo = ref.read(catalogRepositoryProvider);
+
+    return RefreshIndicator(
+      color: MmColors.primary,
+      onRefresh: () => ref.refresh(adminProductsProvider(_filter).future),
+      child: ListView(
+        padding: const EdgeInsets.all(MmSizes.pageGutter),
+        children: [
+          MmTile(
+            children: [
+              MmTextField(
+                label: 'Rechercher un produit',
+                hint: 'Rechercher un produit…',
+                icon: Icons.search,
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                onChanged: (v) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
+                },
+              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final s in <PublicationStatus?>[null, ...PublicationStatus.values]) ...[
+                      _Segment(
+                        label: s == null ? 'Tous' : '${s.label}s',
+                        selected: _status == s,
+                        onTap: () => setState(() => _status = s),
+                      ),
+                      const SizedBox(width: MmSpace.s2),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: MmSpace.s3),
+          ...switch (products) {
+            AsyncData(:final value) when value.isEmpty => [
+              const MmTile(
+                title: 'Aucun produit',
+                icon: Icons.inventory_2_outlined,
+                children: [Text('Appuyez sur « + » pour ajouter votre premier produit.')],
+              ),
+            ],
+            AsyncData(:final value) => [
+              for (final p in value) ...[
+                _ProductTile(
+                  product: p,
+                  imageUrl: p.thumbPath == null ? null : repo.publicUrl(p.thumbPath!),
+                  onTap: () async {
+                    await context.push(AdminProductEditorPage.routeFor(p.id));
+                    ref.invalidate(adminProductsProvider);
+                  },
+                ),
+                const SizedBox(height: MmSpace.s3),
+              ],
+            ],
+            AsyncError(:final error) => [
+              MmBanner(
+                kind: MmBannerKind.error,
+                message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+              ),
+            ],
+            _ => [
+              const Padding(
+                padding: EdgeInsets.all(MmSpace.s6),
+                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+              ),
+            ],
+          },
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductTile extends StatelessWidget {
+  const _ProductTile({required this.product, required this.imageUrl, required this.onTap});
+
+  final ProductSummary product;
+  final String? imageUrl;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(MmRadius.tile), boxShadow: MmShadows.light),
+      child: Material(
+        color: MmColors.tile,
+        borderRadius: BorderRadius.circular(MmRadius.tile),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(MmRadius.tile),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(MmSpace.s3),
+            child: Row(
+              children: [
+                ProductThumb(url: imageUrl, size: 56),
+                const SizedBox(width: MmSpace.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(product.name, style: text.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          product.categoryName ?? 'Sans catégorie',
+                          '${product.variantCount} variante${product.variantCount > 1 ? 's' : ''}',
+                        ].join(' · '),
+                        style: text.bodySmall,
+                      ),
+                      const SizedBox(height: 6),
+                      StatusBadge(status: product.status),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vignette produit (photo publique ou emplacement neutre).
+class ProductThumb extends StatelessWidget {
+  const ProductThumb({super.key, required this.url, this.size = 56});
+
+  final String? url;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: MmColors.background, borderRadius: BorderRadius.circular(MmRadius.md)),
+      child: const Icon(Icons.image_outlined, color: MmColors.inkMuted),
+    );
+    if (url == null) return placeholder;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(MmRadius.md),
+      child: Image.network(
+        url!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        cacheWidth: (size * 3).round(),
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
+  }
+}
+
+/// Pastille de statut (même code couleur que l'admin Web).
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({super.key, required this.status});
+
+  final PublicationStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = switch (status) {
+      PublicationStatus.published => MmColors.success.withValues(alpha: 0.18),
+      PublicationStatus.draft => MmColors.iconTint,
+      PublicationStatus.archived => MmColors.border,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Text(
+        status.label,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MmColors.ink),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+class _CategoriesList extends ConsumerWidget {
+  const _CategoriesList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(adminCategoriesProvider);
+    return RefreshIndicator(
+      color: MmColors.primary,
+      onRefresh: () => ref.refresh(adminCategoriesProvider.future),
+      child: ListView(
+        padding: const EdgeInsets.all(MmSizes.pageGutter),
+        children: [
+          Text(
+            'Une catégorie en brouillon masque aux clients tous ses produits.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: MmSpace.s3),
+          ...switch (categories) {
+            AsyncData(:final value) when value.isEmpty => [
+              const MmTile(
+                title: 'Aucune catégorie',
+                icon: Icons.category_outlined,
+                children: [Text('Appuyez sur « + » pour créer une catégorie (ex. T-shirts, Mugs).')],
+              ),
+            ],
+            AsyncData(:final value) => [
+              for (final c in value) ...[
+                MmTile(
+                  title: c.name,
+                  icon: Icons.category_outlined,
+                  trailing: StatusBadge(status: c.status),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('/${c.slug} · ordre ${c.position}', style: Theme.of(context).textTheme.bodySmall),
+                        ),
+                        TextButton(onPressed: () => showCategorySheet(context, ref, c), child: const Text('Modifier')),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+              ],
+            ],
+            AsyncError(:final error) => [
+              MmBanner(
+                kind: MmBannerKind.error,
+                message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+              ),
+            ],
+            _ => [const Center(child: CircularProgressIndicator(color: MmColors.primary))],
+          },
+        ],
+      ),
+    );
+  }
+}
+
+/// Création ou modification d'une catégorie (feuille du bas).
+Future<void> showCategorySheet(BuildContext context, WidgetRef ref, CatalogCategory? category) async {
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: MmColors.tile,
+    builder: (_) => _CategorySheet(category: category),
+  );
+  if (saved ?? false) {
+    ref.invalidate(adminCategoriesProvider);
+    if (context.mounted) MmToast.show(context, 'Catégorie enregistrée', kind: MmBannerKind.success);
+  }
+}
+
+class _CategorySheet extends ConsumerStatefulWidget {
+  const _CategorySheet({required this.category});
+
+  final CatalogCategory? category;
+
+  @override
+  ConsumerState<_CategorySheet> createState() => _CategorySheetState();
+}
+
+class _CategorySheetState extends ConsumerState<_CategorySheet> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.category?.name);
+  late final _slug = TextEditingController(text: widget.category?.slug);
+  late final _position = TextEditingController(text: '${widget.category?.position ?? 0}');
+  late bool _slugTouched = widget.category != null;
+  late PublicationStatus _status = widget.category?.status ?? PublicationStatus.draft;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _slug.dispose();
+    _position.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(catalogRepositoryProvider)
+          .saveCategory(
+            id: widget.category?.id,
+            name: _name.text,
+            slug: _slug.text,
+            status: _status,
+            parentId: widget.category?.parentId,
+            description: widget.category?.description,
+            position: int.tryParse(_position.text) ?? 0,
+          );
+      if (mounted) Navigator.pop(context, true);
+    } on CatalogFailure catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        MmSizes.pageGutter,
+        0,
+        MmSizes.pageGutter,
+        MediaQuery.viewInsetsOf(context).bottom + MmSpace.s4,
+      ),
+      child: Form(
+        key: _form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.category == null ? 'Nouvelle catégorie' : 'Modifier la catégorie',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: MmSpace.s4),
+            if (_error != null) ...[
+              MmBanner(kind: MmBannerKind.error, message: _error!),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            MmTextField(
+              label: 'Nom',
+              hint: 'Ex. T-shirts',
+              controller: _name,
+              showLabelAbove: true,
+              onChanged: (v) {
+                if (!_slugTouched) _slug.text = slugify(v);
+              },
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez un nom.' : null,
+            ),
+            const SizedBox(height: MmSpace.s3),
+            MmTextField(
+              label: 'Adresse web',
+              controller: _slug,
+              showLabelAbove: true,
+              onChanged: (_) => _slugTouched = true,
+              validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
+                  ? null
+                  : 'Lettres minuscules, chiffres et tirets uniquement.',
+            ),
+            const SizedBox(height: MmSpace.s3),
+            MmTextField(
+              label: 'Ordre d\'affichage',
+              controller: _position,
+              showLabelAbove: true,
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: MmSpace.s3),
+            Wrap(
+              spacing: MmSpace.s2,
+              children: [
+                for (final s in PublicationStatus.values)
+                  _Segment(label: s.label, selected: _status == s, onTap: () => setState(() => _status = s)),
+              ],
+            ),
+            const SizedBox(height: MmSpace.s4),
+            MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -14,6 +14,8 @@ import '../../features/auth/presentation/sign_in_page.dart';
 import '../../features/auth/presentation/sign_up_page.dart';
 import '../../features/auth/presentation/splash_page.dart';
 import '../../features/auth/presentation/verify_email_page.dart';
+import '../../features/catalog/presentation/admin/admin_catalog_page.dart';
+import '../../features/catalog/presentation/admin/admin_product_editor_page.dart';
 import '../../features/home/presentation/home_shell_page.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/profile/presentation/address_form_page.dart';
@@ -113,6 +115,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
+      GoRoute(path: AdminCatalogPage.route, builder: (_, _) => const AdminCatalogPage()),
+      GoRoute(
+        path: AdminProductEditorPage.route,
+        builder: (_, state) {
+          final id = state.pathParameters['id'];
+          return AdminProductEditorPage(productId: id == 'nouveau' ? null : id);
+        },
+      ),
     ],
   );
 });
