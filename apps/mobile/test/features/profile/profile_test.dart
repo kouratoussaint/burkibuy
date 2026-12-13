@@ -1,0 +1,198 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/design_system/components/mm_tile.dart';
+import 'package:monmood/design_system/theme.dart';
+import 'package:monmood/design_system/tokens.g.dart';
+import 'package:monmood/features/profile/data/profile_repository.dart';
+import 'package:monmood/features/profile/domain/phone.dart';
+import 'package:monmood/features/profile/presentation/address_form_page.dart';
+import 'package:monmood/features/profile/presentation/addresses_page.dart';
+import 'package:monmood/features/profile/presentation/complete_profile_page.dart';
+import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:monmood/features/profile/presentation/widgets/profile_fields.dart';
+
+class _MockRepo extends Mock implements ProfileRepository {}
+
+const _maison = Address(
+  id: 'a1',
+  label: 'Maison',
+  city: 'Ouagadougou',
+  district: 'Tampouy',
+  sector: '21',
+  landmark: 'Près du marché, portail bleu',
+  isDefault: true,
+);
+const _bureau = Address(
+  id: 'a2',
+  label: 'Bureau',
+  city: 'Bobo-Dioulasso',
+  district: 'Koko',
+  sector: '4',
+  phone: '+22676000000',
+);
+
+void main() {
+  setUpAll(() => registerFallbackValue(const Address(label: 'x', city: 'x')));
+
+  group('Téléphone', () {
+    final bf = dialCodes.first;
+    test('+226 par défaut', () => expect(bf.code, defaultDialCode));
+    test('8 chiffres exigés au Burkina Faso', () {
+      expect(validateLocalNumber('70 00 00', bf), isNotNull);
+      expect(validateLocalNumber('70 00 00 00', bf), isNull);
+    });
+    test('facultatif : vide accepté', () => expect(validateLocalNumber('', bf, required: false), isNull));
+    test('format E.164 et retour', () {
+      expect(toE164(bf, '70 00 00 00'), '+22670000000');
+      final (dial, local) = splitE164('+22376000000');
+      expect(dial.country, 'Mali');
+      expect(local, '76 00 00 00');
+    });
+    test('résumé d\'adresse lisible', () => expect(_maison.summary, 'Ouagadougou · Tampouy · Secteur 21'));
+  });
+
+  group('Règle UI-01 : tuile blanche', () {
+    testWidgets('fond blanc et champs #F9FAFB dans la tuile', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MmTheme.light(),
+          home: const Scaffold(
+            body: MmTile(title: 'Vos informations', children: [TextField()]),
+          ),
+        ),
+      );
+      final box = tester.widget<Container>(
+        find.descendant(of: find.byType(MmTile), matching: find.byType(Container)).first,
+      );
+      expect((box.decoration! as BoxDecoration).color, MmColors.tile);
+      final ctx = tester.element(find.byType(TextField));
+      expect(Theme.of(ctx).inputDecorationTheme.fillColor, MmColors.fieldOnTile);
+      expect(find.text('Vos informations'), findsOneWidget);
+    });
+  });
+
+  group('Écrans', () {
+    late _MockRepo repo;
+    setUp(() {
+      repo = _MockRepo();
+      when(() => repo.cities()).thenAnswer((_) async => const []);
+      when(() => repo.avatarUrl(any())).thenAnswer((_) async => null);
+    });
+
+    Future<void> pump(WidgetTester tester, Widget page) async {
+      await tester.binding.setSurfaceSize(const Size(360, 1400));
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => page),
+          GoRoute(
+            path: AddressFormPage.route,
+            builder: (_, s) => AddressFormPage(address: s.extra as Address?),
+          ),
+          GoRoute(
+            path: '/accueil',
+            builder: (_, _) => const Scaffold(body: Text('Accueil')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Mes adresses : adresse par défaut mise en avant', (tester) async {
+      when(() => repo.listAddresses()).thenAnswer((_) async => [_maison, _bureau]);
+      await pump(tester, const AddressesPage());
+      expect(find.text('Par défaut'), findsOneWidget);
+      expect(find.text('Définir par défaut'), findsOneWidget);
+      expect(find.text('Contact sur place : +226 76 00 00 00'), findsOneWidget);
+      final tiles = tester.widgetList<MmTile>(find.byType(MmTile)).toList();
+      expect(tiles.where((t) => t.highlighted), hasLength(1));
+    });
+
+    testWidgets('Mes adresses : suppression confirmée avant envoi', (tester) async {
+      when(() => repo.listAddresses()).thenAnswer((_) async => [_maison, _bureau]);
+      when(() => repo.deleteAddress(any())).thenAnswer((_) async {});
+      await pump(tester, const AddressesPage());
+      await tester.tap(find.text('Supprimer').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Supprimer l\'adresse « Bureau » ?'), findsOneWidget);
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      verifyNever(() => repo.deleteAddress(any()));
+      await tester.tap(find.text('Supprimer').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Supprimer')));
+      await tester.pumpAndSettle();
+      verify(() => repo.deleteAddress('a2')).called(1);
+    });
+
+    testWidgets('Compléter mon profil : champs obligatoires et « Plus tard »', (tester) async {
+      when(() => repo.fetchProfile()).thenAnswer((_) async => const Profile());
+      when(() => repo.listAddresses()).thenAnswer((_) async => const []);
+      await pump(tester, const CompleteProfilePage());
+      expect(find.text('+226'), findsOneWidget);
+      expect(find.text('Adresse de livraison'), findsOneWidget);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Indiquez votre prénom.'), findsOneWidget);
+      verifyNever(
+        () => repo.updateProfile(
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+          whatsapp: any(named: 'whatsapp'),
+        ),
+      );
+      await tester.tap(find.text('Plus tard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Accueil'), findsOneWidget);
+    });
+
+    testWidgets('Compléter mon profil : enregistre profil et première adresse', (tester) async {
+      when(() => repo.fetchProfile()).thenAnswer((_) async => const Profile());
+      when(() => repo.listAddresses()).thenAnswer((_) async => const []);
+      when(
+        () => repo.updateProfile(
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+          whatsapp: any(named: 'whatsapp'),
+        ),
+      ).thenAnswer((_) async {});
+      when(() => repo.saveAddress(any(), makeDefault: any(named: 'makeDefault'))).thenAnswer((_) async => 'a1');
+      await pump(tester, const CompleteProfilePage());
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Awa');
+      await tester.enterText(fields.at(1), 'Ouédraogo');
+      await tester.enterText(fields.at(2), '70 00 00 00');
+      await tester.enterText(fields.at(3), 'Ouagadougou');
+      await tester.enterText(fields.at(4), 'Tampouy');
+      await tester.enterText(fields.at(6), 'Près du marché');
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      verify(() => repo.updateProfile(firstName: 'Awa', lastName: 'Ouédraogo', whatsapp: '+22670000000')).called(1);
+      final saved = verify(() => repo.saveAddress(captureAny(), makeDefault: true)).captured.single as Address;
+      expect(saved.city, 'Ouagadougou');
+      expect(saved.landmark, 'Près du marché');
+    });
+
+    testWidgets('Ville : liste configurée puis « Autre localité » en saisie libre', (tester) async {
+      when(() => repo.cities()).thenAnswer((_) async => const ['Ouagadougou', 'Bobo-Dioulasso']);
+      when(() => repo.fetchProfile()).thenAnswer((_) async => const Profile());
+      when(() => repo.listAddresses()).thenAnswer((_) async => const []);
+      await pump(tester, const CompleteProfilePage());
+      expect(find.text('Choisir une ville'), findsOneWidget);
+      expect(find.text('Localité'), findsNothing);
+      await tester.tap(find.text('Choisir une ville'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(CityField.other).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Localité'), findsOneWidget);
+    });
+  });
+}

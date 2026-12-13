@@ -15,7 +15,7 @@ Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCH
 | D7 | SMTP dédié : Brevo, domaine fasosoft.com | Nom d'expéditeur « MON MOOD. » ; SPF/DKIM à configurer |
 | D8 | Mot de passe : 8 caractères min, 1 majuscule, 1 minuscule, 1 chiffre | App + Supabase Auth |
 | D9 | Stock quantitatif retenu au MVP | Module Stock (stock_levels, stock_movements) ; règles en attente de S1 à S5 |
-| D10 | Écran « Compléter mon profil » décliné en Thème B | Maquette soumise avant code |
+| D10 | Écran « Compléter mon profil » décliné en Thème B | Maquette validée le 13/12/2026 (planche 01 + tuiles blanches) ; devient la règle UI-01/UI-02 |
 | D11 | Prototype 3D après l'éditeur 2D | J5 séquentiel ; planning total ≈ 31 à 43 semaines |
 
 ## Informations reçues
@@ -33,3 +33,25 @@ Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCH
 - S1 à S5 : règles du stock (objets suivis, réservation, stock insuffisant, lieux, alertes).
 - Sous-domaine de l'admin Web.
 - Fichier source du logo (T8).
+
+## Règle d'interface ajoutée le 13/12/2026
+
+**UI-01 — Tuiles blanches** (et UI-02 — barre d'actions en bas), demandée par le porteur du projet après validation de la maquette : toute section de contenu est posée sur une tuile blanche sur le fond `#F9FAFB`. Détail et tokens : `docs/ux/REGLES_UI.md`. S'applique à l'application Android et à l'admin Web.
+
+## Réponses stock (13/12/2026, jalon 3)
+
+| # | Question | Réponse |
+| --- | --- | --- |
+| S1 | Périmètre du stock | Les articles (vierges), par variante. Pas de consommables. |
+| S2 | Réservation à la confirmation, sortie au lancement en production | Oui |
+| S3 | Stock insuffisant : commande bloquée ou acceptée avec délai ? | **B** : commande acceptée avec un délai plus long ; l'atelier est alerté pour se réapprovisionner |
+| S4 | Un seul lieu de stockage | Oui |
+| S5 | Alerte de réapprovisionnement par variante | Oui |
+
+## Logo officiel (T8, 13/12/2026)
+
+Reçu et intégré sans retouche (`docs/brand/`). Fond blanc opaque : posé sur une tuile blanche sur fond sombre. Restent souhaités : version à fond transparent et symbole carré pour l'icône Android.
+
+## Règle de fusion (13/12/2026)
+
+Le porteur de projet demande que les pull requests soient fusionnées dès que tout est vert (CI et tests), sans attendre une validation manuelle supplémentaire. La démonstration sur appareil reste nécessaire pour déclarer un jalon terminé.

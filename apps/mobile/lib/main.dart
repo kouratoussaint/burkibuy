@@ -1,0 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'app.dart';
+import 'core/config/env.dart';
+import 'core/storage/secure_session_storage.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (!Env.isConfigured) {
+    runApp(const _MissingConfigApp());
+    return;
+  }
+
+  await Supabase.initialize(
+    url: Env.supabaseOrigin,
+    publishableKey: Env.supabasePublishableKey,
+    authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
+  );
+
+  runApp(const ProviderScope(child: MonMoodApp()));
+}
+
+/// Affiché si l'application est compilée sans SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY.
+class _MissingConfigApp extends StatelessWidget {
+  const _MissingConfigApp();
+
+  @override
+  Widget build(BuildContext context) => const MaterialApp(
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Configuration manquante : compiler avec --dart-define-from-file=env/dev.json',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    ),
+  );
+}

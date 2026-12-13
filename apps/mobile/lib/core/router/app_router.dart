@@ -1,0 +1,118 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../features/admin/presentation/admin_home_page.dart';
+import '../../features/admin/presentation/admin_users_page.dart';
+import '../../features/auth/presentation/forgot_password_page.dart';
+import '../../features/auth/presentation/onboarding_page.dart';
+import '../../features/auth/presentation/reset_password_page.dart';
+import '../../features/auth/presentation/sign_in_page.dart';
+import '../../features/auth/presentation/sign_up_page.dart';
+import '../../features/auth/presentation/splash_page.dart';
+import '../../features/auth/presentation/verify_email_page.dart';
+import '../../features/home/presentation/home_shell_page.dart';
+import '../../features/profile/data/profile_repository.dart';
+import '../../features/profile/presentation/address_form_page.dart';
+import '../../features/profile/presentation/addresses_page.dart';
+import '../../features/profile/presentation/complete_profile_page.dart';
+import '../supabase/providers.dart';
+
+abstract final class Routes {
+  static const splash = '/';
+  static const onboarding = '/presentation';
+  static const signUp = '/inscription';
+  static const verifyEmail = '/verification';
+  static const signIn = '/connexion';
+  static const forgotPassword = '/mot-de-passe-oublie';
+  static const resetPassword = '/nouveau-mot-de-passe';
+  static const home = '/accueil';
+  static const admin = '/admin';
+  static const adminUsers = '/admin/utilisateurs';
+  static const completeProfile = '/profil/completer';
+  static const addresses = '/profil/adresses';
+  static const addressForm = AddressFormPage.route;
+
+  /// Écrans accessibles sans session.
+  static const public = {splash, onboarding, signUp, verifyEmail, signIn, forgotPassword};
+}
+
+/// Prévient le routeur à chaque changement de session (connexion, déconnexion,
+/// lien de réinitialisation ouvert depuis l'e-mail).
+class SessionListenable extends ChangeNotifier {
+  SessionListenable(Stream<AuthState> changes) {
+    _sub = changes.listen((state) {
+      switch (state.event) {
+        case AuthChangeEvent.passwordRecovery:
+          recovering = true;
+        case AuthChangeEvent.userUpdated || AuthChangeEvent.signedOut:
+          recovering = false;
+        default:
+          break;
+      }
+      notifyListeners();
+    });
+  }
+
+  late final StreamSubscription<AuthState> _sub;
+  bool recovering = false;
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+}
+
+final sessionListenableProvider = Provider<SessionListenable>((ref) {
+  final listenable = SessionListenable(ref.watch(authRepositoryProvider).changes);
+  ref.onDispose(listenable.dispose);
+  return listenable;
+});
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final repo = ref.watch(authRepositoryProvider);
+  final session = ref.watch(sessionListenableProvider);
+
+  return GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: session,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      final signedIn = repo.currentSession != null;
+      if (session.recovering) return loc == Routes.resetPassword ? null : Routes.resetPassword;
+      if (loc == Routes.splash) return null; // le splash décide seul après vérification
+      if (!signedIn && !Routes.public.contains(loc)) return Routes.signIn;
+      if (signedIn && Routes.public.contains(loc)) return Routes.home;
+      return null;
+    },
+    routes: [
+      GoRoute(path: Routes.splash, builder: (_, _) => const SplashPage()),
+      GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingPage()),
+      GoRoute(
+        path: Routes.signUp,
+        builder: (_, state) => SignUpPage(initialEmail: state.uri.queryParameters['email']),
+      ),
+      GoRoute(
+        path: Routes.verifyEmail,
+        builder: (_, state) => VerifyEmailPage(email: state.uri.queryParameters['email'] ?? ''),
+      ),
+      GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
+      GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
+      GoRoute(path: Routes.resetPassword, builder: (_, _) => const ResetPasswordPage()),
+      GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
+      GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfilePage()),
+      GoRoute(path: Routes.addresses, builder: (_, _) => const AddressesPage()),
+      GoRoute(
+        path: Routes.addressForm,
+        builder: (_, state) => AddressFormPage(address: state.extra as Address?),
+      ),
+      // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
+      GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
+      GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
+    ],
+  );
+});

@@ -1,0 +1,136 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/design_system/theme.dart';
+import 'package:monmood/features/admin/data/admin_users_repository.dart';
+import 'package:monmood/features/admin/domain/admin_modules.dart';
+import 'package:monmood/features/admin/presentation/admin_users_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _MockRepo extends Mock implements AdminUsersRepository {}
+
+Map<String, dynamic> _row({String status = 'active', List<String> roles = const ['caissier'], int total = 2}) => {
+  'user_id': '00000000-0000-4000-8000-000000000001',
+  'email': 'caisse@monmood.bf',
+  'first_name': 'Awa',
+  'last_name': 'Zongo',
+  'whatsapp_e164': '+22670000000',
+  'status': status,
+  'roles': roles,
+  'created_at': '2026-12-13T12:00:00Z',
+  'total_count': total,
+};
+
+void main() {
+  group('Modules admin filtrés par permissions', () {
+    test('aucun module sans permission', () => expect(visibleAdminModules({}), isEmpty));
+    test('Utilisateurs & Rôles seulement avec users.manage', () {
+      expect(visibleAdminModules({'orders.read'}).map((m) => m.label), isNot(contains('Utilisateurs & Rôles')));
+      expect(visibleAdminModules({'users.manage'}).single.label, 'Utilisateurs & Rôles');
+    });
+    test('mêmes 14 modules que l\'admin Web', () => expect(adminModules, hasLength(14)));
+    test('seul Utilisateurs & Rôles est disponible au jalon 2', () {
+      expect(adminModules.where((m) => m.available).map((m) => m.label), ['Utilisateurs & Rôles']);
+    });
+  });
+
+  group('Données et erreurs', () {
+    test('lit une ligne de admin_list_users', () {
+      final u = AdminUser.fromJson(_row(status: 'suspended'));
+      expect(u.displayName, 'Awa Zongo');
+      expect(u.active, isFalse);
+      expect(u.roles, ['caissier']);
+    });
+    test('refuse un statut inconnu', () {
+      expect(() => AdminUser.fromJson(_row(status: 'deleted')), throwsFormatException);
+    });
+    test('refus de droit : message générique', () {
+      expect(
+        mapAdminError(const PostgrestException(message: 'permission denied', code: '42501')).message,
+        'Vous n\'avez pas la permission d\'effectuer cette action.',
+      );
+    });
+    test('message métier du serveur conservé', () {
+      const msg = 'Impossible de retirer le dernier super administrateur.';
+      expect(mapAdminError(const PostgrestException(message: msg, code: '22023')).message, msg);
+    });
+  });
+
+  group('Écran Utilisateurs & Rôles', () {
+    late _MockRepo repo;
+    setUp(() {
+      repo = _MockRepo();
+      when(() => repo.listRoles()).thenAnswer((_) async => [const AdminRole(code: 'caissier', name: 'Caissier')]);
+    });
+
+    Future<void> pump(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [adminUsersRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(theme: MmTheme.light(), home: const AdminUsersPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('affiche les comptes, leurs rôles et leur statut', (tester) async {
+      when(
+        () => repo.listUsers(
+          search: any(named: 'search'),
+          staffOnly: any(named: 'staffOnly'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => [AdminUser.fromJson(_row(status: 'suspended', total: 1))]);
+      await pump(tester);
+      expect(find.text('Awa Zongo'), findsOneWidget);
+      expect(find.text('Caissier'), findsOneWidget);
+      expect(find.text('Suspendu'), findsOneWidget);
+      expect(find.text('Charger plus'), findsNothing);
+    });
+
+    testWidgets('propose « Charger plus » quand il reste des comptes', (tester) async {
+      when(
+        () => repo.listUsers(
+          search: any(named: 'search'),
+          staffOnly: any(named: 'staffOnly'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => [AdminUser.fromJson(_row(total: 40))]);
+      await pump(tester);
+      expect(find.text('Charger plus'), findsOneWidget);
+    });
+
+    testWidgets('affiche l\'erreur du serveur', (tester) async {
+      when(
+        () => repo.listUsers(
+          search: any(named: 'search'),
+          staffOnly: any(named: 'staffOnly'),
+          page: any(named: 'page'),
+        ),
+      ).thenThrow(const AdminFailure('Vous n\'avez pas la permission d\'effectuer cette action.'));
+      await pump(tester);
+      expect(find.text('Vous n\'avez pas la permission d\'effectuer cette action.'), findsOneWidget);
+    });
+
+    testWidgets('la recherche n\'interroge le serveur qu\'après la frappe', (tester) async {
+      when(
+        () => repo.listUsers(
+          search: any(named: 'search'),
+          staffOnly: any(named: 'staffOnly'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => []);
+      await pump(tester);
+      expect(find.text('Aucun utilisateur ne correspond.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'a');
+      await tester.enterText(find.byType(TextField), 'aw');
+      await tester.enterText(find.byType(TextField), 'awa');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      verify(() => repo.listUsers(search: 'awa', staffOnly: true, page: 0)).called(1);
+      verifyNever(() => repo.listUsers(search: 'aw', staffOnly: true, page: 0));
+    });
+  });
+}

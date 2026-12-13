@@ -1,0 +1,43 @@
+name: ci-web
+
+on:
+  pull_request:
+    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
+  push:
+    branches: [main]
+    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/admin_web
+
+jobs:
+  web:
+    name: Typage, lint, tests et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/admin_web/pnpm-lock.yaml
+      - name: Tokens à jour
+        working-directory: .
+        run: node scripts/generate-tokens.mjs --check
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Build (valeurs factices, aucun secret)
+        run: pnpm build
+        env:
+          VITE_SUPABASE_URL: https://ci.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci

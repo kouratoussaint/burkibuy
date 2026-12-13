@@ -1,0 +1,176 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/core/router/app_router.dart';
+import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/design_system/theme.dart';
+import 'package:monmood/features/auth/data/auth_repository.dart';
+import 'package:monmood/features/auth/presentation/sign_in_page.dart';
+import 'package:monmood/features/auth/presentation/sign_up_page.dart';
+import 'package:monmood/features/auth/presentation/verify_email_page.dart';
+
+class _MockAuth extends Mock implements AuthRepository {}
+
+/// Monte une page avec un routeur minimal qui enregistre les navigations.
+Future<List<String>> _pump(WidgetTester tester, Widget page, AuthRepository repo) async {
+  final visited = <String>[];
+  final router = GoRouter(
+    initialLocation: '/test',
+    routes: [
+      GoRoute(path: '/test', builder: (_, _) => page),
+      for (final path in [Routes.home, Routes.signIn, Routes.signUp, Routes.verifyEmail, Routes.forgotPassword])
+        GoRoute(
+          path: path,
+          builder: (_, state) {
+            visited.add(state.uri.toString());
+            return const Scaffold(body: Text('destination'));
+          },
+        ),
+    ],
+  );
+  await tester.binding.setSurfaceSize(const Size(400, 1400));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return visited;
+}
+
+void main() {
+  late _MockAuth repo;
+  setUp(() => repo = _MockAuth());
+
+  group('Connexion', () {
+    testWidgets('affiche les erreurs de saisie sans appeler le serveur', (tester) async {
+      await _pump(tester, const SignInPage(), repo);
+      await tester.tap(find.text('Se connecter').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Saisissez votre adresse e-mail.'), findsOneWidget);
+      expect(find.text('Saisissez votre mot de passe.'), findsOneWidget);
+      verifyNever(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
+    });
+
+    testWidgets('affiche « E-mail ou mot de passe incorrect. » en cas d\'échec', (tester) async {
+      when(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const AuthFailure('E-mail ou mot de passe incorrect.'));
+      await _pump(tester, const SignInPage(), repo);
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Mauvais1');
+      await tester.tap(find.text('Se connecter').last);
+      await tester.pumpAndSettle();
+      expect(find.text('E-mail ou mot de passe incorrect.'), findsOneWidget);
+    });
+
+    testWidgets('redirige vers la vérification si l\'e-mail n\'est pas confirmé', (tester) async {
+      when(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const AuthFailure('x', emailNotConfirmed: true));
+      final visited = await _pump(tester, const SignInPage(), repo);
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
+      await tester.tap(find.text('Se connecter').last);
+      await tester.pumpAndSettle();
+      expect(visited.single, '${Routes.verifyEmail}?email=client%40monmood.bf');
+    });
+
+    testWidgets('ouvre l\'accueil après une connexion réussie', (tester) async {
+      when(
+        () => repo.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async {});
+      final visited = await _pump(tester, const SignInPage(), repo);
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
+      await tester.tap(find.text('Se connecter').last);
+      await tester.pumpAndSettle();
+      expect(visited, [Routes.home]);
+    });
+  });
+
+  group('Inscription', () {
+    testWidgets('exige l\'acceptation des CGU', (tester) async {
+      await _pump(tester, const SignUpPage(), repo);
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
+      await tester.enterText(find.byType(TextFormField).at(2), 'Abcdefg1');
+      await tester.tap(find.text('S\'inscrire'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Acceptez les Conditions'), findsOneWidget);
+      verifyNever(
+        () => repo.signUp(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
+    });
+
+    testWidgets('refuse un mot de passe qui ne respecte pas les règles', (tester) async {
+      await _pump(tester, const SignUpPage(), repo);
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(1), 'abcdefgh');
+      await tester.enterText(find.byType(TextFormField).at(2), 'abcdefgh');
+      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.text('S\'inscrire'));
+      await tester.pumpAndSettle();
+      expect(find.text('Le mot de passe ne respecte pas toutes les règles.'), findsOneWidget);
+      verifyNever(
+        () => repo.signUp(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
+    });
+
+    testWidgets('crée le compte puis ouvre la vérification d\'e-mail', (tester) async {
+      when(
+        () => repo.signUp(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async {});
+      final visited = await _pump(tester, const SignUpPage(), repo);
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
+      await tester.enterText(find.byType(TextFormField).at(2), 'Abcdefg1');
+      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.text('S\'inscrire'));
+      await tester.pumpAndSettle();
+      verify(() => repo.signUp(email: 'client@monmood.bf', password: 'Abcdefg1')).called(1);
+      expect(visited.single, '${Routes.verifyEmail}?email=client%40monmood.bf');
+    });
+  });
+
+  group('Vérification de l\'e-mail', () {
+    testWidgets('bloque le renvoi pendant le compte à rebours puis l\'autorise', (tester) async {
+      when(() => repo.resendVerification(any())).thenAnswer((_) async {});
+      await _pump(tester, const VerifyEmailPage(email: 'client@monmood.bf', cooldown: Duration(seconds: 2)), repo);
+      expect(find.text('Renvoyer le lien (2 s)'), findsOneWidget);
+      await tester.tap(find.text('Renvoyer le lien (2 s)'));
+      verifyNever(() => repo.resendVerification(any()));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.text('Renvoyer le lien'));
+      await tester.pump();
+      verify(() => repo.resendVerification('client@monmood.bf')).called(1);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  });
+}

@@ -1,0 +1,48 @@
+name: ci-mobile
+
+on:
+  pull_request:
+    paths: ['apps/mobile/**', 'packages/design_tokens/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-mobile.yml']
+  push:
+    branches: [main]
+    paths: ['apps/mobile/**', 'packages/design_tokens/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-mobile.yml']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/mobile
+
+jobs:
+  flutter:
+    name: Analyse, tests et build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Tokens à jour
+        working-directory: .
+        run: node scripts/generate-tokens.mjs --check
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Formatage
+        run: dart format --output=none --set-exit-if-changed $(find lib test -name '*.dart' ! -name '*.g.dart')
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build APK de vérification (sans secret)
+        run: >
+          flutter build apk --debug
+          --dart-define=SUPABASE_URL=https://ci.invalid
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=ci

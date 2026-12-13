@@ -1,0 +1,55 @@
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
+import './styles/tokens.css'
+import './styles/global.css'
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { AdminLayout } from './app/AdminLayout'
+import { NAV_ITEMS } from './app/navigation'
+import { SessionProvider } from './app/session'
+import { LoginPage } from './features/auth/LoginPage'
+import { PendingPage } from './features/pending/PendingPage'
+import { UsersPage } from './features/users/UsersPage'
+import { isConfigured } from './lib/supabase'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
+})
+
+const router = createBrowserRouter([
+  { path: '/connexion', element: <LoginPage /> },
+  {
+    path: '/',
+    element: <AdminLayout />,
+    children: [
+      { path: 'utilisateurs', element: <UsersPage /> },
+      ...NAV_ITEMS.filter((i) => i.milestone).map((i) =>
+        i.path === '/' ? { index: true, element: <PendingPage /> } : { path: i.path.slice(1), element: <PendingPage /> },
+      ),
+    ],
+  },
+])
+
+const root = document.getElementById('root')
+if (!root) throw new Error('Élément #root introuvable')
+
+createRoot(root).render(
+  <StrictMode>
+    {isConfigured ? (
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <RouterProvider router={router} />
+        </SessionProvider>
+      </QueryClientProvider>
+    ) : (
+      <p className="mm-center">Configuration manquante : renseigner VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY.</p>
+    )}
+  </StrictMode>,
+)

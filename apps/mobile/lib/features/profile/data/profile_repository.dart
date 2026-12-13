@@ -1,0 +1,200 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class Profile {
+  const Profile({this.firstName, this.lastName, this.whatsapp, this.avatarPath, this.completedAt});
+
+  factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+    firstName: j['first_name'] as String?,
+    lastName: j['last_name'] as String?,
+    whatsapp: j['whatsapp_e164'] as String?,
+    avatarPath: j['avatar_path'] as String?,
+    completedAt: j['profile_completed_at'] == null ? null : DateTime.parse(j['profile_completed_at'] as String),
+  );
+
+  final String? firstName;
+  final String? lastName;
+  final String? whatsapp;
+  final String? avatarPath;
+  final DateTime? completedAt;
+
+  bool get isComplete => completedAt != null;
+}
+
+/// Adresse au format validé (M9) : ville, quartier, secteur, repère.
+class Address {
+  const Address({
+    this.id,
+    required this.label,
+    required this.city,
+    this.district,
+    this.sector,
+    this.landmark,
+    this.phone,
+    this.isDefault = false,
+  });
+
+  factory Address.fromJson(Map<String, dynamic> j) => Address(
+    id: j['id'] as String,
+    label: (j['label'] as String?) ?? 'Adresse',
+    city: j['city'] as String,
+    district: j['district'] as String?,
+    sector: j['sector'] as String?,
+    landmark: j['landmark'] as String?,
+    phone: j['phone'] as String?,
+    isDefault: (j['is_default'] as bool?) ?? false,
+  );
+
+  final String? id;
+  final String label;
+  final String city;
+  final String? district;
+  final String? sector;
+  final String? landmark;
+  final String? phone;
+  final bool isDefault;
+
+  /// Ligne lisible : « Ouagadougou · Tampouy · Secteur 21 ».
+  String get summary => [
+    city,
+    if (district != null && district!.isNotEmpty) district!,
+    if (sector != null && sector!.isNotEmpty) 'Secteur $sector',
+  ].join(' · ');
+
+  Map<String, dynamic> toRow(String userId) => {
+    'user_id': userId,
+    'label': label,
+    'city': city.trim(),
+    'district': _blankToNull(district),
+    'sector': _blankToNull(sector),
+    'landmark': _blankToNull(landmark),
+    'phone': _blankToNull(phone),
+  };
+
+  static String? _blankToNull(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+}
+
+class ProfileFailure implements Exception {
+  const ProfileFailure(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Profil et adresses du client connecté. La RLS limite chaque requête à ses données.
+class ProfileRepository {
+  ProfileRepository(this._client);
+
+  final SupabaseClient _client;
+
+  String get _uid {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw const ProfileFailure('Session expirée. Reconnectez-vous.');
+    return id;
+  }
+
+  Future<Profile> fetchProfile() => _guard(() async {
+    final row = await _client
+        .from('profiles')
+        .select('first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at')
+        .eq('id', _uid)
+        .single();
+    return Profile.fromJson(row);
+  });
+
+  Future<void> updateProfile({required String firstName, required String lastName, required String whatsapp}) =>
+      _guard(() async {
+        await _client
+            .from('profiles')
+            .update({'first_name': firstName.trim(), 'last_name': lastName.trim(), 'whatsapp_e164': whatsapp})
+            .eq('id', _uid);
+      });
+
+  /// Dépose la photo dans avatars/`uid`/ et enregistre son chemin dans le profil.
+  Future<String> uploadAvatar(Uint8List bytes, {required String extension}) => _guard(() async {
+    final ext = extension.toLowerCase() == 'png' ? 'png' : 'jpg';
+    final path = '$_uid/avatar.$ext';
+    await _client.storage
+        .from('avatars')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(upsert: true, contentType: ext == 'png' ? 'image/png' : 'image/jpeg'),
+        );
+    await _client.from('profiles').update({'avatar_path': path}).eq('id', _uid);
+    return path;
+  });
+
+  /// URL temporaire (1 h) de la photo, le bucket étant privé.
+  Future<String?> avatarUrl(String? path) async {
+    if (path == null) return null;
+    try {
+      return await _client.storage.from('avatars').createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Address>> listAddresses() => _guard(() async {
+    final rows = await _client
+        .from('addresses')
+        .select('id, label, city, district, sector, landmark, phone, is_default')
+        .eq('user_id', _uid)
+        .order('is_default', ascending: false)
+        .order('created_at');
+    return rows.map(Address.fromJson).toList();
+  });
+
+  Future<String> saveAddress(Address address, {required bool makeDefault}) => _guard(() async {
+    final String id;
+    if (address.id == null) {
+      final row = await _client.from('addresses').insert(address.toRow(_uid)).select('id').single();
+      id = row['id'] as String;
+    } else {
+      await _client.from('addresses').update(address.toRow(_uid)).eq('id', address.id!);
+      id = address.id!;
+    }
+    if (makeDefault) await setDefaultAddress(id);
+    return id;
+  });
+
+  Future<void> setDefaultAddress(String id) => _guard(() async {
+    await _client.rpc<dynamic>('set_default_address', params: {'p_address_id': id});
+  });
+
+  Future<void> deleteAddress(String id) => _guard(() async {
+    await _client.from('addresses').delete().eq('id', id);
+  });
+
+  /// Villes proposées dans le menu (paramètre public `address.cities`).
+  /// Liste vide tant que l'atelier ne l'a pas fournie : la saisie reste libre.
+  Future<List<String>> cities() async {
+    try {
+      final row = await _client.from('app_settings').select('value').eq('key', 'address.cities').maybeSingle();
+      final value = row?['value'];
+      return value is List ? value.map((e) => e.toString()).toList() : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on ProfileFailure {
+      rethrow;
+    } on PostgrestException catch (e) {
+      throw ProfileFailure(switch (e.code) {
+        '23514' => 'Une information saisie n\'est pas au bon format.',
+        '42501' => 'Action non autorisée.',
+        'P0002' => 'Adresse introuvable.',
+        _ => 'Enregistrement impossible. Vérifiez votre connexion et réessayez.',
+      });
+    } on StorageException {
+      throw const ProfileFailure('Envoi de la photo impossible (2 Mo maximum, JPEG ou PNG).');
+    } catch (_) {
+      throw const ProfileFailure('Connexion impossible. Vérifiez votre réseau et réessayez.');
+    }
+  }
+}
