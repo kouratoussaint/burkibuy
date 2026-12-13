@@ -12,5 +12,23 @@ abstract final class Env {
   /// Version des CGU acceptées à l'inscription (à aligner sur app_settings).
   static const termsVersion = '2026-12-13';
 
+  /// APK de test uniquement (`--dart-define=SHOW_ERROR_DETAILS=true`) : ajoute le code
+  /// technique sous les messages d'erreur pour le diagnostic. Jamais en production.
+  static const showErrorDetails = bool.fromEnvironment('SHOW_ERROR_DETAILS');
+
+  /// Description non secrète de la configuration (hôte + type de clé), pour le diagnostic.
+  static String get diagnostic {
+    final host = Uri.tryParse(supabaseUrl)?.host ?? '?';
+    final key = supabasePublishableKey;
+    final kind = key.startsWith('sb_publishable_')
+        ? 'publishable'
+        : key.startsWith('eyJ')
+        ? 'anon (ancienne)'
+        : key.startsWith('sb_secret_')
+        ? 'SECRÈTE'
+        : 'inconnue';
+    return 'serveur=${host.isEmpty ? supabaseUrl : host}, clé=$kind';
+  }
+
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }

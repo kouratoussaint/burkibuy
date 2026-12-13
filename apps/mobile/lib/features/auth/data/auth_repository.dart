@@ -4,10 +4,17 @@ import '../../../core/config/env.dart';
 
 /// Erreur d'authentification présentée à l'utilisateur, en français clair.
 class AuthFailure implements Exception {
-  const AuthFailure(this.message, {this.emailNotConfirmed = false});
+  const AuthFailure(this.userMessage, {this.emailNotConfirmed = false, this.detail});
 
-  final String message;
+  /// Message des maquettes (planche 11).
+  final String userMessage;
   final bool emailNotConfirmed;
+
+  /// Détail technique, affiché seulement dans l'APK de test (Env.showErrorDetails).
+  final String? detail;
+
+  String get message =>
+      Env.showErrorDetails && detail != null ? '$userMessage\n[$detail ; ${Env.diagnostic}]' : userMessage;
 
   @override
   String toString() => message;
@@ -54,17 +61,19 @@ class AuthRepository {
       await action();
     } on AuthException catch (e) {
       throw mapAuthError(e);
-    } catch (_) {
-      throw const AuthFailure('Connexion impossible. Vérifiez votre réseau et réessayez.');
+    } catch (e) {
+      throw AuthFailure('Connexion impossible. Vérifiez votre réseau et réessayez.', detail: e.runtimeType.toString());
     }
   }
 }
 
 /// Traduit les erreurs Supabase Auth en messages des maquettes (planche 11).
 AuthFailure mapAuthError(AuthException e) {
+  final raw = 'code=${e.code ?? '-'} http=${e.statusCode ?? '-'} ${e.message}';
+  final detail = raw.length > 160 ? raw.substring(0, 160) : raw;
   // Réseau absent ou serveur injoignable : pas de réponse HTTP, donc pas de code.
   if (e is AuthRetryableFetchException || (e.code == null && e.statusCode == null)) {
-    return const AuthFailure('Connexion impossible. Vérifiez votre réseau et réessayez.');
+    return AuthFailure('Connexion impossible. Vérifiez votre réseau et réessayez.', detail: detail);
   }
   final code = e.code ?? '';
   switch (code) {
@@ -85,6 +94,6 @@ AuthFailure mapAuthError(AuthException e) {
     case 'same_password':
       return const AuthFailure('Choisissez un mot de passe différent de l\'ancien.');
     default:
-      return const AuthFailure('Une erreur est survenue. Réessayez.');
+      return AuthFailure('Une erreur est survenue. Réessayez.', detail: detail);
   }
 }

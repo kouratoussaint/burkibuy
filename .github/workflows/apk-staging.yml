@@ -54,7 +54,8 @@ jobs:
         run: |
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY"
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY" \
+            --dart-define=SHOW_ERROR_DETAILS=true
           mkdir -p build/out
           cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-staging.apk
           mv build/app/outputs/flutter-apk/app-release.apk "build/MONMOOD-staging-${GITHUB_SHA::7}.apk"
