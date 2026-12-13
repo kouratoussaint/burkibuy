@@ -4,9 +4,10 @@ import '../tokens.g.dart';
 
 /// Logo officiel MON MOOD. (fichier reçu le 13/12/2026, `docs/brand/README.md`).
 ///
-/// Règle du dossier : le logo n'est jamais redessiné, recoloré, recadré ni détouré.
-/// Le fichier a un fond blanc opaque : sur fond sombre ([onDark]), il est posé sur
-/// une tuile blanche plutôt que retouché.
+/// Règle du dossier : le logo n'est jamais redessiné, recoloré ni recadré.
+/// Fichier à fond transparent : affiché directement sur fond clair. Sur fond sombre
+/// ([onDark]), le bleu nuit du « m » et de « Mon » serait illisible : il est posé
+/// sur une tuile blanche.
 class MmLogo extends StatelessWidget {
   const MmLogo({super.key, this.height = 72, this.onDark = false});
 

@@ -9,7 +9,7 @@ node scripts/generate-email-templates.mjs --check  # contrôle (CI ci-db)
 
 - Aperçu interactif : `docs/email/apercu.html` (valeurs d'exemple, boutons « Copier l'objet » et « Copier le HTML »).
 - Objets et clés : `docs/email/objets.json`. En local, `supabase/config.toml` les charge automatiquement.
-- Charte : fond #F9FAFB, tuile blanche (UI-01), bande orange #FF7A00, bouton orange à texte #111827 (D2), logo officiel non retouché servi par jsDelivr depuis `docs/brand/logo-officiel.png` (branche main).
+- Charte : fond #F9FAFB, tuile blanche (UI-01), bande orange #FF7A00, bouton orange à texte #111827 (D2), logo officiel (fond transparent) redimensionné, servi par jsDelivr depuis `docs/brand/logo-email.png` (branche main).
 - Ne jamais modifier les fichiers de `supabase/templates/` à la main : modifier le générateur.
 
 ## Installer sur le projet Supabase hébergé (une fois, puis à chaque changement)
@@ -31,4 +31,4 @@ Tableau de bord Supabase → **Authentication → Emails → Templates**. Pour c
 
 - **Brevo : désactiver le suivi des clics** pour les e-mails transactionnels ; la réécriture des liens casse les liens de confirmation Supabase.
 - Les textes annoncent une validité de **1 heure** : c'est la valeur par défaut (`otp_expiry = 3600`). Si elle change dans Supabase, régénérer les modèles.
-- Le logo (725 Ko, fond blanc opaque) s'affiche sur la tuile blanche. Une version à fond transparent et allégée améliorerait le rendu et le poids.
+- Logo : version transparente redimensionnée (`docs/brand/logo-email.png`, 70 Ko), posée sur la tuile blanche.
