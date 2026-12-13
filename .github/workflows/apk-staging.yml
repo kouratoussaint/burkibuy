@@ -1,0 +1,59 @@
+name: apk-staging
+
+# APK de démonstration relié au projet Supabase de test (environnement GitHub « staging »).
+# Lancement : onglet Actions → apk-staging → Run workflow (une fois ce fichier sur main),
+# ou push sur la branche `build/apk-staging`.
+# Secrets lus dans l'environnement staging (valeurs publiques, aucune clé service_role) :
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
+# Signature : clé de débogage Flutter (démonstration uniquement, jamais publié sur le Play Store).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/apk-staging']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - name: Secrets présents
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::Secret VITE_SUPABASE_URL absent de l'environnement staging"; exit 1; }
+          [ -n "$KEY" ] || { echo "::error::Secret VITE_SUPABASE_PUBLISHABLE_KEY absent de l'environnement staging"; exit 1; }
+          case "$KEY" in sb_secret_*|*service_role*) echo "::error::Clé secrète refusée : utiliser la clé publishable"; exit 1;; esac
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Build APK
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY"
+          mv build/app/outputs/flutter-apk/app-release.apk "build/MONMOOD-staging-${GITHUB_SHA::7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MONMOOD-staging-apk
+          path: apps/mobile/build/MONMOOD-staging-*.apk
+          retention-days: 14

@@ -34,6 +34,9 @@ node scripts/generate-tokens.mjs
 
 # Appliquer les migrations à staging (GitHub Actions, workflow deploy)
 git push origin HEAD:deploy/staging
+
+# APK de démonstration relié à staging (workflow apk-staging, artefact téléchargeable)
+git push origin HEAD:build/apk-staging
 ```
 
 ## Variables d'environnement (noms seulement)
