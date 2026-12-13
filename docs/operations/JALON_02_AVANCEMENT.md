@@ -10,7 +10,7 @@ Date : 13 décembre 2026 · Branche : `j2/fondations` · Statut : **en cours** (
 | Base | Schéma `private`, profils, adresses (ville, quartier, secteur, repère), paramètres, 30 permissions, 6 rôles, matrice validée, audit en ajout seul, RPC d'administration, bootstrap du premier super admin | 41 tests pgTAP verts (local) |
 | Auth Supabase | Vérification d'e-mail obligatoire, mot de passe D8, renvoi limité à 60 s, lien profond `monmood://auth-callback` | Config locale |
 | Design tokens | Source JSON unique → Dart + CSS, vérification `--check` | Généré et vérifié |
-| Mobile | Thème B, polices Poppins/Inter, composants, 6 écrans d'auth + nouveau mot de passe, session chiffrée, coquille 5 onglets, bouton retour, accès admin selon permissions | 28 tests Flutter verts, analyse sans remarque |
+| Mobile | Thème B, polices Poppins/Inter, composants, 6 écrans d'auth + nouveau mot de passe, session chiffrée, coquille 5 onglets, bouton retour ; module admin (14 modules filtrés par permissions) et Utilisateurs & Rôles (recherche différée, rôles cumulables, suspension, pagination) | 40 tests Flutter verts, analyse sans remarque |
 | Admin Web | Connexion, refus des comptes sans rôle, menu filtré (14 modules), Utilisateurs & Rôles (recherche, rôles cumulables, suspension) | Typage strict, lint propre, 8 tests verts, build OK |
 | CI | ci-db (Supabase réel + pgTAP + lint), ci-mobile, ci-web, gitleaks, déploiement | Workflows CI : s'exécuteront à l'ouverture de la pull request |
 | Déploiement base | Les 2 migrations appliquées au projet Supabase « Mon Mood » le 13/12/2026 via la branche `deploy/staging` (CLI 3.6.0, aperçu puis application) | `supabase migration list --remote` : 2 migrations enregistrées |
@@ -44,11 +44,10 @@ git push origin HEAD:deploy/staging
 
 ## Reste à faire pour clore le jalon 2
 
-1. Maquette Thème B de « Compléter mon profil » et des adresses, à valider (D10), puis implémentation.
-2. Écran « Utilisateurs & Rôles » dans le module admin Android (le Web est fait).
-3. Pull request ouverte et CI verte sur GitHub (dont tests pgTAP sur la vraie stack Supabase).
-4. SMTP Brevo et URL de redirection `monmood://auth-callback` configurés dans le tableau de bord Supabase, premier super admin créé (`private.bootstrap_super_admin`).
-5. Démonstration sur le Samsung S22 Ultra et l'Itel (Android 12) : inscription, vérification, connexion, menus selon le rôle.
+1. Validation de la maquette Thème B « Compléter mon profil » et adresses (4 écrans soumis le 13/12/2026, D10), puis implémentation.
+2. Pull request ouverte et CI verte sur GitHub (dont tests pgTAP sur la vraie stack Supabase).
+3. ~~SMTP Brevo et URL de redirection `monmood://auth-callback` configurés dans le tableau de bord Supabase, premier super admin créé (`private.bootstrap_super_admin`).~~ Fait le 13/12/2026.
+4. Démonstration sur le Samsung S22 Ultra et l'Itel (Android 12) : inscription, vérification, connexion, menus selon le rôle.
 
 ## Limites connues
 

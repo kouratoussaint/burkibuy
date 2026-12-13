@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/admin/presentation/admin_home_page.dart';
+import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/onboarding_page.dart';
 import '../../features/auth/presentation/reset_password_page.dart';
@@ -24,6 +26,8 @@ abstract final class Routes {
   static const forgotPassword = '/mot-de-passe-oublie';
   static const resetPassword = '/nouveau-mot-de-passe';
   static const home = '/accueil';
+  static const admin = '/admin';
+  static const adminUsers = '/admin/utilisateurs';
 
   /// Écrans accessibles sans session.
   static const public = {splash, onboarding, signUp, verifyEmail, signIn, forgotPassword};
@@ -93,6 +97,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: Routes.resetPassword, builder: (_, _) => const ResetPasswordPage()),
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
+      // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
+      GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
+      GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
     ],
   );
 });

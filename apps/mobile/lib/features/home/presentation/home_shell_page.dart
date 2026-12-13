@@ -159,10 +159,7 @@ class _ProfileTab extends ConsumerWidget {
                 style: TextStyle(color: MmColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              builder: (_) => _AdminPreview(permissions: permissions.value ?? const {}),
-            ),
+            onTap: () => context.push(Routes.admin),
           ),
         if (permissions.isLoading) const LinearProgressIndicator(color: MmColors.primary),
         const SizedBox(height: MmSpace.s8),
@@ -176,38 +173,6 @@ class _ProfileTab extends ConsumerWidget {
           },
         ),
       ],
-    );
-  }
-}
-
-/// Aperçu du module admin du jalon 2 : modules auxquels le compte a droit.
-class _AdminPreview extends StatelessWidget {
-  const _AdminPreview({required this.permissions});
-  final Set<String> permissions;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final modules = permissions.map((p) => p.split('.').first).toSet().toList()..sort();
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(MmSpace.s6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Administration', style: text.titleLarge),
-            const SizedBox(height: MmSpace.s2),
-            Text('Modules accessibles avec vos rôles :', style: text.bodyMedium),
-            const SizedBox(height: MmSpace.s3),
-            Wrap(
-              spacing: MmSpace.s2,
-              runSpacing: MmSpace.s2,
-              children: [for (final m in modules) Chip(label: Text(m))],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
