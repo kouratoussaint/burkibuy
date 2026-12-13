@@ -15,9 +15,9 @@ Toute la logique métier et la sécurité vivent ici : tables, contraintes, poli
 Avec Docker (méthode de référence, utilisée par la CI) :
 
 ```bash
-npx supabase@2 start
-npx supabase@2 db reset      # applique toutes les migrations
-npx supabase@2 test db       # exécute les tests pgTAP
+npx supabase@3 start
+npx supabase@3 db reset      # applique toutes les migrations
+npx supabase@3 test db       # exécute les tests pgTAP
 ```
 
 Sans Docker (PostgreSQL 15+ et pgTAP installés localement) :
@@ -31,9 +31,9 @@ Ce script utilise une émulation minimale de Supabase (`scripts/sql/supabase_emu
 ## Déployer sur le projet Supabase
 
 ```bash
-npx supabase@2 login
-npx supabase@2 link --project-ref <SUPABASE_PROJECT_REF>
-npx supabase@2 db push
+npx supabase@3 login
+npx supabase@3 link --project-ref <SUPABASE_PROJECT_REF>
+npx supabase@3 db push --remote
 ```
 
 En régime normal, ce sont les workflows GitHub Actions qui appliquent les migrations (staging à la fusion sur `main`, production sur validation manuelle).
