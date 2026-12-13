@@ -5,7 +5,9 @@ name: apk-staging
 # ou push sur la branche `build/apk-staging`.
 # Secrets lus dans l'environnement staging (valeurs publiques, aucune clé service_role) :
 #   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
-# Signature : clé de débogage Flutter (démonstration uniquement, jamais publié sur le Play Store).
+# Signature : clé fixe (secrets ANDROID_*) pour que chaque APK s'installe par-dessus le précédent ;
+# repli sur une clé de débogage (avertissement) si les secrets sont absents.
+# Numéro de version (versionCode) = numéro d'exécution du workflow, toujours croissant.
 # Publication (demandée par le porteur de projet le 13/12/2026) : release GitHub publique
 # « apk-staging » (pré-version), remplacée à chaque build. Lien direct stable :
 #   https://github.com/kouratoussaint/monmood/releases/download/apk-staging/MONMOOD-staging.apk
@@ -47,18 +49,39 @@ jobs:
           flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
+      - name: Clé de signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Signature avec la clé fixe MON MOOD."
+          else
+            echo "::warning::Secrets ANDROID_* absents : APK signé avec une clé de débogage (désinstallation nécessaire avant mise à jour)"
+          fi
       - name: Build APK
         env:
           URL: ${{ secrets.VITE_SUPABASE_URL }}
           KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release \
+          flutter build apk --release --build-number=${{ github.run_number }} \
             --dart-define=SUPABASE_URL="$URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY" \
             --dart-define=SHOW_ERROR_DETAILS=true
           mkdir -p build/out
           cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-staging.apk
           mv build/app/outputs/flutter-apk/app-release.apk "build/MONMOOD-staging-${GITHUB_SHA::7}.apk"
+      - name: Empreinte de signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs build/out/MONMOOD-staging.apk | grep -E "SHA-256|DN" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Supprimer la clé du disque
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
       - id: upload
         uses: actions/upload-artifact@v4
         with:
