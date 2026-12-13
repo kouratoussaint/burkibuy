@@ -52,8 +52,14 @@ jobs:
             --dart-define=SUPABASE_URL="$URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY"
           mv build/app/outputs/flutter-apk/app-release.apk "build/MONMOOD-staging-${GITHUB_SHA::7}.apk"
-      - uses: actions/upload-artifact@v4
+      - id: upload
+        uses: actions/upload-artifact@v4
         with:
           name: MONMOOD-staging-apk
           path: apps/mobile/build/MONMOOD-staging-*.apk
           retention-days: 14
+      - name: Lien direct de téléchargement
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          echo "APK (connexion GitHub requise) - $ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
