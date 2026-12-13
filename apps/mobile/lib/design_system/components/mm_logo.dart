@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens.g.dart';
 
-/// Emplacement du logo officiel MON MOOD.
+/// Logo officiel MON MOOD. (fichier reçu le 13/12/2026, `docs/brand/README.md`).
 ///
-/// Règle du dossier : le logo n'est jamais redessiné. Tant que le fichier source
-/// officiel (décision D1, information T8) n'est pas livré dans
-/// `assets/brand/logo.png`, un emplacement neutre est affiché à la place.
+/// Règle du dossier : le logo n'est jamais redessiné, recoloré, recadré ni détouré.
+/// Le fichier a un fond blanc opaque : sur fond sombre ([onDark]), il est posé sur
+/// une tuile blanche plutôt que retouché.
 class MmLogo extends StatelessWidget {
-  const MmLogo({super.key, this.height = 56, this.onDark = false});
+  const MmLogo({super.key, this.height = 72, this.onDark = false});
 
+  /// Hauteur de l'image du logo (marges blanches du fichier comprises).
   final double height;
   final bool onDark;
 
@@ -17,38 +18,27 @@ class MmLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final image = Image.asset(
+      assetPath,
+      height: height,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => SizedBox(height: height),
+    );
     return Semantics(
       label: 'MON MOOD.',
       image: true,
-      child: Image.asset(
-        assetPath,
-        height: height,
-        errorBuilder: (_, _, _) => _Placeholder(height: height, onDark: onDark),
-      ),
-    );
-  }
-}
-
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.height, required this.onDark});
-
-  final double height;
-  final bool onDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = onDark ? MmColors.surface : MmColors.inkMuted;
-    return Container(
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(MmRadius.md),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        'Logo officiel à fournir',
-        style: TextStyle(fontFamily: MmFonts.body, fontSize: MmFontSizes.caption, color: color),
+      child: ExcludeSemantics(
+        child: onDark
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  color: MmColors.tile,
+                  borderRadius: BorderRadius.circular(MmRadius.tile),
+                  boxShadow: MmShadows.medium,
+                ),
+                child: Padding(padding: const EdgeInsets.all(MmSpace.s2), child: image),
+              )
+            : image,
       ),
     );
   }

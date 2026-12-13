@@ -46,7 +46,7 @@ class AuthScaffold extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showLogo) ...[const Center(child: MmLogo(height: 44)), const SizedBox(height: MmSpace.s6)],
+              if (showLogo) ...[const Center(child: MmLogo(height: 88)), const SizedBox(height: MmSpace.s6)],
               ?header,
               Text(title, textAlign: TextAlign.center, style: text.headlineMedium),
               if (subtitle != null) ...[

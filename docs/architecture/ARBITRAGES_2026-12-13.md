@@ -37,3 +37,17 @@ Ce document complète et modifie [le rapport d'architecture](RAPPORT_PHASE1_ARCH
 ## Règle d'interface ajoutée le 13/12/2026
 
 **UI-01 — Tuiles blanches** (et UI-02 — barre d'actions en bas), demandée par le porteur du projet après validation de la maquette : toute section de contenu est posée sur une tuile blanche sur le fond `#F9FAFB`. Détail et tokens : `docs/ux/REGLES_UI.md`. S'applique à l'application Android et à l'admin Web.
+
+## Réponses stock (13/12/2026, jalon 3)
+
+| # | Question | Réponse |
+| --- | --- | --- |
+| S1 | Périmètre du stock | Les articles (vierges), par variante. Pas de consommables. |
+| S2 | Réservation à la confirmation, sortie au lancement en production | Oui |
+| S3 | Stock insuffisant : commande bloquée ou acceptée avec délai ? | « Oui » : **à préciser** (les deux options étaient proposées) |
+| S4 | Un seul lieu de stockage | Oui |
+| S5 | Alerte de réapprovisionnement par variante | Oui |
+
+## Logo officiel (T8, 13/12/2026)
+
+Reçu et intégré sans retouche (`docs/brand/`). Fond blanc opaque : posé sur une tuile blanche sur fond sombre. Restent souhaités : version à fond transparent et symbole carré pour l'icône Android.

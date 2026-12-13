@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet } from 'react-router'
 import { useSession } from './session-context'
 import { visibleNavItems } from './navigation'
+import logoUrl from '../assets/brand/logo.png'
 
 /**
  * Mise en page de l'admin (maquette 10) : barre latérale sombre filtrée par
@@ -28,7 +29,9 @@ export function AdminLayout() {
     <div className="mm-shell">
       <aside className="mm-sidebar" aria-label="Navigation principale">
         <div className="mm-sidebar__brand">
-          <span className="mm-logo-slot">Logo officiel à fournir</span>
+          <span className="mm-logo-tile">
+            <img src={logoUrl} alt="MON MOOD." className="mm-logo" height={72} />
+          </span>
           <span className="mm-sidebar__product">Administration Web</span>
         </div>
         <nav>

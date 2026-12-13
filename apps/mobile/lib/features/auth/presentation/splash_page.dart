@@ -47,7 +47,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const MmLogo(height: 96, onDark: true),
+              const MmLogo(height: 150, onDark: true),
               const SizedBox(height: MmSpace.s6),
               Text(
                 'Crée ton style.\nAffiche ton mood.',

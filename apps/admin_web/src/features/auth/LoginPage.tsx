@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { supabase } from '../../lib/supabase'
+import logoUrl from '../../assets/brand/logo.png'
 
 /** Connexion à l'admin Web (mêmes comptes que l'application, permissions serveur). */
 export function LoginPage() {
@@ -38,7 +39,7 @@ export function LoginPage() {
   return (
     <main className="mm-auth">
       <form className="mm-card mm-stack" onSubmit={(e) => void onSubmit(e)} noValidate>
-        <span className="mm-logo-slot mm-logo-slot--light">Logo officiel à fournir</span>
+        <img src={logoUrl} alt="MON MOOD." className="mm-logo mm-logo--center" height={96} />
         <h1>Se connecter</h1>
         <p className="mm-muted">Administration MON MOOD.</p>
         <label className="mm-field">
