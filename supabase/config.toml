@@ -248,16 +248,42 @@ otp_expiry = 3600
 # admin_email = "env(SMTP_SENDER_EMAIL)"
 # sender_name = "MON MOOD."
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Modèles d'e-mails MON MOOD. (générés par scripts/generate-email-templates.mjs, voir docs/email/README.md).
+# En local ils sont lus ici ; sur le projet hébergé, ils se collent dans Authentication > Emails.
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./supabase/templates/password_changed_notification.html"
+[auth.email.template.confirmation]
+subject = "Confirmez votre adresse e-mail – MON MOOD."
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Réinitialisez votre mot de passe – MON MOOD."
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirmez votre nouvelle adresse e-mail – MON MOOD."
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.invite]
+subject = "Vous êtes invité(e) à rejoindre MON MOOD."
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.magic_link]
+subject = "Votre lien de connexion – MON MOOD."
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.reauthentication]
+subject = "Votre code de vérification – MON MOOD."
+content_path = "./supabase/templates/reauthentication.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Votre mot de passe a été modifié – MON MOOD."
+content_path = "./supabase/templates/password_changed_notification.html"
+
+[auth.email.notification.email_changed]
+enabled = true
+subject = "Votre adresse e-mail a été modifiée – MON MOOD."
+content_path = "./supabase/templates/email_changed_notification.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
