@@ -1,6 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+/** `https://x.supabase.co/rest/v1/` → `https://x.supabase.co` (chemin copié par erreur). */
+export function projectOrigin(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  try {
+    return new URL(raw.trim()).origin
+  } catch {
+    return raw.trim()
+  }
+}
+
+const url = projectOrigin(import.meta.env.VITE_SUPABASE_URL as string | undefined)
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
 export const isConfigured = Boolean(url && key)

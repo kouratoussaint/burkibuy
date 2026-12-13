@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monmood/core/config/env.dart';
 import 'package:monmood/features/auth/data/auth_repository.dart';
 import 'package:monmood/features/auth/domain/auth_validators.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -50,6 +51,14 @@ void main() {
       const network = 'Connexion impossible. Vérifiez votre réseau et réessayez.';
       expect(mapAuthError(AuthRetryableFetchException(message: 'SocketException')).message, network);
       expect(mapAuthError(const AuthException('Failed host lookup')).message, network);
+    });
+  });
+
+  group('Adresse du projet Supabase', () {
+    test('chemin copié par erreur retiré', () {
+      expect(projectOrigin('https://abc.supabase.co/rest/v1/'), 'https://abc.supabase.co');
+      expect(projectOrigin(' https://abc.supabase.co/ '), 'https://abc.supabase.co');
+      expect(projectOrigin('https://abc.supabase.co'), 'https://abc.supabase.co');
     });
   });
 

@@ -4,6 +4,10 @@
 /// sont présentes dans l'application ; aucune clé secrète ni service_role.
 abstract final class Env {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+
+  /// Adresse du projet réduite à `https://<ref>.supabase.co` : une URL copiée avec un
+  /// chemin (ex. `/rest/v1/`) rendait toutes les requêtes invalides (404, 13/12/2026).
+  static String get supabaseOrigin => projectOrigin(supabaseUrl);
   static const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
   /// Lien profond utilisé dans les e-mails de vérification et de réinitialisation.
@@ -31,4 +35,11 @@ abstract final class Env {
   }
 
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+}
+
+/// `https://x.supabase.co/rest/v1/` → `https://x.supabase.co` ; espaces retirés.
+String projectOrigin(String url) {
+  final uri = Uri.tryParse(url.trim());
+  if (uri == null || !uri.hasScheme || uri.host.isEmpty) return url.trim();
+  return uri.origin;
 }

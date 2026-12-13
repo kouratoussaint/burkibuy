@@ -15,7 +15,7 @@ Future<void> main() async {
   }
 
   await Supabase.initialize(
-    url: Env.supabaseUrl,
+    url: Env.supabaseOrigin,
     publishableKey: Env.supabasePublishableKey,
     authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
