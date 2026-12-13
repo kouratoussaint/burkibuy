@@ -1,7 +1,7 @@
 -- Adresse par défaut atomique et photos de profil (écrans validés le 13/12/2026).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.bf'),
@@ -64,6 +64,14 @@ select is((select count(*)::int from storage.objects where bucket_id = 'avatars'
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000ca","role":"authenticated"}';
 select is((select count(*)::int from storage.objects where bucket_id = 'avatars'), 1,
   'L''équipe (customers.read) peut afficher la photo d''un client');
+
+-- Villes du Burkina Faso (paramètre public)
+reset role;
+set local role anon;
+select is((select jsonb_array_length(value) from public.app_settings where key = 'address.cities'), 49,
+  'Les 49 communes urbaines sont proposées, lisibles sans connexion');
+select is((select value->>0 from public.app_settings where key = 'address.cities'), 'Ouagadougou',
+  'Ouagadougou en tête de liste');
 
 select * from finish();
 rollback;

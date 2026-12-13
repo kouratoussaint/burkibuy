@@ -12,6 +12,7 @@ import 'package:monmood/features/profile/presentation/address_form_page.dart';
 import 'package:monmood/features/profile/presentation/addresses_page.dart';
 import 'package:monmood/features/profile/presentation/complete_profile_page.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:monmood/features/profile/presentation/widgets/profile_fields.dart';
 
 class _MockRepo extends Mock implements ProfileRepository {}
 
@@ -178,6 +179,20 @@ void main() {
       final saved = verify(() => repo.saveAddress(captureAny(), makeDefault: true)).captured.single as Address;
       expect(saved.city, 'Ouagadougou');
       expect(saved.landmark, 'Près du marché');
+    });
+
+    testWidgets('Ville : liste configurée puis « Autre localité » en saisie libre', (tester) async {
+      when(() => repo.cities()).thenAnswer((_) async => const ['Ouagadougou', 'Bobo-Dioulasso']);
+      when(() => repo.fetchProfile()).thenAnswer((_) async => const Profile());
+      when(() => repo.listAddresses()).thenAnswer((_) async => const []);
+      await pump(tester, const CompleteProfilePage());
+      expect(find.text('Choisir une ville'), findsOneWidget);
+      expect(find.text('Localité'), findsNothing);
+      await tester.tap(find.text('Choisir une ville'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(CityField.other).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Localité'), findsOneWidget);
     });
   });
 }

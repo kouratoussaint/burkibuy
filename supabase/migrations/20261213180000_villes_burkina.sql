@@ -1,0 +1,58 @@
+-- Villes proposées dans le formulaire d'adresse (demande du porteur de projet, 13/12/2026) :
+-- les 49 communes urbaines du Burkina Faso, dont les 2 communes à statut particulier
+-- (Ouagadougou et Bobo-Dioulasso) placées en tête, puis ordre alphabétique.
+-- Paramètre public : l'application lit `address.cities` ; un administrateur disposant
+-- de settings.manage peut modifier la liste sans nouvelle version de l'application.
+insert into public.app_settings (key, value, is_public) values
+  ('address.cities', '[
+    "Ouagadougou",
+    "Bobo-Dioulasso",
+    "Banfora",
+    "Batié",
+    "Bittou",
+    "Bogandé",
+    "Boromo",
+    "Boulsa",
+    "Boussé",
+    "Dano",
+    "Dédougou",
+    "Diapaga",
+    "Diébougou",
+    "Djibo",
+    "Dori",
+    "Fada N’Gourma",
+    "Gaoua",
+    "Garango",
+    "Gayéri",
+    "Gorom-Gorom",
+    "Gourcy",
+    "Houndé",
+    "Kaya",
+    "Kombissiri",
+    "Kongoussi",
+    "Koudougou",
+    "Koupéla",
+    "Léo",
+    "Manga",
+    "Niangoloko",
+    "Nouna",
+    "Orodara",
+    "Ouahigouya",
+    "Ouargaye",
+    "Pama",
+    "Pô",
+    "Pouytenga",
+    "Réo",
+    "Sapouy",
+    "Sebba",
+    "Sindou",
+    "Solenzo",
+    "Tenkodogo",
+    "Titao",
+    "Toma",
+    "Tougan",
+    "Yako",
+    "Ziniaré",
+    "Zorgho"
+  ]'::jsonb, true)
+on conflict (key) do nothing;

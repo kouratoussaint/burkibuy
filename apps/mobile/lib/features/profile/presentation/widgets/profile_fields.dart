@@ -86,28 +86,50 @@ class PhoneField extends StatelessWidget {
   }
 }
 
-/// Ville : menu si la liste des villes desservies est configurée, saisie libre sinon.
-class CityField extends StatelessWidget {
+/// Ville : menu des villes configurées (`address.cities`) suivi de « Autre localité »
+/// (saisie libre, pour les communes rurales et villages hors liste). Sans liste
+/// configurée, la saisie est libre.
+class CityField extends StatefulWidget {
   const CityField({super.key, required this.controller, required this.cities});
+
+  static const other = 'Autre localité';
 
   final TextEditingController controller;
   final List<String> cities;
 
   @override
-  Widget build(BuildContext context) {
-    String? validator(String? v) => (v == null || v.trim().isEmpty) ? 'Choisissez votre ville.' : null;
-    if (cities.isEmpty) {
-      return MmTextField(
-        label: 'Ville',
-        hint: 'Ex. Ouagadougou',
-        icon: Icons.location_city_outlined,
-        controller: controller,
-        showLabelAbove: true,
-        textInputAction: TextInputAction.next,
-        validator: validator,
-      );
+  State<CityField> createState() => _CityFieldState();
+}
+
+class _CityFieldState extends State<CityField> {
+  late bool _free = widget.controller.text.isNotEmpty && !widget.cities.contains(widget.controller.text);
+
+  static String? _validator(String? v) => (v == null || v.trim().isEmpty) ? 'Choisissez votre ville.' : null;
+
+  @override
+  void didUpdateWidget(CityField old) {
+    super.didUpdateWidget(old);
+    if (old.cities.isEmpty && widget.cities.isNotEmpty) {
+      final t = widget.controller.text;
+      _free = t.isNotEmpty && !widget.cities.contains(t);
     }
-    final current = cities.contains(controller.text) ? controller.text : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cities = widget.cities;
+    final freeField = MmTextField(
+      label: cities.isEmpty ? 'Ville' : 'Localité',
+      hint: cities.isEmpty ? 'Ex. Ouagadougou' : 'Ex. Saaba',
+      icon: Icons.location_city_outlined,
+      controller: widget.controller,
+      showLabelAbove: true,
+      textInputAction: TextInputAction.next,
+      validator: _validator,
+    );
+    if (cities.isEmpty) return freeField;
+
+    final current = _free ? CityField.other : (cities.contains(widget.controller.text) ? widget.controller.text : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -116,12 +138,23 @@ class CityField extends StatelessWidget {
         DropdownButtonFormField<String>(
           initialValue: current,
           isExpanded: true,
+          menuMaxHeight: 360,
           hint: const Text('Choisir une ville'),
           decoration: const InputDecoration(prefixIcon: Icon(Icons.location_city_outlined, color: MmColors.inkMuted)),
-          items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(c))],
-          onChanged: (v) => controller.text = v ?? '',
-          validator: validator,
+          items: [
+            for (final c in cities) DropdownMenuItem(value: c, child: Text(c)),
+            const DropdownMenuItem(
+              value: CityField.other,
+              child: Text(CityField.other, style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ],
+          onChanged: (v) => setState(() {
+            _free = v == CityField.other;
+            widget.controller.text = _free ? '' : (v ?? '');
+          }),
+          validator: (v) => v == null ? 'Choisissez votre ville.' : null,
         ),
+        if (_free) ...[const SizedBox(height: 14), freeField],
       ],
     );
   }

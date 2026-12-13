@@ -57,7 +57,7 @@ git push origin HEAD:deploy/staging
 
 ## Limites connues
 
-- Liste des villes desservies inconnue : la ville est en saisie libre. Dès que l'atelier fournit la liste, il suffit d'ajouter le paramètre public `address.cities` (tableau JSON) dans `app_settings` : l'écran affiche alors un menu, sans nouvelle version de l'application.
+- Villes (décision du 13/12/2026 : « toutes les villes du Burkina ») : les 49 communes urbaines, Ouagadougou et Bobo-Dioulasso en tête, dans le paramètre public `address.cities` (migration `20261213180000_villes_burkina`). « Autre localité » ouvre une saisie libre pour les communes rurales et villages. La liste reste modifiable par un administrateur (settings.manage) sans nouvelle version.
 
 - Logo : emplacement neutre tant que le fichier officiel n'est pas fourni (T8).
 - Visuels de la présentation : illustrations neutres en attendant les images officielles.
