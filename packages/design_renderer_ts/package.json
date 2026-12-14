@@ -1,0 +1,25 @@
+{
+  "name": "@monmood/design-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rendu canonique des créations MON MOOD. (ADR-009) : document JSON → SVG en millimètres, textes en tracés.",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fontkit": "^2.0.4"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/fontkit": "^2.0.9",
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

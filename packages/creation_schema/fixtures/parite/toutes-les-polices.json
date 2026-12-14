@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "product_id": "20000000-0000-4000-8000-000000000001",
+  "variant_id": "30000000-0000-4000-8000-000000000001",
+  "template_version_id": null,
+  "zones": [
+    {
+      "zone_id": "40000000-0000-4000-8000-000000000001",
+      "zone_code": "poitrine",
+      "width_mm": 120.0,
+      "height_mm": 160.0,
+      "safe_margin_mm": 5.0,
+      "elements": [
+        {
+          "id": "f0",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.06,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Bebas Neue",
+          "font_family": "Bebas Neue",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f1",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.132,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Oswald",
+          "font_family": "Oswald",
+          "font_weight": 700,
+          "font_size_mm": 6.0,
+          "align": "right",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f2",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.204,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Archivo Black",
+          "font_family": "Archivo Black",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f3",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.276,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Pacifico",
+          "font_family": "Pacifico",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "right",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f4",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.348,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Lobster",
+          "font_family": "Lobster",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f5",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.42,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Caveat",
+          "font_family": "Caveat",
+          "font_weight": 700,
+          "font_size_mm": 6.0,
+          "align": "right",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f6",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.492,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Bangers",
+          "font_family": "Bangers",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f7",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.564,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Black Ops One",
+          "font_family": "Black Ops One",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "right",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f8",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.636,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Poppins",
+          "font_family": "Poppins",
+          "font_weight": 600,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f9",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.708,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Montserrat",
+          "font_family": "Montserrat",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "right",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f10",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.78,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Dancing Script",
+          "font_family": "Dancing Script",
+          "font_weight": 700,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f11",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.852,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Playfair Display",
+          "font_family": "Playfair Display",
+          "font_weight": 400,
+          "font_size_mm": 6.0,
+          "align": "right",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "f12",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.924,
+            "w": 0.9,
+            "h": 0.07,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Bobo Poppins",
+          "font_family": "Poppins",
+          "font_weight": 800,
+          "font_size_mm": 6.0,
+          "align": "left",
+          "color": "#111827",
+          "line_height": 1.2
+        }
+      ]
+    }
+  ]
+}

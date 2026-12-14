@@ -1,0 +1,43 @@
+name: ci-render
+
+# Rendu canonique TypeScript (ADR-009) et parité avec le rendu Flutter de l'atelier.
+on:
+  pull_request:
+    paths:
+      - 'packages/design_renderer_ts/**'
+      - 'packages/creation_schema/**'
+      - 'apps/mobile/assets/fonts/**'
+      - '.github/workflows/ci-render.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/design_renderer_ts/**'
+      - 'packages/creation_schema/**'
+      - 'apps/mobile/assets/fonts/**'
+      - '.github/workflows/ci-render.yml'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/design_renderer_ts
+
+jobs:
+  render:
+    name: Typage et parité du rendu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: packages/design_renderer_ts/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test

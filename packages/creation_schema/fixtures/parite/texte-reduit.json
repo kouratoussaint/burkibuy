@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "product_id": "20000000-0000-4000-8000-000000000001",
+  "variant_id": "30000000-0000-4000-8000-000000000001",
+  "template_version_id": null,
+  "zones": [
+    {
+      "zone_id": "40000000-0000-4000-8000-000000000001",
+      "zone_code": "poitrine",
+      "width_mm": 140.0,
+      "height_mm": 100.0,
+      "safe_margin_mm": 5.0,
+      "elements": [
+        {
+          "id": "t1",
+          "type": "text",
+          "box": {
+            "x": 0.5,
+            "y": 0.5,
+            "w": 0.5,
+            "h": 0.2,
+            "rotation": 0.0
+          },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Faso Dan Fani",
+          "font_family": "Anton",
+          "font_weight": 400,
+          "font_size_mm": 20.0,
+          "align": "center",
+          "color": "#111827",
+          "line_height": 1.2
+        }
+      ]
+    }
+  ]
+}

@@ -361,6 +361,20 @@ void main() {
       expect(server.server.values.single.c.document['zones'], isNotEmpty);
     });
 
+    testWidgets('« Aperçu 3D » : aperçu 2D de repli, zone par zone', (tester) async {
+      await pump(tester);
+      controllerOf(tester).addText(_text('BF'));
+      await tester.pump();
+      await tester.tap(find.text('Aperçu 3D'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aperçu'), findsOneWidget);
+      expect(find.textContaining('Aperçu 2D'), findsOneWidget);
+      expect(find.text('Zone imprimable : 28 cm × 36 cm'), findsOneWidget);
+      await tester.tap(find.text('Dos · Dos').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Cette zone est vide.'), findsOneWidget);
+    });
+
     testWidgets('sans zone active : message, aucun éditeur', (tester) async {
       when(() => zones.activeZonesFor('p1', 'v1')).thenAnswer((_) async => const []);
       await pump(tester);
