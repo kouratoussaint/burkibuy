@@ -126,8 +126,9 @@ class ProductCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AspectRatio(
-                  aspectRatio: 1,
+                // L'image prend la place restante : un nom sur deux lignes ou une grande
+                // taille de texte système ne fait jamais déborder la carte.
+                Expanded(
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -209,7 +210,7 @@ class ProductGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: MmSpace.s3,
         crossAxisSpacing: MmSpace.s3,
-        childAspectRatio: 0.74,
+        childAspectRatio: 0.72,
       ),
       delegate: SliverChildBuilderDelegate(
         (_, i) => ProductCard(product: products[i], onTap: () => onOpen(products[i])),

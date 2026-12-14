@@ -140,6 +140,14 @@ void main() {
       expect(find.text('T-shirt unisexe'), findsNothing);
     });
 
+    testWidgets('Boutique lisible avec un grand texte système (×1,3), sans débordement', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(tester, const ShopTab());
+      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Favori : ajout puis annulation si le réseau échoue', (tester) async {
       when(() => repo.setFavorite('p-ts', favorite: true)).thenThrow(const CatalogFailure('Connexion impossible.'));
       await pump(tester, const ShopTab());
