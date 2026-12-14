@@ -2,7 +2,7 @@ name: proto-3d
 
 # Jalon 5, lot 5.1 : prototype 3D (protocole 6.6, ADR-004). Application de mesure séparée,
 # hors APK MON MOOD. tant que le choix du moteur n'est pas tranché.
-#  - Tests : à chaque modification de apps/proto_3d (variante sans Thermion, voir tool/sans_thermion.sh).
+#  - Tests : pull request touchant apps/proto_3d, et avant chaque build (variante sans Thermion, voir tool/sans_thermion.sh).
 #  - APK : push sur la branche `build/proto-3d` (ou lancement manuel). Deux APK :
 #      MONMOOD-proto3d-arm64.apk  : model_viewer_plus + Thermion (téléphones 64 bits)
 #      MONMOOD-proto3d-arm32.apk  : model_viewer_plus seul (Thermion n'existe pas en 32 bits)
@@ -13,8 +13,7 @@ name: proto-3d
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'build/proto-3d']
-    paths: ['apps/proto_3d/**', '.github/workflows/proto-3d.yml']
+    branches: ['build/proto-3d']
   pull_request:
     paths: ['apps/proto_3d/**', '.github/workflows/proto-3d.yml']
 
