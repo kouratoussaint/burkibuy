@@ -13,6 +13,8 @@ import '../../catalog/presentation/shop/home_tab.dart';
 import '../../catalog/presentation/shop/product_page.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_tab.dart';
+import '../../personalization/presentation/creations_providers.dart';
+import '../../personalization/presentation/my_creations_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
@@ -31,6 +33,20 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
   DateTime? _lastBack;
   bool _reminderShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Reprise après fermeture forcée : les brouillons restés sur le téléphone sont renvoyés.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        ref.read(creationSyncProvider).pushPending().catchError((_) {});
+      } catch (_) {
+        // Stockage ou client indisponible : nouvel essai à l'ouverture de « Mes créations ».
+      }
+    });
+  }
 
   /// Après connexion, propose « Compléter mon profil » une fois par lancement
   /// (« Plus tard » est permis ; le profil sera exigé avant la première commande).
@@ -62,10 +78,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   Widget build(BuildContext context) {
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
-    const pending = {
-      2: ('Créer', 'L\'éditeur de personnalisation arrive au jalon 4. Choisissez déjà votre article dans la Boutique.'),
-      3: ('Commandes', 'Les commandes et leur suivi arrivent au jalon 6.'),
-    };
+    const pending = {3: ('Commandes', 'Les commandes et leur suivi arrivent au jalon 6.')};
     final body = switch (_tab) {
       0 => HomeTab(
         onOpenShop: (categoryId) {
@@ -78,6 +91,12 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
         },
       ),
       1 => const ShopTab(),
+      2 => CreateTab(
+        onCreateFree: () {
+          setState(() => _tab = 1);
+          MmToast.show(context, 'Choisissez l\'article à personnaliser.');
+        },
+      ),
       4 => const _ProfileTab(),
       _ => _Pending(title: pending[_tab]!.$1, message: pending[_tab]!.$2),
     };
@@ -227,6 +246,11 @@ class _ProfileTab extends ConsumerWidget {
               icon: Icons.location_on_outlined,
               label: 'Mes adresses',
               onTap: () => context.push(Routes.addresses),
+            ),
+            _MenuRow(
+              icon: Icons.brush_outlined,
+              label: 'Mes créations',
+              onTap: () => context.push(MyCreationsPage.route),
             ),
             _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
             if (isStaff)

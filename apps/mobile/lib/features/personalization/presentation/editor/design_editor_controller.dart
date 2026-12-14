@@ -18,6 +18,27 @@ class EditorZone {
   String get label => zone.face == SupportFace.other ? zone.name : '${zone.face.label} · ${zone.name}';
   bool allows(ElementType type) => zone.allowedElementTypes.contains(type.name);
 
+  /// Zone d'un document déjà enregistré : libellé et éléments autorisés de la zone
+  /// actuelle si elle existe encore, sinon d'après l'instantané (ADR-003).
+  factory EditorZone.forSnapshot(ZoneDesign snapshot, String productId, Iterable<PersonalizationZone> current) {
+    final found = current.where((z) => z.id == snapshot.zoneId).firstOrNull;
+    return EditorZone(
+      zone:
+          found ??
+          PersonalizationZone(
+            id: snapshot.zoneId,
+            productId: productId,
+            code: snapshot.zoneCode,
+            name: snapshot.zoneCode,
+            face: SupportFace.other,
+            widthMm: snapshot.widthMm,
+            heightMm: snapshot.heightMm,
+            safeMarginMm: snapshot.safeMarginMm,
+            status: ZoneStatus.active,
+          ),
+    );
+  }
+
   /// Instantané embarqué dans le document (ADR-003).
   ZoneDesign snapshot() => ZoneDesign(
     zoneId: id,
@@ -49,6 +70,14 @@ class DesignEditorController extends ChangeNotifier {
          CreationDocument(productId: productId, variantId: variantId, zones: [for (final z in zones) z.snapshot()]),
          newId: newId,
        );
+
+  /// Reprise d'une création enregistrée : les dimensions viennent de l'instantané du
+  /// document, pas de la zone actuelle (une zone modifiée depuis ne déforme rien).
+  DesignEditorController.fromDocument(CreationDocument document, {required List<EditorZone> zones, IdGenerator? newId})
+    : assert(zones.length == document.zones.length),
+      zones = List.unmodifiable(zones),
+      _zoneId = document.zones.first.zoneId,
+      editor = DesignEditor(document, newId: newId);
 
   final List<EditorZone> zones;
   final DesignEditor editor;
@@ -101,6 +130,14 @@ class DesignEditorController extends ChangeNotifier {
     if (preview != null) _putImage(assetId, preview);
     final box = frame.fitAspect(widthPx / heightPx, fill: 0.6);
     _selectedId = editor.add(_zoneId, ImageElement(id: '', box: box, assetId: assetId));
+    _changed();
+  }
+
+  /// Import déjà présent dans le document (reprise) : dimensions de l'original et copie
+  /// allégée décodée si elle est disponible.
+  void registerAsset(String assetId, AssetSize size, {ui.Image? preview}) {
+    _assetSizes[assetId] = size;
+    if (preview != null) _putImage(assetId, preview);
     _changed();
   }
 
