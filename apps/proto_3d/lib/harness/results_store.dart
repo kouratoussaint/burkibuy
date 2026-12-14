@@ -55,10 +55,7 @@ class ResultsStore extends ChangeNotifier {
         runs.add({
           ...progress,
           'statut': 'interrompue',
-          'remarque': errors.isEmpty
-              ? "L'application s'est arrêtée pendant l'endurance, sans erreur Dart : fermeture par l'utilisateur ou "
-                    'par Android, ou plantage natif (voir « etape »).'
-              : "L'application s'est arrêtée pendant l'endurance après une erreur Dart (voir « erreurs_dart »).",
+          'remarque': interruptionCause(progress, errors),
           if (errors.isNotEmpty) 'erreurs_dart': errors,
         });
         await _save();
@@ -81,9 +78,38 @@ class ResultsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> writeSoakProgress(Map<String, Object?> progress) => _soak.writeAsString(jsonEncode(progress));
+  // Mesure en cours (complète ou endurance) : écrite dès l'ouverture de l'écran de mesure,
+  // y compris pendant le chargement du moteur, et à chaque passage premier plan / arrière-plan.
+  Map<String, Object?>? _progress;
+  bool _foreground = true;
+
+  Future<void> writeSoakProgress(Map<String, Object?> progress) async {
+    _progress = {...progress, 'au_premier_plan': _foreground};
+    await _soak.writeAsString(jsonEncode(_progress));
+  }
+
+  /// Met à jour quelques champs de la mesure en cours (étape, etc.).
+  Future<void> updateProgress(Map<String, Object?> fields) async {
+    final current = _progress;
+    if (current != null) await writeSoakProgress({...current, ...fields});
+  }
+
+  /// Appelé à chaque passage premier plan / arrière-plan. Écriture synchrone : Android peut
+  /// arrêter le processus juste après sa mise en arrière-plan.
+  void setForeground(bool foreground) {
+    _foreground = foreground;
+    final current = _progress;
+    if (current == null) return;
+    _progress = {...current, 'au_premier_plan': foreground};
+    try {
+      _soak.writeAsStringSync(jsonEncode(_progress), flush: true);
+    } on Object {
+      // Écriture impossible : la cause de l'arrêt restera indéterminée.
+    }
+  }
 
   Future<void> endSoak() async {
+    _progress = null;
     if (await _soak.exists()) await _soak.delete();
     if (await _errors.exists()) await _errors.delete();
   }
@@ -96,6 +122,20 @@ class ResultsStore extends ChangeNotifier {
     'appareil': {...device.toJson(), 'frequence_ecran_hz': refreshRate?.round()},
     'mesures': runs,
   });
+}
+
+/// Cause probable d'une mesure interrompue, d'après le dernier état écrit.
+String interruptionCause(Map<String, dynamic> progress, List<String> errors) {
+  final step = progress['etape'] ?? 'inconnue';
+  if (errors.isNotEmpty) return "Arrêt après une erreur Dart (voir « erreurs_dart »), étape : $step.";
+  if (progress['au_premier_plan'] == false) {
+    return "L'application était en arrière-plan quand elle s'est arrêtée : fermée par l'utilisateur ou par "
+        'Android. Pas un plantage du moteur.';
+  }
+  if (progress['au_premier_plan'] == true) {
+    return "L'application était à l'écran, sans erreur Dart : plantage natif probable du moteur, étape : $step.";
+  }
+  return "Arrêt sans erreur Dart (version précédente du banc : premier plan inconnu), étape : $step.";
 }
 
 double median(List<double> values) {
