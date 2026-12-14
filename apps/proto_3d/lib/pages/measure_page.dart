@@ -50,6 +50,7 @@ class _MeasurePageState extends State<MeasurePage> {
   }
 
   Future<void> _onReady(EngineController engine) async {
+    _full.load.stop(); // aussi en endurance (sinon le chargement valait toute la session)
     Map<String, Object?> result;
     if (widget.soak) {
       _setStatus('Modèle affiché en ${_full.load.elapsedMilliseconds} ms. Endurance…');

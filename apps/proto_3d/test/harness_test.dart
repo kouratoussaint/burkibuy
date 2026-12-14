@@ -79,4 +79,31 @@ void main() {
     expect(snapshot.rssMb, greaterThan(0));
     expect(snapshot.toJson().keys, containsAll(['rss_mo', 'rss_max_mo', 'memoire_disponible_appareil_mo']));
   });
+
+  test('session interrompue : étape et erreurs Dart jointes', () async {
+    final dir = await Directory.systemTemp.createTemp('proto3d_err');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = ResultsStore(directory: dir);
+    await store.writeSoakProgress({
+      'type': 'endurance',
+      'moteur': 'thermion',
+      'etape': 'synchronisation 2D → 3D, cycle 2',
+    });
+    store.recordError(StateError('texture'), StackTrace.current);
+
+    final reopened = ResultsStore(directory: dir);
+    await reopened.load();
+    final run = reopened.runs.single;
+    expect(run['statut'], 'interrompue');
+    expect(run['etape'], 'synchronisation 2D → 3D, cycle 2');
+    expect((run['erreurs_dart'] as List).single, contains('texture'));
+
+    // Une session terminée normalement efface le journal.
+    store.recordError(StateError('ancienne'), null);
+    await store.endSoak();
+    await store.writeSoakProgress({'type': 'endurance'});
+    final again = ResultsStore(directory: dir);
+    await again.load();
+    expect(again.runs.last.containsKey('erreurs_dart'), isFalse);
+  });
 }

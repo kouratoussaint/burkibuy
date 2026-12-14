@@ -42,3 +42,20 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 | Poids ajouté par model_viewer_plus | ≈ 0,25 Mo (JavaScript de model-viewer) ; la WebView est celle du téléphone (mise à jour par le Play Store, version relevée dans les résultats) |
 | Intégration Thermion | `thermion_flutter` 0.8.0 compile contre Android 33 : il a fallu forcer le SDK 36 pour les bibliothèques (`android/build.gradle.kts`). Projet jeune, à surveiller |
 | Build | Java 21 nécessaire (le lint de `webview_flutter_android` échoue en Java 17) ; à reporter dans le workflow de l'application si model_viewer_plus est retenu |
+
+## Mesures reçues
+
+### Galaxy S22 Ultra (SM-S908U1, Android 16, arm64, écran 120 Hz) — 14/12/2026, texture 2048 × 1024
+
+| Mesure | model_viewer_plus | Thermion |
+| --- | --- | --- |
+| Endurance 30 min | Terminée : 88 cycles, 0 erreur | **Interrompue** après 1 cycle (≈ 20 s) ; cause inconnue (plantage ou fermeture) |
+| Fluidité (images/s, écran 120 Hz) | ≈ 109 en régime établi (116 au début) ; creux à 59–80 vers 3,5 min et 19 min | 117,6 (1 cycle) |
+| Pire image | 17 à 50 ms, 75 ms une fois | 25 ms |
+| Synchronisation 2D → 3D | 262 ms au début, puis 420–470 ms à partir de 4 min ; pics à 790–810 ms | 90 ms (1 essai) |
+| Mémoire de l'application (RSS) | 240–280 Mo, sans dérive (−1,6 Mo sur 30 min) | 233 Mo après 1 cycle |
+| Mémoire disponible du téléphone | Stable (3,8–4,2 Go) : pas de fuite visible côté WebView | — |
+| Temps de chargement | Non mesuré : défaut du banc (en endurance, le chronomètre n'était pas arrêté : 1 800 615 ms) ; corrigé | Non mesuré |
+
+Correctifs du banc après ces mesures : chronomètre de chargement arrêté aussi en endurance ; étape en cours
+(rotation ou synchronisation, n° de cycle) et erreurs Dart enregistrées pour expliquer une session interrompue.
