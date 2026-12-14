@@ -301,6 +301,10 @@ class DesignEditorController extends ChangeNotifier {
   void toggleVisible(String id) => _layer(() => editor.toggleVisible(_zoneId, id));
   void toggleLock([String? id]) => _layer(() => editor.toggleLock(_zoneId, id ?? _requireSelected()));
 
+  /// Conception d'un modèle : fige l'élément sélectionné (le client ne pourra ni le modifier,
+  /// ni le déplacer, ni le supprimer) ou le rend modifiable.
+  void setEditable(bool editable) => _layer(() => editor.setEditable(_zoneId, _requireSelected(), editable));
+
   void _layer(void Function() op) {
     op();
     _changed();

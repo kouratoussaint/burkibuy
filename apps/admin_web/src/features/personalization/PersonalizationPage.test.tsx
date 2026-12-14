@@ -12,6 +12,17 @@ const catalog = vi.hoisted(() => ({ listProductOptions: vi.fn(), listVariants: v
 vi.mock('../catalog/api', () => catalog)
 const zones = vi.hoisted(() => ({ listZones: vi.fn(), listTechniques: vi.fn(), saveZone: vi.fn(), setZoneStatus: vi.fn(), deleteDraftZone: vi.fn() }))
 vi.mock('./zonesApi', async (orig) => ({ ...(await orig<typeof import('./zonesApi')>()), ...zones }))
+const tpl = vi.hoisted(() => ({
+  listCollections: vi.fn(),
+  listTemplates: vi.fn(),
+  saveCollection: vi.fn(),
+  deleteCollection: vi.fn(),
+  saveTemplate: vi.fn(),
+  publishTemplate: vi.fn(),
+  setTemplateStatus: vi.fn(),
+  deleteTemplate: vi.fn(),
+}))
+vi.mock('./templatesApi', async (orig) => ({ ...(await orig<typeof import('./templatesApi')>()), ...tpl }))
 
 const PRODUCT = '20000000-0000-4000-8000-000000000001'
 const zone = {
@@ -90,11 +101,82 @@ describe('Personnalisation – Zones (lot 4.2, maquette ADM-06)', () => {
     expect(techs).toEqual(['dtf'])
   })
 
-  it('sans zones.manage : rien n\'est chargé', () => {
+  it('sans zones.manage : les zones ne sont pas chargées, l\'onglet Modèles s\'ouvre', async () => {
     permissions.clear()
     permissions.add('templates.manage')
+    tpl.listCollections.mockResolvedValue([])
+    tpl.listTemplates.mockResolvedValue([])
     renderPage()
-    expect(screen.getByText(/nécessitent la permission « Gérer les zones »/)).toBeInTheDocument()
+    expect(await screen.findByText('Personnalisation – Modèles')).toBeInTheDocument()
     expect(zones.listZones).not.toHaveBeenCalled()
+  })
+})
+
+const TEMPLATE = {
+  id: '90000000-0000-4000-8000-000000000001',
+  collection_id: '80000000-0000-4000-8000-000000000001',
+  product_id: PRODUCT,
+  code: 'drapeau-prenom',
+  name: 'Drapeau et prénom',
+  description: null,
+  customizable: false,
+  status: 'published' as const,
+  position: 0,
+  has_draft: true,
+  products: { name: 'T-shirt unisexe' },
+  current: { version_no: 2 },
+}
+
+describe('Personnalisation – Modèles (lot 4.6, D12)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    permissions.clear()
+    permissions.add('templates.manage')
+    catalog.listProductOptions.mockResolvedValue([{ id: PRODUCT, name: 'T-shirt unisexe', status: 'published' }])
+    tpl.listCollections.mockResolvedValue([
+      { id: TEMPLATE.collection_id, name: 'Africa Style', description: null, position: 0, status: 'published' },
+    ])
+    tpl.listTemplates.mockResolvedValue([TEMPLATE])
+    tpl.saveTemplate.mockResolvedValue(undefined)
+    tpl.publishTemplate.mockResolvedValue(3)
+  })
+
+  it('liste : produit, collection, boutons D12, version publiée ; pas de publication sans templates.publish', async () => {
+    renderPage('/personnalisation')
+    expect(await screen.findByText('Drapeau et prénom')).toBeInTheDocument()
+    expect(screen.getAllByText('Africa Style').length).toBeGreaterThan(0)
+    expect(screen.getByText('« Commander » seul')).toBeInTheDocument()
+    expect(screen.getByText('version 2')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Publier le brouillon' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull()
+  })
+
+  it('nouveau modèle : code proposé, réglage D12 enregistré', async () => {
+    renderPage('/personnalisation')
+    fireEvent.click(await screen.findByRole('button', { name: '+ Nouveau modèle' }))
+    await screen.findByRole('option', { name: 'T-shirt unisexe' })
+    fireEvent.change(screen.getByLabelText('Produit'), { target: { value: PRODUCT } })
+    fireEvent.change(screen.getByPlaceholderText('Ex. Drapeau et prénom'), { target: { value: 'Faso Mood' } })
+    expect(screen.getByDisplayValue('faso-mood')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByText(/boutons proposés : « Commander » seul/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(tpl.saveTemplate).toHaveBeenCalled())
+    expect(tpl.saveTemplate.mock.calls[0]?.[0]).toMatchObject({
+      product_id: PRODUCT,
+      code: 'faso-mood',
+      name: 'Faso Mood',
+      customizable: false,
+      collection_id: null,
+    })
+  })
+
+  it('publication (templates.publish) : nouvelle version annoncée', async () => {
+    permissions.add('templates.publish')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage('/personnalisation')
+    fireEvent.click(await screen.findByRole('button', { name: 'Publier le brouillon' }))
+    expect(await screen.findByText('Version 3 de « Drapeau et prénom » publiée.')).toBeInTheDocument()
+    expect(tpl.publishTemplate).toHaveBeenCalledWith(TEMPLATE.id)
   })
 })

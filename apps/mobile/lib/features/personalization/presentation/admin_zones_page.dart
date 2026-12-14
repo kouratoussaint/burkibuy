@@ -29,7 +29,7 @@ final techniquesProvider = FutureProvider.autoDispose<List<Technique>>(
 class AdminZonesPage extends ConsumerStatefulWidget {
   const AdminZonesPage({super.key});
 
-  static const route = '/admin/personnalisation';
+  static const route = '/admin/personnalisation/zones';
 
   @override
   ConsumerState<AdminZonesPage> createState() => _AdminZonesPageState();
@@ -62,11 +62,7 @@ class _AdminZonesPageState extends ConsumerState<AdminZonesPage> {
         appBar: AppBar(title: Text('Personnalisation', style: text.titleLarge)),
         body: const Padding(
           padding: EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(
-            kind: MmBannerKind.info,
-            message:
-                'Les modèles prédéfinis arrivent au lot 4.6. Les zones nécessitent la permission « Gérer les zones ».',
-          ),
+          child: MmBanner(kind: MmBannerKind.info, message: 'Les zones nécessitent la permission « Gérer les zones ».'),
         ),
       );
     }

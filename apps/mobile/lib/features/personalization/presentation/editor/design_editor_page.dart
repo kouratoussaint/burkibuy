@@ -22,7 +22,11 @@ import '../../domain/editor_fonts.dart';
 import '../../domain/image_import_rules.dart';
 import '../admin_zones_page.dart' show zonesRepositoryProvider;
 import '../creations_providers.dart';
+import '../../../../core/supabase/providers.dart' show myPermissionsProvider;
+import '../../data/templates_repository.dart';
+import '../templates_providers.dart';
 import 'creation_session.dart';
+import 'template_session.dart';
 import 'crop_sheet.dart';
 import 'design_canvas.dart';
 import 'design_editor_controller.dart';
@@ -36,16 +40,34 @@ final editorZonesProvider = FutureProvider.autoDispose.family<List<Personalizati
 );
 
 /// Ce que l'atelier ouvre : une nouvelle création (produit, variante) ou une création existante.
-typedef EditorTarget = ({String? creationId, String? productId, String? variantId, String? productName});
+/// Ce que l'atelier ouvre : une nouvelle création (produit, variante, éventuellement d'après un
+/// modèle), une création existante, ou un modèle conçu par l'équipe ([authorTemplateId]).
+typedef EditorTarget = ({
+  String? creationId,
+  String? productId,
+  String? variantId,
+  String? productName,
+  String? templateId,
+  String? authorTemplateId,
+});
 
 /// Import déjà présent dans une création rouverte.
 typedef LoadedAsset = ({String id, engine.AssetSize size, ui.Image? preview});
 
 /// Tout ce qu'il faut pour ouvrir l'atelier.
 class EditorSetup {
-  const EditorSetup({required this.creation, required this.zones, this.document, this.assets = const []});
+  const EditorSetup({
+    required this.creation,
+    required this.zones,
+    this.document,
+    this.assets = const [],
+    this.authoring,
+  });
 
   final LocalCreation creation;
+
+  /// Modèle conçu par l'équipe (mode conception) ; null pour une création de client.
+  final DesignTemplate? authoring;
   final List<EditorZone> zones;
 
   /// Document repris (null : nouvelle création).
@@ -61,6 +83,8 @@ class EditorUnavailable implements Exception {
 }
 
 final editorSetupProvider = FutureProvider.autoDispose.family<EditorSetup, EditorTarget>((ref, t) async {
+  if (t.authorTemplateId != null) return _authoringSetup(ref, t.authorTemplateId!);
+  if (t.templateId != null) return _fromTemplateSetup(ref, t);
   final id = t.creationId;
   if (id == null) {
     final zones = await ref.watch(editorZonesProvider((t.productId!, t.variantId!)).future);
@@ -119,6 +143,83 @@ final editorSetupProvider = FutureProvider.autoDispose.family<EditorSetup, Edito
   );
 });
 
+/// Nouvelle création d'après un modèle publié (lot 4.6) : la version courante du modèle,
+/// sur la variante choisie par le client. Les éléments figés le restent (moteur et serveur).
+Future<EditorSetup> _fromTemplateSetup(Ref ref, EditorTarget t) async {
+  final catalog = await ref.read(templateCatalogProvider.future);
+  final template = catalog.byId(t.templateId!);
+  final version = template?.current;
+  if (template == null || version == null || template.productId != t.productId) {
+    throw const EditorUnavailable('Ce modèle n\'est plus disponible.', info: true);
+  }
+  if (!template.customizable) {
+    throw const EditorUnavailable('Ce modèle se commande tel quel : il n\'est pas personnalisable.', info: true);
+  }
+  final source = parseDocument(version.document);
+  if (source == null) {
+    throw const EditorUnavailable('Ce modèle demande une version plus récente : mettez à jour l\'application.');
+  }
+  final doc = engine.CreationDocument(
+    productId: t.productId!,
+    variantId: t.variantId!,
+    zones: source.zones,
+    templateVersionId: version.id,
+  );
+  var current = const <PersonalizationZone>[];
+  try {
+    current = await ref.read(zonesRepositoryProvider).activeZonesFor(t.productId!, t.variantId!);
+  } catch (_) {}
+  return EditorSetup(
+    creation: LocalCreation(
+      id: newAssetId(),
+      productId: t.productId!,
+      variantId: t.variantId!,
+      productName: t.productName ?? template.productName,
+      title: template.name,
+      document: const {},
+      updatedAt: DateTime.now(),
+      templateVersionId: version.id,
+    ),
+    document: doc,
+    zones: [for (final z in doc.zones) EditorZone.forSnapshot(z, t.productId!, current)],
+  );
+}
+
+/// Conception d'un modèle par l'équipe : brouillon du modèle sur les zones actives communes
+/// à toutes les variantes du produit (un modèle vaut pour toutes les couleurs et tailles).
+Future<EditorSetup> _authoringSetup(Ref ref, String templateId) async {
+  final repo = ref.read(templatesRepositoryProvider);
+  final template = await repo.template(templateId);
+  final all = await ref.read(zonesRepositoryProvider).zones(template.productId);
+  final common = all.where((z) => z.status == ZoneStatus.active && z.variantId == null).toList();
+  final draft = template.draftDocument == null ? null : parseDocument(template.draftDocument!);
+  final variantId = draft?.variantId ?? await repo.firstVariantId(template.productId);
+  if (variantId == null) {
+    throw const EditorUnavailable('Ajoutez d\'abord une variante à ce produit dans le Catalogue.', info: true);
+  }
+  if (draft == null && common.isEmpty) {
+    throw const EditorUnavailable(
+      'Ce produit n\'a pas de zone active commune à toutes ses variantes : créez-en une dans « Zones ».',
+      info: true,
+    );
+  }
+  return EditorSetup(
+    authoring: template,
+    creation: LocalCreation(
+      id: newAssetId(),
+      productId: template.productId,
+      variantId: variantId,
+      title: template.name,
+      document: const {},
+      updatedAt: DateTime.now(),
+    ),
+    document: draft,
+    zones: draft == null
+        ? [for (final z in common) EditorZone(zone: z)]
+        : [for (final z in draft.zones) EditorZone.forSnapshot(z, template.productId, common)],
+  );
+}
+
 /// Copies allégées des images d'une création : téléphone, sinon serveur (puis gardées).
 Future<List<LoadedAsset>> _loadAssets(Ref ref, engine.CreationDocument doc) async {
   final ids = {
@@ -171,28 +272,56 @@ Future<ui.Image?> _decode(Uint8List bytes) async {
 /// fermeture forcée), « Enregistrer » = version immuable numérotée. L'aperçu 3D (moteur à
 /// choisir, Lot 07 §6) n'est pas encore disponible : le bouton le dit clairement.
 class DesignEditorPage extends ConsumerStatefulWidget {
-  const DesignEditorPage({super.key, required String this.productId, required String this.variantId, this.productName})
-    : creationId = null;
+  const DesignEditorPage({
+    super.key,
+    required String this.productId,
+    required String this.variantId,
+    this.productName,
+    this.templateId,
+  }) : creationId = null,
+       authorTemplateId = null;
 
   /// Reprise d'une création enregistrée (téléphone ou serveur).
   const DesignEditorPage.existing({super.key, required String this.creationId})
     : productId = null,
       variantId = null,
-      productName = null;
+      productName = null,
+      templateId = null,
+      authorTemplateId = null;
+
+  /// Conception d'un modèle par l'équipe (templates.manage).
+  const DesignEditorPage.template({super.key, required String this.authorTemplateId})
+    : productId = null,
+      variantId = null,
+      productName = null,
+      templateId = null,
+      creationId = null;
 
   static const route = '/creer/:productId';
   static const existingRoute = '/creations/:creationId';
-  static String routeFor(String productId, String variantId, {String? productName}) =>
-      Uri(path: '/creer/$productId', queryParameters: {'variante': variantId, 'produit': ?productName}).toString();
+  static String routeFor(String productId, String variantId, {String? productName, String? templateId}) => Uri(
+    path: '/creer/$productId',
+    queryParameters: {'variante': variantId, 'produit': ?productName, 'modele': ?templateId},
+  ).toString();
   static String routeForCreation(String creationId) => '/creations/$creationId';
+  static const templateRoute = '/admin/personnalisation/modeles/:templateId/atelier';
+  static String routeForTemplate(String templateId) => '/admin/personnalisation/modeles/$templateId/atelier';
 
   final String? productId;
   final String? variantId;
   final String? productName;
   final String? creationId;
+  final String? templateId;
+  final String? authorTemplateId;
 
-  EditorTarget get target =>
-      (creationId: creationId, productId: productId, variantId: variantId, productName: productName);
+  EditorTarget get target => (
+    creationId: creationId,
+    productId: productId,
+    variantId: variantId,
+    productName: productName,
+    templateId: templateId,
+    authorTemplateId: authorTemplateId,
+  );
 
   @override
   ConsumerState<DesignEditorPage> createState() => _DesignEditorPageState();
@@ -201,9 +330,13 @@ class DesignEditorPage extends ConsumerStatefulWidget {
 class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
   DesignEditorController? _controller;
   CreationSession? _session;
+  TemplateDraftSession? _templateSession;
   late final AppLifecycleListener _lifecycle;
   late final ProviderContainer _container;
   bool _conflictShown = false;
+
+  /// Modèle en cours de conception (mode équipe), sinon null.
+  DesignTemplate? _authoring;
 
   /// Étape d'un import en cours (« Préparation… », « Envoi… »), affichée par-dessus l'atelier.
   String? _busy;
@@ -212,11 +345,12 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
   void initState() {
     super.initState();
     // Arrière-plan ou fermeture : écriture immédiate sur le téléphone (fermeture forcée possible).
-    _lifecycle = AppLifecycleListener(
-      onInactive: () => unawaited(_session?.flush()),
-      onHide: () => unawaited(_session?.flush()),
-      onPause: () => unawaited(_session?.flush()),
-    );
+    void flush() {
+      unawaited(_session?.flush());
+      unawaited(_templateSession?.flush().catchError((_) {}));
+    }
+
+    _lifecycle = AppLifecycleListener(onInactive: flush, onHide: flush, onPause: flush);
   }
 
   @override
@@ -234,6 +368,11 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
       unawaited(session.flush().whenComplete(() => container.invalidate(myCreationsProvider)));
       session.removeListener(_onSession);
       session.dispose();
+    }
+    final templateSession = _templateSession;
+    if (templateSession != null) {
+      templateSession.removeListener(_onSession);
+      templateSession.dispose();
     }
     _controller?.dispose();
     super.dispose();
@@ -264,6 +403,16 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
       controller.registerAsset(a.id, a.size, preview: a.preview);
     }
     _controller = controller;
+    final authoring = setup.authoring;
+    if (authoring != null) {
+      _authoring = authoring;
+      _templateSession = TemplateDraftSession(
+        repository: ref.read(templatesRepositoryProvider),
+        controller: controller,
+        templateId: authoring.id,
+      )..addListener(_onSession);
+      return;
+    }
     _session = CreationSession(sync: ref.read(creationSyncProvider), controller: controller, initial: setup.creation)
       ..addListener(_onSession);
     // Une création rouverte avec des modifications en attente est renvoyée tout de suite.
@@ -339,7 +488,7 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
     final setup = ref.watch(editorSetupProvider(widget.target));
     if (_controller == null && setup.hasValue) _start(setup.requireValue);
     final controller = _controller;
-    final session = _session;
+    final EditorSession? session = _session ?? _templateSession;
     if (controller == null || session == null) {
       final error = setup.error;
       return Scaffold(
@@ -365,9 +514,9 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
       builder: (context, _) => Scaffold(
         backgroundColor: MmColors.background,
         appBar: AppBar(
-          title: const Text('Mon design'),
+          title: Text(_authoring == null ? 'Mon design' : 'Modèle : ${_authoring!.name}'),
           actions: [
-            _SyncIndicator(status: session.status, onConflict: _resolveConflict),
+            _SyncIndicator(status: session.status, onConflict: _resolveConflict, authoring: _authoring != null),
             IconButton(
               tooltip: 'Annuler',
               icon: const Icon(Icons.undo),
@@ -398,7 +547,12 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
                   ),
                   _StatusLine(controller: controller),
                   if (controller.selected != null)
-                    _SelectionBar(controller: controller, onEdit: _editSelected, guard: _guard),
+                    _SelectionBar(
+                      controller: controller,
+                      onEdit: _editSelected,
+                      guard: _guard,
+                      authoring: _authoring != null,
+                    ),
                   _ToolBar(
                     controller: controller,
                     onText: _addText,
@@ -436,33 +590,36 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
         ),
         bottomNavigationBar: MmActionBar(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: MmButton(
-                    label: 'Enregistrer',
-                    variant: MmButtonVariant.secondary,
-                    onPressed: _savingVersion
-                        ? null
-                        : () async {
-                            setState(() => _savingVersion = true);
-                            await _saveVersion();
-                            if (mounted) setState(() => _savingVersion = false);
-                          },
-                  ),
-                ),
-                const SizedBox(width: MmSpace.s3),
-                Expanded(
-                  child: MmButton(
-                    label: 'Aperçu 3D',
-                    onPressed: () => MmToast.show(
-                      context,
-                      'L\'aperçu 3D n\'est pas encore disponible : le moteur 3D reste à choisir.',
+            if (_authoring != null)
+              _AuthoringActions(onSave: _saveTemplateDraft, onPublish: _publishTemplate, busy: _savingVersion)
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: MmButton(
+                      label: 'Enregistrer',
+                      variant: MmButtonVariant.secondary,
+                      onPressed: _savingVersion
+                          ? null
+                          : () async {
+                              setState(() => _savingVersion = true);
+                              await _saveVersion();
+                              if (mounted) setState(() => _savingVersion = false);
+                            },
                     ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: MmSpace.s3),
+                  Expanded(
+                    child: MmButton(
+                      label: 'Aperçu 3D',
+                      onPressed: () => MmToast.show(
+                        context,
+                        'L\'aperçu 3D n\'est pas encore disponible : le moteur 3D reste à choisir.',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
@@ -470,6 +627,46 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
   }
 
   bool _savingVersion = false;
+
+  Future<void> _saveTemplateDraft() async {
+    setState(() => _savingVersion = true);
+    try {
+      await _templateSession!.flush(force: true);
+      if (mounted) MmToast.show(context, 'Brouillon du modèle enregistré.', kind: MmBannerKind.success);
+    } on TemplateFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _savingVersion = false);
+    }
+  }
+
+  Future<void> _publishTemplate() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Publier le modèle ?'),
+        content: const Text(
+          'Une nouvelle version sera visible des clients. Les créations déjà faites gardent leur version.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Publier')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _savingVersion = true);
+    try {
+      final n = await _templateSession!.publish();
+      ref.invalidate(templateCatalogProvider);
+      ref.invalidate(adminTemplatesProvider);
+      if (mounted) MmToast.show(context, 'Version $n du modèle publiée.', kind: MmBannerKind.success);
+    } on TemplateFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error, duration: const Duration(seconds: 5));
+    } finally {
+      if (mounted) setState(() => _savingVersion = false);
+    }
+  }
 
   double get _maxFontMm {
     // Une ligne de texte au plus aussi haute que le petit côté de la zone sûre.
@@ -503,6 +700,10 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
   /// téléphone (HEIC → JPEG, réduction au-delà de 8 000 px, copie allégée), envoi, ajout.
   Future<void> _importImage() async {
     final c = _controller!;
+    if (_authoring != null) {
+      _refused('Les images dans les modèles arrivent au prochain lot.');
+      return;
+    }
     try {
       c.checkCanAddImage();
     } on engine.EditRefused catch (e) {
@@ -708,8 +909,11 @@ class _StatusLine extends StatelessWidget {
 
 /// Actions sur l'élément sélectionné.
 class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({required this.controller, required this.onEdit, required this.guard});
+  const _SelectionBar({required this.controller, required this.onEdit, required this.guard, this.authoring = false});
   final DesignEditorController controller;
+
+  /// Conception d'un modèle : action « Figer » / « Libérer » en premier.
+  final bool authoring;
   final VoidCallback onEdit;
   final void Function(void Function()) guard;
 
@@ -729,6 +933,14 @@ class _SelectionBar extends StatelessWidget {
       ),
       (Icons.delete_outline, 'Supprimer', () => guard(controller.delete)),
     ];
+    if (authoring) {
+      actions.insert(
+        0,
+        e.editable
+            ? (Icons.push_pin_outlined, 'Figer pour le client', () => guard(() => controller.setEditable(false)))
+            : (Icons.push_pin, 'Rendre modifiable', () => guard(() => controller.setEditable(true))),
+      );
+    }
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: MmColors.tile,
@@ -834,9 +1046,10 @@ class _ToolBar extends StatelessWidget {
 
 /// État de l'enregistrement, dans la barre du haut.
 class _SyncIndicator extends StatelessWidget {
-  const _SyncIndicator({required this.status, required this.onConflict});
+  const _SyncIndicator({required this.status, required this.onConflict, this.authoring = false});
   final SessionStatus status;
   final VoidCallback onConflict;
+  final bool authoring;
 
   @override
   Widget build(BuildContext context) {
@@ -848,8 +1061,13 @@ class _SyncIndicator extends StatelessWidget {
         MmColors.warning,
         'Gardé sur ce téléphone : envoi au retour du réseau',
       ),
-      SessionStatus.synced => (Icons.cloud_done_outlined, MmColors.success, 'Enregistré'),
+      SessionStatus.synced => (
+        Icons.cloud_done_outlined,
+        MmColors.success,
+        authoring ? 'Brouillon enregistré (non publié)' : 'Enregistré',
+      ),
       SessionStatus.conflict => (Icons.sync_problem, MmColors.error, 'Modifiée sur un autre appareil'),
+      SessionStatus.failed => (Icons.cloud_off_outlined, MmColors.error, 'Non enregistré : vérifiez le réseau'),
     };
     return IconButton(
       key: const Key('sync-status'),
@@ -896,4 +1114,35 @@ Future<ConflictChoice?> showConflictDialog(BuildContext context, LocalCreation c
       ],
     ),
   );
+}
+
+/// Barre d'actions en conception de modèle : enregistrer le brouillon, publier une version
+/// (permission « Publier une version de modèle »).
+class _AuthoringActions extends ConsumerWidget {
+  const _AuthoringActions({required this.onSave, required this.onPublish, required this.busy});
+  final VoidCallback onSave;
+  final VoidCallback onPublish;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canPublish = (ref.watch(myPermissionsProvider).value ?? const <String>{}).contains('templates.publish');
+    return Row(
+      children: [
+        Expanded(
+          child: MmButton(
+            label: 'Enregistrer',
+            variant: canPublish ? MmButtonVariant.secondary : MmButtonVariant.primary,
+            onPressed: busy ? null : onSave,
+          ),
+        ),
+        if (canPublish) ...[
+          const SizedBox(width: MmSpace.s3),
+          Expanded(
+            child: MmButton(label: 'Publier', onPressed: busy ? null : onPublish),
+          ),
+        ],
+      ],
+    );
+  }
 }

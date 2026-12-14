@@ -18,6 +18,7 @@ class ServerCreation {
     required this.updatedAt,
     this.lastVersionNo,
     this.withdrawn = false,
+    this.templateVersionId,
   });
 
   factory ServerCreation.fromJson(Map<String, dynamic> j) {
@@ -30,6 +31,7 @@ class ServerCreation {
       productId: j['product_id'] as String? ?? document['product_id'] as String,
       variantId: j['variant_id'] as String? ?? document['variant_id'] as String,
       withdrawn: j['product_id'] == null || j['variant_id'] == null,
+      templateVersionId: j['template_version_id'] as String?,
       productName: (j['products'] as Map?)?['name'] as String?,
       title: j['title'] as String,
       document: document,
@@ -49,6 +51,7 @@ class ServerCreation {
   final DateTime updatedAt;
   final int? lastVersionNo;
   final bool withdrawn;
+  final String? templateVersionId;
 }
 
 /// Réponse de `save_creation`.
@@ -108,6 +111,7 @@ class CreationsRepository {
         'p_document': c.document,
         'p_base_revision': c.baseRevision,
         'p_new_version': newVersion,
+        'p_template_version_id': c.templateVersionId,
       },
     );
     if (r['status'] == 'conflict') return Conflict(ServerCopy.fromJson(r));
@@ -118,7 +122,8 @@ class CreationsRepository {
     final rows = await _client
         .from('creations')
         .select(
-          'id, product_id, variant_id, title, document, revision, updated_at, products(name), creation_versions(version_no)',
+          'id, product_id, variant_id, template_version_id, title, document, revision, updated_at, products(name), '
+          'creation_versions(version_no)',
         )
         .order('updated_at', ascending: false);
     return [for (final r in rows) ServerCreation.fromJson(r)];

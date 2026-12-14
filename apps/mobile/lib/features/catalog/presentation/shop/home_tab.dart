@@ -7,6 +7,7 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_logo.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../personalization/presentation/collections_page.dart';
 import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
 import 'product_page.dart';
@@ -15,8 +16,8 @@ import 'shop_widgets.dart';
 
 /// Accueil client (maquette planche 01, écran « Accueil ») : logo et cloche, bannière
 /// « Crée ton style. Affiche ton mood. », bouton « Créer mon Mood », raccourcis catégories.
-/// « Nos collections » (modèles prédéfinis) arrive au jalon 4 ; en attendant, la section
-/// « Nos produits » présente le catalogue publié.
+/// « Nos collections » (modèles prédéfinis, lot 4.6) apparaît dès qu'une collection est
+/// publiée ; « Nos produits » présente le catalogue publié.
 class HomeTab extends ConsumerWidget {
   const HomeTab({super.key, required this.onOpenShop, required this.onCreate});
 
@@ -56,6 +57,7 @@ class HomeTab extends ConsumerWidget {
                 _CategoryShortcuts(categories: value.usedCategories.take(4).toList(), onOpenShop: onOpenShop),
                 const SizedBox(height: MmSpace.s4),
               ],
+              const HomeCollectionsSection(),
               _SectionHeader(title: 'Nos produits', onSeeAll: () => onOpenShop(null)),
               const SizedBox(height: MmSpace.s2),
               if (value.products.isEmpty)

@@ -12,7 +12,10 @@ import 'package:monmood/features/catalog/presentation/shop/product_page.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_tab.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart';
+import 'package:monmood/features/personalization/data/templates_repository.dart';
+import 'package:monmood/features/personalization/presentation/templates_providers.dart';
 
+import '../personalization/templates_fakes.dart';
 import 'shop_test_data.dart';
 
 class _MockShop extends Mock implements ShopRepository {}
@@ -108,8 +111,10 @@ void main() {
           ),
           GoRoute(
             path: ProductPage.route,
-            builder: (_, s) => ProductPage(productId: s.pathParameters['id']!),
+            builder: (_, s) =>
+                ProductPage(productId: s.pathParameters['id']!, templateId: s.uri.queryParameters['modele']),
           ),
+          GoRoute(path: '/creer/:productId', builder: (_, s) => Text('Atelier ${s.uri.query}')),
         ],
       );
       await tester.pumpWidget(
@@ -118,6 +123,15 @@ void main() {
             shopRepositoryProvider.overrideWithValue(repo),
             catalogImageLoaderProvider.overrideWithValue(
               (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+            ),
+            templateCatalogProvider.overrideWith(
+              (_) async => TemplateCatalog(
+                collections: const [],
+                templates: [
+                  fakeTemplate(),
+                  fakeTemplate(id: 't2', name: 'Maillot officiel', customizable: false),
+                ],
+              ),
             ),
           ],
           child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
@@ -170,6 +184,34 @@ void main() {
       await tester.tap(find.text('Personnaliser'));
       await tester.pump();
       expect(find.text('Choisissez une taille.'), findsOneWidget);
+    });
+
+    testWidgets('D12 : modèle personnalisable → « Commander » et « Personnaliser »', (tester) async {
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts', templateId: 't1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Drapeau et prénom'), findsOneWidget);
+      expect(find.text('Commander'), findsOneWidget);
+      expect(find.text('Personnaliser'), findsOneWidget);
+      await tester.ensureVisible(find.bySemanticsLabel('Taille M'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Taille M'));
+      await tester.pump();
+      await tester.tap(find.text('Commander'));
+      await tester.pump();
+      expect(find.textContaining('jalon 6'), findsOneWidget);
+      await tester.tap(find.text('Personnaliser'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('modele=t1'), findsOneWidget);
+      expect(find.textContaining('variante=v1'), findsOneWidget);
+    });
+
+    testWidgets('D12 : modèle non personnalisable → « Commander » seul', (tester) async {
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts', templateId: 't2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Maillot officiel'), findsOneWidget);
+      expect(find.text('Se commande tel quel.'), findsOneWidget);
+      expect(find.text('Commander'), findsOneWidget);
+      expect(find.text('Personnaliser'), findsNothing);
     });
   });
 }

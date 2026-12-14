@@ -246,6 +246,13 @@ class DesignEditor {
     _commit(_mapElement(zoneId, elementId, (x) => x.copyWithBase(visible: !x.visible), requireEditable: false));
   }
 
+  /// Conception d'un modèle (équipe, lot 4.6) : rend un élément modifiable par le client ou
+  /// le fige. Un élément figé ne peut être ni modifié, ni déplacé, ni supprimé dans une
+  /// création issue du modèle (Lot 07 §5) ; le serveur le vérifie aussi.
+  void setEditable(String zoneId, String elementId, bool editable) => _commit(
+    _mapElement(zoneId, elementId, (x) => x.copyWithBase(editable: editable, locked: false), requireEditable: false),
+  );
+
   void toggleLock(String zoneId, String elementId) {
     final e = element(zoneId, elementId);
     if (!e.editable) throw const EditRefused('Cet élément fait partie du modèle.');

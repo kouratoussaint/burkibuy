@@ -7,6 +7,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/creation_store.dart';
 import '../data/creations_repository.dart';
+import 'collections_page.dart';
 import 'creation_thumbnail.dart';
 import 'creations_providers.dart';
 import 'editor/design_editor_page.dart';
@@ -262,7 +263,7 @@ class CreateTab extends ConsumerWidget {
             icon: Icons.auto_awesome_mosaic_outlined,
             title: 'Utiliser un modèle',
             subtitle: 'Choisissez un design parmi nos collections et personnalisez-le.',
-            onTap: () => MmToast.show(context, 'Les modèles arrivent au lot 4.6.'),
+            onTap: () => context.push(CollectionsPage.route),
           ),
           const SizedBox(height: MmSpace.s3),
           _ModeTile(

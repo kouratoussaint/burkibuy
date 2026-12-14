@@ -56,6 +56,7 @@ class LocalCreation {
     this.lastVersionNo,
     this.serverCopy,
     this.withdrawn = false,
+    this.templateVersionId,
   });
 
   factory LocalCreation.fromJson(Map<String, dynamic> j) => LocalCreation(
@@ -73,6 +74,7 @@ class LocalCreation {
         ? null
         : ServerCopy.fromJson(Map<String, dynamic>.from(j['server_copy'] as Map)),
     withdrawn: j['withdrawn'] as bool? ?? false,
+    templateVersionId: j['template_version_id'] as String?,
   );
 
   final String id;
@@ -94,6 +96,10 @@ class LocalCreation {
   /// Article (produit ou variante) supprimé du catalogue par l'équipe : la création reste
   /// consultable et supprimable, mais ne se modifie plus (décision du 14/12/2026).
   final bool withdrawn;
+
+  /// Version du modèle dont la création est issue (null : création libre). Fixée à la
+  /// création ; le serveur vérifie que ses éléments figés restent intacts.
+  final String? templateVersionId;
 
   bool get neverSynced => baseRevision == 0;
 
@@ -120,6 +126,7 @@ class LocalCreation {
     lastVersionNo: lastVersionNo ?? this.lastVersionNo,
     serverCopy: serverCopy == null ? this.serverCopy : serverCopy(),
     withdrawn: withdrawn ?? this.withdrawn,
+    templateVersionId: templateVersionId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -135,6 +142,7 @@ class LocalCreation {
     'last_version_no': lastVersionNo,
     'server_copy': serverCopy?.toJson(),
     'withdrawn': withdrawn,
+    'template_version_id': templateVersionId,
   };
 }
 

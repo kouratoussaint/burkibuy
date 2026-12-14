@@ -110,9 +110,6 @@ void main() {
     expect(find.bySemanticsLabel('T-shirt BF'), findsOneWidget);
     expect(server.server.containsKey(_id(1)), isTrue, reason: 'brouillon en attente renvoyé à l\'ouverture');
 
-    await tester.tap(find.text('Utiliser un modèle'));
-    await tester.pump();
-    expect(find.textContaining('lot 4.6'), findsOneWidget);
     await tester.tap(find.text('Créer librement'));
     expect(free, 1);
 

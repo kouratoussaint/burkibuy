@@ -179,6 +179,19 @@ void main() {
       );
     });
 
+    test('modèle : figer un élément, puis le rendre modifiable', () {
+      final id = editor.add(_zoneId, _text);
+      editor.setEditable(_zoneId, id, false);
+      expect(editor.element(_zoneId, id).editable, isFalse);
+      expect(() => editor.moveMm(_zoneId, id, 5, 0), throwsA(isA<EditRefused>()));
+      expect(() => editor.delete(_zoneId, id), throwsA(isA<EditRefused>()));
+      editor.setEditable(_zoneId, id, true);
+      editor.moveMm(_zoneId, id, 5, 0);
+      editor.undo();
+      editor.undo();
+      expect(editor.element(_zoneId, id).editable, isFalse);
+    });
+
     test('duplication au-dessus de l\'original, décalée de 5 mm', () {
       final id = editor.add(_zoneId, _text);
       final copy = editor.duplicate(_zoneId, id);

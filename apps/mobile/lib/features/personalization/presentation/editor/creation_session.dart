@@ -23,6 +23,18 @@ enum SessionStatus {
 
   /// Modifiée sur un autre appareil : le client doit choisir.
   conflict,
+
+  /// Envoi impossible (modèle de l'équipe, sans copie sur le téléphone) : à réessayer.
+  failed,
+}
+
+/// Enregistrement d'un document ouvert dans l'atelier (création d'un client ou modèle de
+/// l'équipe).
+abstract class EditorSession extends ChangeNotifier {
+  SessionStatus get status;
+
+  /// Écrit tout de suite ce qui ne l'est pas encore.
+  Future<void> flush({bool push = true});
 }
 
 /// Sauvegarde automatique d'une création ouverte dans l'atelier (Lot 07 §11) :
@@ -30,7 +42,7 @@ enum SessionStatus {
 ///   quand l'application passe en arrière-plan) : rien n'est perdu en cas de fermeture forcée ;
 /// - envoi au serveur ensuite, s'il y a du réseau ;
 /// - « Enregistrer » crée en plus une version immuable numérotée.
-class CreationSession extends ChangeNotifier {
+class CreationSession extends EditorSession {
   CreationSession({
     required this.sync,
     required this.controller,
@@ -61,6 +73,7 @@ class CreationSession extends ChangeNotifier {
   SessionStatus _status;
 
   LocalCreation get creation => _current;
+  @override
   SessionStatus get status => _status;
   String get id => _current.id;
 
@@ -83,6 +96,7 @@ class CreationSession extends ChangeNotifier {
   }
 
   /// Écrit tout de suite sur le téléphone ce qui n'y est pas encore, puis tente l'envoi.
+  @override
   Future<void> flush({bool push = true}) async {
     _timer?.cancel();
     if (_dirty) {

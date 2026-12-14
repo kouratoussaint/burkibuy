@@ -19,26 +19,30 @@ import {
   type Zone,
   type ZoneStatus,
 } from './zonesApi'
+import { TemplatesSection } from './TemplatesSection'
 
 /**
  * Personnalisation (jalon 4). Onglet Zones (lot 4.2, maquette ADM-06 : zones par produit,
- * dimensions, statut) ; onglet Modèles au lot 4.6. Permission zones.manage.
+ * dimensions, statut ; zones.manage) et onglet Modèles (lot 4.6 ; templates.manage).
  */
 export function PersonalizationPage() {
   const { permissions } = useSession()
   const [params, setParams] = useSearchParams()
   const productId = params.get('produit') ?? ''
-  const products = useQuery({ queryKey: ['catalog', 'product-options'], queryFn: listProductOptions })
-  const [tab, setTab] = useState<'zones' | 'modeles'>('zones')
+  const canZones = permissions.has('zones.manage')
+  const canTemplates = permissions.has('templates.manage')
+  const products = useQuery({ queryKey: ['catalog', 'product-options'], queryFn: listProductOptions, enabled: canZones })
+  const [chosen, setTab] = useState<'zones' | 'modeles'>('zones')
+  const tab = !canZones ? 'modeles' : !canTemplates ? 'zones' : chosen
 
-  if (!permissions.has('zones.manage')) {
+  if (!canZones && !canTemplates) {
     return (
       <section className="mm-stack">
         <header className="mm-page-header">
           <h1>Personnalisation</h1>
         </header>
         <div className="mm-tile">
-          <p>Les modèles prédéfinis arrivent au lot 4.6. Les zones nécessitent la permission « Gérer les zones ».</p>
+          <p>Les zones demandent la permission « Gérer les zones » ; les modèles, « Créer et modifier les modèles prédéfinis ».</p>
         </div>
       </section>
     )
@@ -51,23 +55,19 @@ export function PersonalizationPage() {
       <header className="mm-page-header">
         <h1>Personnalisation – {tab === 'zones' ? 'Zones' : 'Modèles'}</h1>
       </header>
-      <nav className="mm-tabs" role="tablist" aria-label="Sections de la personnalisation">
-        <button type="button" role="tab" aria-selected={tab === 'zones'} className={tab === 'zones' ? 'mm-tab mm-tab--active' : 'mm-tab'} onClick={() => setTab('zones')}>
-          Zones
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'modeles'} className={tab === 'modeles' ? 'mm-tab mm-tab--active' : 'mm-tab'} onClick={() => setTab('modeles')}>
-          Modèles
-        </button>
-      </nav>
+      {canZones && canTemplates && (
+        <nav className="mm-tabs" role="tablist" aria-label="Sections de la personnalisation">
+          <button type="button" role="tab" aria-selected={tab === 'zones'} className={tab === 'zones' ? 'mm-tab mm-tab--active' : 'mm-tab'} onClick={() => setTab('zones')}>
+            Zones
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'modeles'} className={tab === 'modeles' ? 'mm-tab mm-tab--active' : 'mm-tab'} onClick={() => setTab('modeles')}>
+            Modèles
+          </button>
+        </nav>
+      )}
 
       {tab === 'modeles' ? (
-        <div className="mm-tile">
-          <h2 className="mm-tile__title">Modèles prédéfinis</h2>
-          <p className="mm-muted">
-            Arrivent au lot 4.6 : modèles versionnés, éléments modifiables ou figés, réglage « personnalisable » ou non
-            (décision D12 : bouton « Commander »).
-          </p>
-        </div>
+        <TemplatesSection />
       ) : (
         <>
           <div className="mm-tile mm-toolbar">

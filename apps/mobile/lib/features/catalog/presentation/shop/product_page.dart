@@ -7,7 +7,10 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../personalization/data/templates_repository.dart';
+import '../../../personalization/presentation/creation_thumbnail.dart';
 import '../../../personalization/presentation/editor/design_editor_page.dart';
+import '../../../personalization/presentation/templates_providers.dart';
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
@@ -16,13 +19,19 @@ import 'shop_widgets.dart';
 /// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
 /// Le prix « À partir de » sera affiché avec la Tarification (jalon 6) ; « Personnaliser »
 /// ouvre l'atelier de création 2D (lot 4.3) sur la variante choisie.
+///
+/// Ouverte depuis un modèle ([templateId], lot 4.6), elle présente le modèle et applique la
+/// décision D12 : « Commander » + « Personnaliser » si le modèle est personnalisable,
+/// « Commander » seul sinon.
 class ProductPage extends ConsumerStatefulWidget {
-  const ProductPage({super.key, required this.productId});
+  const ProductPage({super.key, required this.productId, this.templateId});
 
   static const route = '/boutique/produit/:id';
-  static String routeFor(String id) => '/boutique/produit/$id';
+  static String routeFor(String id, {String? templateId}) =>
+      Uri(path: '/boutique/produit/$id', queryParameters: {'modele': ?templateId}).toString();
 
   final String productId;
+  final String? templateId;
 
   @override
   ConsumerState<ProductPage> createState() => _ProductPageState();
@@ -66,6 +75,41 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     final selectedComplete = (sizes.isEmpty || _size != null) && (colors.isEmpty || color != null);
     final selectedVariant = selectedComplete ? product.variantFor(color: color, size: _size) : null;
     final text = Theme.of(context).textTheme;
+    final templates = widget.templateId == null ? null : ref.watch(templateCatalogProvider);
+    final template = templates?.value?.byId(widget.templateId!);
+
+    /// Variante choisie, prête à personnaliser ou commander ; sinon message et null.
+    ShopVariant? chosenVariant() {
+      if (sizes.isNotEmpty && _size == null) {
+        MmToast.show(context, 'Choisissez une taille.', kind: MmBannerKind.warning);
+        return null;
+      }
+      final chosen = selectedVariant ?? variant;
+      if (chosen == null) {
+        MmToast.show(context, 'Ce produit n\'a pas encore de variante disponible.');
+        return null;
+      }
+      if (!chosen.available) {
+        MmToast.show(context, 'Cette combinaison est indisponible.', kind: MmBannerKind.warning);
+        return null;
+      }
+      return chosen;
+    }
+
+    final canAct = product.hasAvailableVariant || product.variants.isEmpty;
+    void customize() {
+      final chosen = chosenVariant();
+      if (chosen == null) return;
+      context.push(
+        DesignEditorPage.routeFor(product.id, chosen.id, productName: product.name, templateId: template?.id),
+      );
+    }
+
+    // D12 : un modèle se commande aussi tel quel. La commande arrive au jalon 6.
+    void order() {
+      if (chosenVariant() == null) return;
+      MmToast.show(context, 'La commande arrive au jalon 6 : vous pourrez commander ce modèle tel quel.');
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -122,6 +166,16 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           if (product.description != null && product.description!.isNotEmpty) ...[
             const SizedBox(height: MmSpace.s2),
             Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
+          ],
+          if (widget.templateId != null) ...[
+            const SizedBox(height: MmSpace.s4),
+            if (template == null)
+              MmBanner(
+                kind: templates!.isLoading ? MmBannerKind.info : MmBannerKind.warning,
+                message: templates.isLoading ? 'Chargement du modèle…' : 'Ce modèle n\'est plus disponible.',
+              )
+            else
+              _TemplateTile(template: template),
           ],
           const SizedBox(height: MmSpace.s4),
           MmTile(
@@ -191,30 +245,71 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       ),
       bottomNavigationBar: MmActionBar(
         children: [
-          MmButton(
-            label: 'Personnaliser',
-            icon: Icons.arrow_forward,
-            onPressed: product.hasAvailableVariant || product.variants.isEmpty
-                ? () {
-                    if (sizes.isNotEmpty && _size == null) {
-                      MmToast.show(context, 'Choisissez une taille.', kind: MmBannerKind.warning);
-                      return;
-                    }
-                    final chosen = selectedVariant ?? variant;
-                    if (chosen == null) {
-                      MmToast.show(context, 'Ce produit n\'a pas encore de variante disponible.');
-                      return;
-                    }
-                    if (!chosen.available) {
-                      MmToast.show(context, 'Cette combinaison est indisponible.', kind: MmBannerKind.warning);
-                      return;
-                    }
-                    context.push(DesignEditorPage.routeFor(product.id, chosen.id, productName: product.name));
-                  }
-                : null,
-          ),
+          if (template == null)
+            MmButton(
+              label: 'Personnaliser',
+              icon: Icons.arrow_forward,
+              onPressed: canAct && widget.templateId == null ? customize : null,
+            )
+          else if (template.customizable)
+            Row(
+              children: [
+                Expanded(
+                  child: MmButton(
+                    label: 'Commander',
+                    variant: MmButtonVariant.secondary,
+                    onPressed: canAct ? order : null,
+                  ),
+                ),
+                const SizedBox(width: MmSpace.s3),
+                Expanded(
+                  child: MmButton(label: 'Personnaliser', onPressed: canAct ? customize : null),
+                ),
+              ],
+            )
+          else
+            MmButton(label: 'Commander', icon: Icons.arrow_forward, onPressed: canAct ? order : null),
         ],
       ),
+    );
+  }
+}
+
+/// Modèle choisi : aperçu de la version publiée, nom, réglage D12.
+class _TemplateTile extends StatelessWidget {
+  const _TemplateTile({required this.template});
+  final DesignTemplate template;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return MmTile(
+      children: [
+        Row(
+          children: [
+            SizedBox(width: 72, height: 88, child: DocumentThumbnail(document: template.current!.document)),
+            const SizedBox(width: MmSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Modèle', style: text.labelSmall?.copyWith(color: MmColors.inkMuted)),
+                  Text(template.name, style: text.titleSmall),
+                  if (template.description != null)
+                    Text(template.description!, style: text.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: MmSpace.s1),
+                  Text(
+                    template.customizable
+                        ? 'Personnalisable : textes et couleurs modifiables, éléments du modèle conservés.'
+                        : 'Se commande tel quel.',
+                    style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

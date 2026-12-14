@@ -18,7 +18,9 @@ import '../../features/catalog/presentation/admin/admin_catalog_page.dart';
 import '../../features/catalog/presentation/admin/admin_product_editor_page.dart';
 import '../../features/catalog/presentation/shop/product_page.dart';
 import '../../features/home/presentation/home_shell_page.dart';
+import '../../features/personalization/presentation/admin_templates_page.dart';
 import '../../features/personalization/presentation/admin_zones_page.dart';
+import '../../features/personalization/presentation/collections_page.dart';
 import '../../features/personalization/presentation/editor/design_editor_page.dart';
 import '../../features/personalization/presentation/my_creations_page.dart';
 import '../../features/profile/data/profile_repository.dart';
@@ -120,10 +122,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
       GoRoute(path: AdminCatalogPage.route, builder: (_, _) => const AdminCatalogPage()),
+      GoRoute(path: AdminPersonalizationPage.route, builder: (_, _) => const AdminPersonalizationPage()),
       GoRoute(path: AdminZonesPage.route, builder: (_, _) => const AdminZonesPage()),
+      GoRoute(path: AdminTemplatesPage.route, builder: (_, _) => const AdminTemplatesPage()),
+      GoRoute(
+        path: DesignEditorPage.templateRoute,
+        builder: (_, state) => DesignEditorPage.template(authorTemplateId: state.pathParameters['templateId']!),
+      ),
       GoRoute(
         path: ProductPage.route,
-        builder: (_, state) => ProductPage(productId: state.pathParameters['id']!),
+        builder: (_, state) =>
+            ProductPage(productId: state.pathParameters['id']!, templateId: state.uri.queryParameters['modele']),
       ),
       GoRoute(path: FavoritesPage.route, builder: (_, _) => const FavoritesPage()),
       GoRoute(
@@ -132,7 +141,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           productId: state.pathParameters['productId']!,
           variantId: state.uri.queryParameters['variante'] ?? '',
           productName: state.uri.queryParameters['produit'],
+          templateId: state.uri.queryParameters['modele'],
         ),
+      ),
+      GoRoute(
+        path: CollectionsPage.route,
+        builder: (_, state) => CollectionsPage(collectionId: state.uri.queryParameters['collection']),
       ),
       GoRoute(
         path: DesignEditorPage.existingRoute,
