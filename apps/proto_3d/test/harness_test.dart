@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monmood_proto_3d/engines/engine.dart';
 import 'package:monmood_proto_3d/harness/design_texture.dart';
 import 'package:monmood_proto_3d/harness/protocol.dart';
 import 'package:monmood_proto_3d/harness/results_store.dart';
@@ -106,4 +108,56 @@ void main() {
     await again.load();
     expect(again.runs.last.containsKey('erreurs_dart'), isFalse);
   });
+
+  testWidgets('endurance : cycles en arrière-plan signalés et exclus des médianes', (tester) async {
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('proto3d_soak');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = ResultsStore(directory: dir);
+      final soak = SoakRun(
+        EngineKind.thermion,
+        const ProtocolSettings(textureWidth: 64, soakDuration: Duration(milliseconds: 300)),
+        store,
+      );
+      final engine = _FakeEngine(onRotation: (n) => n == 1 ? soak.backgrounded++ : null);
+      final result = await soak.run(engine, (_) {});
+
+      final samples = (result['releves'] as List).cast<Map<String, Object?>>();
+      expect(samples.length, greaterThanOrEqualTo(2));
+      expect(samples.first['arriere_plan'], isTrue);
+      expect(samples[1].containsKey('arriere_plan'), isFalse);
+      expect(result['passages_arriere_plan'], 1);
+      final medians = result['medianes_hors_arriere_plan'] as Map<String, Object?>;
+      expect(medians['cycles'], samples.length - 1);
+      expect(medians['ips'], 120); // le cycle faussé (30 ips) n'entre pas dans la médiane
+      expect(result['statut'], 'terminee');
+    });
+  });
+}
+
+class _FakeEngine implements EngineController {
+  _FakeEngine({required this.onRotation});
+
+  final void Function(int rotation) onRotation;
+  int _rotations = 0;
+
+  @override
+  EngineKind get kind => EngineKind.thermion;
+
+  @override
+  bool get wantsPng => false;
+
+  @override
+  Map<String, Object?> get details => const {};
+
+  @override
+  Future<FpsSample> measureRotation(Duration duration) async {
+    _rotations++;
+    onRotation(_rotations);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    return FpsSample(frames: _rotations == 1 ? 30 : 120, elapsedMs: 1000, worstFrameMs: 10, method: 'faux moteur');
+  }
+
+  @override
+  Future<void> applyTexture(Uint8List bytes, int width, int height) async {}
 }

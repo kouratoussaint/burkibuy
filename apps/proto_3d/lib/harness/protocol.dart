@@ -68,6 +68,9 @@ class FullRun {
   final MemorySnapshot before;
   final Stopwatch load = Stopwatch()..start();
 
+  /// Nombre de passages en arrière-plan pendant la mesure (0 attendu).
+  int backgrounded = 0;
+
   Future<Map<String, Object?>> run(EngineController engine, void Function(String) status) async {
     load.stop();
     final afterLoad = MemorySnapshot.take();
@@ -102,6 +105,7 @@ class FullRun {
             ? null
             : round1(before.availableMb! - after.availableMb!),
       },
+      'passages_arriere_plan': backgrounded,
       'details_moteur': engine.details,
     };
   }
@@ -126,6 +130,9 @@ class SoakRun {
   final ResultsStore store;
   bool cancelled = false;
 
+  /// Nombre de passages en arrière-plan depuis le début de l'endurance.
+  int backgrounded = 0;
+
   Future<Map<String, Object?>> run(EngineController engine, void Function(String) status) async {
     final start = DateTime.now();
     final watch = Stopwatch()..start();
@@ -147,6 +154,7 @@ class SoakRun {
       'cycles': samples.length,
       'erreurs': errors,
       'derniere_erreur': lastError,
+      'passages_arriere_plan': backgrounded,
       'memoire_debut': first.toJson(),
       'releves': samples,
     };
@@ -154,6 +162,7 @@ class SoakRun {
     while (!cancelled && watch.elapsed < settings.soakDuration) {
       final minute = watch.elapsedMilliseconds / 60000;
       status('Endurance : ${minute.toStringAsFixed(1)} / ${settings.soakDuration.inMinutes} min');
+      final backgroundedBefore = backgrounded;
       try {
         // L'étape en cours est écrite avant chaque opération : si l'application s'arrête,
         // le lancement suivant dit où (rotation ou synchronisation, et quel cycle).
@@ -171,6 +180,8 @@ class SoakRun {
           'pire_image_ms': round1(fps.worstFrameMs),
           'synchro_ms': round1(sync.totalMs),
           ...mem.toJson(),
+          // Cycle faussé : l'application est passée en arrière-plan pendant la mesure.
+          if (backgrounded != backgroundedBefore) 'arriere_plan': true,
         });
       } on Object catch (error) {
         errors++;
@@ -181,6 +192,16 @@ class SoakRun {
     await store.endSoak();
 
     final result = snapshot(cancelled ? 'arretee' : 'terminee');
+    final clean = samples.where((s) => s['arriere_plan'] != true).toList();
+    if (clean.isNotEmpty) {
+      result['medianes_hors_arriere_plan'] = {
+        'cycles': clean.length,
+        'ips': round1(median(clean.map((s) => s['ips'] as double).toList())),
+        'pire_image_ms': round1(median(clean.map((s) => s['pire_image_ms'] as double).toList())),
+        'synchro_ms': round1(median(clean.map((s) => s['synchro_ms'] as double).toList())),
+        'rss_mo': round1(median(clean.map((s) => s['rss_mo'] as double).toList())),
+      };
+    }
     if (samples.length >= 2) {
       final firstFps = samples.first['ips'] as double, lastFps = samples.last['ips'] as double;
       final firstRss = samples.first['rss_mo'] as double, lastRss = samples.last['rss_mo'] as double;

@@ -26,8 +26,11 @@ class MeasurePage extends StatefulWidget {
 }
 
 class _MeasurePageState extends State<MeasurePage> {
-  late final FullRun _full = FullRun(widget.kind, widget.settings, MemorySnapshot.take());
-  late final SoakRun _soakRun = SoakRun(widget.kind, widget.settings, widget.store);
+  // Créés dans initState, pas à la première utilisation : le chronomètre de chargement et le
+  // relevé mémoire « avant » doivent partir à l'ouverture de l'écran (sinon chargement = 0 ms).
+  late final FullRun _full;
+  late final SoakRun _soakRun;
+  late final AppLifecycleListener _lifecycle;
   String _status = 'Chargement du modèle…';
   Map<String, Object?>? _result;
   bool _running = true;
@@ -35,11 +38,22 @@ class _MeasurePageState extends State<MeasurePage> {
   @override
   void initState() {
     super.initState();
+    _full = FullRun(widget.kind, widget.settings, MemorySnapshot.take());
+    _soakRun = SoakRun(widget.kind, widget.settings, widget.store);
+    // Passage en arrière-plan (autre application, écran éteint) : signalé dans les résultats,
+    // car les mesures de ce moment-là ne sont pas représentatives.
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _full.backgrounded++;
+        _soakRun.backgrounded++;
+      },
+    );
     if (widget.soak) unawaited(WakelockPlus.enable());
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _soakRun.cancelled = true;
     if (widget.soak) unawaited(WakelockPlus.disable());
     super.dispose();
@@ -137,6 +151,8 @@ class _MeasurePageState extends State<MeasurePage> {
         'duree_min': r['duree_reelle_min'],
         'cycles': r['cycles'],
         'erreurs': r['erreurs'],
+        'passages_arriere_plan': r['passages_arriere_plan'],
+        'medianes_hors_arriere_plan': r['medianes_hors_arriere_plan'],
         'bilan': r['bilan'],
       };
     }
