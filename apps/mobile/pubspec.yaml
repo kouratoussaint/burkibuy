@@ -52,6 +52,7 @@ dependencies:
   # Aperçu 3D (ADR-004, D13) : composant web <model-viewer> dans la WebView du téléphone.
   model_viewer_plus: ^1.10.0
   webview_flutter: ^4.14.1
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

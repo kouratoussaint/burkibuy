@@ -176,6 +176,49 @@ class Product3dRepository {
 
   String publicUrl(String storagePath) => _client.storage.from(bucket).getPublicUrl(storagePath);
 
+  /// Dépose le fichier de l'atelier (déjà contrôlé : inspectGlb) puis l'associe au produit.
+  /// Si l'association échoue, le fichier déposé est retiré ; l'ancien fichier est supprimé ensuite.
+  Future<void> upload({
+    required String productId,
+    required String key,
+    required Uint8List bytes,
+    required String fileName,
+    required String fileId,
+    Map<String, dynamic>? layout,
+    String? previousPath,
+  }) async {
+    final path = '$productId/$fileId.glb';
+    try {
+      await _client.storage
+          .from(bucket)
+          .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'model/gltf-binary'));
+    } on StorageException catch (e) {
+      throw CatalogFailure(storageMessage(e.message));
+    }
+    try {
+      await _client.from('product_3d_models').upsert({
+        'product_id': productId,
+        'model_key': key,
+        'storage_path': path,
+        'file_name': fileName.length > 120 ? fileName.substring(0, 120) : fileName,
+        'file_size': bytes.length,
+        'layout': layout,
+      });
+    } catch (e) {
+      await _removeQuietly(path);
+      throw mapCatalogError(e);
+    }
+    if (previousPath != null) await _removeQuietly(previousPath);
+  }
+
+  Future<void> _removeQuietly(String path) async {
+    try {
+      await _client.storage.from(bucket).remove([path]);
+    } on Object {
+      // Fichier orphelin sans conséquence.
+    }
+  }
+
   /// Associe un modèle provisoire, ou revient à l'aperçu 2D ([key] null). Le fichier de
   /// l'atelier précédent ([previousPath]) est ensuite supprimé.
   Future<void> setModel(String productId, String? key, {String? previousPath}) async {
@@ -195,12 +238,17 @@ class Product3dRepository {
     } catch (e) {
       throw mapCatalogError(e);
     }
-    if (previousPath != null) {
-      try {
-        await _client.storage.from(bucket).remove([previousPath]);
-      } on Object {
-        // Fichier orphelin sans conséquence : le choix est déjà enregistré.
-      }
-    }
+    if (previousPath != null) await _removeQuietly(previousPath);
   }
+}
+
+/// Erreurs du stockage, traduites sans détail technique (mêmes messages que l'admin Web).
+String storageMessage(String message) {
+  final m = message.toLowerCase();
+  if (m.contains('row-level security') || m.contains('unauthorized')) {
+    return 'Vous n\'avez pas la permission d\'effectuer cette action.';
+  }
+  if (m.contains('size')) return 'Fichier trop lourd : 10 Mo au maximum.';
+  if (m.contains('mime')) return 'Type de fichier refusé : un fichier .glb est attendu.';
+  return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
 }
