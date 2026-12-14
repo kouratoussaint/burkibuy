@@ -1,0 +1,127 @@
+name: proto-3d
+
+# Jalon 5, lot 5.1 : prototype 3D (protocole 6.6, ADR-004). Application de mesure séparée,
+# hors APK MON MOOD. tant que le choix du moteur n'est pas tranché.
+#  - Tests : à chaque modification de apps/proto_3d (variante sans Thermion, voir tool/sans_thermion.sh).
+#  - APK : push sur la branche `build/proto-3d` (ou lancement manuel). Deux APK :
+#      MONMOOD-proto3d-arm64.apk  : model_viewer_plus + Thermion (téléphones 64 bits)
+#      MONMOOD-proto3d-arm32.apk  : model_viewer_plus seul (Thermion n'existe pas en 32 bits)
+#    publiés dans la release publique « proto-3d » (pré-version), remplacée à chaque build :
+#      https://github.com/kouratoussaint/monmood/releases/download/proto-3d/MONMOOD-proto3d-arm64.apk
+#      https://github.com/kouratoussaint/monmood/releases/download/proto-3d/MONMOOD-proto3d-arm32.apk
+#    Aucun secret Supabase : le prototype ne se connecte à rien.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'build/proto-3d']
+    paths: ['apps/proto_3d/**', '.github/workflows/proto-3d.yml']
+  pull_request:
+    paths: ['apps/proto_3d/**', '.github/workflows/proto-3d.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Analyse et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/proto_3d
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Analyse (version complète, avec Thermion)
+        run: flutter analyze
+      - name: Format
+        run: dart format --page-width 120 --output=none --set-exit-if-changed lib test
+      - name: Analyse et tests (variante sans Thermion)
+        run: |
+          bash tool/sans_thermion.sh
+          flutter pub get
+          flutter analyze
+          flutter test
+
+  apk:
+    name: APK de mesure
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/proto-3d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    permissions:
+      contents: write # release proto-3d
+    defaults:
+      run:
+        working-directory: apps/proto_3d
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - name: Clé de signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secrets ANDROID_* absents : clé de débogage"
+          fi
+      - name: APK arm64 (model_viewer_plus + Thermion)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+          mkdir -p build/out
+          cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-proto3d-arm64.apk
+      - name: APK arm32 (model_viewer_plus seul)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          bash tool/sans_thermion.sh
+          flutter pub get
+          flutter build apk --release --target-platform android-arm --build-number=${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-proto3d-arm32.apk
+      - name: Supprimer la clé du disque
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - name: Poids des APK
+        run: |
+          {
+            echo "Outil de mesure interne MON MOOD. (jalon 5, lot 5.1) : compare model_viewer_plus et Thermion."
+            echo "Ce n'est pas l'application MON MOOD. ; le tee-shirt est un modèle de mesure généré."
+            echo "arm64 = téléphones 64 bits (les deux moteurs) ; arm32 = téléphones 32 bits (model_viewer_plus seul)."
+            echo
+            echo "## Poids des APK du prototype 3D"
+            echo
+            python3 tool/apk_weights.py build/out/MONMOOD-proto3d-arm64.apk
+            python3 tool/apk_weights.py build/out/MONMOOD-proto3d-arm32.apk
+          } | tee build/out/poids-apk.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier (release proto-3d)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete proto-3d --cleanup-tag --yes 2>/dev/null || true
+          gh release create proto-3d build/out/MONMOOD-proto3d-arm64.apk build/out/MONMOOD-proto3d-arm32.apk build/out/poids-apk.md \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Prototype 3D (mesures, lot 5.1) - ${GITHUB_SHA::7}" \
+            --notes-file build/out/poids-apk.md
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/proto-3d"
+          echo "Liens directs : $base/MONMOOD-proto3d-arm64.apk et $base/MONMOOD-proto3d-arm32.apk" >> "$GITHUB_STEP_SUMMARY"
