@@ -6,7 +6,7 @@ Sortie du jalon : **ta décision** sur le moteur 3D, à partir des mesures (rien
 | Lot | Contenu | Dépend de |
 | --- | --- | --- |
 | 5.1 | Application de mesure séparée (`apps/proto_3d`) : model_viewer_plus et Thermion dans les mêmes conditions, modèle de mesure, résultats copiables ; APK publiés à part | — |
-| 5.2 | Mesures sur les deux téléphones de référence (Galaxy S22 Ultra, Itel 32 Go) et lecture des résultats ; seuils d'acceptation fixés avec toi | Toi : installation et mesures |
+| 5.2 | Mesures sur les deux téléphones de référence (Galaxy S22 Ultra, Itel 32 Go) et lecture des résultats ; seuils d'acceptation fixés avec toi | Toi : installation et mesures (S22 fait ; Itel à faire, model_viewer_plus seulement) |
 | 5.3 | Décision ADR-004 (model_viewer_plus, Thermion ou repli 2D seul) | Toi : choix |
 | 5.4 | Intégration du moteur retenu derrière « Aperçu 3D » (le repli 2D reste pour les appareils non compatibles), ou confirmation du repli 2D | 5.3 ; modèle 3D réel des articles (**A10**) |
 
@@ -32,6 +32,7 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 | Lot | État |
 | --- | --- |
+| 5.3 | Fait (14/12/2026) : **model_viewer_plus retenu** (ADR-004 accepté), sur la base des mesures du S22 Ultra |
 | 5.1 | Fait (14/12/2026) : `apps/proto_3d`, modèle de mesure `assets/tshirt.glb` (17 438 triangles, 384 Ko, UV avant/dos), workflow `proto-3d` (tests + 2 APK + poids), 6 tests. APK : arm64 22,7 Mo, arm32 14,6 Mo |
 
 ## Premiers constats (build du 14/12/2026, avant mesures sur téléphone)
