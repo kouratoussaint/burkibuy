@@ -68,3 +68,11 @@ Décision du porteur de projet : un client peut commander un **modèle prédéfi
 ## M13 et M14 — validés le 14/12/2026
 
 Polices et règles d'import validées sans modification : `docs/architecture/PROPOSITION_M13_M14.md`.
+
+## Décisions après le lot 4.5 (14/12/2026)
+
+| # | Question | Réponse | Mise en œuvre |
+| --- | --- | --- | --- |
+| C1 | Stockage des brouillons sur le téléphone | « Adopte le mieux adapté » | Fichiers JSON (un par création, écriture atomique) retenus pour les brouillons. Peu de documents, lus en entier, aucune requête. Voir ADR-006. |
+| C2 | Brouillons hors du journal d'audit (versions inaltérables) | OK | Pas de changement. |
+| C3 | Produit ayant des créations de clients | Supprimable par l'admin | La règle du jalon 3 reste : on archive un produit publié, on ne supprime qu'un brouillon. Les créations et leurs versions sont **conservées** et marquées « Article retiré » : le client les consulte et les supprime, sans pouvoir les modifier. Les futures commandes gardent ainsi leurs versions. Migration `20261214170000_creations_article_retire.sql`. |

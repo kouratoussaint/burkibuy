@@ -93,6 +93,12 @@ final editorSetupProvider = FutureProvider.autoDispose.family<EditorSetup, Edito
     local = await sync.store.read(id);
   }
   if (local == null) throw const EditorUnavailable('Création introuvable sur ce téléphone et sur votre compte.');
+  if (local.withdrawn) {
+    throw const EditorUnavailable(
+      'Cet article a été retiré du catalogue : la création reste dans « Mes créations » mais ne peut plus être modifiée.',
+      info: true,
+    );
+  }
   final doc = parseDocument(local.document);
   if (doc == null) {
     throw const EditorUnavailable(

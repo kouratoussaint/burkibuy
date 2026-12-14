@@ -11,6 +11,9 @@ import 'creation_thumbnail.dart';
 import 'creations_providers.dart';
 import 'editor/design_editor_page.dart';
 
+const _withdrawnMessage =
+    'Cet article a été retiré du catalogue : la création ne peut plus être modifiée. Vous pouvez la supprimer.';
+
 String _date(DateTime d) {
   final l = d.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
@@ -77,11 +80,13 @@ class CreationRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = creation;
     final text = Theme.of(context).textTheme;
-    final (String? badge, Color badgeColor) = switch (c.state) {
-      SyncState.conflict => ('Modifiée ailleurs', MmColors.error),
-      SyncState.pending => ('Sur ce téléphone', MmColors.warning),
-      SyncState.synced => (c.lastVersionNo == null ? null : 'Version ${c.lastVersionNo}', MmColors.success),
-    };
+    final (String? badge, Color badgeColor) = c.withdrawn
+        ? ('Article retiré', MmColors.inkMuted)
+        : switch (c.state) {
+            SyncState.conflict => ('Modifiée ailleurs', MmColors.error),
+            SyncState.pending => ('Sur ce téléphone', MmColors.warning),
+            SyncState.synced => (c.lastVersionNo == null ? null : 'Version ${c.lastVersionNo}', MmColors.success),
+          };
     return Material(
       color: MmColors.tile,
       borderRadius: BorderRadius.circular(MmRadius.tile),
@@ -130,11 +135,13 @@ class CreationRow extends ConsumerWidget {
                 icon: const Icon(Icons.more_vert),
                 onSelected: (action) => _act(context, ref, action),
                 itemBuilder: (_) => [
-                  if (c.state == SyncState.conflict)
-                    const PopupMenuItem(value: 'conflict', child: Text('Choisir la version')),
-                  const PopupMenuItem(value: 'open', child: Text('Ouvrir')),
-                  const PopupMenuItem(value: 'rename', child: Text('Renommer')),
-                  const PopupMenuItem(value: 'duplicate', child: Text('Dupliquer')),
+                  if (!c.withdrawn) ...[
+                    if (c.state == SyncState.conflict)
+                      const PopupMenuItem(value: 'conflict', child: Text('Choisir la version')),
+                    const PopupMenuItem(value: 'open', child: Text('Ouvrir')),
+                    const PopupMenuItem(value: 'rename', child: Text('Renommer')),
+                    const PopupMenuItem(value: 'duplicate', child: Text('Dupliquer')),
+                  ],
                   const PopupMenuItem(
                     value: 'delete',
                     child: Text('Supprimer', style: TextStyle(color: MmColors.error)),
@@ -149,6 +156,10 @@ class CreationRow extends ConsumerWidget {
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
+    if (creation.withdrawn) {
+      MmToast.show(context, _withdrawnMessage);
+      return;
+    }
     if (creation.state == SyncState.conflict) {
       final choice = await showConflictDialog(context, creation);
       if (choice == null || !context.mounted) return;
@@ -286,15 +297,19 @@ class CreateTab extends ConsumerWidget {
                     label: c.title,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(MmRadius.lg),
-                      onTap: () => context.push(
-                        c.state == SyncState.conflict ? MyCreationsPage.route : DesignEditorPage.routeForCreation(c.id),
-                      ),
+                      onTap: () => c.withdrawn
+                          ? MmToast.show(context, _withdrawnMessage)
+                          : context.push(
+                              c.state == SyncState.conflict
+                                  ? MyCreationsPage.route
+                                  : DesignEditorPage.routeForCreation(c.id),
+                            ),
                       child: SizedBox(
                         width: 104,
                         child: Stack(
                           children: [
                             Positioned.fill(child: CreationThumbnail(creation: c)),
-                            if (c.state != SyncState.synced)
+                            if (c.state != SyncState.synced && !c.withdrawn)
                               Positioned(
                                 right: 6,
                                 top: 6,

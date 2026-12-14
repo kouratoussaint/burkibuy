@@ -14,6 +14,9 @@ class FakeCreationsRepository implements CreationsRepository {
   bool offline = false;
   int saves = 0;
 
+  /// Créations dont l'article a été supprimé du catalogue par l'équipe.
+  final Set<String> withdrawn = {};
+
   /// Simule une modification faite sur un autre appareil.
   void editElsewhere(String id, {required String title, required Map<String, dynamic> document}) {
     final s = server[id]!;
@@ -28,6 +31,9 @@ class FakeCreationsRepository implements CreationsRepository {
   Future<SaveResult> save(LocalCreation c, {bool newVersion = false}) async {
     if (offline) throw const CreationOffline();
     saves++;
+    if (withdrawn.contains(c.id)) {
+      throw const CreationRejected('Cet article a été retiré du catalogue : la création ne peut plus être modifiée.');
+    }
     final s = server[c.id];
     if (s != null && s.revision != c.baseRevision) {
       return Conflict(
@@ -55,6 +61,7 @@ class FakeCreationsRepository implements CreationsRepository {
           revision: value.revision,
           updatedAt: value.c.updatedAt,
           lastVersionNo: value.versions == 0 ? null : value.versions,
+          withdrawn: withdrawn.contains(key),
         ),
     ];
   }

@@ -55,6 +55,7 @@ class LocalCreation {
     this.state = SyncState.pending,
     this.lastVersionNo,
     this.serverCopy,
+    this.withdrawn = false,
   });
 
   factory LocalCreation.fromJson(Map<String, dynamic> j) => LocalCreation(
@@ -71,6 +72,7 @@ class LocalCreation {
     serverCopy: j['server_copy'] == null
         ? null
         : ServerCopy.fromJson(Map<String, dynamic>.from(j['server_copy'] as Map)),
+    withdrawn: j['withdrawn'] as bool? ?? false,
   );
 
   final String id;
@@ -89,6 +91,10 @@ class LocalCreation {
   final int? lastVersionNo;
   final ServerCopy? serverCopy;
 
+  /// Article (produit ou variante) supprimé du catalogue par l'équipe : la création reste
+  /// consultable et supprimable, mais ne se modifie plus (décision du 14/12/2026).
+  final bool withdrawn;
+
   bool get neverSynced => baseRevision == 0;
 
   LocalCreation copyWith({
@@ -100,6 +106,7 @@ class LocalCreation {
     SyncState? state,
     int? lastVersionNo,
     ServerCopy? Function()? serverCopy,
+    bool? withdrawn,
   }) => LocalCreation(
     id: id,
     productId: productId,
@@ -112,6 +119,7 @@ class LocalCreation {
     state: state ?? this.state,
     lastVersionNo: lastVersionNo ?? this.lastVersionNo,
     serverCopy: serverCopy == null ? this.serverCopy : serverCopy(),
+    withdrawn: withdrawn ?? this.withdrawn,
   );
 
   Map<String, dynamic> toJson() => {
@@ -126,6 +134,7 @@ class LocalCreation {
     'state': state.name,
     'last_version_no': lastVersionNo,
     'server_copy': serverCopy?.toJson(),
+    'withdrawn': withdrawn,
   };
 }
 

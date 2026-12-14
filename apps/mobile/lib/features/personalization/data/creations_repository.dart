@@ -17,18 +17,22 @@ class ServerCreation {
     required this.revision,
     required this.updatedAt,
     this.lastVersionNo,
+    this.withdrawn = false,
   });
 
   factory ServerCreation.fromJson(Map<String, dynamic> j) {
     final versions = (j['creation_versions'] as List?) ?? const [];
     final nos = versions.map((v) => ((v as Map)['version_no'] as num).toInt());
+    final document = Map<String, dynamic>.from(j['document'] as Map);
     return ServerCreation(
       id: j['id'] as String,
-      productId: j['product_id'] as String,
-      variantId: j['variant_id'] as String,
+      // Article retiré : produit et variante relus dans le document (instantané).
+      productId: j['product_id'] as String? ?? document['product_id'] as String,
+      variantId: j['variant_id'] as String? ?? document['variant_id'] as String,
+      withdrawn: j['product_id'] == null || j['variant_id'] == null,
       productName: (j['products'] as Map?)?['name'] as String?,
       title: j['title'] as String,
-      document: Map<String, dynamic>.from(j['document'] as Map),
+      document: document,
       revision: (j['revision'] as num).toInt(),
       updatedAt: DateTime.parse(j['updated_at'] as String),
       lastVersionNo: nos.isEmpty ? null : nos.reduce((a, b) => a > b ? a : b),
@@ -44,6 +48,7 @@ class ServerCreation {
   final int revision;
   final DateTime updatedAt;
   final int? lastVersionNo;
+  final bool withdrawn;
 }
 
 /// Réponse de `save_creation`.

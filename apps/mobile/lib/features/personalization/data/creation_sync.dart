@@ -37,7 +37,7 @@ class CreationSync {
   Future<LocalCreation> push(String id, {bool newVersion = false}) async {
     final sent = await store.read(id);
     if (sent == null) throw StateError('Création absente du téléphone.');
-    if (sent.state == SyncState.conflict) return sent;
+    if (sent.state == SyncState.conflict || sent.withdrawn) return sent;
     if (sent.state == SyncState.synced && !newVersion) return sent;
     final SaveResult result;
     try {
@@ -83,6 +83,13 @@ class CreationSync {
       final ids = {for (final s in server) s.id};
       for (final s in server) {
         final local = await store.read(s.id);
+        if (s.withdrawn && local != null) {
+          // Article retiré : plus rien à envoyer, la création reste consultable.
+          if (!local.withdrawn) {
+            await store.write(local.copyWith(withdrawn: true, state: SyncState.synced, serverCopy: () => null));
+          }
+          continue;
+        }
         if (local == null || (local.state == SyncState.synced && s.revision > local.baseRevision)) {
           await store.write(
             LocalCreation(
@@ -96,6 +103,7 @@ class CreationSync {
               baseRevision: s.revision,
               state: SyncState.synced,
               lastVersionNo: s.lastVersionNo,
+              withdrawn: s.withdrawn,
             ),
           );
         } else if (local.productName == null && s.productName != null) {

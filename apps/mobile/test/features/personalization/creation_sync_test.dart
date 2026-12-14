@@ -154,6 +154,21 @@ void main() {
     expect(server.server.containsKey(_id(3)), isTrue, reason: 'le brouillon en attente est envoyé');
   });
 
+  test('article supprimé par l\'équipe : création gardée, marquée retirée, plus envoyée', () async {
+    await sync.saveLocal(_creation(_id(1)));
+    await sync.push(_id(1));
+    await sync.saveLocal((await store.read(_id(1)))!.copyWith(document: _doc('Après'), updatedAt: DateTime.now()));
+    server.withdrawn.add(_id(1));
+    final list = await sync.refresh();
+    expect(list.single.withdrawn, isTrue);
+    expect(list.single.state, SyncState.synced);
+    final saves = server.saves;
+    await sync.push(_id(1), newVersion: true);
+    expect(server.saves, saves, reason: 'aucun envoi pour un article retiré');
+    await sync.delete(_id(1));
+    expect(await store.read(_id(1)), isNull);
+  });
+
   test('dupliquer, renommer, supprimer (hors connexion : refusé si déjà sur le serveur)', () async {
     await sync.saveLocal(_creation(_id(1)));
     await sync.push(_id(1));
