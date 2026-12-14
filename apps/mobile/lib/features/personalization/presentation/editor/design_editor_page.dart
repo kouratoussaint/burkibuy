@@ -13,6 +13,7 @@ import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../catalog/data/catalog_repository.dart';
+import '../../../catalog/presentation/shop/shop_providers.dart';
 import '../../data/creation_store.dart';
 import '../../data/creation_sync.dart';
 import '../../data/creations_repository.dart';
@@ -32,6 +33,7 @@ import 'design_canvas.dart';
 import 'design_editor_controller.dart';
 import 'editor_sheets.dart';
 import 'image_import.dart';
+import 'preview_page.dart';
 
 /// Zones actives proposées pour une variante (lot 4.2) : le serveur ne renvoie au client que
 /// les zones actives des produits publiés (RLS).
@@ -269,8 +271,8 @@ Future<ui.Image?> _decode(Uint8List bytes) async {
 /// Image · Éléments · Couleur · Calques, barre d'actions Enregistrer · Aperçu 3D.
 ///
 /// Lot 4.5 : sauvegarde automatique sur le téléphone puis sur le serveur (reprise après
-/// fermeture forcée), « Enregistrer » = version immuable numérotée. L'aperçu 3D (moteur à
-/// choisir, Lot 07 §6) n'est pas encore disponible : le bouton le dit clairement.
+/// fermeture forcée), « Enregistrer » = version immuable numérotée. « Aperçu 3D » ouvre
+/// l'aperçu 2D de repli (lot 4.7) tant que le moteur 3D n'est pas choisi (Lot 07 §6, J5).
 class DesignEditorPage extends ConsumerStatefulWidget {
   const DesignEditorPage({
     super.key,
@@ -610,13 +612,7 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
                   ),
                   const SizedBox(width: MmSpace.s3),
                   Expanded(
-                    child: MmButton(
-                      label: 'Aperçu 3D',
-                      onPressed: () => MmToast.show(
-                        context,
-                        'L\'aperçu 3D n\'est pas encore disponible : le moteur 3D reste à choisir.',
-                      ),
-                    ),
+                    child: MmButton(label: 'Aperçu 3D', onPressed: () => _openPreview(controller)),
                   ),
                 ],
               ),
@@ -627,6 +623,24 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
   }
 
   bool _savingVersion = false;
+
+  /// Aperçu 2D de repli (le moteur 3D est choisi au jalon 5), sur la couleur de la variante.
+  void _openPreview(DesignEditorController controller) {
+    final doc = controller.editor.document;
+    final variant = ref
+        .read(shopCatalogProvider)
+        .value
+        ?.productById(doc.productId)
+        ?.variants
+        .where((v) => v.id == doc.variantId)
+        .firstOrNull;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PreviewPage(controller: controller, supportHex: variant?.colorHex, supportName: variant?.colorName),
+      ),
+    );
+  }
 
   Future<void> _saveTemplateDraft() async {
     setState(() => _savingVersion = true);

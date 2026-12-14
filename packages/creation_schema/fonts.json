@@ -1,0 +1,150 @@
+{
+  "$comment": "Polices de l'éditeur (M13). Source unique pour le rendu Flutter (editor_fonts.dart, vérifié par test) et le rendu TypeScript (ADR-009). Fichiers : apps/mobile/assets/fonts.",
+  "fonts": [
+    {
+      "family": "Poppins",
+      "style": "Moderne",
+      "weights": [
+        400,
+        600,
+        700,
+        800
+      ],
+      "variable": false,
+      "files": {
+        "400": "Poppins-Regular.ttf",
+        "600": "Poppins-SemiBold.ttf",
+        "700": "Poppins-Bold.ttf",
+        "800": "Poppins-ExtraBold.ttf"
+      }
+    },
+    {
+      "family": "Montserrat",
+      "style": "Moderne lisible",
+      "weights": [
+        400,
+        700,
+        800
+      ],
+      "variable": true,
+      "file": "Montserrat-Variable.ttf"
+    },
+    {
+      "family": "Anton",
+      "style": "Condensée impact",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "Anton-Regular.ttf"
+      }
+    },
+    {
+      "family": "Bebas Neue",
+      "style": "Condensée titre",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "BebasNeue-Regular.ttf"
+      }
+    },
+    {
+      "family": "Oswald",
+      "style": "Condensée classique",
+      "weights": [
+        400,
+        700
+      ],
+      "variable": true,
+      "file": "Oswald-Variable.ttf"
+    },
+    {
+      "family": "Archivo Black",
+      "style": "Épaisse",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "ArchivoBlack-Regular.ttf"
+      }
+    },
+    {
+      "family": "Playfair Display",
+      "style": "Élégante",
+      "weights": [
+        400,
+        700
+      ],
+      "variable": true,
+      "file": "PlayfairDisplay-Variable.ttf"
+    },
+    {
+      "family": "Dancing Script",
+      "style": "Manuscrite fluide",
+      "weights": [
+        400,
+        700
+      ],
+      "variable": true,
+      "file": "DancingScript-Variable.ttf"
+    },
+    {
+      "family": "Pacifico",
+      "style": "Rétro",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "Pacifico-Regular.ttf"
+      }
+    },
+    {
+      "family": "Lobster",
+      "style": "Rétro gras",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "Lobster-Regular.ttf"
+      }
+    },
+    {
+      "family": "Caveat",
+      "style": "Écriture main",
+      "weights": [
+        400,
+        700
+      ],
+      "variable": true,
+      "file": "Caveat-Variable.ttf"
+    },
+    {
+      "family": "Bangers",
+      "style": "Bande dessinée",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "Bangers-Regular.ttf"
+      }
+    },
+    {
+      "family": "Black Ops One",
+      "style": "Militaire / pochoir",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "files": {
+        "400": "BlackOpsOne-Regular.ttf"
+      }
+    }
+  ]
+}
