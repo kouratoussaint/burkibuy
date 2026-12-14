@@ -209,7 +209,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                       MmToast.show(context, 'Cette combinaison est indisponible.', kind: MmBannerKind.warning);
                       return;
                     }
-                    context.push(DesignEditorPage.routeFor(product.id, chosen.id));
+                    context.push(DesignEditorPage.routeFor(product.id, chosen.id, productName: product.name));
                   }
                 : null,
           ),

@@ -20,6 +20,7 @@ import '../../features/catalog/presentation/shop/product_page.dart';
 import '../../features/home/presentation/home_shell_page.dart';
 import '../../features/personalization/presentation/admin_zones_page.dart';
 import '../../features/personalization/presentation/editor/design_editor_page.dart';
+import '../../features/personalization/presentation/my_creations_page.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/profile/presentation/address_form_page.dart';
 import '../../features/profile/presentation/addresses_page.dart';
@@ -130,8 +131,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => DesignEditorPage(
           productId: state.pathParameters['productId']!,
           variantId: state.uri.queryParameters['variante'] ?? '',
+          productName: state.uri.queryParameters['produit'],
         ),
       ),
+      GoRoute(
+        path: DesignEditorPage.existingRoute,
+        builder: (_, state) => DesignEditorPage.existing(creationId: state.pathParameters['creationId']!),
+      ),
+      GoRoute(path: MyCreationsPage.route, builder: (_, _) => const MyCreationsPage()),
       GoRoute(
         path: AdminProductEditorPage.route,
         builder: (_, state) {

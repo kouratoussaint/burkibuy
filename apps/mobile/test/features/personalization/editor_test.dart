@@ -13,6 +13,8 @@ import 'package:monmood/features/personalization/presentation/editor/design_canv
 import 'package:monmood/features/personalization/presentation/editor/design_editor_controller.dart';
 import 'package:monmood/features/personalization/presentation/editor/design_editor_page.dart';
 
+import 'creation_fakes.dart';
+
 class _MockZones extends Mock implements ZonesRepository {}
 
 const _frontId = '40000000-0000-4000-8000-000000000001';
@@ -216,9 +218,11 @@ void main() {
 
   group('Atelier de création (maquette « Mon design »)', () {
     late _MockZones zones;
+    late FakeCreationsRepository server;
 
     setUp(() {
       zones = _MockZones();
+      server = FakeCreationsRepository();
       when(() => zones.activeZonesFor('p1', 'v1')).thenAnswer((_) async => const [_front, _back]);
     });
     tearDown(MmToast.hide);
@@ -250,7 +254,7 @@ void main() {
       );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [zonesRepositoryProvider.overrideWithValue(zones)],
+          overrides: [zonesRepositoryProvider.overrideWithValue(zones), ...creationOverrides(tempStore(), server)],
           child: MediaQuery(
             data: MediaQueryData(size: size, textScaler: TextScaler.linear(textScale)),
             child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
@@ -325,7 +329,7 @@ void main() {
       expect((c.selected! as engine.TextElement).align, engine.TextAlign.left);
     });
 
-    testWidgets('calques : liste, masquer ; Enregistrer annonce le lot 4.5', (tester) async {
+    testWidgets('calques : liste, masquer ; Enregistrer crée la version 1', (tester) async {
       await pump(tester);
       final c = controllerOf(tester)
         ..addShape(engine.ShapeKind.rectangle)
@@ -341,20 +345,20 @@ void main() {
       Navigator.of(tester.element(find.text('« Top »'))).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Enregistrer'));
-      await tester.pump();
-      expect(find.textContaining('lot 4.5'), findsOneWidget);
+      await settleIo(tester, until: () => find.text('Version 1 enregistrée.').evaluate().isNotEmpty);
+      expect(find.text('Version 1 enregistrée.'), findsOneWidget);
+      expect(server.server.values.single.versions, 1);
     });
 
-    testWidgets('quitter avec des modifications : confirmation', (tester) async {
+    testWidgets('quitter : pas de confirmation, le brouillon est gardé', (tester) async {
       await pump(tester);
       controllerOf(tester).addShape(engine.ShapeKind.rectangle);
       await tester.pump();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Quitter l\'atelier ?'), findsOneWidget);
-      await tester.tap(find.text('Quitter'));
-      await tester.pumpAndSettle();
+      await settleIo(tester, until: () => server.server.isNotEmpty);
       expect(find.text('Ouvrir'), findsOneWidget);
+      expect(server.server.values.single.c.document['zones'], isNotEmpty);
     });
 
     testWidgets('sans zone active : message, aucun éditeur', (tester) async {

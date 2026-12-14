@@ -21,6 +21,8 @@ import 'package:monmood/features/personalization/presentation/editor/design_edit
 import 'package:monmood/features/personalization/presentation/editor/design_editor_page.dart';
 import 'package:monmood/features/personalization/presentation/editor/image_import.dart';
 
+import 'creation_fakes.dart';
+
 class _MockZones extends Mock implements ZonesRepository {}
 
 const _frontId = '40000000-0000-4000-8000-000000000001';
@@ -212,6 +214,7 @@ void main() {
           overrides: [
             zonesRepositoryProvider.overrideWithValue(zones),
             imageImporterProvider.overrideWithValue(importer),
+            ...creationOverrides(tempStore(), FakeCreationsRepository()),
           ],
           child: MaterialApp(
             theme: MmTheme.light(),
@@ -238,6 +241,10 @@ void main() {
       await tester.tap(find.byKey(const Key('rights-checkbox')));
       await tester.pump();
       await tester.tap(find.text('Galerie'));
+      await settleIo(
+        tester,
+        until: () => importer.uploads == 1 && find.byKey(const Key('import-busy')).evaluate().isEmpty,
+      );
       await tester.pumpAndSettle();
       expect(importer.uploads, 1);
       expect(importer.rights, isTrue);
