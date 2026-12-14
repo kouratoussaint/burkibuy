@@ -50,8 +50,8 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
 
   /// Texture préparée une fois par modèle (la création ne change pas pendant l'aperçu).
   void _prepareTexture(Model3d model) {
-    if (_textureFor == model.key) return;
-    _textureFor = model.key;
+    if (_textureFor == model.src) return;
+    _textureFor = model.src;
     final c = widget.controller;
     unawaited(
       composeTexture(
@@ -132,7 +132,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
             aspectRatio: 1,
             child: Semantics(
               label: 'Aperçu 3D de votre création sur l\'article',
-              child: view(assetPath: model.assetPath, texture: _texture, onError: _on3dError),
+              child: view(src: model.src, texture: _texture, onError: _on3dError),
             ),
           ),
           const SizedBox(height: MmSpace.s3),

@@ -31,13 +31,48 @@ zones.manage). Sans modèle, l'aperçu reste en 2D. Ils sont signalés « provis
 
 ## Préparer un vrai modèle (atelier ou graphiste 3D, question A10)
 
-Pour qu'un modèle réel remplace un modèle provisoire (dépôt prévu au lot 5.5) :
+Pour qu'un modèle réel remplace un modèle provisoire (dépôt : lot 5.5, ci-dessous) :
 
 1. Format GLB, unités en mètres, axe Y vers le haut, **face avant de l'article tournée vers +Z**.
 2. Les surfaces imprimables utilisent un matériau nommé exactement `impression`, avec une texture de base
    (n'importe laquelle : elle est remplacée). Les autres parties (intérieur, bouchon…) ont leurs propres matériaux.
 3. Dépliage UV : chaque face imprimable occupe un rectangle de la texture, **sans déformation** (pixels carrés),
    face avant à l'endroit ; le dos est déplié comme vu de derrière.
-4. Fournir pour chaque face : son rectangle dans la texture, sa taille réelle en mm et la position habituelle
-   d'impression (comme dans `models_3d.json`).
+4. Décrire les faces **dans le fichier** (recommandé) : propriété `extras.monmood` de `asset` du glTF, même forme
+   qu'un modèle de `models_3d.json` :
+
+   ```json
+   "asset": { "version": "2.0", "extras": { "monmood": {
+     "default_face": "front",
+     "texture": [2048, 1024],
+     "faces": {
+       "front": { "uv": [0, 0, 0.5, 1], "mm": [520, 700], "center": [0.5, 0.35] },
+       "back":  { "uv": [0.5, 0, 1, 1], "mm": [520, 700], "center": [0.5, 0.30] }
+     } } } }
+   ```
+
+   `uv` = rectangle de la face dans la texture (0..1, origine en haut à gauche), `mm` = sa taille réelle,
+   `center` = position habituelle d'impression dans la face (0..1), `wrap: true` pour une face qui fait le tour.
+   Sans cette description, les faces sont disposées comme celles du modèle provisoire du même type : le dépliage UV
+   doit alors reprendre exactement les mêmes rectangles.
 5. Poids conseillé : moins de 30 000 triangles et moins de 2 Mo, pour les téléphones modestes.
+
+## Déposer le modèle de l'atelier (lot 5.5)
+
+Admin Web → Personnalisation → Zones → produit → tuile « Aperçu 3D » → « Déposer le modèle de l'atelier »
+(permission zones.manage). Le fichier est contrôlé **avant l'envoi** :
+
+| Contrôle | Refus | Avertissement |
+| --- | --- | --- |
+| Format | pas un GLB glTF 2.0, fichier endommagé | — |
+| Taille | plus de 10 Mo | plus de 2 Mo |
+| Matériau `impression` | absent, ou surface sans coordonnées UV | — |
+| Détail | plus de 100 000 triangles | plus de 30 000 |
+| Faces décrites par le fichier | description invalide (mêmes règles que la base) | — |
+
+On choisit ensuite le **type d'article** (tee-shirt, mug…) : il sert de disposition des faces si le fichier n'en décrit
+pas. Le fichier va dans le bucket public `models-3d`, dossier du produit (`<produit>/<uuid>.glb`). La base vérifie
+que le fichier existe, qu'il est rangé dans le dossier de son produit, et la description des faces.
+Choisir ensuite un modèle provisoire ou « Aucun » supprime le fichier. L'admin Android affiche le modèle en place et
+permet ce retour ; le dépôt se fait depuis l'admin Web (les fichiers du graphiste sont sur ordinateur).
+Côté client, l'aperçu télécharge le fichier (mis en cache par la WebView) ; il n'est plus signalé « provisoire ».
