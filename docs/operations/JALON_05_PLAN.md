@@ -32,4 +32,13 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 | Lot | État |
 | --- | --- |
-| 5.1 | Fait (14/12/2026) : `apps/proto_3d`, modèle de mesure `assets/tshirt.glb` (17 438 triangles, 384 Ko, UV avant/dos), workflow `proto-3d` (tests + 2 APK + poids), 6 tests |
+| 5.1 | Fait (14/12/2026) : `apps/proto_3d`, modèle de mesure `assets/tshirt.glb` (17 438 triangles, 384 Ko, UV avant/dos), workflow `proto-3d` (tests + 2 APK + poids), 6 tests. APK : arm64 22,7 Mo, arm32 14,6 Mo |
+
+## Premiers constats (build du 14/12/2026, avant mesures sur téléphone)
+
+| Constat | Détail |
+| --- | --- |
+| Poids ajouté par Thermion | ≈ 5,5 Mo compressés (`libthermion_dart.so`, arm64 seulement) |
+| Poids ajouté par model_viewer_plus | ≈ 0,25 Mo (JavaScript de model-viewer) ; la WebView est celle du téléphone (mise à jour par le Play Store, version relevée dans les résultats) |
+| Intégration Thermion | `thermion_flutter` 0.8.0 compile contre Android 33 : il a fallu forcer le SDK 36 pour les bibliothèques (`android/build.gradle.kts`). Projet jeune, à surveiller |
+| Build | Java 21 nécessaire (le lint de `webview_flutter_android` échoue en Java 17) ; à reporter dans le workflow de l'application si model_viewer_plus est retenu |
