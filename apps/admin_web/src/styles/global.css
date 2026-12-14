@@ -230,6 +230,10 @@ h2 {
   background: rgb(239 68 68 / 0.1);
   border: 1px solid rgb(239 68 68 / 0.35);
 }
+.mm-banner--warning {
+  background: rgb(245 158 11 / 0.12);
+  border: 1px solid rgb(245 158 11 / 0.4);
+}
 .mm-badge {
   display: inline-block;
   margin: 0 var(--mm-space-1) var(--mm-space-1) 0;

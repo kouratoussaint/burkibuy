@@ -12,9 +12,10 @@ import '../../../../design_system/tokens.g.dart';
 /// WebView du téléphone). Le modèle est un fichier GLB embarqué ; [texture] (PNG) est posée sur
 /// le matériau « impression » dès que le modèle est chargé, puis à chaque changement.
 class Model3dView extends StatefulWidget {
-  const Model3dView({super.key, required this.assetPath, required this.texture, required this.onError});
+  const Model3dView({super.key, required this.src, required this.texture, required this.onError});
 
-  final String assetPath;
+  /// Fichier GLB : chemin d'asset (modèle provisoire) ou URL https (modèle de l'atelier).
+  final String src;
 
   /// Texture de la création (null : en cours de préparation).
   final Uint8List? texture;
@@ -63,7 +64,8 @@ class _Model3dViewState extends State<Model3dView> {
   void initState() {
     super.initState();
     // Modèle ou texture qui n'arrive pas : on revient à l'aperçu 2D.
-    _timeout = Timer(const Duration(seconds: 30), () {
+    // (60 s : le fichier de l'atelier se télécharge, parfois sur réseau mobile lent.)
+    _timeout = Timer(const Duration(seconds: 60), () {
       if (!_textured) widget.onError(TimeoutException('Aperçu 3D trop long à charger'));
     });
   }
@@ -112,7 +114,7 @@ class _Model3dViewState extends State<Model3dView> {
       children: [
         ModelViewer(
           id: 'mm3d',
-          src: widget.assetPath,
+          src: widget.src,
           backgroundColor: MmColors.tile,
           cameraControls: true,
           disablePan: true,

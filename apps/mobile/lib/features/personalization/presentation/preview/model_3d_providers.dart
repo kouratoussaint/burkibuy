@@ -13,18 +13,25 @@ final product3dRepositoryProvider = Provider<Product3dRepository>(
   (ref) => Product3dRepository(ref.watch(supabaseClientProvider)),
 );
 
-/// Clé du modèle associé au produit (admin), null : aperçu 2D.
-final product3dKeyProvider = FutureProvider.autoDispose.family<String?, String>(
-  (ref, productId) => ref.watch(product3dRepositoryProvider).modelKey(productId),
+/// Modèle associé au produit (admin), null : aperçu 2D.
+final product3dRowProvider = FutureProvider.autoDispose.family<ProductModel3dRow?, String>(
+  (ref, productId) => ref.watch(product3dRepositoryProvider).model(productId),
 );
 
-/// Modèle 3D d'un produit pour l'aperçu client. Toute erreur (hors ligne, modèle inconnu de
-/// cette version de l'application) donne null : l'aperçu reste en 2D.
+/// Modèle 3D d'un produit pour l'aperçu client : fichier de l'atelier s'il existe, sinon modèle
+/// provisoire embarqué. Toute erreur (hors ligne, type inconnu de cette version de l'application)
+/// donne null : l'aperçu reste en 2D.
 final productModel3dProvider = FutureProvider.autoDispose.family<Model3d?, String>((ref, productId) async {
   try {
-    final key = await ref.watch(product3dKeyProvider(productId).future);
+    final row = await ref.watch(product3dRowProvider(productId).future);
     final catalog = await ref.watch(model3dCatalogProvider.future);
-    return catalog.byKey(key);
+    final base = catalog.byKey(row?.key);
+    if (row == null || base == null || !row.isUploaded) return base;
+    return base.uploaded(
+      url: ref.read(product3dRepositoryProvider).publicUrl(row.storagePath!),
+      fileName: row.fileName ?? '',
+      layout: row.layout,
+    );
   } on Object {
     return null;
   }
@@ -32,13 +39,12 @@ final productModel3dProvider = FutureProvider.autoDispose.family<Model3d?, Strin
 
 /// Vue 3D (remplacée dans les tests : la WebView n'existe pas hors appareil).
 typedef Model3dViewBuilder = Widget Function({
-  required String assetPath,
+  required String src,
   required Uint8List? texture,
   required ValueChanged<Object> onError,
 });
 
 final model3dViewBuilderProvider = Provider<Model3dViewBuilder>(
   (ref) =>
-      ({required assetPath, required texture, required onError}) =>
-          Model3dView(assetPath: assetPath, texture: texture, onError: onError),
+      ({required src, required texture, required onError}) => Model3dView(src: src, texture: texture, onError: onError),
 );

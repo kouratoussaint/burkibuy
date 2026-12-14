@@ -156,15 +156,16 @@ void main() {
     late _Repo repo;
     setUp(() {
       repo = _Repo();
-      when(() => repo.setModel(any(), any())).thenAnswer((_) async {});
+      when(() => repo.setModel(any(), any(), previousPath: any(named: 'previousPath'))).thenAnswer((_) async {});
+      when(() => repo.publicUrl(any())).thenAnswer((i) => 'https://stockage.test/${i.positionalArguments.first}');
     });
 
     List<Override> overrides({required void Function(Uint8List? texture, ValueChanged<Object> onError) onView}) => [
       product3dRepositoryProvider.overrideWithValue(repo),
       model3dCatalogProvider.overrideWith((ref) async => _catalog),
-      model3dViewBuilderProvider.overrideWithValue(({required assetPath, required texture, required onError}) {
+      model3dViewBuilderProvider.overrideWithValue(({required src, required texture, required onError}) {
         onView(texture, onError);
-        return Center(child: Text('vue 3D $assetPath'));
+        return Center(child: Text('vue 3D $src'));
       }),
       myPermissionsProvider.overrideWith((ref) async => {'zones.manage'}),
     ];
@@ -178,7 +179,7 @@ void main() {
     testWidgets('article avec modèle : vue 3D, modèle provisoire signalé, texture posée, retour 2D possible', (
       tester,
     ) async {
-      when(() => repo.modelKey('p1')).thenAnswer((_) async => 'tshirt');
+      when(() => repo.model('p1')).thenAnswer((_) async => const ProductModel3dRow(key: 'tshirt'));
       Uint8List? texture;
       await tester.pumpWidget(
         ProviderScope(
@@ -204,7 +205,7 @@ void main() {
     });
 
     testWidgets('3D impossible sur le téléphone : aperçu 2D avec explication', (tester) async {
-      when(() => repo.modelKey('p1')).thenAnswer((_) async => 'mug');
+      when(() => repo.model('p1')).thenAnswer((_) async => const ProductModel3dRow(key: 'mug'));
       ValueChanged<Object>? fail;
       await tester.pumpWidget(
         ProviderScope(
@@ -220,7 +221,7 @@ void main() {
     });
 
     testWidgets('article sans modèle : aperçu 2D', (tester) async {
-      when(() => repo.modelKey('p1')).thenAnswer((_) async => null);
+      when(() => repo.model('p1')).thenAnswer((_) async => null);
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides(onView: (_, _) => fail('pas de vue 3D')),
@@ -232,7 +233,7 @@ void main() {
     });
 
     testWidgets('admin : choix du modèle 3D d’un produit', (tester) async {
-      when(() => repo.modelKey('p1')).thenAnswer((_) async => null);
+      when(() => repo.model('p1')).thenAnswer((_) async => null);
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides(onView: (_, _) {}),
@@ -252,8 +253,80 @@ void main() {
       verify(() => repo.setModel('p1', 'mug')).called(1);
     });
 
+    testWidgets('modèle de l’atelier : fichier du stockage, faces décrites par le fichier, non provisoire', (
+      tester,
+    ) async {
+      const layout = {
+        'default_face': 'front',
+        'texture': [1024, 512],
+        'faces': {
+          'front': {
+            'uv': [0, 0, 0.5, 1],
+            'mm': [520, 700],
+            'center': [0.5, 0.35],
+          },
+        },
+      };
+      when(() => repo.model('p1')).thenAnswer(
+        (_) async => const ProductModel3dRow(
+          key: 'tshirt',
+          storagePath: 'p1/a.glb',
+          fileName: 'tshirt-atelier.glb',
+          fileSize: 834512,
+          layout: layout,
+        ),
+      );
+      Uint8List? texture;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides(onView: (t, _) => texture = t),
+          child: MaterialApp(home: PreviewPage(controller: controller())),
+        ),
+      );
+      await tester.runAsync(() async {
+        for (var i = 0; i < 20 && texture == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+        }
+      });
+      expect(find.text('vue 3D https://stockage.test/p1/a.glb'), findsOneWidget);
+      expect(find.textContaining('Modèle 3D provisoire'), findsNothing);
+      final codec = await tester.runAsync(() => ui.instantiateImageCodec(texture!));
+      final frame = await tester.runAsync(() => codec!.getNextFrame());
+      expect(frame!.image.width, 1024, reason: 'taille de texture décrite par le fichier');
+    });
+
+    testWidgets('admin : modèle de l’atelier en place, remplacé par un modèle provisoire', (tester) async {
+      when(() => repo.model('p1')).thenAnswer(
+        (_) async => const ProductModel3dRow(
+          key: 'tshirt',
+          storagePath: 'p1/a.glb',
+          fileName: 'tshirt-atelier.glb',
+          fileSize: 834512,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides(onView: (_, _) {}),
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: Model3dTile(productId: 'p1')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Modèle de l\'atelier : tshirt-atelier.glb'), findsOneWidget);
+      expect(find.textContaining('0,8 Mo'), findsOneWidget);
+      await tester.tap(find.text('Modèle de l\'atelier : tshirt-atelier.glb'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mug (provisoire)').last);
+      await tester.pumpAndSettle();
+      verify(() => repo.setModel('p1', 'mug', previousPath: 'p1/a.glb')).called(1);
+    });
+
     testWidgets('admin : enregistrement refusé, la liste revient au modèle enregistré', (tester) async {
-      when(() => repo.modelKey('p1')).thenAnswer((_) async => null);
+      when(() => repo.model('p1')).thenAnswer((_) async => null);
       when(() => repo.setModel('p1', 'tshirt'))
           .thenThrow(const CatalogFailure('Vous n\'avez pas la permission d\'effectuer cette action.'));
       await tester.pumpWidget(

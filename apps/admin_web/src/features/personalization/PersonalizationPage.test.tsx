@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeGlb, validGltf } from './glbFixture'
 import { PersonalizationPage } from './PersonalizationPage'
 
 const permissions = new Set<string>(['zones.manage'])
@@ -23,7 +24,7 @@ const tpl = vi.hoisted(() => ({
   deleteTemplate: vi.fn(),
 }))
 vi.mock('./templatesApi', async (orig) => ({ ...(await orig<typeof import('./templatesApi')>()), ...tpl }))
-const model3d = vi.hoisted(() => ({ getProductModel3d: vi.fn(), setProductModel3d: vi.fn() }))
+const model3d = vi.hoisted(() => ({ getProductModel3d: vi.fn(), setProductModel3d: vi.fn(), uploadProductModel3d: vi.fn() }))
 vi.mock('./models3dApi', async (orig) => ({ ...(await orig<typeof import('./models3dApi')>()), ...model3d }))
 
 const PRODUCT = '20000000-0000-4000-8000-000000000001'
@@ -71,6 +72,7 @@ describe('Personnalisation – Zones (lot 4.2, maquette ADM-06)', () => {
     zones.saveZone.mockResolvedValue(zone.id)
     model3d.getProductModel3d.mockResolvedValue(null)
     model3d.setProductModel3d.mockResolvedValue(undefined)
+    model3d.uploadProductModel3d.mockResolvedValue(undefined)
   })
 
   it('aperçu 3D : choix d\'un modèle provisoire pour le produit, puis retour à l\'aperçu 2D', async () => {
@@ -79,10 +81,48 @@ describe('Personnalisation – Zones (lot 4.2, maquette ADM-06)', () => {
     await waitFor(() => expect(select).not.toBeDisabled())
     expect(screen.getByRole('option', { name: 'Mug (provisoire)' })).toBeInTheDocument()
     fireEvent.change(select, { target: { value: 'mug' } })
-    await waitFor(() => expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, 'mug'))
+    await waitFor(() => expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, 'mug', undefined))
     expect(await screen.findByText('Modèle 3D enregistré.')).toBeInTheDocument()
     fireEvent.change(select, { target: { value: '' } })
-    await waitFor(() => expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, null))
+    await waitFor(() => expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, null, undefined))
+  })
+
+  it('aperçu 3D : dépôt du modèle de l\'atelier, contrôlé avant envoi', async () => {
+    renderPage()
+    const input = await screen.findByLabelText('Fichier GLB')
+    // Fichier refusé : pas de matériau « impression »
+    const bad = new File([makeGlb({ ...validGltf(), materials: [{ name: 'tissu' }] })], 'tshirt.glb')
+    fireEvent.change(input, { target: { files: [bad] } })
+    expect(await screen.findByText(/Aucun matériau nommé « impression »/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enregistrer ce modèle' })).not.toBeInTheDocument()
+    // Fichier conforme
+    const good = new File([makeGlb(validGltf(1500))], 'tshirt-atelier.glb')
+    fireEvent.change(input, { target: { files: [good] } })
+    expect(await screen.findByText(/1 500 triangles/)).toBeInTheDocument()
+    const save = screen.getByRole('button', { name: 'Enregistrer ce modèle' })
+    expect(save).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Type d\'article'), { target: { value: 'tshirt' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(model3d.uploadProductModel3d).toHaveBeenCalled())
+    expect(model3d.uploadProductModel3d.mock.calls[0]?.[0]).toMatchObject({ productId: PRODUCT, key: 'tshirt', layout: null, file: good })
+    expect(await screen.findByText('Modèle de l’atelier enregistré.')).toBeInTheDocument()
+  })
+
+  it('aperçu 3D : modèle de l\'atelier en place, remplacé par un modèle provisoire', async () => {
+    model3d.getProductModel3d.mockResolvedValue({
+      key: 'tshirt',
+      storagePath: `${PRODUCT}/a0000000-0000-4000-8000-000000000001.glb`,
+      fileName: 'tshirt-atelier.glb',
+      fileSize: 834512,
+      layoutFromFile: false,
+    })
+    renderPage()
+    expect(await screen.findByRole('option', { name: 'Modèle de l\'atelier : tshirt-atelier.glb (0,8 Mo)' })).toBeInTheDocument()
+    expect(screen.getByText(/disposées comme le modèle « Tee-shirt »/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Modèle 3D de l\'article'), { target: { value: 'tshirt' } })
+    await waitFor(() =>
+      expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, 'tshirt', `${PRODUCT}/a0000000-0000-4000-8000-000000000001.glb`),
+    )
   })
 
   it('liste les zones du produit : dimensions en mm et en cm, version, statut', async () => {

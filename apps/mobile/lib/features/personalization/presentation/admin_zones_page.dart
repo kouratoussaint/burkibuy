@@ -13,6 +13,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/catalog_helpers.dart';
 import '../../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../data/zones_repository.dart';
+import '../data/models_3d.dart';
 import 'preview/model_3d_providers.dart';
 
 final zonesRepositoryProvider = Provider<ZonesRepository>((ref) => ZonesRepository(ref.watch(supabaseClientProvider)));
@@ -183,12 +184,16 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
   /// Incrémenté après un échec : la liste revient au modèle réellement enregistré.
   int _reset = 0;
 
-  Future<void> _choose(String? key) async {
+  /// Valeur de la liste pour le fichier de l'atelier déjà en place (non resélectionnable ici).
+  static const _file = '__fichier__';
+
+  Future<void> _choose(String? key, ProductModel3dRow? current) async {
+    if (key == _file) return;
     setState(() => _saving = true);
     try {
-      await ref.read(product3dRepositoryProvider).setModel(widget.productId, key);
+      await ref.read(product3dRepositoryProvider).setModel(widget.productId, key, previousPath: current?.storagePath);
       ref
-        ..invalidate(product3dKeyProvider(widget.productId))
+        ..invalidate(product3dRowProvider(widget.productId))
         ..invalidate(productModel3dProvider(widget.productId));
       if (mounted) {
         MmToast.show(
@@ -210,8 +215,11 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final catalog = ref.watch(model3dCatalogProvider).value;
-    final current = ref.watch(product3dKeyProvider(widget.productId));
+    final current = ref.watch(product3dRowProvider(widget.productId));
+    final row = current.value;
+    final base = catalog?.byKey(row?.key);
     return MmTile(
       title: 'Aperçu 3D',
       icon: Icons.view_in_ar,
@@ -221,29 +229,52 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
             kind: MmBannerKind.error,
             message: error is CatalogFailure ? error.message : 'Chargement impossible.',
           ),
-          AsyncData(:final value) when catalog != null => DropdownButtonFormField<String?>(
-            key: ValueKey('model3d-$value-$_reset'),
-            initialValue: catalog.byKey(value)?.key,
+          AsyncData() when catalog != null => DropdownButtonFormField<String?>(
+            key: ValueKey('model3d-${row?.key}-${row?.storagePath}-$_reset'),
+            initialValue: row == null ? null : (row.isUploaded ? _file : base?.key),
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Modèle 3D de l\'article'),
             items: [
               const DropdownMenuItem<String?>(child: Text('Aucun (aperçu 2D)')),
+              if (row?.isUploaded ?? false)
+                DropdownMenuItem<String?>(
+                  value: _file,
+                  child: Text('Modèle de l\'atelier : ${row!.fileName}', overflow: TextOverflow.ellipsis),
+                ),
               for (final m in catalog.models) DropdownMenuItem<String?>(value: m.key, child: Text(m.label)),
             ],
-            onChanged: _saving ? null : _choose,
+            onChanged: _saving ? null : (key) => _choose(key, row),
           ),
           _ => const LinearProgressIndicator(color: MmColors.primary),
         },
         const SizedBox(height: MmSpace.s2),
+        if (row?.isUploaded ?? false) ...[
+          Text(
+            'Fichier de l\'atelier (${megabytes(row!.fileSize ?? 0)}), type ${base?.name ?? row.key} ; faces '
+            '${row.layout != null ? 'décrites par le fichier' : 'disposées comme le modèle provisoire de ce type'}. '
+            'Choisir un modèle provisoire ou « Aucun » supprime ce fichier.',
+            style: muted,
+          ),
+          const SizedBox(height: MmSpace.s2),
+        ],
         Text(
           'Modèles provisoires : formes et dimensions génériques, en attendant les modèles de l\'atelier. '
           'Chaque zone est posée à sa taille réelle sur la face correspondante (avant, dos, côtés).',
-          style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+          style: muted,
+        ),
+        const SizedBox(height: MmSpace.s2),
+        Text(
+          'Le fichier GLB de l\'atelier se dépose depuis l\'admin Web (Personnalisation → Zones), où il est contrôlé '
+          'avant l\'envoi.',
+          style: muted,
         ),
       ],
     );
   }
 }
+
+/// 834 512 → « 0,8 Mo ».
+String megabytes(int bytes) => '${(bytes / 1048576).toStringAsFixed(1).replaceAll('.', ',')} Mo';
 
 class _ZoneTile extends ConsumerWidget {
   const _ZoneTile({required this.zone, required this.onEdit});

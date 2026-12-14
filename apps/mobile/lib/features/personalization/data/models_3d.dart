@@ -46,6 +46,8 @@ class Model3d {
     required this.textureSize,
     required this.defaultFace,
     required this.faces,
+    this.url,
+    this.fileName,
   });
 
   factory Model3d.fromJson(Map<String, dynamic> j) {
@@ -69,12 +71,41 @@ class Model3d {
   final String file;
   final bool provisional;
 
+  /// Fichier déposé par l'atelier (lot 5.5) ; null : modèle embarqué dans l'application.
+  final String? url;
+  final String? fileName;
+
   /// Taille de texture conseillée (pixels carrés : la création n'est pas déformée).
   final Size textureSize;
   final String defaultFace;
   final Map<String, Model3dFace> faces;
 
   String get assetPath => 'assets/models_3d/$file';
+
+  /// Source donnée à la vue 3D : fichier de l'atelier, sinon modèle embarqué.
+  String get src => url ?? assetPath;
+
+  /// Modèle de l'atelier : fichier [url] ; faces décrites par le fichier ([layout]) ou, à
+  /// défaut, disposées comme celles de ce modèle provisoire.
+  Model3d uploaded({required String url, required String fileName, Map<String, dynamic>? layout}) {
+    final texture = (layout?['texture'] as List<dynamic>?)?.cast<num>();
+    return Model3d(
+      key: key,
+      name: name,
+      file: file,
+      provisional: false,
+      textureSize: texture == null ? textureSize : Size(texture[0].toDouble(), texture[1].toDouble()),
+      defaultFace: layout?['default_face'] as String? ?? defaultFace,
+      faces: layout == null
+          ? faces
+          : {
+              for (final e in (layout['faces'] as Map<String, dynamic>).entries)
+                e.key: Model3dFace.fromJson(e.value as Map<String, dynamic>),
+            },
+      url: url,
+      fileName: fileName,
+    );
+  }
 
   /// Face du modèle pour une face de zone ; à défaut, la face principale du modèle.
   Model3dFace faceFor(SupportFace face) => faces[face.name] ?? faces[defaultFace]!;
@@ -99,32 +130,77 @@ class Model3dCatalog {
   Model3d? byKey(String? key) => key == null ? null : models.where((m) => m.key == key).firstOrNull;
 }
 
+/// Ligne de product_3d_models : type de modèle et, le cas échéant, fichier de l'atelier.
+class ProductModel3dRow {
+  const ProductModel3dRow({required this.key, this.storagePath, this.fileName, this.fileSize, this.layout});
+
+  factory ProductModel3dRow.fromJson(Map<String, dynamic> j) => ProductModel3dRow(
+    key: j['model_key'] as String,
+    storagePath: j['storage_path'] as String?,
+    fileName: j['file_name'] as String?,
+    fileSize: (j['file_size'] as num?)?.toInt(),
+    layout: j['layout'] as Map<String, dynamic>?,
+  );
+
+  final String key;
+  final String? storagePath;
+  final String? fileName;
+  final int? fileSize;
+  final Map<String, dynamic>? layout;
+
+  bool get isUploaded => storagePath != null;
+}
+
 /// Modèle 3D associé à chaque produit (table product_3d_models, permission zones.manage).
+/// Les fichiers de l'atelier sont dans le bucket public models-3d (dépôt depuis l'admin Web).
 class Product3dRepository {
   Product3dRepository(this._client);
 
   final SupabaseClient _client;
 
-  /// Clé du modèle du produit, ou null (aperçu 2D).
-  Future<String?> modelKey(String productId) async {
+  static const bucket = 'models-3d';
+
+  /// Modèle du produit, ou null (aperçu 2D).
+  Future<ProductModel3dRow?> model(String productId) async {
     try {
-      final row = await _client.from('product_3d_models').select('model_key').eq('product_id', productId).maybeSingle();
-      return row?['model_key'] as String?;
+      final row = await _client
+          .from('product_3d_models')
+          .select('model_key, storage_path, file_name, file_size, layout')
+          .eq('product_id', productId)
+          .maybeSingle();
+      return row == null ? null : ProductModel3dRow.fromJson(row);
     } catch (e) {
       throw mapCatalogError(e);
     }
   }
 
-  /// Associe un modèle, ou revient à l'aperçu 2D ([key] null).
-  Future<void> setModel(String productId, String? key) async {
+  String publicUrl(String storagePath) => _client.storage.from(bucket).getPublicUrl(storagePath);
+
+  /// Associe un modèle provisoire, ou revient à l'aperçu 2D ([key] null). Le fichier de
+  /// l'atelier précédent ([previousPath]) est ensuite supprimé.
+  Future<void> setModel(String productId, String? key, {String? previousPath}) async {
     try {
       if (key == null) {
         await _client.from('product_3d_models').delete().eq('product_id', productId);
       } else {
-        await _client.from('product_3d_models').upsert({'product_id': productId, 'model_key': key});
+        await _client.from('product_3d_models').upsert({
+          'product_id': productId,
+          'model_key': key,
+          'storage_path': null,
+          'file_name': null,
+          'file_size': null,
+          'layout': null,
+        });
       }
     } catch (e) {
       throw mapCatalogError(e);
+    }
+    if (previousPath != null) {
+      try {
+        await _client.storage.from(bucket).remove([previousPath]);
+      } on Object {
+        // Fichier orphelin sans conséquence : le choix est déjà enregistré.
+      }
     }
   }
 }
