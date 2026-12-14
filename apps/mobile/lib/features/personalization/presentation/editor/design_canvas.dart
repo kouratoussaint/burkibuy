@@ -177,6 +177,7 @@ class _DesignCanvasState extends State<DesignCanvas> {
                     selected: c.selected,
                     guides: c.guides,
                     issues: c.issues,
+                    imageOf: c.imageOf,
                   ),
                 ),
               ),
@@ -200,8 +201,10 @@ class _CanvasPainter extends CustomPainter {
     required this.selected,
     required this.guides,
     required this.issues,
+    required this.imageOf,
   });
 
+  final ui.Image? Function(String assetId) imageOf;
   final engine.ZoneDesign zone;
   final CanvasLayout layout;
   final engine.DesignElement? selected;
@@ -231,7 +234,7 @@ class _CanvasPainter extends CustomPainter {
       ..save()
       ..translate(layout.origin.dx, layout.origin.dy);
     for (final e in zone.elements) {
-      if (e.visible) paintElement(canvas, e, frame, k);
+      if (e.visible) paintElement(canvas, e, frame, k, imageOf: imageOf);
     }
     canvas.restore();
 

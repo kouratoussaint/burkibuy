@@ -37,6 +37,15 @@ Critères : licence SIL Open Font License (OFL) qui autorise l'intégration dans
 | Original | Conservé tel quel dans `user-uploads` (Lot 07 §4) ; l'éditeur travaille sur une copie allégée |
 | Netteté | Avertissement selon la résolution effective, **dès que l'atelier fournit le seuil de ses machines** (aucune valeur inventée) |
 
+**Mise en œuvre (lot 4.4, 14/12/2026).**
+
+- Le format est reconnu d'après les premiers octets du fichier, pas d'après son extension.
+- Sans conversion ni réduction, l'original part tel quel (même empreinte SHA-256). Sinon : JPEG qualité 92, ou PNG pour une image pouvant être transparente.
+- Copie allégée : 1 600 px au plus, PNG si transparence possible, sinon JPEG qualité 85.
+- Chemins : `<client>/<asset>/original.<ext>` et `<client>/<asset>/apercu.<ext>` dans `user-uploads`. Un original enregistré ne peut être ni remplacé ni supprimé par le client.
+- L'orientation des photos (EXIF) est appliquée par le décodeur au téléphone. L'original garde ses métadonnées : le rendu de production (lot 4.7) devra l'appliquer de la même façon.
+- **Limite connue** : le serveur vérifie la taille réelle du fichier, les dimensions et le type déclarés, mais pas encore le contenu des octets. La vérification complète, par décodage côté serveur, se fera avec la préparation de production (Lot 07 §10). La revue humaine reste obligatoire avant fabrication.
+
 ### Logos de marques et contenus protégés
 
 - À l'import, le client confirme : « Je détiens les droits sur cette image ou j'ai l'autorisation de l'utiliser » (case obligatoire).

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,9 +14,13 @@ import '../../../catalog/data/catalog_repository.dart';
 import '../../data/zones_repository.dart';
 import '../../domain/editor_fonts.dart';
 import '../admin_zones_page.dart' show zonesRepositoryProvider;
+import '../../data/imports_repository.dart';
+import '../../domain/image_import_rules.dart';
+import 'crop_sheet.dart';
 import 'design_canvas.dart';
 import 'design_editor_controller.dart';
 import 'editor_sheets.dart';
+import 'image_import.dart';
 
 /// Zones actives proposées pour une variante (lot 4.2) : le serveur ne renvoie au client que
 /// les zones actives des produits publiés (RLS).
@@ -26,9 +32,9 @@ final editorZonesProvider = FutureProvider.autoDispose.family<List<Personalizati
 /// (retour, annuler, rétablir, calques), canevas, outils Texte · Image · Éléments · Couleur ·
 /// Calques, barre d'actions Enregistrer · Aperçu 3D.
 ///
-/// Lot 4.3 : édition complète en mémoire. L'enregistrement (lot 4.5), l'import d'images
-/// (lot 4.4) et l'aperçu 3D (moteur à choisir, Lot 07 §6) ne sont pas encore disponibles :
-/// les boutons correspondants le disent clairement.
+/// Lots 4.3 et 4.4 : édition en mémoire, images importées (M14). L'enregistrement (lot 4.5)
+/// et l'aperçu 3D (moteur à choisir, Lot 07 §6) ne sont pas encore disponibles : les
+/// boutons correspondants le disent clairement.
 class DesignEditorPage extends ConsumerStatefulWidget {
   const DesignEditorPage({super.key, required this.productId, required this.variantId});
 
@@ -44,6 +50,9 @@ class DesignEditorPage extends ConsumerStatefulWidget {
 
 class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
   DesignEditorController? _controller;
+
+  /// Étape d'un import en cours (« Préparation… », « Envoi… »), affichée par-dessus l'atelier.
+  String? _busy;
 
   @override
   void dispose() {
@@ -149,24 +158,52 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
               const SizedBox(width: MmSpace.s1),
             ],
           ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          body: Stack(
             children: [
-              if (controller.zones.length > 1) _ZoneChips(controller: controller),
-              Expanded(
-                child: DesignCanvas(controller: controller, onRefused: _refused),
+              Positioned.fill(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (controller.zones.length > 1) _ZoneChips(controller: controller),
+                    Expanded(
+                      child: DesignCanvas(controller: controller, onRefused: _refused),
+                    ),
+                    _StatusLine(controller: controller),
+                    if (controller.selected != null)
+                      _SelectionBar(controller: controller, onEdit: _editSelected, guard: _guard),
+                    _ToolBar(
+                      controller: controller,
+                      onText: _addText,
+                      onImage: _importImage,
+                      onShape: _addShape,
+                      onColor: _color,
+                      onLayers: () => showLayersSheet(context, controller, onRefused: _refused),
+                    ),
+                  ],
+                ),
               ),
-              _StatusLine(controller: controller),
-              if (controller.selected != null)
-                _SelectionBar(controller: controller, onEdit: _editSelected, guard: _guard),
-              _ToolBar(
-                controller: controller,
-                onText: _addText,
-                onImage: () => MmToast.show(context, 'L\'import d\'images arrive au lot 4.4.'),
-                onShape: _addShape,
-                onColor: _color,
-                onLayers: () => showLayersSheet(context, controller, onRefused: _refused),
-              ),
+              if (_busy != null) ...[
+                const ModalBarrier(dismissible: false, color: Color(0x66111827)),
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(MmSpace.s8),
+                    padding: const EdgeInsets.all(MmSpace.s6),
+                    decoration: BoxDecoration(
+                      color: MmColors.tile,
+                      borderRadius: BorderRadius.circular(MmRadius.tile),
+                      boxShadow: MmShadows.medium,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(color: MmColors.primary),
+                        const SizedBox(height: MmSpace.s4),
+                        Text(_busy!, key: const Key('import-busy'), textAlign: TextAlign.center),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           bottomNavigationBar: MmActionBar(
@@ -231,6 +268,63 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
     if (result != null) _guard(() => c.addText(result));
   }
 
+  /// Import d'une image (M14) : règles et case des droits, choix, préparation sur le
+  /// téléphone (HEIC → JPEG, réduction au-delà de 8 000 px, copie allégée), envoi, ajout.
+  Future<void> _importImage() async {
+    final c = _controller!;
+    try {
+      c.checkCanAddImage();
+    } on engine.EditRefused catch (e) {
+      _refused(e.message);
+      return;
+    }
+    final source = await showImportSheet(context, remaining: ImportRules.maxImagesPerCreation - c.imageCount);
+    if (source == null || !mounted) return;
+    final importer = ref.read(imageImporterProvider);
+    final Uint8List? bytes;
+    try {
+      bytes = await importer.pick(source);
+    } catch (_) {
+      if (mounted) {
+        MmToast.show(context, 'Impossible d\'ouvrir la galerie ou l\'appareil photo.', kind: MmBannerKind.error);
+      }
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    setState(() => _busy = 'Préparation de l\'image…');
+    try {
+      final prepared = await importer.prepare(bytes);
+      if (!mounted) return;
+      setState(() => _busy = 'Envoi de l\'image…');
+      final ImportedAsset asset;
+      try {
+        asset = await importer.upload(prepared, rightsConfirmed: true);
+      } catch (_) {
+        prepared.preview.dispose();
+        rethrow;
+      }
+      if (!mounted) return;
+      c.addImage(assetId: asset.id, widthPx: asset.widthPx, heightPx: asset.heightPx, preview: prepared.preview);
+      final notes = [
+        if (prepared.converted) 'photo HEIC convertie en JPEG',
+        if (prepared.reduced) 'image réduite à 8 000 pixels',
+      ];
+      MmToast.show(
+        context,
+        notes.isEmpty ? 'Image importée.' : 'Image importée (${notes.join(', ')}).',
+        kind: MmBannerKind.success,
+      );
+    } on ImportFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error, duration: const Duration(seconds: 5));
+    } on ImportFailureServer catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error, duration: const Duration(seconds: 5));
+    } on engine.EditRefused catch (e) {
+      _refused(e.message);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
   Future<void> _addShape() async {
     final c = _controller!;
     if (!c.currentZone.allows(engine.ElementType.shape)) {
@@ -257,7 +351,14 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
         final result = await showShapeSheet(context, e);
         if (result != null) _guard(() => c.updateShape((_) => result));
       case engine.ImageElement():
-        _refused('Le recadrage des images arrive au lot 4.4.');
+        final image = c.imageOf(e.assetId);
+        final original = c.assetSize(e.assetId);
+        if (image == null || original == null) {
+          _refused('Image pas encore chargée.');
+          return;
+        }
+        final crop = await showCropSheet(context, image, e.crop, original: original);
+        if (crop != null) _guard(() => c.setCrop(crop));
     }
   }
 
@@ -379,7 +480,7 @@ class _SelectionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = controller.selected!;
     final actions = <(IconData, String, VoidCallback)>[
-      if (e is! engine.ImageElement) (Icons.edit_outlined, 'Modifier', onEdit),
+      if (e is engine.ImageElement) (Icons.crop, 'Recadrer', onEdit) else (Icons.edit_outlined, 'Modifier', onEdit),
       (Icons.copy_outlined, 'Dupliquer', () => guard(controller.duplicate)),
       (Icons.center_focus_strong_outlined, 'Centrer', () => guard(controller.center)),
       (Icons.flip_to_front, 'Devant', () => guard(controller.bringForward)),
