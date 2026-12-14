@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 import 'package:mocktail/mocktail.dart';
 import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/personalization/data/models_3d.dart';
 import 'package:monmood/features/personalization/data/zones_repository.dart';
 import 'package:monmood/features/personalization/presentation/admin_zones_page.dart';
@@ -249,6 +250,31 @@ void main() {
       await tester.tap(find.text('Mug (provisoire)').last);
       await tester.pumpAndSettle();
       verify(() => repo.setModel('p1', 'mug')).called(1);
+    });
+
+    testWidgets('admin : enregistrement refusé, la liste revient au modèle enregistré', (tester) async {
+      when(() => repo.modelKey('p1')).thenAnswer((_) async => null);
+      when(() => repo.setModel('p1', 'tshirt'))
+          .thenThrow(const CatalogFailure('Vous n\'avez pas la permission d\'effectuer cette action.'));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides(onView: (_, _) {}),
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: Model3dTile(productId: 'p1')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aucun (aperçu 2D)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tee-shirt (provisoire)').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('permission'), findsOneWidget);
+      expect(find.text('Aucun (aperçu 2D)'), findsOneWidget);
+      expect(find.text('Tee-shirt (provisoire)'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
     });
   });
 }
