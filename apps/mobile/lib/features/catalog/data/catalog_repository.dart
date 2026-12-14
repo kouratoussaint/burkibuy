@@ -402,3 +402,145 @@ class CatalogRepository {
     return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
   }
 }
+
+// --- Stock (lot 3.4) -----------------------------------------------------------
+enum StockAlert {
+  shortage('Articles à commander'),
+  out('Rupture'),
+  reorder('À réapprovisionner'),
+  ok('OK');
+
+  const StockAlert(this.label);
+  final String label;
+}
+
+class StockRow {
+  const StockRow({
+    required this.variantId,
+    required this.productName,
+    required this.sku,
+    required this.onHand,
+    required this.reserved,
+    required this.available,
+    required this.threshold,
+    required this.alert,
+    this.size,
+    this.colorName,
+    this.colorHex,
+  });
+
+  factory StockRow.fromJson(Map<String, dynamic> j) => StockRow(
+    variantId: j['variant_id'] as String,
+    productName: j['product_name'] as String,
+    sku: j['sku'] as String,
+    size: j['size'] as String?,
+    colorName: j['color_name'] as String?,
+    colorHex: j['color_hex'] as String?,
+    onHand: (j['on_hand'] as num).toInt(),
+    reserved: (j['reserved'] as num).toInt(),
+    available: (j['available'] as num).toInt(),
+    threshold: (j['reorder_threshold'] as num).toInt(),
+    alert: StockAlert.values.byName(j['alert'] as String),
+  );
+
+  final String variantId;
+  final String productName;
+  final String sku;
+  final String? size;
+  final String? colorName;
+  final String? colorHex;
+  final int onHand;
+  final int reserved;
+  final int available;
+  final int threshold;
+  final StockAlert alert;
+
+  String get variantLabel => [size, colorName].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+}
+
+class StockMovement {
+  const StockMovement({
+    required this.kind,
+    required this.quantity,
+    required this.onHandAfter,
+    required this.reservedAfter,
+    required this.createdAt,
+    this.note,
+    this.actorName,
+  });
+
+  factory StockMovement.fromJson(Map<String, dynamic> j) => StockMovement(
+    kind: j['kind'] as String,
+    quantity: (j['quantity'] as num).toInt(),
+    onHandAfter: (j['on_hand_after'] as num).toInt(),
+    reservedAfter: (j['reserved_after'] as num).toInt(),
+    note: j['note'] as String?,
+    actorName: j['actor_name'] as String?,
+    createdAt: DateTime.parse(j['created_at'] as String),
+  );
+
+  final String kind;
+  final int quantity;
+  final int onHandAfter;
+  final int reservedAfter;
+  final String? note;
+  final String? actorName;
+  final DateTime createdAt;
+
+  String get label => switch (kind) {
+    'receipt' => 'Entrée',
+    'adjustment' => 'Inventaire',
+    'reservation' => 'Réservation',
+    'release' => 'Libération',
+    'consumption' => 'Sortie production',
+    _ => kind,
+  };
+}
+
+/// Stock des articles vierges : fonctions serveur (stock.read / stock.manage).
+class StockRepository {
+  StockRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on PostgrestException catch (e) {
+      // Messages métier en français levés par les fonctions (22023, P0002).
+      if (e.code == '22023' || e.code == 'P0002') throw CatalogFailure(e.message);
+      throw mapCatalogError(e);
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
+  Future<List<StockRow>> overview({String search = '', bool alertOnly = false}) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'stock_overview',
+      params: {'p_search': search.trim().isEmpty ? null : search.trim(), 'p_alert_only': alertOnly},
+    );
+    return rows.cast<Map<String, dynamic>>().map(StockRow.fromJson).toList();
+  });
+
+  Future<void> receive(String variantId, int quantity, String? note) => _guard(
+    () => _client.rpc<dynamic>(
+      'stock_receive',
+      params: {'p_variant_id': variantId, 'p_quantity': quantity, 'p_note': note},
+    ),
+  );
+
+  Future<void> count(String variantId, int counted, String? note) => _guard(
+    () =>
+        _client.rpc<dynamic>('stock_count', params: {'p_variant_id': variantId, 'p_counted': counted, 'p_note': note}),
+  );
+
+  Future<void> setThreshold(String variantId, int threshold) => _guard(
+    () => _client.rpc<dynamic>('stock_set_threshold', params: {'p_variant_id': variantId, 'p_threshold': threshold}),
+  );
+
+  Future<List<StockMovement>> history(String variantId) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('stock_history', params: {'p_variant_id': variantId, 'p_limit': 50});
+    return rows.cast<Map<String, dynamic>>().map(StockMovement.fromJson).toList();
+  });
+}

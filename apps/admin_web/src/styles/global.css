@@ -431,3 +431,12 @@ h2 {
 .mm-media-card__actions { display: flex; gap: 4px; padding: 0 var(--mm-space-2) var(--mm-space-2); }
 .mm-saved { color: var(--mm-color-success); font-weight: 600; }
 .mm-editor { padding-bottom: var(--mm-space-12); }
+
+/* --- Stock (lot 3.4) ----------------------------------------------------------- */
+.mm-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mm-badge--stock-ok { background: #d1fae5; color: var(--mm-color-ink); }
+.mm-badge--stock-reorder { background: #fef3c7; color: var(--mm-color-ink); }
+.mm-badge--stock-out { background: var(--mm-color-border); color: var(--mm-color-ink); }
+.mm-badge--stock-shortage { background: #fee2e2; color: var(--mm-color-ink); }
+.mm-badge--inline { margin-left: var(--mm-space-2); }
+.mm-dialog--wide { max-width: min(900px, 96vw); width: 100%; }
