@@ -86,7 +86,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+          bash tool/build_logged.sh arm64 --release --target-platform android-arm64 --build-number=${{ github.run_number }}
           mkdir -p build/out
           cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-proto3d-arm64.apk
       - name: APK arm32 (model_viewer_plus seul)
@@ -96,7 +96,7 @@ jobs:
         run: |
           bash tool/sans_thermion.sh
           flutter pub get
-          flutter build apk --release --target-platform android-arm --build-number=${{ github.run_number }}
+          bash tool/build_logged.sh arm32 --release --target-platform android-arm --build-number=${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-proto3d-arm32.apk
       - name: Supprimer la clé du disque
         if: always()
