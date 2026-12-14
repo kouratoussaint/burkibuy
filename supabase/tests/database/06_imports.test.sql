@@ -52,6 +52,9 @@ select throws_ok($$update public.assets set width_px = 10$$, '42501', null, 'Un 
 select throws_ok($$insert into public.assets (id, path, preview_path, mime, preview_mime, width_px, height_px, bytes, sha256,
   rights_confirmed_at) values ('50000000-0000-4000-8000-000000000003', 'x', 'y', 'image/png', 'image/png', 400, 400, 1,
   repeat('c', 64), now())$$, '42501', null, 'Écriture directe dans assets refusée (RPC uniquement)');
+-- Comme l'API Storage : la suppression directe n'est permise qu'avec ce réglage (pile Supabase réelle) ;
+-- les règles RLS s'appliquent toujours.
+select set_config('storage.allow_delete_query', 'true', true);
 select is_empty($$delete from storage.objects
   where name like '00000000-0000-0000-0000-0000000000c1/50000000-0000-4000-8000-000000000001/%' returning name$$,
   'L''original d''un import enregistré ne se supprime pas');
