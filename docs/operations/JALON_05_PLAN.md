@@ -8,7 +8,8 @@ Sortie du jalon : **ta décision** sur le moteur 3D, à partir des mesures (rien
 | 5.1 | Application de mesure séparée (`apps/proto_3d`) : model_viewer_plus et Thermion dans les mêmes conditions, modèle de mesure, résultats copiables ; APK publiés à part | — |
 | 5.2 | Mesures sur les deux téléphones de référence (Galaxy S22 Ultra, Itel 32 Go) et lecture des résultats ; seuils d'acceptation fixés avec toi | Toi : installation et mesures (S22 fait ; Itel à faire, model_viewer_plus seulement) |
 | 5.3 | Décision ADR-004 (model_viewer_plus, Thermion ou repli 2D seul) | Toi : choix |
-| 5.4 | Intégration du moteur retenu derrière « Aperçu 3D » (le repli 2D reste pour les appareils non compatibles), ou confirmation du repli 2D | 5.3 ; modèle 3D réel des articles (**A10**) |
+| 5.4 | Intégration de model_viewer_plus derrière « Aperçu 3D », avec 5 modèles **provisoires** générés (tee-shirt, mug, gourde, tote bag, coque) choisis par l'admin ; repli 2D conservé | 5.3 |
+| 5.5 | Dépôt des vrais modèles GLB de l'atelier par l'admin (stockage, contrôle du fichier, faces) | Modèles réels (**A10**) |
 
 Le modèle 3D réel des articles (A10) n'est pas inventé : le prototype utilise un tee-shirt **généré** pour la mesure,
 clairement signalé comme tel. Les seuils d'acceptation (images par seconde, mémoire, délai) ne sont pas fixés
@@ -32,6 +33,7 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 | Lot | État |
 | --- | --- |
+| 5.4 | Fait (14/12/2026) : table `product_3d_models` (zones.manage, 13 tests), modèles provisoires `apps/mobile/assets/models_3d` (≈ 0,7 Mo), aperçu 3D client avec texture de la création à l'échelle, choix du modèle dans l'admin Android et Web, Java 21. Détail : `docs/architecture/MODELES_3D.md` |
 | 5.3 | Fait (14/12/2026) : **model_viewer_plus retenu** (ADR-004 accepté), sur la base des mesures du S22 Ultra |
 | 5.1 | Fait (14/12/2026) : `apps/proto_3d`, modèle de mesure `assets/tshirt.glb` (17 438 triangles, 384 Ko, UV avant/dos), workflow `proto-3d` (tests + 2 APK + poids), 6 tests. APK : arm64 22,7 Mo, arm32 14,6 Mo |
 

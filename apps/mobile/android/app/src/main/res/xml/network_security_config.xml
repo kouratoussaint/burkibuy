@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS partout. HTTP en clair seulement en local :
+     127.0.0.1 = petit serveur de model_viewer_plus qui sert le modèle 3D à la WebView (lot 5.4) ;
+     10.0.2.2 = machine hôte vue depuis l'émulateur (Supabase local en développement). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

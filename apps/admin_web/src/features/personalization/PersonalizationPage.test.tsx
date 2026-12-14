@@ -23,6 +23,8 @@ const tpl = vi.hoisted(() => ({
   deleteTemplate: vi.fn(),
 }))
 vi.mock('./templatesApi', async (orig) => ({ ...(await orig<typeof import('./templatesApi')>()), ...tpl }))
+const model3d = vi.hoisted(() => ({ getProductModel3d: vi.fn(), setProductModel3d: vi.fn() }))
+vi.mock('./models3dApi', async (orig) => ({ ...(await orig<typeof import('./models3dApi')>()), ...model3d }))
 
 const PRODUCT = '20000000-0000-4000-8000-000000000001'
 const zone = {
@@ -67,6 +69,20 @@ describe('Personnalisation – Zones (lot 4.2, maquette ADM-06)', () => {
       { code: 'dtf', name: 'DTF', active: true },
     ])
     zones.saveZone.mockResolvedValue(zone.id)
+    model3d.getProductModel3d.mockResolvedValue(null)
+    model3d.setProductModel3d.mockResolvedValue(undefined)
+  })
+
+  it('aperçu 3D : choix d\'un modèle provisoire pour le produit, puis retour à l\'aperçu 2D', async () => {
+    renderPage()
+    const select = await screen.findByLabelText('Modèle 3D de l\'article')
+    await waitFor(() => expect(select).not.toBeDisabled())
+    expect(screen.getByRole('option', { name: 'Mug (provisoire)' })).toBeInTheDocument()
+    fireEvent.change(select, { target: { value: 'mug' } })
+    await waitFor(() => expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, 'mug'))
+    expect(await screen.findByText('Modèle 3D enregistré.')).toBeInTheDocument()
+    fireEvent.change(select, { target: { value: '' } })
+    await waitFor(() => expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, null))
   })
 
   it('liste les zones du produit : dimensions en mm et en cm, version, statut', async () => {

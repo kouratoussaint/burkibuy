@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "description": "Modèles 3D provisoires (lot 5.4), générés par scripts/models3d/generate_models.py. Dimensions courantes du marché, à remplacer par celles de l'atelier (A9, A10).",
+  "material": "impression",
+  "models": [
+    {
+      "key": "tshirt",
+      "name": "Tee-shirt",
+      "texture": [
+        2048,
+        1024
+      ],
+      "default_face": "front",
+      "faces": {
+        "front": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            1
+          ],
+          "mm": [
+            720,
+            720
+          ],
+          "center": [
+            0.5,
+            0.38
+          ]
+        },
+        "back": {
+          "uv": [
+            0.5,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            720,
+            720
+          ],
+          "center": [
+            0.5,
+            0.34
+          ]
+        },
+        "left": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            1
+          ],
+          "mm": [
+            720,
+            720
+          ],
+          "center": [
+            0.9,
+            0.27
+          ]
+        },
+        "right": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            1
+          ],
+          "mm": [
+            720,
+            720
+          ],
+          "center": [
+            0.1,
+            0.27
+          ]
+        }
+      },
+      "file": "tshirt.glb",
+      "provisional": true,
+      "triangles": 17438,
+      "bytes": 390488
+    },
+    {
+      "key": "mug",
+      "name": "Mug",
+      "texture": [
+        1024,
+        377
+      ],
+      "default_face": "front",
+      "faces": {
+        "front": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            258,
+            95
+          ],
+          "wrap": true,
+          "center": [
+            0.5,
+            0.5
+          ]
+        },
+        "back": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            258,
+            95
+          ],
+          "wrap": true,
+          "center": [
+            0.0,
+            0.5
+          ]
+        },
+        "left": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            258,
+            95
+          ],
+          "wrap": true,
+          "center": [
+            0.25,
+            0.5
+          ]
+        },
+        "right": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            258,
+            95
+          ],
+          "wrap": true,
+          "center": [
+            0.75,
+            0.5
+          ]
+        },
+        "other": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            258,
+            95
+          ],
+          "wrap": true,
+          "center": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "file": "mug.glb",
+      "provisional": true,
+      "triangles": 4128,
+      "bytes": 102308
+    },
+    {
+      "key": "gourde",
+      "name": "Gourde",
+      "texture": [
+        1024,
+        861
+      ],
+      "default_face": "front",
+      "faces": {
+        "front": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            226,
+            190
+          ],
+          "wrap": true,
+          "center": [
+            0.5,
+            0.5
+          ]
+        },
+        "back": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            226,
+            190
+          ],
+          "wrap": true,
+          "center": [
+            0.0,
+            0.5
+          ]
+        },
+        "left": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            226,
+            190
+          ],
+          "wrap": true,
+          "center": [
+            0.25,
+            0.5
+          ]
+        },
+        "right": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            226,
+            190
+          ],
+          "wrap": true,
+          "center": [
+            0.75,
+            0.5
+          ]
+        },
+        "other": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            226,
+            190
+          ],
+          "wrap": true,
+          "center": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "file": "gourde.glb",
+      "provisional": true,
+      "triangles": 4224,
+      "bytes": 103456
+    },
+    {
+      "key": "tote-bag",
+      "name": "Tote bag",
+      "texture": [
+        2048,
+        1132
+      ],
+      "default_face": "front",
+      "faces": {
+        "front": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            1
+          ],
+          "mm": [
+            380,
+            420
+          ],
+          "center": [
+            0.5,
+            0.5
+          ]
+        },
+        "back": {
+          "uv": [
+            0.5,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            380,
+            420
+          ],
+          "center": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "file": "tote-bag.glb",
+      "provisional": true,
+      "triangles": 2764,
+      "bytes": 65116
+    },
+    {
+      "key": "coque",
+      "name": "Coque de téléphone",
+      "texture": [
+        512,
+        1058
+      ],
+      "default_face": "back",
+      "faces": {
+        "back": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "mm": [
+            75,
+            155
+          ],
+          "center": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "file": "coque.glb",
+      "provisional": true,
+      "triangles": 2006,
+      "bytes": 50508
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import {
   type Zone,
   type ZoneStatus,
 } from './zonesApi'
+import { Model3dSection } from './Model3dSection'
 import { TemplatesSection } from './TemplatesSection'
 
 /**
@@ -88,7 +89,14 @@ export function PersonalizationPage() {
             </label>
             <p className="mm-muted">Dimensions réelles mesurées par l'atelier, en millimètres.</p>
           </div>
-          {productId ? <ZonesTable productId={productId} /> : <p className="mm-muted">Choisissez un produit pour voir et définir ses zones imprimables.</p>}
+          {productId ? (
+            <>
+              <Model3dSection productId={productId} />
+              <ZonesTable productId={productId} />
+            </>
+          ) : (
+            <p className="mm-muted">Choisissez un produit pour voir et définir ses zones imprimables.</p>
+          )}
         </>
       )}
     </section>
