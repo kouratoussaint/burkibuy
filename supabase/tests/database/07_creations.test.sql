@@ -1,7 +1,7 @@
 -- Lot 4.5 : créations (brouillons synchronisés, versions immuables).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'awa@test.bf'),
@@ -118,8 +118,21 @@ select throws_ok($$select public.save_creation('60000000-0000-4000-8000-00000000
 select is_empty($$delete from public.creations returning id$$, 'Issa ne peut pas la supprimer');
 reset role;
 
+-- Décision du 14/12/2026 : l'admin peut supprimer le produit ; la création est conservée, « article retiré ».
+update public.products set status = 'draft' where id = '20000000-0000-0000-0000-000000000001';
+select lives_ok($$delete from public.products where id = '20000000-0000-0000-0000-000000000001'$$,
+  'Produit avec des créations de clients supprimable');
+select ok((select private.creation_withdrawn(c) from public.creations c where id = '60000000-0000-4000-8000-000000000001'),
+  'Création conservée, article retiré');
+select is((select count(*)::int from public.creation_versions where creation_id = '60000000-0000-4000-8000-000000000001'), 2,
+  'Versions conservées');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select throws_ok($$select public.save_creation('60000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001',
+  '30000000-0000-0000-0000-000000000001', 'T-shirt BF',
+  public.test_doc('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001'), 3)$$,
+  '22023', 'Cet article a été retiré du catalogue : la création ne peut plus être modifiée.',
+  'Création d''un article retiré : plus modifiable');
 select isnt_empty($$delete from public.creations where id = '60000000-0000-4000-8000-000000000001' returning id$$,
   'Awa supprime sa création');
 reset role;
