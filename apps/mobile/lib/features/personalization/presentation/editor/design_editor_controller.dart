@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:mm_design_engine/mm_design_engine.dart';
 
 import '../../data/zones_repository.dart';
+import '../../domain/image_import_rules.dart';
 import 'element_painting.dart';
 
 /// Zone telle que l'éditeur la présente (libellé, éléments autorisés).
@@ -54,6 +56,10 @@ class DesignEditorController extends ChangeNotifier {
   String? _selectedId;
   Set<Guide> _guides = const {};
 
+  // Imports : dimensions des originaux (netteté) et copies allégées décodées (affichage).
+  final Map<String, AssetSize> _assetSizes = {};
+  final Map<String, ui.Image> _images = {};
+
   // Geste en cours.
   GestureMode? _mode;
   DesignElement? _start;
@@ -73,7 +79,67 @@ class DesignEditorController extends ChangeNotifier {
 
   /// Avertissements de la zone affichée (hors zone, débordement, marge de sécurité).
   /// Le seuil de netteté des images attend la valeur de l'atelier (aucune valeur inventée).
-  List<ZoneIssue> get issues => checkZone(zone);
+  List<ZoneIssue> get issues => checkZone(zone, assets: _assetSizes);
+
+  ui.Image? imageOf(String assetId) => _images[assetId];
+
+  /// Nombre d'images de la création, toutes zones confondues (M14 : 10 au maximum).
+  int get imageCount => editor.document.zones.fold(0, (n, z) => n + z.elements.whereType<ImageElement>().length);
+
+  /// Vérifie avant l'import qu'une image de plus est permise dans la zone affichée.
+  void checkCanAddImage() {
+    _ensureAllowed(ElementType.image);
+    if (imageCount >= ImportRules.maxImagesPerCreation) {
+      throw const EditRefused('10 images au maximum par création.');
+    }
+  }
+
+  /// Ajoute une image importée (M14) : centrée, 60 % de la zone sûre, proportions de l'original.
+  void addImage({required String assetId, required int widthPx, required int heightPx, ui.Image? preview}) {
+    checkCanAddImage();
+    _assetSizes[assetId] = (widthPx: widthPx, heightPx: heightPx);
+    if (preview != null) _putImage(assetId, preview);
+    final box = frame.fitAspect(widthPx / heightPx, fill: 0.6);
+    _selectedId = editor.add(_zoneId, ImageElement(id: '', box: box, assetId: assetId));
+    _changed();
+  }
+
+  void _putImage(String assetId, ui.Image image) {
+    final old = _images[assetId];
+    if (old != null && !identical(old, image)) old.dispose();
+    _images[assetId] = image;
+  }
+
+  /// Recadrage de l'image sélectionnée : la largeur et le centre sont gardés, la hauteur
+  /// suit les proportions de la partie gardée (aucune déformation, Lot 07 §4).
+  void setCrop(CropRect crop) {
+    final id = _requireSelected();
+    final e = selected;
+    if (e is! ImageElement) throw const EditRefused('Sélectionnez une image.');
+    final size = _assetSizes[e.assetId];
+    if (size == null) throw const EditRefused('Image pas encore chargée.');
+    final aspect = (crop.w * size.widthPx) / (crop.h * size.heightPx);
+    final widthMm = frame.sizeMm(e.box).width;
+    editor.update(
+      _zoneId,
+      id,
+      (x) => (x as ImageElement)
+          .copyWith(crop: crop)
+          .copyWithBase(box: x.box.copyWith(h: frame.fromMmY(widthMm / aspect))),
+    );
+    _changed();
+  }
+
+  AssetSize? assetSize(String assetId) => _assetSizes[assetId];
+
+  @override
+  void dispose() {
+    for (final image in _images.values) {
+      image.dispose();
+    }
+    _images.clear();
+    super.dispose();
+  }
 
   ZoneIssue? issueOf(String elementId) {
     final list = issues.where((i) => i.elementId == elementId).toList();

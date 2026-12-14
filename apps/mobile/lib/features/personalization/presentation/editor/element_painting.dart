@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
@@ -61,7 +62,14 @@ engine.TextElement fitTextBox(engine.TextElement e, engine.ZoneFrame frame) {
 
 /// Dessine [e] dans sa boîte, sur un canevas déjà ramené au repère de la zone
 /// (origine en haut à gauche de la zone, [k] pixels par millimètre).
-void paintElement(Canvas canvas, engine.DesignElement e, engine.ZoneFrame frame, double k) {
+/// [imageOf] fournit la copie allégée décodée d'un import (null tant qu'elle n'est pas chargée).
+void paintElement(
+  Canvas canvas,
+  engine.DesignElement e,
+  engine.ZoneFrame frame,
+  double k, {
+  ui.Image? Function(String assetId)? imageOf,
+}) {
   final c = Offset(frame.toMmX(e.box.x) * k, frame.toMmY(e.box.y) * k);
   final size = frame.sizeMm(e.box);
   final w = size.width * k, h = size.height * k;
@@ -76,22 +84,30 @@ void paintElement(Canvas canvas, engine.DesignElement e, engine.ZoneFrame frame,
     case engine.ShapeElement():
       _paintShape(canvas, e, rect, k);
     case engine.ImageElement():
-      // Les images importées arrivent au lot 4.4 : emplacement neutre en attendant.
-      canvas.drawRect(rect, Paint()..color = MmColors.border);
-      final icon = TextPainter(
-        text: TextSpan(
-          text: String.fromCharCode(Icons.image_outlined.codePoint),
-          style: TextStyle(
-            fontFamily: Icons.image_outlined.fontFamily,
-            package: Icons.image_outlined.fontPackage,
-            fontSize: math.min(w, h) * 0.4,
-            color: MmColors.disabled,
+      final image = imageOf?.call(e.assetId);
+      if (image != null) {
+        // Recadrage normalisé appliqué à la copie allégée ; transparence conservée.
+        final c = e.crop;
+        final src = Rect.fromLTWH(c.x * image.width, c.y * image.height, c.w * image.width, c.h * image.height);
+        canvas.drawImageRect(image, src, rect, Paint()..filterQuality = FilterQuality.medium);
+      } else {
+        // Image pas encore chargée : emplacement neutre.
+        canvas.drawRect(rect, Paint()..color = MmColors.border);
+        final icon = TextPainter(
+          text: TextSpan(
+            text: String.fromCharCode(Icons.image_outlined.codePoint),
+            style: TextStyle(
+              fontFamily: Icons.image_outlined.fontFamily,
+              package: Icons.image_outlined.fontPackage,
+              fontSize: math.min(w, h) * 0.4,
+              color: MmColors.disabled,
+            ),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      icon.paint(canvas, Offset(-icon.width / 2, -icon.height / 2));
-      icon.dispose();
+          textDirection: TextDirection.ltr,
+        )..layout();
+        icon.paint(canvas, Offset(-icon.width / 2, -icon.height / 2));
+        icon.dispose();
+      }
   }
   canvas.restore();
 }
