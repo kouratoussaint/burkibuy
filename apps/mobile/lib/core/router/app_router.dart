@@ -18,6 +18,7 @@ import '../../features/catalog/presentation/admin/admin_catalog_page.dart';
 import '../../features/catalog/presentation/admin/admin_product_editor_page.dart';
 import '../../features/catalog/presentation/shop/product_page.dart';
 import '../../features/home/presentation/home_shell_page.dart';
+import '../../features/personalization/presentation/admin_zones_page.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/profile/presentation/address_form_page.dart';
 import '../../features/profile/presentation/addresses_page.dart';
@@ -117,6 +118,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
       GoRoute(path: AdminCatalogPage.route, builder: (_, _) => const AdminCatalogPage()),
+      GoRoute(path: AdminZonesPage.route, builder: (_, _) => const AdminZonesPage()),
       GoRoute(
         path: ProductPage.route,
         builder: (_, state) => ProductPage(productId: state.pathParameters['id']!),

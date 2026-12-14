@@ -17,6 +17,7 @@ import { SessionProvider } from './app/session'
 import { CatalogPage } from './features/catalog/CatalogPage'
 import { ProductEditorPage } from './features/catalog/ProductEditorPage'
 import { LoginPage } from './features/auth/LoginPage'
+import { PersonalizationPage } from './features/personalization/PersonalizationPage'
 import { PendingPage } from './features/pending/PendingPage'
 import { UsersPage } from './features/users/UsersPage'
 import { isConfigured } from './lib/supabase'
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
       { path: 'utilisateurs', element: <UsersPage /> },
       { path: 'catalogue', element: <CatalogPage /> },
       { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
+      { path: 'personnalisation', element: <PersonalizationPage /> },
       ...NAV_ITEMS.filter((i) => i.milestone).map((i) =>
         i.path === '/' ? { index: true, element: <PendingPage /> } : { path: i.path.slice(1), element: <PendingPage /> },
       ),

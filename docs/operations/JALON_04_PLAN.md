@@ -19,3 +19,4 @@ Les informations A9, M13 et M14 ne sont pas inventées : le moteur accepte toute
 | Lot | État |
 | --- | --- |
 | 4.1 | Fait (14/12/2026) : JSON Schema v1 + 4 exemples (validés par Ajv et par Dart), moteur `mm_design_engine` (22 tests), ADR-003 accepté |
+| 4.2 | Fait (14/12/2026) : techniques (sublimation, DTF, sérigraphie, flex), zones par produit ou variante (dimensions mm, marge, face, éléments autorisés, techniques, version incrémentée à chaque changement de dimensions), admin Web (Personnalisation → Zones) et Android (maquette ADM-06) ; 18 tests pgTAP, 4 Web, 4 Android |
