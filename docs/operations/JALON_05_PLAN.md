@@ -45,17 +45,27 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 ## Mesures reçues
 
-### Galaxy S22 Ultra (SM-S908U1, Android 16, arm64, écran 120 Hz) — 14/12/2026, texture 2048 × 1024
+### Galaxy S22 Ultra (SM-S908U1, Snapdragon, Android 16, arm64, écran 120 Hz) — 14/12/2026, texture 2048 × 1024
+
+Endurance 30 min sur chaque moteur (model_viewer_plus à 16 h 05, Thermion à 16 h 58).
 
 | Mesure | model_viewer_plus | Thermion |
 | --- | --- | --- |
-| Endurance 30 min | Terminée : 88 cycles, 0 erreur | **Interrompue** après 1 cycle (≈ 20 s) ; cause inconnue (plantage ou fermeture) |
-| Fluidité (images/s, écran 120 Hz) | ≈ 109 en régime établi (116 au début) ; creux à 59–80 vers 3,5 min et 19 min | 117,6 (1 cycle) |
-| Pire image | 17 à 50 ms, 75 ms une fois | 25 ms |
-| Synchronisation 2D → 3D | 262 ms au début, puis 420–470 ms à partir de 4 min ; pics à 790–810 ms | 90 ms (1 essai) |
-| Mémoire de l'application (RSS) | 240–280 Mo, sans dérive (−1,6 Mo sur 30 min) | 233 Mo après 1 cycle |
-| Mémoire disponible du téléphone | Stable (3,8–4,2 Go) : pas de fuite visible côté WebView | — |
-| Temps de chargement | Non mesuré : défaut du banc (en endurance, le chronomètre n'était pas arrêté : 1 800 615 ms) ; corrigé | Non mesuré |
+| Endurance 30 min | Terminée : 88 cycles, 0 erreur | Terminée : 87 cycles, 0 erreur |
+| Fluidité, régime établi (images/s, max 120) | ≈ 109 (116 au début) | ≈ 118 |
+| Creux de fluidité | 59–80 vers 3,5 et 19 min | 68–90 surtout après 25 min (chauffe probable) |
+| Pire image habituelle | 25 ms | 17 ms |
+| Synchronisation 2D → 3D, régime établi | ≈ 430 ms (262 ms au début, montée en 4 min) ; pics 790–810 ms | ≈ 70 ms ; pics 120–170 ms |
+| Mémoire de l'application (RSS) | 240–280 Mo, sans dérive | 205–257 Mo, sans dérive (−10,6 Mo) |
+| Mémoire disponible du téléphone | Stable (3,8–4,2 Go) | Stable (3,8–4,2 Go) |
+| Temps de chargement | Non mesuré (défaut du banc) | Non mesuré (défaut du banc) |
 
-Correctifs du banc après ces mesures : chronomètre de chargement arrêté aussi en endurance ; étape en cours
-(rotation ou synchronisation, n° de cycle) et erreurs Dart enregistrées pour expliquer une session interrompue.
+Cycle écarté : le 1ᵉʳ cycle de Thermion (58 images/s, synchronisation 52,8 s) n'est pas représentatif ; une synchronisation
+attend que l'image s'affiche, ce qui n'arrive pas quand l'application est en arrière-plan (hypothèse : sortie de
+l'application au début). Une première tentative de Thermion (16 h 37) s'était arrêtée après 1 cycle sans erreur
+enregistrée.
+
+Défauts du banc corrigés : le chronomètre de chargement et le relevé mémoire « avant » étaient créés à la première
+utilisation au lieu de l'ouverture de l'écran (chargement = 0 ms ou durée de toute la session) ; les passages en
+arrière-plan sont maintenant comptés, les cycles concernés marqués et exclus des médianes ; l'étape en cours et les
+erreurs Dart sont enregistrées pour expliquer une session interrompue.
