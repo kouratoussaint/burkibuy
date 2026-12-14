@@ -13,7 +13,9 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/catalog_helpers.dart';
 import '../../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../data/zones_repository.dart';
+import '../data/imports_repository.dart' show newAssetId;
 import '../data/models_3d.dart';
+import '../domain/glb_inspection.dart';
 import 'preview/model_3d_providers.dart';
 
 final zonesRepositoryProvider = Provider<ZonesRepository>((ref) => ZonesRepository(ref.watch(supabaseClientProvider)));
@@ -262,13 +264,164 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
           'Chaque zone est posée à sa taille réelle sur la face correspondante (avant, dos, côtés).',
           style: muted,
         ),
+        const SizedBox(height: MmSpace.s3),
+        MmButton(
+          label: 'Déposer le modèle de l\'atelier',
+          icon: Icons.upload_file,
+          variant: MmButtonVariant.secondary,
+          onPressed: _saving || catalog == null || current is! AsyncData ? null : () => _pick(catalog, row),
+        ),
         const SizedBox(height: MmSpace.s2),
         Text(
-          'Le fichier GLB de l\'atelier se dépose depuis l\'admin Web (Personnalisation → Zones), où il est contrôlé '
-          'avant l\'envoi.',
+          'Fichier .glb préparé selon le cahier des charges (matériau « impression », face avant vers +Z, 10 Mo au '
+          'maximum). Il est contrôlé avant l\'envoi.',
           style: muted,
         ),
       ],
+    );
+  }
+
+  Future<void> _pick(Model3dCatalog catalog, ProductModel3dRow? current) async {
+    final picked = await ref.read(glbPickerProvider)();
+    if (picked == null || !mounted) return;
+    final report = picked.bytes == null
+        ? (GlbReport()..errors.add('Fichier trop lourd : 10 Mo au maximum.'))
+        : inspectGlb(picked.bytes!);
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => _GlbUploadSheet(
+        productId: widget.productId,
+        file: picked,
+        report: report,
+        catalog: catalog,
+        current: current,
+      ),
+    );
+    if ((saved ?? false) && mounted) {
+      ref
+        ..invalidate(product3dRowProvider(widget.productId))
+        ..invalidate(productModel3dProvider(widget.productId));
+      MmToast.show(context, 'Modèle de l\'atelier enregistré.', kind: MmBannerKind.success);
+    }
+  }
+}
+
+/// Résultat du contrôle d'un fichier GLB et envoi (mêmes règles que l'admin Web).
+class _GlbUploadSheet extends ConsumerStatefulWidget {
+  const _GlbUploadSheet({
+    required this.productId,
+    required this.file,
+    required this.report,
+    required this.catalog,
+    required this.current,
+  });
+
+  final String productId;
+  final PickedGlb file;
+  final GlbReport report;
+  final Model3dCatalog catalog;
+  final ProductModel3dRow? current;
+
+  @override
+  ConsumerState<_GlbUploadSheet> createState() => _GlbUploadSheetState();
+}
+
+class _GlbUploadSheetState extends ConsumerState<_GlbUploadSheet> {
+  late String? _key = widget.current?.key;
+  bool _sending = false;
+  String? _error;
+
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(product3dRepositoryProvider)
+          .upload(
+            productId: widget.productId,
+            key: _key!,
+            bytes: widget.file.bytes!,
+            fileName: widget.file.name,
+            fileId: newAssetId(),
+            layout: widget.report.layout,
+            previousPath: widget.current?.storagePath,
+          );
+      if (mounted) Navigator.of(context).pop(true);
+    } on CatalogFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final r = widget.report;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        MmSizes.pageGutter,
+        0,
+        MmSizes.pageGutter,
+        MmSpace.s4 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Modèle de l\'atelier', style: text.titleMedium),
+            const SizedBox(height: MmSpace.s2),
+            Text(
+              '${widget.file.name} · ${megabytes(widget.file.size)}'
+              '${r.triangles > 0 ? ' · ${r.triangles} triangles' : ''}',
+              style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+            ),
+            const SizedBox(height: MmSpace.s3),
+            for (final m in r.errors) ...[
+              MmBanner(kind: MmBannerKind.error, message: m),
+              const SizedBox(height: MmSpace.s2),
+            ],
+            for (final m in r.warnings) ...[
+              MmBanner(kind: MmBannerKind.warning, message: m),
+              const SizedBox(height: MmSpace.s2),
+            ],
+            if (r.ok) ...[
+              Text(
+                r.layout != null
+                    ? 'Faces décrites par le fichier (${(r.layout!['faces'] as Map).length}).'
+                    : 'Le fichier ne décrit pas ses faces : elles seront disposées comme celles du modèle provisoire '
+                          'du type choisi.',
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: MmSpace.s3),
+              DropdownButtonFormField<String>(
+                initialValue: _key,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Type d\'article'),
+                items: [for (final m in widget.catalog.models) DropdownMenuItem(value: m.key, child: Text(m.name))],
+                onChanged: _sending ? null : (v) => setState(() => _key = v),
+              ),
+              const SizedBox(height: MmSpace.s4),
+              if (_error != null) ...[
+                MmBanner(kind: MmBannerKind.error, message: _error!),
+                const SizedBox(height: MmSpace.s3),
+              ],
+              MmButton(label: 'Enregistrer ce modèle', loading: _sending, onPressed: _key == null ? null : _send),
+            ] else
+              MmButton(
+                label: 'Fermer',
+                variant: MmButtonVariant.secondary,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

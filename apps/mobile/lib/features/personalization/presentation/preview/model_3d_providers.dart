@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,4 +48,17 @@ typedef Model3dViewBuilder = Widget Function({
 final model3dViewBuilderProvider = Provider<Model3dViewBuilder>(
   (ref) =>
       ({required src, required texture, required onError}) => Model3dView(src: src, texture: texture, onError: onError),
+);
+
+/// Fichier GLB choisi sur le téléphone ; [bytes] null s'il dépasse la taille autorisée (non lu).
+typedef PickedGlb = ({String name, int size, Uint8List? bytes});
+
+/// Sélecteur de fichier (remplacé dans les tests).
+final glbPickerProvider = Provider<Future<PickedGlb?> Function()>(
+  (ref) => () async {
+    final file = await FilePicker.pickFile(dialogTitle: 'Modèle 3D (.glb)');
+    if (file == null) return null;
+    final size = await file.length() ?? 0;
+    return (name: file.name, size: size, bytes: size > 10 * 1024 * 1024 ? null : await file.readAsBytes());
+  },
 );

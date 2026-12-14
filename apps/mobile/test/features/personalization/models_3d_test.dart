@@ -11,6 +11,9 @@ import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 import 'package:mocktail/mocktail.dart';
 import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
+
+import 'glb_inspection_test.dart' show makeGlb, validGltf;
+
 import 'package:monmood/features/personalization/data/models_3d.dart';
 import 'package:monmood/features/personalization/data/zones_repository.dart';
 import 'package:monmood/features/personalization/presentation/admin_zones_page.dart';
@@ -154,13 +157,18 @@ void main() {
 
   group('écrans', () {
     late _Repo repo;
+    setUpAll(() => registerFallbackValue(Uint8List(0)));
     setUp(() {
       repo = _Repo();
       when(() => repo.setModel(any(), any(), previousPath: any(named: 'previousPath'))).thenAnswer((_) async {});
       when(() => repo.publicUrl(any())).thenAnswer((i) => 'https://stockage.test/${i.positionalArguments.first}');
     });
 
-    List<Override> overrides({required void Function(Uint8List? texture, ValueChanged<Object> onError) onView}) => [
+    List<Override> overrides({
+      required void Function(Uint8List? texture, ValueChanged<Object> onError) onView,
+      PickedGlb? picked,
+    }) => [
+      glbPickerProvider.overrideWithValue(() async => picked),
       product3dRepositoryProvider.overrideWithValue(repo),
       model3dCatalogProvider.overrideWith((ref) async => _catalog),
       model3dViewBuilderProvider.overrideWithValue(({required src, required texture, required onError}) {
@@ -323,6 +331,83 @@ void main() {
       await tester.tap(find.text('Mug (provisoire)').last);
       await tester.pumpAndSettle();
       verify(() => repo.setModel('p1', 'mug', previousPath: 'p1/a.glb')).called(1);
+    });
+
+    testWidgets('admin : dépôt du modèle de l’atelier depuis le téléphone, contrôlé avant envoi', (tester) async {
+      when(() => repo.model('p1')).thenAnswer((_) async => const ProductModel3dRow(key: 'tshirt'));
+      when(
+        () => repo.upload(
+          productId: any(named: 'productId'),
+          key: any(named: 'key'),
+          bytes: any(named: 'bytes'),
+          fileName: any(named: 'fileName'),
+          fileId: any(named: 'fileId'),
+          layout: any(named: 'layout'),
+          previousPath: any(named: 'previousPath'),
+        ),
+      ).thenAnswer((_) async {});
+      final bytes = makeGlb(validGltf(triangles: 1500));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides(
+            onView: (_, _) {},
+            picked: (name: 'tshirt-atelier.glb', size: bytes.length, bytes: bytes),
+          ),
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: Model3dTile(productId: 'p1')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Déposer le modèle de l\'atelier'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1500 triangles'), findsOneWidget);
+      expect(find.textContaining('ne décrit pas ses faces'), findsOneWidget);
+      await tester.tap(find.text('Enregistrer ce modèle'));
+      await tester.pumpAndSettle();
+      final call = verify(
+        () => repo.upload(
+          productId: 'p1',
+          key: 'tshirt',
+          bytes: captureAny(named: 'bytes'),
+          fileName: 'tshirt-atelier.glb',
+          fileId: captureAny(named: 'fileId'),
+          layout: null,
+          previousPath: null,
+        ),
+      )..called(1);
+      expect(call.captured.first, bytes);
+      expect(find.textContaining('Modèle de l\'atelier enregistré'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('admin : fichier refusé au contrôle, rien n’est envoyé', (tester) async {
+      when(() => repo.model('p1')).thenAnswer((_) async => null);
+      final bytes = makeGlb({
+        ...validGltf(),
+        'materials': [
+          {'name': 'tissu'},
+        ],
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides(onView: (_, _) {}, picked: (name: 'mauvais.glb', size: bytes.length, bytes: bytes)),
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: Model3dTile(productId: 'p1')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Déposer le modèle de l\'atelier'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Aucun matériau nommé'), findsOneWidget);
+      expect(find.text('Enregistrer ce modèle'), findsNothing);
+      expect(find.text('Fermer'), findsOneWidget);
     });
 
     testWidgets('admin : enregistrement refusé, la liste revient au modèle enregistré', (tester) async {

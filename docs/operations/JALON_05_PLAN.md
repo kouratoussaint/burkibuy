@@ -33,7 +33,7 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 | Lot | État |
 | --- | --- |
-| 5.5 | Fait (14/12/2026) : bucket `models-3d`, colonnes fichier/disposition de `product_3d_models` (fichier existant, dossier du produit, faces validées ; 13 tests), contrôle du GLB et dépôt dans l'admin Web, affichage et retour au provisoire dans l'admin Android, aperçu client depuis le fichier |
+| 5.5 | Fait (14/12/2026) : bucket `models-3d`, colonnes fichier/disposition de `product_3d_models` (fichier existant, dossier du produit, faces validées ; 13 tests), contrôle du GLB et dépôt dans l'admin Web et Android (mêmes règles, demandé le 14/12), aperçu client depuis le fichier |
 | 5.4 | Fait (14/12/2026) : table `product_3d_models` (zones.manage, 13 tests), modèles provisoires `apps/mobile/assets/models_3d` (≈ 0,7 Mo), aperçu 3D client avec texture de la création à l'échelle, choix du modèle dans l'admin Android et Web, Java 21. Détail : `docs/architecture/MODELES_3D.md` |
 | 5.3 | Fait (14/12/2026) : **model_viewer_plus retenu** (ADR-004 accepté), sur la base des mesures du S22 Ultra |
 | 5.1 | Fait (14/12/2026) : `apps/proto_3d`, modèle de mesure `assets/tshirt.glb` (17 438 triangles, 384 Ko, UV avant/dos), workflow `proto-3d` (tests + 2 APK + poids), 6 tests. APK : arm64 22,7 Mo, arm32 14,6 Mo |

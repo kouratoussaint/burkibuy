@@ -59,8 +59,9 @@ Pour qu'un modèle réel remplace un modèle provisoire (dépôt : lot 5.5, ci-d
 
 ## Déposer le modèle de l'atelier (lot 5.5)
 
-Admin Web → Personnalisation → Zones → produit → tuile « Aperçu 3D » → « Déposer le modèle de l'atelier »
-(permission zones.manage). Le fichier est contrôlé **avant l'envoi** :
+Admin Web **ou Android** → Personnalisation → Zones → produit → tuile « Aperçu 3D » → « Déposer le modèle de
+l'atelier » (permission zones.manage). Le fichier est contrôlé **avant l'envoi**, avec les mêmes règles des deux
+côtés (`glb.ts` et `glb_inspection.dart`, testées aussi sur les 5 modèles provisoires) :
 
 | Contrôle | Refus | Avertissement |
 | --- | --- | --- |
@@ -73,6 +74,6 @@ Admin Web → Personnalisation → Zones → produit → tuile « Aperçu 3D » 
 On choisit ensuite le **type d'article** (tee-shirt, mug…) : il sert de disposition des faces si le fichier n'en décrit
 pas. Le fichier va dans le bucket public `models-3d`, dossier du produit (`<produit>/<uuid>.glb`). La base vérifie
 que le fichier existe, qu'il est rangé dans le dossier de son produit, et la description des faces.
-Choisir ensuite un modèle provisoire ou « Aucun » supprime le fichier. L'admin Android affiche le modèle en place et
-permet ce retour ; le dépôt se fait depuis l'admin Web (les fichiers du graphiste sont sur ordinateur).
+Choisir ensuite un modèle provisoire ou « Aucun » supprime le fichier. Sur Android, le fichier est choisi dans les
+fichiers du téléphone (Téléchargements, Drive…).
 Côté client, l'aperçu télécharge le fichier (mis en cache par la WebView) ; il n'est plus signalé « provisoire ».
