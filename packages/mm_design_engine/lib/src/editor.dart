@@ -164,19 +164,17 @@ class DesignEditor {
     );
   }
 
-  /// Agrandit ou réduit en gardant les proportions physiques (même facteur sur les deux axes).
+  /// Agrandit ou réduit en gardant les proportions physiques (même facteur sur les deux axes) ;
+  /// la taille du texte et l'épaisseur du contour suivent (voir [scaleElement]).
   void scale(String zoneId, String elementId, double factor) {
     if (factor <= 0 || !factor.isFinite) throw const EditRefused('Facteur d\'échelle invalide.');
-    _commit(
-      _mapElement(
-        zoneId,
-        elementId,
-        (e) => e.copyWithBase(
-          box: e.box.copyWith(w: e.box.w * factor, h: e.box.h * factor),
-        ),
-      ),
-    );
+    _commit(_mapElement(zoneId, elementId, (e) => scaleElement(e, factor)));
   }
+
+  /// État intermédiaire d'un geste sur un élément (glisser, pincer, tourner) : l'élément
+  /// [next] remplace celui de même identifiant, sans entrée d'historique ; terminer par
+  /// [commitGesture] ou [cancelGesture]. Refusé sur un élément figé ou verrouillé.
+  void previewElement(String zoneId, DesignElement next) => preview((_) => _mapElement(zoneId, next.id, (_) => next));
 
   /// Rotation absolue (degrés), aimantée sur les multiples de 45° à [snap] degrés près.
   void rotate(String zoneId, String elementId, double degrees, {double snap = 3}) => _commit(
@@ -253,6 +251,17 @@ class DesignEditor {
     if (!e.editable) throw const EditRefused('Cet élément fait partie du modèle.');
     _commit(_mapElement(zoneId, elementId, (x) => x.copyWithBase(locked: !x.locked), requireEditable: false));
   }
+}
+
+/// Élément agrandi ou réduit de [factor] autour de son centre : boîte, taille du texte
+/// (le texte grandit avec sa boîte) et épaisseur du contour des formes.
+DesignElement scaleElement(DesignElement e, double factor) {
+  final box = e.box.copyWith(w: e.box.w * factor, h: e.box.h * factor);
+  return switch (e) {
+    TextElement() => e.copyWith(fontSizeMm: e.fontSizeMm * factor).copyWithBase(box: box),
+    ShapeElement() => e.copyWith(strokeWidthMm: e.strokeWidthMm * factor).copyWithBase(box: box),
+    ImageElement() => e.copyWithBase(box: box),
+  };
 }
 
 /// Aimantation de l'angle sur 0, ±45, ±90, ±135, 180 à [tolerance] degrés près.

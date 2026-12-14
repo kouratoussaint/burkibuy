@@ -7,14 +7,15 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../personalization/presentation/editor/design_editor_page.dart';
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 
 /// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
 /// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
-/// Le prix « À partir de » sera affiché avec la Tarification (jalon 6) ; la
-/// personnalisation ouvre l'éditeur au jalon 4.
+/// Le prix « À partir de » sera affiché avec la Tarification (jalon 6) ; « Personnaliser »
+/// ouvre l'atelier de création 2D (lot 4.3) sur la variante choisie.
 class ProductPage extends ConsumerStatefulWidget {
   const ProductPage({super.key, required this.productId});
 
@@ -199,7 +200,16 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                       MmToast.show(context, 'Choisissez une taille.', kind: MmBannerKind.warning);
                       return;
                     }
-                    MmToast.show(context, 'L\'éditeur de personnalisation arrive au jalon 4.');
+                    final chosen = selectedVariant ?? variant;
+                    if (chosen == null) {
+                      MmToast.show(context, 'Ce produit n\'a pas encore de variante disponible.');
+                      return;
+                    }
+                    if (!chosen.available) {
+                      MmToast.show(context, 'Cette combinaison est indisponible.', kind: MmBannerKind.warning);
+                      return;
+                    }
+                    context.push(DesignEditorPage.routeFor(product.id, chosen.id));
                   }
                 : null,
           ),
