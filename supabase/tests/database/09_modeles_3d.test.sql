@@ -1,7 +1,7 @@
 -- Lot 5.4 : modèle 3D (provisoire) associé à un produit.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'manager@test.bf'),
@@ -42,9 +42,15 @@ select throws_ok($$insert into public.product_3d_models (product_id, model_key)
 select throws_ok($$insert into public.product_3d_models (product_id, model_key, updated_by)
   values ('20000000-0000-0000-0000-000000000001', 'mug', '00000000-0000-0000-0000-0000000000c1')$$, '42501', null,
   'L''auteur ne se choisit pas');
+-- Requête exacte d'un upsert PostgREST (supabase-js .upsert) : le SET reprend toutes les colonnes envoyées.
 select lives_ok($$insert into public.product_3d_models (product_id, model_key)
   values ('20000000-0000-0000-0000-000000000001', 'mug')
-  on conflict (product_id) do update set model_key = excluded.model_key$$, 'Changement de modèle (upsert)');
+  on conflict (product_id) do update set product_id = excluded.product_id, model_key = excluded.model_key$$,
+  'Changement de modèle (upsert PostgREST)');
+select lives_ok($$insert into public.product_3d_models (product_id, model_key)
+  values ('20000000-0000-0000-0000-000000000001', 'mug')
+  on conflict (product_id) do update set product_id = excluded.product_id, model_key = excluded.model_key$$,
+  'Upsert répété (même modèle)');
 select is((select model_key from public.product_3d_models where product_id = '20000000-0000-0000-0000-000000000001'),
   'mug', 'Le nouveau modèle est enregistré');
 select is((select updated_by from public.product_3d_models where product_id = '20000000-0000-0000-0000-000000000001'),

@@ -180,6 +180,9 @@ class Model3dTile extends ConsumerStatefulWidget {
 class _Model3dTileState extends ConsumerState<Model3dTile> {
   bool _saving = false;
 
+  /// Incrémenté après un échec : la liste revient au modèle réellement enregistré.
+  int _reset = 0;
+
   Future<void> _choose(String? key) async {
     setState(() => _saving = true);
     try {
@@ -195,7 +198,10 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
         );
       }
     } on CatalogFailure catch (e) {
-      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+      if (mounted) {
+        setState(() => _reset++);
+        MmToast.show(context, e.message, kind: MmBannerKind.error);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -216,7 +222,7 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
             message: error is CatalogFailure ? error.message : 'Chargement impossible.',
           ),
           AsyncData(:final value) when catalog != null => DropdownButtonFormField<String?>(
-            key: ValueKey('model3d-$value'),
+            key: ValueKey('model3d-$value-$_reset'),
             initialValue: catalog.byKey(value)?.key,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Modèle 3D de l\'article'),
