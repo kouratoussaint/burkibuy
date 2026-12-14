@@ -70,6 +70,18 @@ jobs:
           channel: stable
           flutter-version: 3.50.3
           cache: true
+      - name: NDK et plateforme Android
+        run: |
+          # Installés à l'avance (avec nouvelle tentative) plutôt que par Gradle pendant le build.
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          for i in 1 2 3; do
+            if out=$(yes | "$sdk" --install "ndk;28.2.13676358" "platforms;android-36" 2>&1); then
+              echo "$out" | tail -3; exit 0
+            fi
+            echo "Tentative $i échouée"; sleep 20
+          done
+          echo "::error title=sdkmanager::$(echo "$out" | tail -15 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+          exit 1
       - name: Clé de signature
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
