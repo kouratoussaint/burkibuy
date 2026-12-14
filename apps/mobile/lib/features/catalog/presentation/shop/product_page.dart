@@ -1,0 +1,301 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_button.dart';
+import '../../../../design_system/components/mm_tile.dart';
+import '../../../../design_system/components/mm_toast.dart';
+import '../../../../design_system/tokens.g.dart';
+import '../../domain/shop_models.dart';
+import 'shop_providers.dart';
+import 'shop_widgets.dart';
+
+/// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
+/// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
+/// Le prix « À partir de » sera affiché avec la Tarification (jalon 6) ; la
+/// personnalisation ouvre l'éditeur au jalon 4.
+class ProductPage extends ConsumerStatefulWidget {
+  const ProductPage({super.key, required this.productId});
+
+  static const route = '/boutique/produit/:id';
+  static String routeFor(String id) => '/boutique/produit/$id';
+
+  final String productId;
+
+  @override
+  ConsumerState<ProductPage> createState() => _ProductPageState();
+}
+
+class _ProductPageState extends ConsumerState<ProductPage> {
+  final _pages = PageController();
+  int _page = 0;
+  String? _color;
+  String? _size;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(shopCatalogProvider);
+    final product = catalog.value?.productById(widget.productId);
+
+    if (product == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Padding(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          child: catalog.isLoading
+              ? const Center(child: CircularProgressIndicator(color: MmColors.primary))
+              : const MmBanner(kind: MmBannerKind.info, message: 'Ce produit n\'est plus disponible.'),
+        ),
+      );
+    }
+
+    final colors = product.colors;
+    final sizes = product.sizes;
+    // Première couleur proposée par défaut : la fiche montre tout de suite ses photos.
+    final color = _color ?? (colors.isEmpty ? null : colors.first.name);
+    final variant = product.variantFor(color: color, size: _size);
+    final images = product.imagesFor(variant?.id);
+    final selectedComplete = (sizes.isEmpty || _size != null) && (colors.isEmpty || color != null);
+    final selectedVariant = selectedComplete ? product.variantFor(color: color, size: _size) : null;
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: MmSpace.s2),
+            child: FavoriteButton(product: product, onTile: false),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s6),
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(MmRadius.tile),
+              child: images.isEmpty
+                  ? const CatalogImage(path: null)
+                  : PageView.builder(
+                      key: ValueKey(variant?.id),
+                      controller: _pages,
+                      itemCount: images.length,
+                      onPageChanged: (i) => setState(() => _page = i),
+                      itemBuilder: (_, i) => Semantics(
+                        image: true,
+                        label: images[i].altText ?? product.name,
+                        child: CatalogImage(path: images[i].path, decodeWidth: 1000),
+                      ),
+                    ),
+            ),
+          ),
+          if (images.length > 1) ...[
+            const SizedBox(height: MmSpace.s2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < images.length; i++)
+                  AnimatedContainer(
+                    duration: MmMotion.feedback,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == _page ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == _page ? MmColors.primary : MmColors.border,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: MmSpace.s4),
+          Text(product.name, style: text.headlineSmall),
+          if (product.description != null && product.description!.isNotEmpty) ...[
+            const SizedBox(height: MmSpace.s2),
+            Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
+          ],
+          const SizedBox(height: MmSpace.s4),
+          MmTile(
+            children: [
+              if (colors.isNotEmpty) ...[
+                Text(color == null ? 'Couleur' : 'Couleur : $color', style: text.titleSmall),
+                Wrap(
+                  spacing: MmSpace.s3,
+                  runSpacing: MmSpace.s2,
+                  children: [
+                    for (final c in colors)
+                      Semantics(
+                        button: true,
+                        selected: c.name == color,
+                        label: c.name,
+                        excludeSemantics: true,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => setState(() {
+                            _color = c.name;
+                            _page = 0;
+                            if (_size != null && !product.isSizeAvailable(_size!, color: c.name)) _size = null;
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: c.name == color ? MmColors.primary : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: ColorDot(hex: c.hex, size: 30),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+              if (sizes.isNotEmpty) ...[
+                Text('Taille', style: text.titleSmall),
+                Wrap(
+                  spacing: MmSpace.s2,
+                  runSpacing: MmSpace.s2,
+                  children: [
+                    for (final s in sizes)
+                      _SizeChip(
+                        label: s,
+                        selected: _size == s,
+                        available: product.isSizeAvailable(s, color: color),
+                        onTap: () => setState(() => _size = _size == s ? null : s),
+                      ),
+                  ],
+                ),
+              ],
+              if (variant?.material != null) Text('Matière : ${variant!.material}', style: text.bodySmall),
+              if (selectedVariant != null && !selectedVariant.available)
+                const MmBanner(
+                  kind: MmBannerKind.warning,
+                  message: 'Cette combinaison est momentanément indisponible.',
+                ),
+              if (!product.hasAvailableVariant && product.variants.isNotEmpty)
+                const MmBanner(kind: MmBannerKind.warning, message: 'Ce produit est momentanément indisponible.'),
+            ],
+          ),
+        ],
+      ),
+      bottomNavigationBar: MmActionBar(
+        children: [
+          MmButton(
+            label: 'Personnaliser',
+            icon: Icons.arrow_forward,
+            onPressed: product.hasAvailableVariant || product.variants.isEmpty
+                ? () {
+                    if (sizes.isNotEmpty && _size == null) {
+                      MmToast.show(context, 'Choisissez une taille.', kind: MmBannerKind.warning);
+                      return;
+                    }
+                    MmToast.show(context, 'L\'éditeur de personnalisation arrive au jalon 4.');
+                  }
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SizeChip extends StatelessWidget {
+  const _SizeChip({required this.label, required this.selected, required this.available, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final bool available;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: available,
+      label: available ? 'Taille $label' : 'Taille $label, indisponible',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(MmRadius.md),
+        onTap: available ? onTap : null,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: MmSizes.touchTarget, minHeight: MmSizes.touchTarget - 8),
+          padding: const EdgeInsets.symmetric(horizontal: MmSpace.s3),
+          decoration: BoxDecoration(
+            color: selected ? MmColors.primary : MmColors.tile,
+            borderRadius: BorderRadius.circular(MmRadius.md),
+            border: Border.all(color: selected ? MmColors.primary : MmColors.border),
+          ),
+          // Center à facteurs 1 : la pastille garde la taille de son texte (pas toute la largeur).
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: available ? MmColors.ink : MmColors.disabled,
+                  decoration: available ? null : TextDecoration.lineThrough,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Favoris du client (menu Profil → Favoris).
+class FavoritesPage extends ConsumerWidget {
+  const FavoritesPage({super.key});
+
+  static const route = '/favoris';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(shopCatalogProvider).value;
+    final favorites = ref.watch(favoritesProvider).value ?? const <String>{};
+    final products = catalog?.products.where((p) => favorites.contains(p.id)).toList() ?? const <ShopProduct>[];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Favoris')),
+      body: products.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(MmSpace.s6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.favorite_border, size: 40, color: MmColors.disabled),
+                  const SizedBox(height: MmSpace.s3),
+                  Text(
+                    'Touchez le cœur d\'un produit pour le retrouver ici.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            )
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(MmSizes.pageGutter),
+                  sliver: ProductGrid(products: products, onOpen: (p) => context.push(ProductPage.routeFor(p.id))),
+                ),
+              ],
+            ),
+    );
+  }
+}

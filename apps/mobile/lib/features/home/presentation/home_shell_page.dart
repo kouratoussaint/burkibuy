@@ -8,6 +8,11 @@ import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
+import '../../catalog/domain/shop_models.dart';
+import '../../catalog/presentation/shop/home_tab.dart';
+import '../../catalog/presentation/shop/product_page.dart';
+import '../../catalog/presentation/shop/shop_providers.dart';
+import '../../catalog/presentation/shop/shop_tab.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
@@ -58,12 +63,24 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
     const pending = {
-      0: ('Accueil', 'Les collections et les nouveautés arrivent au jalon 3.'),
-      1: ('Boutique', 'Le catalogue arrive au jalon 3.'),
-      2: ('Créer', 'L\'éditeur de personnalisation arrive au jalon 4.'),
+      2: ('Créer', 'L\'éditeur de personnalisation arrive au jalon 4. Choisissez déjà votre article dans la Boutique.'),
       3: ('Commandes', 'Les commandes et leur suivi arrivent au jalon 6.'),
     };
-    final body = _tab == 4 ? const _ProfileTab() : _Pending(title: pending[_tab]!.$1, message: pending[_tab]!.$2);
+    final body = switch (_tab) {
+      0 => HomeTab(
+        onOpenShop: (categoryId) {
+          ref.read(shopFilterProvider.notifier).set(ShopFilter(categoryId: categoryId));
+          setState(() => _tab = 1);
+        },
+        onCreate: () {
+          setState(() => _tab = 1);
+          MmToast.show(context, 'Choisissez l\'article à personnaliser.');
+        },
+      ),
+      1 => const ShopTab(),
+      4 => const _ProfileTab(),
+      _ => _Pending(title: pending[_tab]!.$1, message: pending[_tab]!.$2),
+    };
 
     return PopScope(
       canPop: false,
@@ -211,6 +228,7 @@ class _ProfileTab extends ConsumerWidget {
               label: 'Mes adresses',
               onTap: () => context.push(Routes.addresses),
             ),
+            _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
             if (isStaff)
               _MenuRow(
                 icon: Icons.admin_panel_settings_outlined,

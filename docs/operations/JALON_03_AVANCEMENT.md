@@ -5,7 +5,7 @@
 | 3.1 | Base du catalogue : catégories, produits, variantes, médias, favoris, RLS, bucket `catalog-public` | Fait (13/12/2026), appliqué sur staging, 24 tests pgTAP |
 | 3.2 Web | Admin Web : Catalogue – Produits, Catégories, Variantes, fiche produit (variantes, photos) | Fait (13/12/2026), 8 tests |
 | 3.2 Android | Module admin Android : catalogue (produits, catégories, fiche produit, variantes, photos) | Fait (13/12/2026), 8 tests |
-| 3.3 | Côté client : Accueil, Boutique, recherche, filtres, fiche produit, favoris, hors connexion | À faire |
+| 3.3 | Côté client : Accueil, Boutique, recherche, filtres, fiche produit, favoris, hors connexion | Fait (14/12/2026), 11 tests |
 | 3.4 | Stock (S1–S5) | À faire |
 
 ## Lot 3.2 Web — choix et limites
@@ -23,3 +23,11 @@
 - Fiche produit (sans maquette dédiée) : tuiles Informations, Variantes (feuille du bas, SKU proposé, interrupteur de disponibilité, retrait), Photos et vues (appareil photo ou galerie, réduction à 1600 px JPEG, vignette = première photo, menu par photo) ; barre d'actions Enregistrer / Publier.
 - Modèles 3D (.glb) : ajout depuis l'admin Web uniquement.
 - Utilitaires Dart identiques à ceux de l'admin Web (adresse web, SKU, couleur), testés des deux côtés.
+
+## Lot 3.3 — choix et limites
+
+- Accueil, Boutique et Fiche produit d'après la planche 01 (Thème B) : bannière « Crée ton style. Affiche ton mood. », « Créer mon Mood », raccourcis catégories ; pastilles de catégories et grille 2 colonnes avec cœur ; photos à faire défiler, couleurs, tailles (indisponibles barrées), « Personnaliser ».
+- **Écarts assumés, faute de données ou de fonctionnalité :** photo de la bannière à fournir (bannière orange sans photo) ; « Nos collections » (modèles prédéfinis, jalon 4) remplacé pour l'instant par « Nos produits » ; prix « À partir de … » affiché avec la Tarification (jalon 6) ; « Personnaliser » et « Créer » ouvrent l'éditeur au jalon 4 ; cloche = notifications du jalon 6.
+- Hors connexion : le dernier catalogue chargé est conservé sur le téléphone (JSON) et les photos en cache disque ; recherche et filtres (catégorie et sous-catégories, taille, couleur, disponibles) fonctionnent sans réseau ; bandeau « Hors connexion : catalogue du … ».
+- Favoris : table `favorites` (RLS), mise à jour immédiate à l'écran et annulée si le réseau échoue ; conservés par compte sur le téléphone ; accès Profil → Favoris.
+- Correctif du Design System : tous les styles de texte du thème sont définis (titleSmall manquait : texte invisible sur certains écrans).

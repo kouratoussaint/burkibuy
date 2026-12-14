@@ -1,0 +1,251 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_toast.dart';
+import '../../../../design_system/tokens.g.dart';
+import '../../data/catalog_repository.dart';
+import '../../domain/shop_models.dart';
+import 'shop_providers.dart';
+
+/// Chargement des images réseau (remplaçable dans les tests, sans accès disque).
+typedef CatalogImageLoader = Widget Function(
+  String url, {
+  required BoxFit fit,
+  required int decodeWidth,
+  required Widget placeholder,
+});
+
+final catalogImageLoaderProvider = Provider<CatalogImageLoader>(
+  (ref) =>
+      (url, {required fit, required decodeWidth, required placeholder}) => CachedNetworkImage(
+        imageUrl: url,
+        fit: fit,
+        memCacheWidth: decodeWidth,
+        fadeInDuration: MmMotion.feedback,
+        placeholder: (_, _) => placeholder,
+        errorWidget: (_, _, _) => placeholder,
+      ),
+);
+
+/// Image du catalogue mise en cache sur le téléphone (consultation hors connexion,
+/// moins de données sur réseau lent). Taille décodée limitée pour les téléphones modestes.
+class CatalogImage extends ConsumerWidget {
+  const CatalogImage({super.key, required this.path, this.fit = BoxFit.cover, this.decodeWidth = 600});
+
+  final String? path;
+  final BoxFit fit;
+  final int decodeWidth;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const placeholder = ColoredBox(
+      color: MmColors.background,
+      child: Center(child: Icon(Icons.image_outlined, color: MmColors.disabled, size: 32)),
+    );
+    if (path == null) return placeholder;
+    return ref.watch(catalogImageLoaderProvider)(
+      ref.read(shopRepositoryProvider).publicUrl(path!),
+      fit: fit,
+      decodeWidth: decodeWidth,
+      placeholder: placeholder,
+    );
+  }
+}
+
+/// Cœur des favoris (mise à jour optimiste ; toast d'erreur si hors connexion).
+class FavoriteButton extends ConsumerWidget {
+  const FavoriteButton({super.key, required this.product, this.onTile = true});
+
+  final ShopProduct product;
+  final bool onTile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isFavorite = ref.watch(favoritesProvider).value?.contains(product.id) ?? false;
+    final icon = Icon(
+      isFavorite ? Icons.favorite : Icons.favorite_border,
+      color: isFavorite ? MmColors.primary : MmColors.ink,
+      size: 20,
+    );
+    return Semantics(
+      button: true,
+      toggled: isFavorite,
+      label: isFavorite ? 'Retirer ${product.name} des favoris' : 'Ajouter ${product.name} aux favoris',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: onTile ? MmColors.tile : Colors.transparent,
+          shape: BoxShape.circle,
+          boxShadow: onTile ? MmShadows.light : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () async {
+              try {
+                await ref.read(favoritesProvider.notifier).toggle(product.id);
+              } on CatalogFailure catch (e) {
+                if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+              }
+            },
+            child: SizedBox.square(dimension: MmSizes.touchTarget - 8, child: icon),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte produit de la grille Boutique (maquette planche 01 : photo, cœur, nom).
+class ProductCard extends StatelessWidget {
+  const ProductCard({super.key, required this.product, required this.onTap});
+
+  final ShopProduct product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = product.colors;
+    return Semantics(
+      button: true,
+      label: product.name,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(MmRadius.tile),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: MmColors.tile,
+            borderRadius: BorderRadius.circular(MmRadius.tile),
+            boxShadow: MmShadows.light,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(MmSpace.s2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(MmRadius.md),
+                        child: CatalogImage(path: product.thumbPath, decodeWidth: 400),
+                      ),
+                      Positioned(top: 4, right: 4, child: FavoriteButton(product: product)),
+                      if (!product.hasAvailableVariant && product.variants.isNotEmpty)
+                        Positioned(
+                          left: 4,
+                          bottom: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(999)),
+                            child: const Text(
+                              'Indisponible',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: MmSpace.s2),
+                Text(product.name, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    for (final c in colors.take(5))
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: ColorDot(hex: c.hex, size: 12),
+                      ),
+                    if (colors.length > 5) Text('+${colors.length - 5}', style: text.bodySmall),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ColorDot extends StatelessWidget {
+  const ColorDot({super.key, required this.hex, this.size = 16});
+
+  final String? hex;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = hex == null ? MmColors.background : Color(int.parse('FF${hex!.substring(1)}', radix: 16));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: MmColors.border),
+      ),
+    );
+  }
+}
+
+/// Grille 2 colonnes de produits.
+class ProductGrid extends StatelessWidget {
+  const ProductGrid({super.key, required this.products, required this.onOpen});
+
+  final List<ShopProduct> products;
+  final ValueChanged<ShopProduct> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverGrid(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: MmSpace.s3,
+        crossAxisSpacing: MmSpace.s3,
+        childAspectRatio: 0.74,
+      ),
+      delegate: SliverChildBuilderDelegate(
+        (_, i) => ProductCard(product: products[i], onTap: () => onOpen(products[i])),
+        childCount: products.length,
+      ),
+    );
+  }
+}
+
+/// Bandeau « hors connexion » (catalogue conservé sur le téléphone).
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key, required this.catalog});
+
+  final ShopCatalog catalog;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = catalog.fetchedAt.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return MmBanner(
+      kind: MmBannerKind.warning,
+      message: 'Hors connexion : catalogue du ${two(d.day)}/${two(d.month)} à ${two(d.hour)} h ${two(d.minute)}.',
+    );
+  }
+}
+
+/// Icône d'une catégorie d'après son nom (aucune image de catégorie fournie pour l'instant).
+IconData categoryIcon(ShopCategory c) {
+  final s = c.slug;
+  bool has(List<String> words) => words.any(s.contains);
+  if (has(['t-shirt', 'tshirt', 'tee', 'polo', 'sweat', 'vetement', 'textile', 'pull'])) return Icons.checkroom;
+  if (has(['casquette', 'chapeau', 'bob'])) return Icons.face_retouching_natural_outlined;
+  if (has(['mug', 'tasse'])) return Icons.local_cafe_outlined;
+  if (has(['gourde', 'bouteille'])) return Icons.water_drop_outlined;
+  if (has(['coque', 'telephone', 'phone'])) return Icons.phone_android;
+  if (has(['sac', 'tote'])) return Icons.shopping_bag_outlined;
+  if (has(['gadget', 'objet', 'promo'])) return Icons.devices_other_outlined;
+  return Icons.category_outlined;
+}
