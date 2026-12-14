@@ -1,0 +1,44 @@
+# Propositions M13 (polices) et M14 (imports d'images) — 14/12/2026
+
+Statut : **proposé, en attente de validation du porteur de projet**.
+
+## M13 — Polices de l'éditeur
+
+Critères : licence SIL Open Font License (OFL) qui autorise l'intégration dans l'application et l'impression commerciale ; accents français complets ; styles variés pour le textile ; poids modéré dans l'APK (environ 2 à 3 Mo au total). Licence de chaque fichier revérifiée à l'intégration ; fichiers et licences rangés comme Poppins et Inter (`assets/fonts`, `OFL-*.txt`). Les mêmes fichiers servent au rendu Flutter et au rendu de production TypeScript (ADR-009).
+
+| Style | Police | Graisses proposées |
+| --- | --- | --- |
+| Moderne (Design System) | Poppins | 400, 600, 700, 800 |
+| Moderne lisible | Montserrat | 400, 700, 800 |
+| Condensée impact | Anton | 400 |
+| Condensée titre | Bebas Neue | 400 |
+| Condensée classique | Oswald | 400, 700 |
+| Épaisse | Archivo Black | 400 |
+| Élégante (serif) | Playfair Display | 400, 700 |
+| Manuscrite fluide | Dancing Script | 400, 700 |
+| Rétro | Pacifico | 400 |
+| Rétro gras | Lobster | 400 |
+| Écriture main | Caveat | 400, 700 |
+| Bande dessinée | Bangers | 400 |
+| Militaire / pochoir | Black Ops One | 400 |
+
+- L'éditeur ne propose que les graisses disponibles pour chaque police.
+- La liste est un paramètre : l'équipe pourra ajouter ou retirer une police plus tard (avec son fichier et sa licence).
+
+## M14 — Images importées par les clients
+
+| Règle | Proposition |
+| --- | --- |
+| Formats acceptés | JPEG, PNG (transparence conservée), WebP. Photo HEIC d'un téléphone convertie en JPEG avant l'envoi. SVG et PDF refusés au MVP (sécurité, rendu) |
+| Taille maximale du fichier | 15 Mo |
+| Dimensions | 300 px minimum sur le plus petit côté ; au-delà de 8 000 px, réduction à 8 000 px avant l'envoi (mémoire des téléphones modestes) |
+| Nombre d'images | 10 par création |
+| Original | Conservé tel quel dans `user-uploads` (Lot 07 §4) ; l'éditeur travaille sur une copie allégée |
+| Netteté | Avertissement selon la résolution effective, **dès que l'atelier fournit le seuil de ses machines** (aucune valeur inventée) |
+
+### Logos de marques et contenus protégés
+
+- À l'import, le client confirme : « Je détiens les droits sur cette image ou j'ai l'autorisation de l'utiliser » (case obligatoire).
+- La revue humaine, déjà obligatoire avant fabrication, refuse avec motif les marques, logos de clubs, personnages et œuvres protégés sans autorisation, ainsi que les contenus interdits (haine, violence, nudité, contenus illégaux).
+- Pas de détection automatique au MVP.
+- Une clause des CGU reprend ces règles ; **rédaction et validation par un juriste** (questions J1 et J2 du rapport).

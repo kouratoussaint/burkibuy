@@ -55,3 +55,16 @@ Reçu et intégré sans retouche (`docs/brand/`). Fond blanc opaque : posé sur 
 ## Règle de fusion (13/12/2026)
 
 Le porteur de projet demande que les pull requests soient fusionnées dès que tout est vert (CI et tests), sans attendre une validation manuelle supplémentaire. La démonstration sur appareil reste nécessaire pour déclarer un jalon terminé.
+
+## D12 — Modèles commandables sans personnalisation (14/12/2026)
+
+Décision du porteur de projet : un client peut commander un **modèle prédéfini tel quel**, sans le modifier ; certains modèles ne sont **pas personnalisables du tout**.
+
+- Chaque modèle porte un réglage de personnalisation : « personnalisable » (boutons « Commander tel quel » et « Personnaliser ») ou « non personnalisable » (bouton « Commander » seul).
+- Un modèle commandé tel quel suit le parcours normal : devis serveur, contrôle technique, **revue humaine obligatoire**, production (Lot 07 §10).
+- Hors périmètre de cette décision : la vente d'articles vierges ou finis sans aucun marquage (non demandée).
+- Impacts : lot 4.6 (modèles prédéfinis), jalon 6 (commande d'un modèle sans création modifiée).
+
+## M13 et M14 — propositions du 14/12/2026 (en attente de validation)
+
+Voir `docs/architecture/PROPOSITION_M13_M14.md`.
