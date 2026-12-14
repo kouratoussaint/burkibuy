@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "product_id": "20000000-0000-4000-8000-000000000001",
+  "variant_id": "30000000-0000-4000-8000-000000000001",
+  "template_version_id": null,
+  "zones": [
+    {
+      "zone_id": "40000000-0000-4000-8000-000000000001",
+      "zone_code": "poitrine-centre",
+      "width_mm": 280,
+      "height_mm": 360,
+      "safe_margin_mm": 10,
+      "elements": [
+        {
+          "id": "img-1",
+          "type": "image",
+          "name": "Logo",
+          "box": { "x": 0.5, "y": 0.35, "w": 0.6, "h": 0.4, "rotation": 0 },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "asset_id": "50000000-0000-4000-8000-000000000001",
+          "crop": { "x": 0, "y": 0, "w": 1, "h": 1 }
+        },
+        {
+          "id": "txt-1",
+          "type": "text",
+          "box": { "x": 0.5, "y": 0.75, "w": 0.8, "h": 0.12, "rotation": -5 },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Burkina Faso",
+          "font_family": "Poppins",
+          "font_weight": 700,
+          "font_size_mm": 30,
+          "align": "center",
+          "color": "#111827",
+          "line_height": 1.2
+        },
+        {
+          "id": "shape-1",
+          "type": "shape",
+          "box": { "x": 0.5, "y": 0.9, "w": 0.5, "h": 0.02, "rotation": 0 },
+          "visible": true,
+          "locked": true,
+          "editable": false,
+          "shape": "rectangle",
+          "fill": "#FF7A00",
+          "stroke": null,
+          "stroke_width_mm": 0
+        }
+      ]
+    }
+  ]
+}

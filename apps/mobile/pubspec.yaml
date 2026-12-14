@@ -43,6 +43,9 @@ dependencies:
   shared_preferences: ^2.5.6
   image_picker: ^1.2.4
   cached_network_image: ^4.1.1
+  # Moteur de design (jalon 4, lot 4.1) : Dart pur, testé seul.
+  mm_design_engine:
+    path: ../../packages/mm_design_engine
 
 dev_dependencies:
   flutter_test:

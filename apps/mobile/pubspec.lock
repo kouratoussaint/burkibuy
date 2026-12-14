@@ -581,6 +581,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  mm_design_engine:
+    dependency: "direct main"
+    description:
+      path: "../../packages/mm_design_engine"
+      relative: true
+    source: path
+    version: "0.1.0"
   mocktail:
     dependency: "direct dev"
     description:
