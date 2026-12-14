@@ -139,6 +139,13 @@ export async function deleteDraftProduct(id: string): Promise<boolean> {
   return (data ?? []).length > 0
 }
 
+/** Liste légère de tous les produits (sélecteurs), sans pagination. */
+export async function listProductOptions(): Promise<{ id: string; name: string; status: PublicationStatus }[]> {
+  const { data, error } = await supabase.from('products').select('id, name, status').order('name').limit(1000)
+  fail(error)
+  return z.array(z.object({ id: z.uuid(), name: z.string(), status })).parse(data ?? [])
+}
+
 // --- Variantes ----------------------------------------------------------------
 export const variantSchema = z.object({
   id: z.uuid(),

@@ -440,3 +440,10 @@ h2 {
 .mm-badge--stock-shortage { background: #fee2e2; color: var(--mm-color-ink); }
 .mm-badge--inline { margin-left: var(--mm-space-2); }
 .mm-dialog--wide { max-width: min(900px, 96vw); width: 100%; }
+
+/* --- Personnalisation (lot 4.2) ---------------------------------------------------- */
+.mm-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--mm-space-3); border: 0; padding: 0; margin: 0; }
+.mm-wrap { flex-wrap: wrap; }
+.mm-badge--zone-active { background: #d1fae5; color: var(--mm-color-ink); }
+.mm-badge--zone-draft { background: var(--mm-color-icon-tint); color: var(--mm-color-ink); }
+.mm-badge--zone-archived { background: var(--mm-color-border); color: var(--mm-color-ink); }
