@@ -1,6 +1,6 @@
 # Propositions M13 (polices) et M14 (imports d'images) — 14/12/2026
 
-Statut : **proposé, en attente de validation du porteur de projet**.
+Statut : **validé par le porteur de projet le 14/12/2026**, sans modification.
 
 ## M13 — Polices de l'éditeur
 

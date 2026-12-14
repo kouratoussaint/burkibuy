@@ -60,11 +60,11 @@ Le porteur de projet demande que les pull requests soient fusionnées dès que t
 
 Décision du porteur de projet : un client peut commander un **modèle prédéfini tel quel**, sans le modifier ; certains modèles ne sont **pas personnalisables du tout**.
 
-- Chaque modèle porte un réglage de personnalisation : « personnalisable » (boutons « Commander tel quel » et « Personnaliser ») ou « non personnalisable » (bouton « Commander » seul).
+- Chaque modèle porte un réglage de personnalisation : « personnalisable » (boutons « Commander » et « Personnaliser ») ou « non personnalisable » (bouton « Commander » seul). **Libellé validé : « Commander »** (pas « Commander tel quel »).
 - Un modèle commandé tel quel suit le parcours normal : devis serveur, contrôle technique, **revue humaine obligatoire**, production (Lot 07 §10).
 - Hors périmètre de cette décision : la vente d'articles vierges ou finis sans aucun marquage (non demandée).
 - Impacts : lot 4.6 (modèles prédéfinis), jalon 6 (commande d'un modèle sans création modifiée).
 
-## M13 et M14 — propositions du 14/12/2026 (en attente de validation)
+## M13 et M14 — validés le 14/12/2026
 
-Voir `docs/architecture/PROPOSITION_M13_M14.md`.
+Polices et règles d'import validées sans modification : `docs/architecture/PROPOSITION_M13_M14.md`.
