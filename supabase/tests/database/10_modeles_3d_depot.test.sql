@@ -61,6 +61,8 @@ select lives_ok($$insert into public.product_3d_models (product_id, model_key, s
     storage_path = excluded.storage_path, file_name = excluded.file_name, file_size = excluded.file_size,
     layout = excluded.layout$$,
   'Retour au modèle provisoire');
+-- Comme l'API Storage : suppression directe permise avec ce réglage (pile Supabase réelle) ; RLS toujours appliquée.
+select set_config('storage.allow_delete_query', 'true', true);
 select lives_ok($$delete from storage.objects
   where bucket_id = 'models-3d' and name = '20000000-0000-0000-0000-000000000001/a0000000-0000-4000-8000-000000000001.glb'$$,
   'Ancien fichier supprimé');
