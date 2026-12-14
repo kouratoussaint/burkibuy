@@ -1,0 +1,85 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../core/supabase/providers.dart';
+import '../../data/catalog_repository.dart';
+import '../../data/shop_repository.dart';
+import '../../domain/shop_models.dart';
+
+final shopRepositoryProvider = Provider<ShopRepository>(
+  (ref) => ShopRepository(ref.watch(supabaseClientProvider), SharedPreferences.getInstance()),
+);
+
+/// Catalogue de la boutique : la dernière version conservée s'affiche tout de suite,
+/// puis la version à jour la remplace. Sans réseau, la version conservée reste affichée
+/// avec un bandeau « hors connexion ».
+class ShopCatalogNotifier extends AsyncNotifier<ShopCatalog> {
+  @override
+  Future<ShopCatalog> build() async {
+    final repo = ref.watch(shopRepositoryProvider);
+    final cached = await repo.cachedCatalog();
+    if (cached != null) {
+      Future.microtask(refresh);
+      return cached.withSource(fromCache: false);
+    }
+    return repo.fetchCatalog();
+  }
+
+  Future<void> refresh() async {
+    final repo = ref.read(shopRepositoryProvider);
+    try {
+      state = AsyncData(await repo.fetchCatalog());
+    } on CatalogFailure catch (e, st) {
+      final current = state.value;
+      state = current != null ? AsyncData(current.withSource(fromCache: true)) : AsyncError(e, st);
+    }
+  }
+}
+
+final shopCatalogProvider = AsyncNotifierProvider<ShopCatalogNotifier, ShopCatalog>(ShopCatalogNotifier.new);
+
+/// Favoris du client : affichage immédiat depuis le téléphone, mise à jour optimiste.
+class FavoritesNotifier extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() async {
+    final repo = ref.watch(shopRepositoryProvider);
+    final cached = await repo.cachedFavorites();
+    Future.microtask(() async {
+      try {
+        state = AsyncData(await repo.fetchFavorites());
+      } on CatalogFailure {
+        // Hors connexion : les favoris conservés restent affichés.
+      }
+    });
+    return cached;
+  }
+
+  /// Ajoute ou retire un favori ; annule le changement et relaie l'erreur en cas d'échec.
+  Future<void> toggle(String productId) async {
+    final repo = ref.read(shopRepositoryProvider);
+    final before = state.value ?? <String>{};
+    final adding = !before.contains(productId);
+    final after = {...before};
+    adding ? after.add(productId) : after.remove(productId);
+    state = AsyncData(after);
+    try {
+      await repo.setFavorite(productId, favorite: adding);
+      await repo.saveFavoritesCache(after);
+    } on CatalogFailure {
+      state = AsyncData(before);
+      rethrow;
+    }
+  }
+}
+
+final favoritesProvider = AsyncNotifierProvider<FavoritesNotifier, Set<String>>(FavoritesNotifier.new);
+
+/// Filtres de la boutique (catégorie choisie depuis l'accueil, recherche, taille, couleur).
+class ShopFilterNotifier extends Notifier<ShopFilter> {
+  @override
+  ShopFilter build() => const ShopFilter();
+
+  void set(ShopFilter filter) => state = filter;
+}
+
+final shopFilterProvider = NotifierProvider<ShopFilterNotifier, ShopFilter>(ShopFilterNotifier.new);

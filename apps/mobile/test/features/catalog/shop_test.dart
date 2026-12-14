@@ -1,0 +1,167 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/design_system/components/mm_toast.dart';
+import 'package:monmood/design_system/theme.dart';
+import 'package:monmood/features/catalog/data/catalog_repository.dart';
+import 'package:monmood/features/catalog/data/shop_repository.dart';
+import 'package:monmood/features/catalog/domain/shop_models.dart';
+import 'package:monmood/features/catalog/presentation/shop/product_page.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_tab.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart';
+
+import 'shop_test_data.dart';
+
+class _MockShop extends Mock implements ShopRepository {}
+
+ShopCatalog _catalog({bool fromCache = false}) => ShopCatalog.fromJson(shopCatalogJson, fromCache: fromCache);
+
+void main() {
+  group('Modèle de la boutique', () {
+    final c = _catalog();
+    final ts = c.productById('p-ts')!;
+
+    test('variantes retirées exclues ; photos triées ; modèle 3D hors galerie', () {
+      expect(ts.variants.map((v) => v.id), ['v1', 'v2', 'v3']);
+      expect(ts.images.map((m) => m.id), ['m1', 'm2']);
+      expect(ts.thumbPath, 'products/p-ts/blanc.webp');
+    });
+
+    test('couleurs et tailles distinctes ; disponibilité par couleur', () {
+      expect(ts.colors.map((x) => x.name), ['Blanc', 'Noir']);
+      expect(ts.sizes, ['M', 'L']);
+      expect(ts.isSizeAvailable('L', color: 'Blanc'), isFalse);
+      expect(ts.isSizeAvailable('L', color: 'Noir'), isTrue);
+    });
+
+    test('photos de la variante choisie en premier', () {
+      expect(ts.imagesFor('v3').map((m) => m.id), ['m2', 'm1']);
+      expect(ts.imagesFor('v1').map((m) => m.id), ['m1', 'm2']);
+    });
+
+    test('recherche sans accents, sur le nom, la description et la catégorie', () {
+      expect(const ShopFilter(query: 'ETE').apply(c).map((p) => p.id), ['p-ts']);
+      expect(const ShopFilter(query: 'tshirt').apply(c), isEmpty);
+      expect(const ShopFilter(query: 't shirt').apply(c).map((p) => p.id), ['p-ts']);
+      expect(const ShopFilter(query: 'mugs').apply(c).map((p) => p.id), ['p-mug']);
+    });
+
+    test('une catégorie parente inclut ses sous-catégories', () {
+      expect(const ShopFilter(categoryId: 'c-vet').apply(c).map((p) => p.id), ['p-ts']);
+    });
+
+    test('filtres taille, couleur et disponibilité', () {
+      expect(const ShopFilter(size: 'm').apply(c).map((p) => p.id), ['p-ts']);
+      expect(const ShopFilter(color: 'Blanc').apply(c).length, 2);
+      expect(const ShopFilter(availableOnly: true).apply(c).map((p) => p.id), ['p-ts']);
+    });
+
+    test('le catalogue conservé se relit à l\'identique (hors connexion)', () {
+      final back = ShopCatalog.fromJson(c.toJson());
+      expect(back.products.length, 2);
+      expect(back.productById('p-ts')!.variants.length, 3);
+      expect(back.categories.map((x) => x.name), ['Vêtements', 'T-shirts', 'Mugs']);
+    });
+  });
+
+  group('Catalogue hors connexion', () {
+    test('sans réseau, le dernier catalogue reste affiché avec le bandeau', () async {
+      final repo = _MockShop();
+      when(repo.cachedCatalog).thenAnswer((_) async => _catalog(fromCache: true));
+      when(repo.fetchCatalog).thenThrow(const CatalogFailure('Connexion impossible.'));
+      final container = ProviderContainer(overrides: [shopRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(container.dispose);
+      final first = await container.read(shopCatalogProvider.future);
+      expect(first.fromCache, isFalse);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      final after = container.read(shopCatalogProvider).value!;
+      expect(after.fromCache, isTrue);
+      expect(after.products.length, 2);
+    });
+  });
+
+  group('Écrans boutique', () {
+    late _MockShop repo;
+
+    setUp(() {
+      repo = _MockShop();
+      when(repo.cachedCatalog).thenAnswer((_) async => null);
+      when(repo.fetchCatalog).thenAnswer((_) async => _catalog());
+      when(repo.cachedFavorites).thenAnswer((_) async => <String>{});
+      when(repo.fetchFavorites).thenAnswer((_) async => <String>{});
+      when(() => repo.publicUrl(any())).thenReturn('https://cdn.test/x.webp');
+    });
+    tearDown(MmToast.hide);
+
+    Future<void> pump(WidgetTester tester, Widget home, {String? location}) async {
+      await tester.binding.setSurfaceSize(const Size(360, 900));
+      final router = GoRouter(
+        initialLocation: location ?? '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => Scaffold(body: SafeArea(child: home)),
+          ),
+          GoRoute(
+            path: ProductPage.route,
+            builder: (_, s) => ProductPage(productId: s.pathParameters['id']!),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            shopRepositoryProvider.overrideWithValue(repo),
+            catalogImageLoaderProvider.overrideWithValue(
+              (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+            ),
+          ],
+          child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('Boutique : pastilles de catégories et grille', (tester) async {
+      await pump(tester, const ShopTab());
+      expect(find.text('Boutique'), findsOneWidget);
+      expect(find.text('Tous'), findsOneWidget);
+      expect(find.text('T-shirts'), findsOneWidget);
+      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(find.text('Mug blanc'), findsOneWidget);
+      expect(find.text('Indisponible'), findsOneWidget);
+      await tester.tap(find.text('Mugs'));
+      await tester.pump();
+      expect(find.text('T-shirt unisexe'), findsNothing);
+    });
+
+    testWidgets('Favori : ajout puis annulation si le réseau échoue', (tester) async {
+      when(() => repo.setFavorite('p-ts', favorite: true)).thenThrow(const CatalogFailure('Connexion impossible.'));
+      await pump(tester, const ShopTab());
+      await tester.tap(find.bySemanticsLabel('Ajouter T-shirt unisexe aux favoris'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Connexion impossible.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ajouter T-shirt unisexe aux favoris'), findsOneWidget);
+    });
+
+    testWidgets('Fiche produit : couleur, tailles indisponibles barrées, Personnaliser', (tester) async {
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
+      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(find.text('Couleur : Blanc'), findsOneWidget);
+      expect(find.bySemanticsLabel('Taille L, indisponible'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Noir'));
+      await tester.pump();
+      expect(find.text('Couleur : Noir'), findsOneWidget);
+      expect(find.bySemanticsLabel('Taille L'), findsOneWidget);
+      await tester.tap(find.text('Personnaliser'));
+      await tester.pump();
+      expect(find.text('Choisissez une taille.'), findsOneWidget);
+    });
+  });
+}

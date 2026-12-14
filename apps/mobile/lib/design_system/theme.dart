@@ -39,10 +39,14 @@ abstract final class MmTheme {
         headlineSmall: heading(MmFontSizes.h2, FontWeight.w600),
         titleLarge: heading(MmFontSizes.h3, FontWeight.w600),
         titleMedium: heading(MmFontSizes.title, FontWeight.w600),
+        // Tous les styles sont définis : aucun texte ne retombe sur une police absente.
+        titleSmall: heading(MmFontSizes.body, FontWeight.w600),
         bodyLarge: body(MmFontSizes.bodyLarge),
         bodyMedium: body(MmFontSizes.body),
         bodySmall: body(MmFontSizes.caption, FontWeight.w400, MmColors.inkMuted),
         labelLarge: heading(MmFontSizes.button, FontWeight.w600),
+        labelMedium: body(MmFontSizes.body, FontWeight.w500),
+        labelSmall: body(MmFontSizes.caption, FontWeight.w500),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: MmColors.background,
