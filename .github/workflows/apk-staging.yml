@@ -42,7 +42,8 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          # 21 : le lint Android de webview_flutter_android (aperçu 3D, lot 5.4) échoue en Java 17.
+          java-version: 21
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

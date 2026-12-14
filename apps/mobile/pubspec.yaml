@@ -49,6 +49,9 @@ dependencies:
   image: ^4.13.1
   crypto: ^3.0.8
   path_provider: ^2.1.6
+  # Aperçu 3D (ADR-004, D13) : composant web <model-viewer> dans la WebView du téléphone.
+  model_viewer_plus: ^1.10.0
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +74,8 @@ flutter:
 
   assets:
     - assets/brand/
+    # Modèles 3D provisoires (lot 5.4) et leur description, générés par scripts/models3d.
+    - assets/models_3d/
 
   # Polices du Design System (licence SIL Open Font License, voir assets/fonts/OFL-*.txt)
   fonts:

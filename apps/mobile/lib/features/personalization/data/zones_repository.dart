@@ -48,6 +48,7 @@ class PersonalizationZone {
     this.position = 0,
     this.version = 1,
     this.status = ZoneStatus.draft,
+    this.previewBox,
   });
 
   factory PersonalizationZone.fromJson(Map<String, dynamic> j) => PersonalizationZone(
@@ -69,7 +70,14 @@ class PersonalizationZone {
     position: (j['position'] as num?)?.toInt() ?? 0,
     version: (j['version'] as num?)?.toInt() ?? 1,
     status: ZoneStatus.values.byName(j['status'] as String),
+    previewBox: _box(j['preview_box']),
   );
+
+  static ({double x, double y, double w, double h})? _box(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    double v(String k) => (raw[k] as num).toDouble();
+    return (x: v('x'), y: v('y'), w: v('w'), h: v('h'));
+  }
 
   final String? id;
   final String productId;
@@ -86,6 +94,9 @@ class PersonalizationZone {
   final int position;
   final int version;
   final ZoneStatus status;
+
+  /// Position de la zone sur la face (fractions 0..1), utilisée par les aperçus ; lecture seule ici.
+  final ({double x, double y, double w, double h})? previewBox;
 
   Map<String, dynamic> toRow() => {
     'product_id': productId,
@@ -147,7 +158,7 @@ class ZonesRepository {
         .from('personalization_zones')
         .select(
           'id, product_id, variant_id, code, name, face, width_mm, height_mm, safe_margin_mm, '
-          'allowed_element_types, notes, position, version, status, zone_techniques(technique_code)',
+          'allowed_element_types, notes, position, version, status, preview_box, zone_techniques(technique_code)',
         )
         .eq('product_id', productId)
         .order('position')

@@ -13,6 +13,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/catalog_helpers.dart';
 import '../../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../data/zones_repository.dart';
+import 'preview/model_3d_providers.dart';
 
 final zonesRepositoryProvider = Provider<ZonesRepository>((ref) => ZonesRepository(ref.watch(supabaseClientProvider)));
 
@@ -131,6 +132,8 @@ class _AdminZonesPageState extends ConsumerState<AdminZonesPage> {
                       children: [
                         Text('Dimensions réelles mesurées par l\'atelier, en millimètres.', style: text.bodySmall),
                         const SizedBox(height: MmSpace.s3),
+                        Model3dTile(productId: productId),
+                        const SizedBox(height: MmSpace.s3),
                         ...switch (zones!) {
                           AsyncData(:final value) when value.isEmpty => [
                             const MmTile(
@@ -159,6 +162,79 @@ class _AdminZonesPageState extends ConsumerState<AdminZonesPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Modèle 3D de l'aperçu client (lot 5.4). Les modèles proposés sont provisoires : formes
+/// génériques embarquées dans l'application, en attendant ceux de l'atelier (A10).
+class Model3dTile extends ConsumerStatefulWidget {
+  const Model3dTile({super.key, required this.productId});
+
+  final String productId;
+
+  @override
+  ConsumerState<Model3dTile> createState() => _Model3dTileState();
+}
+
+class _Model3dTileState extends ConsumerState<Model3dTile> {
+  bool _saving = false;
+
+  Future<void> _choose(String? key) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(product3dRepositoryProvider).setModel(widget.productId, key);
+      ref
+        ..invalidate(product3dKeyProvider(widget.productId))
+        ..invalidate(productModel3dProvider(widget.productId));
+      if (mounted) {
+        MmToast.show(
+          context,
+          key == null ? 'Aperçu 2D pour cet article.' : 'Modèle 3D enregistré.',
+          kind: MmBannerKind.success,
+        );
+      }
+    } on CatalogFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final catalog = ref.watch(model3dCatalogProvider).value;
+    final current = ref.watch(product3dKeyProvider(widget.productId));
+    return MmTile(
+      title: 'Aperçu 3D',
+      icon: Icons.view_in_ar,
+      children: [
+        switch (current) {
+          AsyncError(:final error) => MmBanner(
+            kind: MmBannerKind.error,
+            message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+          ),
+          AsyncData(:final value) when catalog != null => DropdownButtonFormField<String?>(
+            key: ValueKey('model3d-$value'),
+            initialValue: catalog.byKey(value)?.key,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Modèle 3D de l\'article'),
+            items: [
+              const DropdownMenuItem<String?>(child: Text('Aucun (aperçu 2D)')),
+              for (final m in catalog.models) DropdownMenuItem<String?>(value: m.key, child: Text(m.label)),
+            ],
+            onChanged: _saving ? null : _choose,
+          ),
+          _ => const LinearProgressIndicator(color: MmColors.primary),
+        },
+        const SizedBox(height: MmSpace.s2),
+        Text(
+          'Modèles provisoires : formes et dimensions génériques, en attendant les modèles de l\'atelier. '
+          'Chaque zone est posée à sa taille réelle sur la face correspondante (avant, dos, côtés).',
+          style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+        ),
+      ],
     );
   }
 }
