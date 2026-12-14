@@ -1,0 +1,11 @@
+name: mm_design_engine
+description: Moteur de design MON MOOD. (document de création, géométrie, calques, annuler/rétablir, contrôle de zone). Dart pur, sans dépendance à Flutter.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "product_id": "20000000-0000-4000-8000-000000000001",
+  "variant_id": "30000000-0000-4000-8000-000000000001",
+  "zones": [
+    {
+      "zone_id": "40000000-0000-4000-8000-000000000001",
+      "zone_code": "dos",
+      "width_mm": 300,
+      "height_mm": 400,
+      "safe_margin_mm": 0,
+      "elements": [
+        {
+          "id": "txt-1",
+          "type": "text",
+          "box": { "x": 0.5, "y": 0.5, "w": 0.5, "h": 0.1, "rotation": 0 },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "text": "Salut",
+          "font_family": "Poppins",
+          "font_weight": 700,
+          "font_size_mm": 20,
+          "align": "center",
+          "color": "rouge",
+          "line_height": 1.2
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monmood.app/schemas/creation-document/v1.json",
+  "title": "Document de création MON MOOD. (version 1)",
+  "description": "Source de vérité du format (ADR-003, ADR-012). Repère de chaque zone : origine en haut à gauche, x vers la droite, y vers le bas, coordonnées normalisées 0..1 de la largeur (x, w) et de la hauteur (y, h) de la zone. La boîte d'un élément est décrite par son centre (x, y), sa largeur, sa hauteur et sa rotation en degrés dans le sens horaire autour du centre. L'ordre des éléments est l'ordre des calques : le premier est en dessous.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product_id", "variant_id", "zones"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "product_id": { "$ref": "#/$defs/uuid" },
+    "variant_id": { "$ref": "#/$defs/uuid" },
+    "template_version_id": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+    "zones": {
+      "type": "array",
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/zone" }
+    }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+    "color": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+    "zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Instantané de la zone au moment de l'édition : le document se rend sans relire la base, et un changement de zone est détectable.",
+      "required": ["zone_id", "zone_code", "width_mm", "height_mm", "safe_margin_mm", "elements"],
+      "properties": {
+        "zone_id": { "$ref": "#/$defs/uuid" },
+        "zone_code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "width_mm": { "type": "number", "exclusiveMinimum": 0, "maximum": 5000 },
+        "height_mm": { "type": "number", "exclusiveMinimum": 0, "maximum": 5000 },
+        "safe_margin_mm": { "type": "number", "minimum": 0, "maximum": 500 },
+        "elements": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/element" } }
+      }
+    },
+    "box": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "w", "h", "rotation"],
+      "properties": {
+        "x": { "type": "number", "minimum": -2, "maximum": 3 },
+        "y": { "type": "number", "minimum": -2, "maximum": 3 },
+        "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 4 },
+        "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 4 },
+        "rotation": { "type": "number", "minimum": -360, "maximum": 360 }
+      }
+    },
+    "common": {
+      "type": "object",
+      "required": ["id", "type", "box", "visible", "locked", "editable"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["text", "image", "shape"] },
+        "name": { "type": "string", "maxLength": 60 },
+        "box": { "$ref": "#/$defs/box" },
+        "visible": { "type": "boolean" },
+        "locked": { "type": "boolean", "description": "Verrouillé par le client dans l'éditeur (ni déplacé ni modifié)." },
+        "editable": { "type": "boolean", "description": "Faux pour un élément figé par un modèle prédéfini." }
+      }
+    },
+    "element": {
+      "oneOf": [
+        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/image" },
+        { "$ref": "#/$defs/shape" }
+      ]
+    },
+    "text": {
+      "allOf": [{ "$ref": "#/$defs/common" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["text", "font_family", "font_weight", "font_size_mm", "align", "color", "line_height"],
+      "properties": {
+        "type": { "const": "text" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "font_family": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "font_weight": { "enum": [400, 500, 600, 700, 800] },
+        "font_size_mm": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000, "description": "Taille maximale ; le texte est réduit pour tenir dans sa boîte (ADR-003)." },
+        "align": { "enum": ["left", "center", "right"] },
+        "color": { "$ref": "#/$defs/color" },
+        "line_height": { "type": "number", "minimum": 0.5, "maximum": 3 }
+      }
+    },
+    "image": {
+      "allOf": [{ "$ref": "#/$defs/common" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["asset_id", "crop"],
+      "properties": {
+        "type": { "const": "image" },
+        "asset_id": { "$ref": "#/$defs/uuid", "description": "Original importé conservé séparément (table assets)." },
+        "crop": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Recadrage en coordonnées normalisées 0..1 de l'image source (origine en haut à gauche).",
+          "required": ["x", "y", "w", "h"],
+          "properties": {
+            "x": { "type": "number", "minimum": 0, "maximum": 1 },
+            "y": { "type": "number", "minimum": 0, "maximum": 1 },
+            "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "shape": {
+      "allOf": [{ "$ref": "#/$defs/common" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["shape", "fill", "stroke", "stroke_width_mm"],
+      "properties": {
+        "type": { "const": "shape" },
+        "shape": { "enum": ["rectangle", "ellipse", "triangle"] },
+        "fill": { "oneOf": [{ "$ref": "#/$defs/color" }, { "type": "null" }] },
+        "stroke": { "oneOf": [{ "$ref": "#/$defs/color" }, { "type": "null" }] },
+        "stroke_width_mm": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}

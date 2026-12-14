@@ -1,0 +1,21 @@
+# Jalon 4 — Personnalisation 2D : plan
+
+Référence : Lot 07 (§3, §4, §5, §11, §12), ADR-003, ADR-009, ADR-012. Durée prévue : 6 à 8 semaines.
+
+| Lot | Contenu | Dépend de |
+| --- | --- | --- |
+| 4.1 | Format du document de création (JSON Schema, source de vérité) et moteur de design `mm_design_engine` (Dart pur) : éléments, boîtes normalisées, conversion mm, calques, annuler/rétablir, contrôle des limites de zone, métriques, migrations | — |
+| 4.2 | Zones de personnalisation : base (dimensions mm, marges, techniques, éléments autorisés, versions) et administration Web/Android | Saisie des dimensions réelles par l'atelier (**A9**) pour la démonstration |
+| 4.3 | Éditeur 2D Android : texte, images, formes, manipulation, calques, guides et avertissements | Polices (**M13**) |
+| 4.4 | Imports d'images validés (formats, taille, original conservé) | **M14** |
+| 4.5 | Créations : enregistrement, sauvegarde automatique, reprise après fermeture forcée, versions immuables, synchronisation | — |
+| 4.6 | Modèles prédéfinis versionnés (éléments modifiables / verrouillés), « Nos collections » | — |
+| 4.7 | Rendu TypeScript canonique et tests de parité avec le rendu Flutter ; aperçu 2D de repli | — |
+
+Les informations A9, M13 et M14 ne sont pas inventées : le moteur accepte toutes les valeurs ; les listes réelles seront des paramètres saisis par l'équipe.
+
+## Avancement
+
+| Lot | État |
+| --- | --- |
+| 4.1 | Fait (14/12/2026) : JSON Schema v1 + 4 exemples (validés par Ajv et par Dart), moteur `mm_design_engine` (22 tests), ADR-003 accepté |

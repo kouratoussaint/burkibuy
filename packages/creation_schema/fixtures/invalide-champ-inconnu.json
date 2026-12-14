@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "product_id": "20000000-0000-4000-8000-000000000001",
+  "variant_id": "30000000-0000-4000-8000-000000000001",
+  "zones": [
+    {
+      "zone_id": "40000000-0000-4000-8000-000000000001",
+      "zone_code": "dos",
+      "width_mm": 300,
+      "height_mm": 400,
+      "safe_margin_mm": 0,
+      "elements": [
+        {
+          "id": "shape-1",
+          "type": "shape",
+          "box": { "x": 0.5, "y": 0.5, "w": 0.5, "h": 0.5, "rotation": 0 },
+          "visible": true,
+          "locked": false,
+          "editable": true,
+          "shape": "rectangle",
+          "fill": "#FFFFFF",
+          "stroke": null,
+          "stroke_width_mm": 0,
+          "prix": 5000
+        }
+      ]
+    }
+  ]
+}

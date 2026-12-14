@@ -2,10 +2,10 @@ name: ci-web
 
 on:
   pull_request:
-    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
+    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'packages/creation_schema/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
   push:
     branches: [main]
-    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
+    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'packages/creation_schema/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
 
 permissions:
   contents: read
