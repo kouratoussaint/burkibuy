@@ -26,6 +26,11 @@ class MeasurePage extends StatefulWidget {
 }
 
 class _MeasurePageState extends State<MeasurePage> {
+  /// Moteurs déjà lancés dans ce processus : le premier chargement (à froid) initialise la
+  /// WebView ou Filament, les suivants (à chaud) non. Pour comparer, faire chaque mesure
+  /// complète juste après avoir relancé l'application.
+  static final Set<EngineKind> _started = {};
+  late final bool _warm;
   // Créés dans initState, pas à la première utilisation : le chronomètre de chargement et le
   // relevé mémoire « avant » doivent partir à l'ouverture de l'écran (sinon chargement = 0 ms).
   late final FullRun _full;
@@ -40,13 +45,26 @@ class _MeasurePageState extends State<MeasurePage> {
     super.initState();
     _full = FullRun(widget.kind, widget.settings, MemorySnapshot.take());
     _soakRun = SoakRun(widget.kind, widget.settings, widget.store);
+    _warm = !_started.add(widget.kind);
+    unawaited(
+      widget.store.writeSoakProgress({
+        'type': widget.soak ? 'endurance' : 'mesure_complete',
+        'moteur': widget.kind.id,
+        'date': DateTime.now().toIso8601String(),
+        'statut': 'en_cours',
+        'etape': 'chargement du moteur',
+        'chargement_a_chaud': _warm,
+      }),
+    );
     // Passage en arrière-plan (autre application, écran éteint) : signalé dans les résultats,
     // car les mesures de ce moment-là ne sont pas représentatives.
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _full.backgrounded++;
         _soakRun.backgrounded++;
+        widget.store.setForeground(false);
       },
+      onShow: () => widget.store.setForeground(true),
     );
     if (widget.soak) unawaited(WakelockPlus.enable());
   }
@@ -54,12 +72,18 @@ class _MeasurePageState extends State<MeasurePage> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _soakRun.cancelled = true;
+    _soakRun.cancelled = true; // l'endurance se termine proprement (statut « arretee »)
+    if (!widget.soak && _running) {
+      // Mesure complète quittée avant la fin : ce n'est pas un arrêt de l'application.
+      _running = false;
+      unawaited(widget.store.endSoak());
+    }
     if (widget.soak) unawaited(WakelockPlus.disable());
     super.dispose();
   }
 
   void _setStatus(String status) {
+    if (!widget.soak) unawaited(widget.store.updateProgress({'etape': status}));
     if (mounted) setState(() => _status = status);
   }
 
@@ -88,6 +112,8 @@ class _MeasurePageState extends State<MeasurePage> {
   Future<void> _finish(Map<String, Object?> result) async {
     if (!_running) return;
     _running = false;
+    result['chargement_a_chaud'] = _warm;
+    await widget.store.endSoak();
     await widget.store.add(result);
     if (!mounted) return;
     setState(() {
@@ -160,6 +186,7 @@ class _MeasurePageState extends State<MeasurePage> {
       'statut': r['statut'],
       if (r['erreur'] != null) 'erreur': r['erreur'],
       'chargement_ms': r['chargement_ms'],
+      'chargement_a_chaud': r['chargement_a_chaud'],
       'rotation': r['rotation'],
       'synchronisation_2d_3d': r['synchronisation_2d_3d'],
       'memoire': switch (r['memoire']) {

@@ -148,6 +148,7 @@ class SoakRun {
       'moteur': kind.id,
       'date': start.toIso8601String(),
       'statut': state,
+      'etape': 'endurance',
       'texture': '${texture.width}x${texture.height}',
       'duree_prevue_min': settings.soakDuration.inMinutes,
       'duree_reelle_min': round1(watch.elapsedMilliseconds / 60000),

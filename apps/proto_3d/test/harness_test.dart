@@ -133,6 +133,28 @@ void main() {
       expect(result['statut'], 'terminee');
     });
   });
+
+  test('cause d’un arrêt : arrière-plan ou plantage', () async {
+    final dir = await Directory.systemTemp.createTemp('proto3d_cause');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = ResultsStore(directory: dir);
+    await store.writeSoakProgress({'type': 'mesure_complete', 'moteur': 'thermion', 'etape': 'chargement du moteur'});
+    store.setForeground(false);
+    var reopened = ResultsStore(directory: dir);
+    await reopened.load();
+    expect(reopened.runs.single['au_premier_plan'], isFalse);
+    expect(reopened.runs.single['remarque'], contains('Pas un plantage'));
+
+    store.setForeground(true);
+    await store.writeSoakProgress({'type': 'endurance', 'moteur': 'thermion', 'etape': 'rotation, cycle 1'});
+    reopened = ResultsStore(directory: dir);
+    await reopened.load();
+    expect(reopened.runs.last['remarque'], contains('plantage natif probable'));
+    expect(reopened.runs.last['remarque'], contains('rotation, cycle 1'));
+
+    // Fichier d'une version précédente du banc, sans indication de premier plan.
+    expect(interruptionCause({'etape': 'x'}, const []), contains('premier plan inconnu'));
+  });
 }
 
 class _FakeEngine implements EngineController {

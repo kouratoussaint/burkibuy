@@ -65,6 +65,23 @@ attend que l'image s'affiche, ce qui n'arrive pas quand l'application est en arr
 l'application au début). Une première tentative de Thermion (16 h 37) s'était arrêtée après 1 cycle sans erreur
 enregistrée.
 
+#### 2ᵉ série S22 Ultra (14/12/2026, 18 h 30 – 19 h 37), banc corrigé
+
+| Mesure (médianes sur 30 min) | model_viewer_plus | Thermion |
+| --- | --- | --- |
+| Endurance | 88 cycles, 0 erreur, 0 passage en arrière-plan | 90 cycles, 0 erreur, 0 passage en arrière-plan |
+| Images/s (max 120) | 98,4 (117 au début, ≈ 95 après 16 min) | 116,9 (stable de bout en bout) |
+| Pire image | 25,2 ms | 16,8 ms |
+| Synchronisation 2D → 3D | 416,7 ms | 63,7 ms |
+| Mémoire de l'application (RSS) | 257 Mo | 325 Mo, mais mesuré après model_viewer_plus dans le même processus (seul : 205–257 Mo, 1ʳᵉ série) |
+| Mémoire disponible du téléphone | Stable | Stable |
+| Chargement (1ʳᵉ ouverture du moteur dans le processus, d'après l'ordre des sessions) | 908 ms | 207 ms |
+
+Arrêts de Thermion : deux sessions se sont arrêtées au 1ᵉʳ cycle (16 h 37 et 18 h 24, étape « rotation, cycle 1 »),
+sans erreur Dart. Le banc ne savait pas encore si l'application était à l'écran à ce moment-là : il l'enregistre
+désormais (premier plan / arrière-plan, écrit dès le chargement du moteur), ce qui distingue une fermeture d'un
+plantage natif. Il indique aussi si le chargement est à froid (1ʳᵉ ouverture du moteur depuis le lancement) ou à chaud.
+
 Défauts du banc corrigés : le chronomètre de chargement et le relevé mémoire « avant » étaient créés à la première
 utilisation au lieu de l'ouverture de l'écran (chargement = 0 ms ou durée de toute la session) ; les passages en
 arrière-plan sont maintenant comptés, les cycles concernés marqués et exclus des médianes ; l'étape en cours et les
