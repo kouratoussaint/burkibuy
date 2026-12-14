@@ -47,11 +47,25 @@ comment on table public.assets is
 create index assets_owner_idx on public.assets (owner_id, created_at desc);
 
 alter table public.assets enable row level security;
--- Lecture : le propriétaire (l'équipe : via les commandes, jalon 5). Écriture : RPC uniquement.
+-- Lecture : le propriétaire (l'équipe : via les commandes, jalon 5).
 create policy "assets: lecture propre" on public.assets
   for select to authenticated using (owner_id = (select auth.uid()));
+-- Enregistrement (par register_upload) : ses propres fichiers, réellement déposés, à la
+-- taille annoncée, droits confirmés à l'instant. Ni modification ni suppression.
+create policy "assets: enregistrement de ses imports" on public.assets
+  for insert to authenticated
+  with check (
+    owner_id = (select auth.uid())
+    and rights_confirmed_at > now() - interval '5 minutes'
+    and exists (
+      select 1 from storage.objects o
+      where o.bucket_id = 'user-uploads' and o.name = path
+        and coalesce((o.metadata ->> 'size')::bigint, bytes) = bytes
+    )
+    and exists (select 1 from storage.objects o where o.bucket_id = 'user-uploads' and o.name = preview_path)
+  );
 revoke all on public.assets from anon, authenticated;
-grant select on public.assets to authenticated;
+grant select, insert on public.assets to authenticated;
 
 create trigger audit_assets after insert or update or delete on public.assets
   for each row execute function private.audit_row();
@@ -112,7 +126,9 @@ create or replace function public.register_upload(
 )
 returns public.assets
 language plpgsql
-security definer
+-- Droits de l'appelant : la fonction ne voit que ses fichiers (RLS de storage.objects)
+-- et l'insertion passe par la règle « enregistrement de ses imports ».
+security invoker
 set search_path = ''
 as $$
 declare

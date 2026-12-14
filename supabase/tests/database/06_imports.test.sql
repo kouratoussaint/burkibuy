@@ -1,7 +1,7 @@
 -- Lot 4.4 : imports d'images (M14).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'awa@test.bf'),
@@ -48,10 +48,15 @@ select is((select path from public.register_upload('50000000-0000-4000-8000-0000
   '00000000-0000-0000-0000-0000000000c1/50000000-0000-4000-8000-000000000001/original.jpg', 'Import enregistré');
 select throws_ok($$select public.register_upload('50000000-0000-4000-8000-000000000001', 'image/jpeg', 'image/jpeg',
   3000, 2000, 2400000, repeat('a', 64), true)$$, '23505', null, 'Un import ne s''enregistre qu''une fois');
+select throws_ok($$insert into public.assets (id, owner_id, path, preview_path, mime, preview_mime, width_px, height_px,
+  bytes, sha256, rights_confirmed_at) values ('50000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-0000000000c2',
+  '00000000-0000-0000-0000-0000000000c2/50000000-0000-4000-8000-000000000004/original.png',
+  '00000000-0000-0000-0000-0000000000c2/50000000-0000-4000-8000-000000000004/apercu.png', 'image/png', 'image/png',
+  400, 400, 1, repeat('c', 64), now())$$, '42501', null, 'Enregistrement au nom d''un autre client refusé');
 select throws_ok($$update public.assets set width_px = 10$$, '42501', null, 'Un import enregistré ne se modifie pas');
 select throws_ok($$insert into public.assets (id, path, preview_path, mime, preview_mime, width_px, height_px, bytes, sha256,
   rights_confirmed_at) values ('50000000-0000-4000-8000-000000000003', 'x', 'y', 'image/png', 'image/png', 400, 400, 1,
-  repeat('c', 64), now())$$, '42501', null, 'Écriture directe dans assets refusée (RPC uniquement)');
+  repeat('c', 64), now())$$, '42501', null, 'Enregistrement sans fichiers déposés refusé, même en direct');
 -- Comme l'API Storage : la suppression directe n'est permise qu'avec ce réglage (pile Supabase réelle) ;
 -- les règles RLS s'appliquent toujours.
 select set_config('storage.allow_delete_query', 'true', true);
