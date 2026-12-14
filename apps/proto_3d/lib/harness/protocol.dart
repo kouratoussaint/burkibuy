@@ -155,7 +155,14 @@ class SoakRun {
       final minute = watch.elapsedMilliseconds / 60000;
       status('Endurance : ${minute.toStringAsFixed(1)} / ${settings.soakDuration.inMinutes} min');
       try {
+        // L'étape en cours est écrite avant chaque opération : si l'application s'arrête,
+        // le lancement suivant dit où (rotation ou synchronisation, et quel cycle).
+        await store.writeSoakProgress({...snapshot('en_cours'), 'etape': 'rotation, cycle ${samples.length + 1}'});
         final fps = await engine.measureRotation(const Duration(seconds: 20));
+        await store.writeSoakProgress({
+          ...snapshot('en_cours'),
+          'etape': 'synchronisation 2D → 3D, cycle ${samples.length + 1}',
+        });
         final sync = await syncOnce(engine, texture, ++trial);
         final mem = MemorySnapshot.take();
         samples.add({
@@ -169,7 +176,7 @@ class SoakRun {
         errors++;
         lastError = '$error';
       }
-      await store.writeSoakProgress(snapshot('en_cours'));
+      await store.writeSoakProgress({...snapshot('en_cours'), 'etape': 'entre deux cycles'});
     }
     await store.endSoak();
 

@@ -17,6 +17,28 @@ class ResultsStore extends ChangeNotifier {
 
   File get _results => File('${_dir.path}/mm_proto3d_resultats.json');
   File get _soak => File('${_dir.path}/mm_proto3d_endurance_en_cours.json');
+  File get _errors => File('${_dir.path}/mm_proto3d_erreurs.log');
+
+  /// Erreur Dart non rattrapée (les plantages natifs, eux, ne laissent que l'étape en cours).
+  void recordError(Object error, StackTrace? stack) {
+    try {
+      final first = stack?.toString().split('\n').take(6).join(' | ') ?? '';
+      _errors.writeAsStringSync(
+        '${DateTime.now().toIso8601String()} $error $first\n',
+        mode: FileMode.append,
+        flush: true,
+      );
+    } on Object {
+      // Journal impossible à écrire : rien à faire.
+    }
+  }
+
+  Future<List<String>> _takeErrors() async {
+    if (!await _errors.exists()) return const [];
+    final lines = (await _errors.readAsLines()).where((l) => l.trim().isNotEmpty).toList();
+    await _errors.delete();
+    return lines.length > 10 ? lines.sublist(lines.length - 10) : lines;
+  }
 
   Future<void> load() async {
     try {
@@ -29,10 +51,15 @@ class ResultsStore extends ChangeNotifier {
       if (await _soak.exists()) {
         final progress = jsonDecode(await _soak.readAsString()) as Map<String, dynamic>;
         await _soak.delete();
+        final errors = await _takeErrors();
         runs.add({
           ...progress,
           'statut': 'interrompue',
-          'remarque': "L'application s'est arrêtée ou a été quittée pendant l'endurance (plantage possible).",
+          'remarque': errors.isEmpty
+              ? "L'application s'est arrêtée pendant l'endurance, sans erreur Dart : fermeture par l'utilisateur ou "
+                    'par Android, ou plantage natif (voir « etape »).'
+              : "L'application s'est arrêtée pendant l'endurance après une erreur Dart (voir « erreurs_dart »).",
+          if (errors.isNotEmpty) 'erreurs_dart': errors,
         });
         await _save();
       }
@@ -58,6 +85,7 @@ class ResultsStore extends ChangeNotifier {
 
   Future<void> endSoak() async {
     if (await _soak.exists()) await _soak.delete();
+    if (await _errors.exists()) await _errors.delete();
   }
 
   Future<void> _save() => _results.writeAsString(jsonEncode(runs));

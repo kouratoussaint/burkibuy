@@ -18,13 +18,23 @@ import 'pages/measure_page.dart';
 /// final. Il compare les candidats 3D dans les mêmes conditions sur les téléphones de référence.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProtoApp());
+  final store = ResultsStore();
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) {
+    store.recordError(details.exception, details.stack);
+    previous?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    store.recordError(error, stack);
+    return false;
+  };
+  runApp(ProtoApp(store: store));
 }
 
 class ProtoApp extends StatelessWidget {
-  const ProtoApp({super.key, this.store, this.device});
+  const ProtoApp({super.key, required this.store, this.device});
 
-  final ResultsStore? store;
+  final ResultsStore store;
   final DeviceDescription? device;
 
   @override
@@ -33,7 +43,7 @@ class ProtoApp extends StatelessWidget {
       title: 'MM Proto 3D',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF424242), useMaterial3: true),
-      home: HomePage(store: store ?? ResultsStore(), device: device),
+      home: HomePage(store: store, device: device),
     );
   }
 }
