@@ -447,3 +447,16 @@ h2 {
 .mm-badge--zone-active { background: #d1fae5; color: var(--mm-color-ink); }
 .mm-badge--zone-draft { background: var(--mm-color-icon-tint); color: var(--mm-color-ink); }
 .mm-badge--zone-archived { background: var(--mm-color-border); color: var(--mm-color-ink); }
+
+/* Lot 4.6 : modèles prédéfinis */
+.mm-banner--success { background: #d1fae5; color: var(--mm-color-ink); }
+.mm-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--mm-color-ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mm-link:focus-visible { outline: 2px solid var(--mm-color-primary); outline-offset: 2px; }

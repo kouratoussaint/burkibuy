@@ -104,6 +104,7 @@ class CreationSync {
               state: SyncState.synced,
               lastVersionNo: s.lastVersionNo,
               withdrawn: s.withdrawn,
+              templateVersionId: s.templateVersionId,
             ),
           );
         } else if (local.productName == null && s.productName != null) {
@@ -189,6 +190,7 @@ class CreationSync {
       title: title,
       document: c.document,
       updatedAt: DateTime.now(),
+      templateVersionId: c.templateVersionId,
     );
     await store.write(copy);
     return copy;

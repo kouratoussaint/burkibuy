@@ -12,13 +12,23 @@ import 'editor/element_painting.dart';
 
 /// Vignette d'une création : la première zone qui contient des éléments, dessinée par le
 /// même rendu que l'atelier. (Le placement sur la photo du produit arrive au lot 4.7.)
-class CreationThumbnail extends ConsumerWidget {
+class CreationThumbnail extends StatelessWidget {
   const CreationThumbnail({super.key, required this.creation});
   final LocalCreation creation;
 
   @override
+  Widget build(BuildContext context) => DocumentThumbnail(document: creation.document);
+}
+
+/// Vignette d'un document de création ou de modèle (ADR-003).
+class DocumentThumbnail extends ConsumerWidget {
+  const DocumentThumbnail({super.key, required this.document, this.background = MmColors.background});
+  final Map<String, dynamic> document;
+  final Color background;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final doc = parseDocument(creation.document);
+    final doc = parseDocument(document);
     final zone = doc == null || doc.zones.isEmpty
         ? null
         : doc.zones.firstWhere((z) => z.elements.isNotEmpty, orElse: () => doc.zones.first);
@@ -32,7 +42,7 @@ class CreationThumbnail extends ConsumerWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(MmRadius.lg),
       child: ColoredBox(
-        color: MmColors.background,
+        color: background,
         child: zone == null
             ? const Center(child: Icon(Icons.brush_outlined, color: MmColors.disabled))
             : CustomPaint(painter: _ThumbPainter(zone, images), child: const SizedBox.expand()),
