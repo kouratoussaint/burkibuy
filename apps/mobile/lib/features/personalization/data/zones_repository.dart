@@ -110,6 +110,17 @@ String cm(double mm) {
   return '${s.replaceAll('.', ',')} cm';
 }
 
+/// Zones d'une variante : actives, propres à la variante ou communes au produit ; à code
+/// égal, la zone de la variante l'emporte. Ordre : position puis nom (comme l'admin).
+List<PersonalizationZone> resolveVariantZones(List<PersonalizationZone> all, String variantId) {
+  final active = all.where((z) => z.status == ZoneStatus.active);
+  final specific = {for (final z in active.where((z) => z.variantId == variantId)) z.code: z};
+  return [
+    for (final z in active)
+      if (z.variantId == variantId || (z.variantId == null && !specific.containsKey(z.code))) z,
+  ];
+}
+
 class ZonesRepository {
   ZonesRepository(this._client);
 
@@ -143,6 +154,13 @@ class ZonesRepository {
         .order('name');
     return rows.map(PersonalizationZone.fromJson).toList();
   });
+
+  /// Zones actives proposées au client pour une variante : zones de la variante et zones
+  /// communes au produit ; une zone de la variante remplace la zone commune de même code.
+  Future<List<PersonalizationZone>> activeZonesFor(String productId, String variantId) async {
+    final all = await zones(productId);
+    return resolveVariantZones(all, variantId);
+  }
 
   Future<void> save(PersonalizationZone zone) => _guard(() async {
     final row = zone.id == null

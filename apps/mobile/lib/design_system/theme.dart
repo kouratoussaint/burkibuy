@@ -48,6 +48,14 @@ abstract final class MmTheme {
         labelMedium: body(MmFontSizes.body, FontWeight.w500),
         labelSmall: body(MmFontSizes.caption, FontWeight.w500),
       ),
+      // Curseurs (éditeur) : piste inactive visible sur fond blanc.
+      sliderTheme: const SliderThemeData(
+        activeTrackColor: MmColors.primary,
+        inactiveTrackColor: MmColors.border,
+        thumbColor: MmColors.primary,
+        overlayColor: Color(0x29FF7A00),
+        valueIndicatorColor: MmColors.ink,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: MmColors.background,
         foregroundColor: MmColors.ink,

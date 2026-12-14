@@ -9,5 +9,6 @@ export 'src/analysis.dart';
 export 'src/document.dart';
 export 'src/editor.dart';
 export 'src/geometry.dart';
+export 'src/guides.dart';
 export 'src/migrations.dart';
 export 'src/validation.dart';

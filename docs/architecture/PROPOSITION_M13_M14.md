@@ -23,6 +23,7 @@ Critères : licence SIL Open Font License (OFL) qui autorise l'intégration dans
 | Militaire / pochoir | Black Ops One | 400 |
 
 - L'éditeur ne propose que les graisses disponibles pour chaque police.
+- **Intégration (lot 4.3, 14/12/2026)** : fichiers officiels du dépôt google/fonts, **non modifiés** (Dancing Script et Lobster ont un nom réservé par leur licence : un fichier modifié, même allégé, devrait changer de nom). Montserrat, Oswald, Playfair Display, Dancing Script et Caveat sont des polices variables : un seul fichier par famille, graisse réglée par l'axe `wght`. Licences `apps/mobile/assets/fonts/OFL-*.txt`, accents français vérifiés dans chaque fichier. Poids ajouté : environ 3,2 Mo non compressés (Poppins ExtraBold compris).
 - La liste est un paramètre : l'équipe pourra ajouter ou retirer une police plus tard (avec son fichier et sa licence).
 
 ## M14 — Images importées par les clients

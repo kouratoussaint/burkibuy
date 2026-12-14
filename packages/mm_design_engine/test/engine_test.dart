@@ -150,6 +150,35 @@ void main() {
       expect(editor.element(_zoneId, id).box.rotation, 45);
     });
 
+    test('mise à l\'échelle : la taille du texte et le contour suivent la boîte', () {
+      final id = editor.add(_zoneId, _text);
+      editor.scale(_zoneId, id, 2);
+      expect((editor.element(_zoneId, id) as TextElement).fontSizeMm, 60);
+      final s = editor.add(
+        _zoneId,
+        const ShapeElement(id: 's', box: Box(x: 0.5, y: 0.5, w: 0.2, h: 0.2), strokeWidthMm: 1.5),
+      );
+      editor.scale(_zoneId, s, 0.5);
+      expect((editor.element(_zoneId, s) as ShapeElement).strokeWidthMm, 0.75);
+    });
+
+    test('geste : aperçus successifs, une seule étape d\'historique, refus si verrouillé', () {
+      final id = editor.add(_zoneId, _text);
+      final start = editor.element(_zoneId, id);
+      for (final x in [0.52, 0.55, 0.6]) {
+        editor.previewElement(_zoneId, start.copyWithBase(box: start.box.copyWith(x: x)));
+      }
+      editor.commitGesture();
+      expect(editor.element(_zoneId, id).box.x, 0.6);
+      editor.undo();
+      expect(editor.element(_zoneId, id).box.x, 0.5);
+      editor.toggleLock(_zoneId, id);
+      expect(
+        () => editor.previewElement(_zoneId, start.copyWithBase(box: start.box.copyWith(x: 0.7))),
+        throwsA(isA<EditRefused>()),
+      );
+    });
+
     test('duplication au-dessus de l\'original, décalée de 5 mm', () {
       final id = editor.add(_zoneId, _text);
       final copy = editor.duplicate(_zoneId, id);
@@ -304,6 +333,32 @@ void main() {
       expect(m.countsByType[ElementType.text], 2);
       expect(m.bboxMm!.right, 280);
       expect(m.bboxMm!.top, 0);
+    });
+  });
+
+  group('Guides (Lot 07 §4)', () {
+    const f = ZoneFrame(280, 360, safeMarginMm: 10);
+
+    test('aimantation sur les axes centraux à 2 mm près', () {
+      // Centre à 141,4 mm et 178,9 mm : recalé sur 140 et 180.
+      final r = snapBox(Box(x: 141.4 / 280, y: 178.9 / 360, w: 0.2, h: 0.1), f);
+      expect(f.toMmX(r.box.x), closeTo(140, 1e-9));
+      expect(f.toMmY(r.box.y), closeTo(180, 1e-9));
+      expect(r.guides, {Guide.centerVertical, Guide.centerHorizontal});
+    });
+
+    test('aimantation sur les bords de la zone sûre, rotation comprise', () {
+      // Boîte 56 × 36 mm tournée de 90° : 36 mm de large ; bord gauche à 11 mm → 10 mm.
+      final r = snapBox(Box(x: 29 / 280, y: 0.3, w: 0.2, h: 0.1, rotation: 90), f);
+      expect(f.boundsOfMm(r.box).left, closeTo(10, 1e-9));
+      expect(r.guides, {Guide.safeLeft});
+    });
+
+    test('loin des repères : boîte inchangée, aucun repère', () {
+      const box = Box(x: 0.3, y: 0.3, w: 0.2, h: 0.1);
+      final r = snapBox(box, f);
+      expect(r.box, box);
+      expect(r.guides, isEmpty);
     });
   });
 }
