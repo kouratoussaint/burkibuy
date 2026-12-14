@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/design_system/theme.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
@@ -12,6 +13,8 @@ import 'package:monmood/features/catalog/presentation/admin/admin_product_editor
 import 'package:monmood/features/catalog/presentation/admin/catalog_admin_providers.dart';
 
 class _MockRepo extends Mock implements CatalogRepository {}
+
+class _MockStock extends Mock implements StockRepository {}
 
 const _tshirt = ProductSummary(
   id: 'p1',
@@ -49,9 +52,35 @@ void main() {
 
   group('Catalogue admin Android', () {
     late _MockRepo repo;
+    late _MockStock stock;
+    var perms = <String>{'catalog.manage', 'stock.read', 'stock.manage'};
 
     setUp(() {
+      perms = {'catalog.manage', 'stock.read', 'stock.manage'};
       repo = _MockRepo();
+      stock = _MockStock();
+      when(
+        () => stock.overview(
+          search: any(named: 'search'),
+          alertOnly: any(named: 'alertOnly'),
+        ),
+      ).thenAnswer(
+        (_) async => const [
+          StockRow(
+            variantId: 'v1',
+            productName: 'T-shirt unisexe',
+            sku: 'TS-M-BLANC',
+            size: 'M',
+            colorName: 'Blanc',
+            onHand: 8,
+            reserved: 12,
+            available: -4,
+            threshold: 5,
+            alert: StockAlert.shortage,
+          ),
+        ],
+      );
+      when(() => stock.history('v1')).thenAnswer((_) async => const []);
       when(() => repo.publicUrl(any())).thenReturn('https://cdn.test/x.webp');
       when(
         () => repo.listProducts(
@@ -80,7 +109,11 @@ void main() {
       );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [catalogRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            catalogRepositoryProvider.overrideWithValue(repo),
+            stockRepositoryProvider.overrideWithValue(stock),
+            myPermissionsProvider.overrideWith((ref) async => perms),
+          ],
           child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
         ),
       );
@@ -157,6 +190,36 @@ void main() {
       expect(find.text('M · Blanc'), findsOneWidget);
       expect(find.byType(Switch), findsOneWidget);
       expect(find.text('Repasser en brouillon'), findsOneWidget);
+    });
+
+    testWidgets('Stocks : disponible négatif « Articles à commander » ; entrée de stock', (tester) async {
+      when(() => stock.receive('v1', 10, null)).thenAnswer((_) async {});
+      await pump(tester, AdminCatalogPage.route);
+      await tester.tap(find.text('Stocks'));
+      await tester.pumpAndSettle();
+      expect(find.text('Articles à commander'), findsOneWidget);
+      expect(find.text('-4'), findsOneWidget);
+      await tester.tap(find.text('T-shirt unisexe'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Quantité reçue'), '10');
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      verify(() => stock.receive('v1', 10, null)).called(1);
+    });
+
+    testWidgets('Responsable production (stock sans catalogue) : seule la section Stocks', (tester) async {
+      perms = {'stock.read', 'stock.manage'};
+      await pump(tester, AdminCatalogPage.route);
+      expect(find.text('Produits'), findsNothing);
+      expect(find.text('Stocks'), findsOneWidget);
+      expect(find.text('TS-M-BLANC', findRichText: true), findsNothing);
+      expect(find.text('M · Blanc · TS-M-BLANC'), findsOneWidget);
+      verifyNever(
+        () => repo.listProducts(
+          search: any(named: 'search'),
+          status: any(named: 'status'),
+        ),
+      );
     });
   });
 }

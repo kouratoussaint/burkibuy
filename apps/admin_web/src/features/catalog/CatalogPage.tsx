@@ -17,6 +17,8 @@ import {
   type ProductRow,
 } from './api'
 import { slugify, STATUS_LABELS, type PublicationStatus } from './helpers'
+import { stockByProduct } from './stockApi'
+import { StocksTab } from './StocksTab'
 
 const TABS = [
   { id: 'produits', label: 'Produits' },
@@ -30,19 +32,22 @@ type TabId = (typeof TABS)[number]['id']
 export function CatalogPage() {
   const { permissions } = useSession()
   const [params, setParams] = useSearchParams()
-  const tab = (TABS.find((t) => t.id === params.get('onglet'))?.id ?? 'produits') as TabId
   const canManage = permissions.has('catalog.manage')
+  const canStock = permissions.has('stock.read')
+  // Sans catalog.manage (ex. responsable production), seul l'onglet Stocks est proposé.
+  const tabs = canManage ? TABS : TABS.filter((t) => t.id === 'stocks')
+  const tab = (tabs.find((t) => t.id === params.get('onglet'))?.id ?? tabs[0]?.id ?? 'produits') as TabId
   const products = useQuery({ queryKey: ['catalog', 'count', 'products'], queryFn: () => listProducts({ search: '', status: 'all', page: 0 }), enabled: canManage })
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: listCategories, enabled: canManage })
 
-  if (!canManage) {
+  if (!canManage && !canStock) {
     return (
       <section className="mm-stack">
         <header className="mm-page-header">
           <h1>Catalogue</h1>
         </header>
         <div className="mm-tile">
-          <p>La consultation du stock arrive avec le lot 3.4. La gestion du catalogue nécessite la permission « Gérer le catalogue ».</p>
+          <p>Ce module nécessite la permission « Gérer le catalogue » ou « Consulter le stock ».</p>
         </div>
       </section>
     )
@@ -59,7 +64,7 @@ export function CatalogPage() {
         <h1>Catalogue – {TABS.find((t) => t.id === tab)?.label}</h1>
       </header>
       <nav className="mm-tabs" role="tablist" aria-label="Sections du catalogue">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -76,15 +81,7 @@ export function CatalogPage() {
       {tab === 'produits' && <ProductsTab />}
       {tab === 'categories' && <CategoriesTab />}
       {tab === 'variantes' && <VariantsTab />}
-      {tab === 'stocks' && (
-        <div className="mm-tile">
-          <h2 className="mm-tile__title">Stocks</h2>
-          <p className="mm-muted">
-            Arrive avec le lot 3.4 : stock des articles vierges par variante, réservation à la confirmation, sortie au
-            lancement en production, alerte de réapprovisionnement.
-          </p>
-        </div>
-      )}
+      {tab === 'stocks' && <StocksTab />}
     </section>
   )
 }
@@ -117,6 +114,8 @@ function ProductsTab() {
     placeholderData: keepPreviousData,
   })
   const pages = Math.max(1, Math.ceil((products.data?.total ?? 0) / PRODUCTS_PAGE_SIZE))
+  const { permissions } = useSession()
+  const stock = useQuery({ queryKey: ['stock', 'by-product'], queryFn: stockByProduct, enabled: permissions.has('stock.read') })
 
   const changeStatus = useMutation({
     mutationFn: ({ id, next }: { id: string; next: PublicationStatus }) => setProductStatus(id, next),
@@ -214,9 +213,16 @@ function ProductsTab() {
                     </span>
                   </td>
                   <td>
-                    <span className="mm-muted" title="Stock : lot 3.4">
-                      —
-                    </span>
+                    {(() => {
+                      const st = stock.data?.get(p.id)
+                      if (!st) return <span className="mm-muted">—</span>
+                      return (
+                        <span title="Disponible = en stock − réservé" className={st.available < 0 ? 'mm-error-text' : undefined}>
+                          {st.available}
+                          {st.alerts > 0 && <span className="mm-badge mm-badge--stock-reorder mm-badge--inline">{st.alerts} alerte{st.alerts > 1 ? 's' : ''}</span>}
+                        </span>
+                      )
+                    })()}
                   </td>
                   <td>
                     {p.status === 'archived' ? (

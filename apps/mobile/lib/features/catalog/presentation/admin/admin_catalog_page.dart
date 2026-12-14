@@ -12,7 +12,9 @@ import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../data/catalog_repository.dart';
 import '../../domain/catalog_helpers.dart';
+import '../../../../core/supabase/providers.dart';
 import 'admin_product_editor_page.dart';
+import 'admin_stock_list.dart';
 import 'catalog_admin_providers.dart';
 
 /// Catalogue du module admin Android (lot 3.2). Motifs des maquettes ADM-06 et ADM-08 :
@@ -26,54 +28,71 @@ class AdminCatalogPage extends ConsumerStatefulWidget {
   ConsumerState<AdminCatalogPage> createState() => _AdminCatalogPageState();
 }
 
+enum _Section { products, categories, stock }
+
 class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
-  bool _showCategories = false;
+  _Section? _section;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
+    final canCatalog = perms.contains('catalog.manage');
+    final canStock = perms.contains('stock.read');
+    // Sans catalog.manage (ex. responsable production), seule la section Stocks est proposée.
+    final sections = [
+      if (canCatalog) ...[_Section.products, _Section.categories],
+      if (canStock) _Section.stock,
+    ];
+    final section = sections.contains(_section) ? _section! : (sections.isEmpty ? null : sections.first);
+    const labels = {_Section.products: 'Produits', _Section.categories: 'Catégories', _Section.stock: 'Stocks'};
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Catalogue', style: text.titleLarge),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: MmSpace.s3),
-            child: IconButton.filled(
-              tooltip: _showCategories ? 'Ajouter une catégorie' : 'Ajouter un produit',
-              style: IconButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
-              icon: const Icon(Icons.add),
-              onPressed: () => _showCategories
-                  ? showCategorySheet(context, ref, null)
-                  : context.push(AdminProductEditorPage.routeFor(null)),
+          if (section == _Section.products || section == _Section.categories)
+            Padding(
+              padding: const EdgeInsets.only(right: MmSpace.s3),
+              child: IconButton.filled(
+                tooltip: section == _Section.categories ? 'Ajouter une catégorie' : 'Ajouter un produit',
+                style: IconButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
+                icon: const Icon(Icons.add),
+                onPressed: () => section == _Section.categories
+                    ? showCategorySheet(context, ref, null)
+                    : context.push(AdminProductEditorPage.routeFor(null)),
+              ),
             ),
-          ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSpace.s2, MmSizes.pageGutter, 0),
-            // Wrap : jamais de débordement sur un écran étroit (Itel 360 dp).
-            child: Wrap(
-              spacing: MmSpace.s2,
-              runSpacing: MmSpace.s2,
+      body: section == null
+          ? const Padding(
+              padding: EdgeInsets.all(MmSizes.pageGutter),
+              child: MmBanner(kind: MmBannerKind.info, message: 'Ce compte n\'a pas accès au catalogue.'),
+            )
+          : Column(
               children: [
-                _Segment(
-                  label: 'Produits',
-                  selected: !_showCategories,
-                  onTap: () => setState(() => _showCategories = false),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSpace.s2, MmSizes.pageGutter, 0),
+                  // Wrap : jamais de débordement sur un écran étroit (Itel 360 dp).
+                  child: Wrap(
+                    spacing: MmSpace.s2,
+                    runSpacing: MmSpace.s2,
+                    children: [
+                      for (final s in sections)
+                        _Segment(label: labels[s]!, selected: s == section, onTap: () => setState(() => _section = s)),
+                    ],
+                  ),
                 ),
-                _Segment(
-                  label: 'Catégories',
-                  selected: _showCategories,
-                  onTap: () => setState(() => _showCategories = true),
+                Expanded(
+                  child: switch (section) {
+                    _Section.products => const _ProductsList(),
+                    _Section.categories => const _CategoriesList(),
+                    _Section.stock => AdminStockList(canManage: perms.contains('stock.manage')),
+                  },
                 ),
               ],
             ),
-          ),
-          Expanded(child: _showCategories ? const _CategoriesList() : const _ProductsList()),
-        ],
-      ),
     );
   }
 }

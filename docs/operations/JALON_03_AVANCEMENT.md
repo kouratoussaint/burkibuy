@@ -6,7 +6,7 @@
 | 3.2 Web | Admin Web : Catalogue – Produits, Catégories, Variantes, fiche produit (variantes, photos) | Fait (13/12/2026), 8 tests |
 | 3.2 Android | Module admin Android : catalogue (produits, catégories, fiche produit, variantes, photos) | Fait (13/12/2026), 8 tests |
 | 3.3 | Côté client : Accueil, Boutique, recherche, filtres, fiche produit, favoris, hors connexion | Fait (14/12/2026), 11 tests |
-| 3.4 | Stock (S1–S5) | À faire |
+| 3.4 | Stock (S1–S5) : base, admin Web (onglet Stocks, colonne Stock), admin Android (section Stocks) | Fait (14/12/2026), 26 tests pgTAP, 3 tests Web, 2 tests Android |
 
 ## Lot 3.2 Web — choix et limites
 
@@ -31,3 +31,20 @@
 - Hors connexion : le dernier catalogue chargé est conservé sur le téléphone (JSON) et les photos en cache disque ; recherche et filtres (catégorie et sous-catégories, taille, couleur, disponibles) fonctionnent sans réseau ; bandeau « Hors connexion : catalogue du … ».
 - Favoris : table `favorites` (RLS), mise à jour immédiate à l'écran et annulée si le réseau échoue ; conservés par compte sur le téléphone ; accès Profil → Favoris.
 - Correctif du Design System : tous les styles de texte du thème sont définis (titleSmall manquait : texte invisible sur certains écrans).
+
+## Lot 3.4 — stock (règles S1 à S5)
+
+| Règle | Mise en œuvre |
+| --- | --- |
+| S1 articles vierges par variante | `stock_levels` (une ligne par variante : en stock, réservé, seuil) ; pas de consommables |
+| S2 réservation puis sortie | `private.stock_reserve` à la confirmation, `private.stock_consume` au lancement en production, `private.stock_release` à l'annulation : fonctions internes que les commandes (jalon 6) appelleront |
+| S3 manque → commande acceptée avec délai | La réservation est acceptée même au-delà du stock : « disponible » devient négatif = articles à commander ; alerte « Articles à commander » en tête de liste ; la fonction renvoie le manque pour annoncer un délai plus long (jalon 6) |
+| S4 un seul lieu | Aucune notion d'entrepôt |
+| S5 alerte par variante | Seuil réglable par variante ; état « À réapprovisionner » quand disponible ≤ seuil ; filtre dédié |
+
+- Entrées, inventaires (l'écart est journalisé) et seuils uniquement par fonctions serveur (`stock.manage`), avec verrou par variante ; consultation `stock.read`.
+- Journal des mouvements en ajout seul (entrée, inventaire, réservation, libération, sortie), avec auteur, note et commande d'origine.
+- Une sortie de production est refusée si les articles ne sont pas physiquement en stock.
+- Le stock n'est pas montré au client : conformément à S3, un manque n'empêche pas de commander.
+- Admin Web : onglet Stocks (recherche, alertes, entrée, inventaire, seuil, historique), colonne Stock de la liste des produits. Admin Android : section Stocks (tuiles chiffrées, feuille d'actions, derniers mouvements). Le responsable production (stock sans catalogue) ne voit que les stocks.
+- Composant `MmTile` : Material transparent pour que les lignes interactives gardent leur effet au toucher.

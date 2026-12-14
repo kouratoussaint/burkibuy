@@ -30,3 +30,15 @@ final adminVariantsProvider = FutureProvider.autoDispose.family<List<ProductVari
 final adminMediaProvider = FutureProvider.autoDispose.family<List<ProductMedia>, String>(
   (ref, productId) => ref.watch(catalogRepositoryProvider).listMedia(productId),
 );
+
+final stockRepositoryProvider = Provider<StockRepository>((ref) => StockRepository(ref.watch(supabaseClientProvider)));
+
+typedef StockFilter = ({String search, bool alertOnly});
+
+final stockOverviewProvider = FutureProvider.autoDispose.family<List<StockRow>, StockFilter>(
+  (ref, f) => ref.watch(stockRepositoryProvider).overview(search: f.search, alertOnly: f.alertOnly),
+);
+
+final stockHistoryProvider = FutureProvider.autoDispose.family<List<StockMovement>, String>(
+  (ref, variantId) => ref.watch(stockRepositoryProvider).history(variantId),
+);

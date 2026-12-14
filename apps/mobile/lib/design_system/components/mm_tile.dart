@@ -81,14 +81,19 @@ class MmTile extends StatelessWidget {
           border: highlighted ? Border.all(color: MmColors.primary, width: 1.5) : null,
           boxShadow: MmShadows.light,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < content.length; i++) ...[
-              if (i > 0) const SizedBox(height: MmSizes.tileGap),
-              content[i],
+        // Material transparent : les lignes interactives (ListTile, SwitchListTile) gardent
+        // leur effet au toucher au-dessus du fond blanc de la tuile.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < content.length; i++) ...[
+                if (i > 0) const SizedBox(height: MmSizes.tileGap),
+                content[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
