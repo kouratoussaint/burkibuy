@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../cart/presentation/cart_page.dart';
+import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -80,6 +81,10 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   Widget build(BuildContext context) {
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
+    // Personnalisation en pause (D20) : onglet « Créer » masqué ; les autres gardent leur rôle.
+    final customize = personalizationEnabled(ref);
+    final visible = [0, 1, if (customize) 2, 3, 4];
+    if (!visible.contains(_tab)) _tab = 0;
     final body = switch (_tab) {
       0 => HomeTab(
         onOpenShop: (categoryId) {
@@ -88,7 +93,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
         },
         onCreate: () {
           setState(() => _tab = 1);
-          MmToast.show(context, 'Choisissez l\'article à personnaliser.');
+          if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
       1 => const ShopTab(),
@@ -115,8 +120,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           ),
         ),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
+          selectedIndex: visible.indexOf(_tab),
+          onDestinationSelected: (i) => setState(() => _tab = visible[i]),
           backgroundColor: MmColors.surface,
           indicatorColor: MmColors.primary.withValues(alpha: 0.15),
           destinations: [
@@ -130,15 +135,16 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
               selectedIcon: Icon(Icons.grid_view),
               label: 'Boutique',
             ),
-            NavigationDestination(
-              icon: Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(color: MmColors.primary, shape: BoxShape.circle),
-                child: const Icon(Icons.add, color: MmColors.onPrimary),
+            if (customize)
+              NavigationDestination(
+                icon: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(color: MmColors.primary, shape: BoxShape.circle),
+                  child: const Icon(Icons.add, color: MmColors.onPrimary),
+                ),
+                label: 'Créer',
               ),
-              label: 'Créer',
-            ),
             const NavigationDestination(
               icon: Icon(Icons.inventory_2_outlined),
               selectedIcon: Icon(Icons.inventory_2),
@@ -221,11 +227,12 @@ class _ProfileTab extends ConsumerWidget {
               label: 'Mes adresses',
               onTap: () => context.push(Routes.addresses),
             ),
-            _MenuRow(
-              icon: Icons.brush_outlined,
-              label: 'Mes créations',
-              onTap: () => context.push(MyCreationsPage.route),
-            ),
+            if (personalizationEnabled(ref))
+              _MenuRow(
+                icon: Icons.brush_outlined,
+                label: 'Mes créations',
+                onTap: () => context.push(MyCreationsPage.route),
+              ),
             _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
             _MenuRow(icon: Icons.info_outline, label: 'Crédits', onTap: () => context.push(CreditsPage.route)),
             if (isStaff)

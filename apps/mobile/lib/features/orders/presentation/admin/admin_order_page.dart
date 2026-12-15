@@ -244,7 +244,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   for (final i in o.items) ...[
                     row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
                     Text(
-                      '${i.productName}${i.isCreation ? ' · création v${i.versionNo ?? '?'}' : ' · modèle'}'
+                      '${i.productName}${i.originLabel}'
                       '${i.techniques.isEmpty ? '' : ' · ${i.techniques.entries.map((e) => '${e.key} : ${e.value}').join(', ')}'}',
                       style: muted,
                     ),

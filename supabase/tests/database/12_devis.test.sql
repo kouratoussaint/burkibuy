@@ -10,9 +10,9 @@ insert into auth.users (id, email) values
 insert into public.user_roles (user_id, role_id)
 select '00000000-0000-0000-0000-0000000000a1', id from public.roles where code = 'manager';
 
-insert into public.products (id, slug, name, status) values
-  ('20000000-0000-0000-0000-000000000001', 't-shirt', 'T-shirt', 'published'),
-  ('20000000-0000-0000-0000-000000000002', 'mug', 'Mug', 'published');
+insert into public.products (id, slug, name, status, price_fcfa) values
+  ('20000000-0000-0000-0000-000000000001', 't-shirt', 'T-shirt', 'published', 3000),
+  ('20000000-0000-0000-0000-000000000002', 'mug', 'Mug', 'published', 1000);
 insert into public.product_variants (id, product_id, sku, size) values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'TS-M', 'M'),
   ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'TS-L', 'L'),
@@ -51,8 +51,9 @@ select is(private.design_area_cm2('{"width_mm":280,"height_mm":360,"elements":[{
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select throws_ok($$select public.compute_quote('20000000-0000-0000-0000-000000000001',
-  '[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":1}]')$$, '55000', null,
-  'Sans grille publiée : prix indisponibles');
+  '[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":1}]',
+  p_creation_version_id => '61000000-0000-4000-8000-000000000001')$$, '55000', null,
+  'Création sans grille publiée : prix indisponibles');
 reset role;
 
 set local role authenticated;
@@ -68,7 +69,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","r
 
 select is((public.compute_quote('20000000-0000-0000-0000-000000000001',
   '[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":1}]') ->> 'total_fcfa')::int, 3000,
-  'Article vierge : prix de base');
+  'Article de la boutique : son prix (D20)');
 select is(public.compute_quote('20000000-0000-0000-0000-000000000001',
   '[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":6},{"variant_id":"30000000-0000-0000-0000-000000000002","quantity":6}]',
   p_creation_version_id => '61000000-0000-4000-8000-000000000001') - 'rule_set' - 'variants' - 'zones' - 'setup' - 'product_id',
@@ -157,9 +158,9 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select is(public.compute_quote('20000000-0000-0000-0000-000000000002',
-  '[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":1}]') - 'rule_set' - 'variants' - 'zones' - 'setup' - 'product_id',
-  '{"quantity":1,"unit_fcfa":2000,"total_fcfa":2000,"setup_fcfa":0,"articles_fcfa":1000,"discount_fcfa":0,"discount_percent":0,"minimum_adjustment_fcfa":1000}'::jsonb,
-  'Règle de l''article prioritaire, puis montant minimal de la ligne');
+  '[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":1}]') - 'rule_set' - 'variants' - 'zones' - 'setup' - 'product_id' - 'promo_savings_fcfa' - 'priced_at',
+  '{"quantity":1,"unit_fcfa":1000,"total_fcfa":1000,"setup_fcfa":0,"articles_fcfa":1000,"discount_fcfa":0,"discount_percent":0,"minimum_adjustment_fcfa":0}'::jsonb,
+  'Article de la boutique : son prix, sans minimum ni règle de la grille');
 reset role;
 
 select is((select private.quote_compute(p.rule_set_id, p.product_id, p.input -> 'lines', p.input -> 'document',

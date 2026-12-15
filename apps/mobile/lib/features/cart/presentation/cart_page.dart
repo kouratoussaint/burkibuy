@@ -174,7 +174,13 @@ class _CartItemTile extends StatelessWidget {
       ),
       children: [
         Text(
-          '${item.productName} · ${item.creationVersionId != null ? 'ma création' : 'modèle tel quel'}',
+          [
+            item.productName,
+            if (item.creationVersionId != null)
+              'ma création'
+            else if (item.templateVersionId != null)
+              'modèle tel quel',
+          ].join(' · '),
           style: muted,
         ),
         const SizedBox(height: MmSpace.s2),

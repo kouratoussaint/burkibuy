@@ -93,7 +93,7 @@ void main() {
     tearDown(MmToast.hide);
 
     Future<GoRouter> pump(WidgetTester tester, String location) async {
-      await tester.binding.setSurfaceSize(const Size(360, 900));
+      await tester.binding.setSurfaceSize(const Size(360, 1700));
       final router = GoRouter(
         initialLocation: location,
         routes: [

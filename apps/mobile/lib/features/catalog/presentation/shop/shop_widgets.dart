@@ -7,6 +7,7 @@ import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
+import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import 'shop_providers.dart';
 
 /// Chargement des images réseau (remplaçable dans les tests, sans accès disque).
@@ -249,4 +250,46 @@ IconData categoryIcon(ShopCategory c) {
   if (has(['sac', 'tote'])) return Icons.shopping_bag_outlined;
   if (has(['gadget', 'objet', 'promo'])) return Icons.devices_other_outlined;
   return Icons.category_outlined;
+}
+
+/// Prix affiché (lot 7.1) : prix actuel, ancien prix barré et réduction pendant une promotion.
+class ShopPriceText extends StatelessWidget {
+  const ShopPriceText({super.key, required this.price, this.fromPrefix = false, this.large = false});
+
+  final ShopPrice? price;
+
+  /// « À partir de » quand le prix dépend de la variante.
+  final bool fromPrefix;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final p = price;
+    if (p == null) {
+      return Text('Prix bientôt disponible', style: text.bodySmall?.copyWith(color: MmColors.inkMuted));
+    }
+    final main = (large ? text.headlineSmall : text.titleSmall)?.copyWith(fontWeight: FontWeight.w700);
+    return Wrap(
+      spacing: MmSpace.s2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('${fromPrefix ? 'À partir de ' : ''}${fcfa(p.current)}', style: main),
+        if (p.onPromo) ...[
+          Text(
+            fcfa(p.regular),
+            style: text.bodySmall?.copyWith(color: MmColors.inkMuted, decoration: TextDecoration.lineThrough),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(6)),
+            child: Text(
+              '−${p.discountPercent} %',
+              style: text.labelSmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

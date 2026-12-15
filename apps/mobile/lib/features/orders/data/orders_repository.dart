@@ -89,6 +89,7 @@ class OrderItemDetail {
     this.versionNo,
     this.newerVersionNo,
     this.isCreation = false,
+    this.isTemplate = false,
   });
 
   factory OrderItemDetail.fromJson(Map<String, dynamic> j) => OrderItemDetail(
@@ -99,6 +100,7 @@ class OrderItemDetail {
     totalFcfa: (j['total_fcfa'] as num).toInt(),
     techniques: Map<String, String>.from(j['techniques'] as Map? ?? const {}),
     isCreation: j['creation_version_id'] != null,
+    isTemplate: j['template_version_id'] != null,
     versionNo: (j['version_no'] as num?)?.toInt(),
     newerVersionNo: (j['newer_version_no'] as num?)?.toInt(),
     lines: [
@@ -115,7 +117,14 @@ class OrderItemDetail {
   final List<String> lines;
   final Map<String, String> techniques;
   final bool isCreation;
+
+  /// Modèle commandé tel quel (D12) ; ni création ni modèle : article de la boutique (D20).
+  final bool isTemplate;
   final int? versionNo;
+
+  /// Origine affichée après le nom de l'article (vide pour un article de la boutique).
+  String get originLabel =>
+      isCreation ? ' · ma création${versionNo == null ? '' : ', version $versionNo'}' : (isTemplate ? ' · modèle' : '');
 
   /// Dernière version enregistrée de la création, si elle est plus récente que celle commandée.
   final int? newerVersionNo;
