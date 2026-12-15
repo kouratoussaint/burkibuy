@@ -1,0 +1,27 @@
+name: seed-staging
+
+# Données de test sur staging : pousser sur la branche `seed/staging` (après le déploiement des migrations)
+# crée les T-shirts de démonstration absents et dépose leurs photos. Rien n'est recréé s'ils existent déjà.
+# Effacement : Administration → Données de test.
+on:
+  push:
+    branches: ['seed/staging']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    name: T-shirts de test
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/seed/seed-test-data.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
