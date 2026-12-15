@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/tokens.g.dart';
@@ -25,7 +26,7 @@ class AdminHomePage extends ConsumerWidget {
           child: MmBanner(kind: MmBannerKind.error, message: 'Impossible de charger vos droits. Réessayez.'),
         ),
         data: (perms) {
-          final modules = visibleAdminModules(perms);
+          final modules = visibleAdminModules(perms, personalization: personalizationEnabled(ref));
           if (modules.isEmpty) {
             return const Padding(
               padding: EdgeInsets.all(MmSpace.s6),

@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Outlet } from 'react-router'
 import { useSession } from './session-context'
+import { usePersonalizationEnabled } from '../lib/features'
 import { visibleNavItems } from './navigation'
 import logoUrl from '../assets/brand/logo.png'
 
@@ -9,6 +10,7 @@ import logoUrl from '../assets/brand/logo.png'
  */
 export function AdminLayout() {
   const { session, loading, permissions, permissionsLoading, signOut } = useSession()
+  const personalization = usePersonalizationEnabled()
 
   if (loading || permissionsLoading) return <p className="mm-center">Chargement…</p>
   if (!session) return <Navigate to="/connexion" replace />
@@ -24,7 +26,7 @@ export function AdminLayout() {
     )
   }
 
-  const items = visibleNavItems(permissions)
+  const items = visibleNavItems(permissions, { personalization })
   return (
     <div className="mm-shell">
       <aside className="mm-sidebar" aria-label="Navigation principale">

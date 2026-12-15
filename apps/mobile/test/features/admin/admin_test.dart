@@ -29,6 +29,18 @@ void main() {
       expect(visibleAdminModules({'orders.read'}).map((m) => m.label), isNot(contains('Utilisateurs & Rôles')));
       expect(visibleAdminModules({'users.manage'}).single.label, 'Utilisateurs & Rôles');
     });
+    test('modules pas encore livrés et personnalisation (en pause) masqués', () {
+      final all = adminModules.expand((m) => m.anyOf).toSet();
+      expect(visibleAdminModules(all).map((m) => m.label), [
+        'Commandes',
+        'Catalogue',
+        'Avis clients',
+        'Tarification',
+        'Utilisateurs & Rôles',
+        'Notifications',
+      ]);
+      expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
+    });
     test('mêmes 15 modules que l\'admin Web', () => expect(adminModules, hasLength(15)));
     test('modules disponibles au jalon 7 : Commandes, Catalogue, Avis, Personnalisation, Tarification, Utilisateurs, Notifications', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [

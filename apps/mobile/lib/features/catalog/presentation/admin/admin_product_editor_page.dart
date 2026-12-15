@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/features.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_text_field.dart';
@@ -787,7 +788,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     final repo = ref.read(catalogRepositoryProvider);
 
     return MmTile(
-      title: 'Photos et vues (${list.length})',
+      title: '${personalizationEnabled(ref) ? 'Photos et vues' : 'Photos'} (${list.length})',
       icon: Icons.photo_library_outlined,
       trailing: TextButton.icon(
         onPressed: _busy ? null : () => _add(list),
@@ -915,6 +916,7 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
   @override
   Widget build(BuildContext context) {
     final variants = ref.watch(adminVariantsProvider(widget.productId)).value ?? const <ProductVariant>[];
+    final personalization = personalizationEnabled(ref);
     return Padding(
       padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s4),
       child: Column(
@@ -923,16 +925,19 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
         children: [
           Text('Ajouter une photo', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: MmSpace.s3),
-          DropdownButtonFormField<MediaKind>(
-            initialValue: _kind,
-            decoration: const InputDecoration(labelText: 'Type de vue'),
-            items: [
-              for (final k in MediaKind.values.where((k) => k != MediaKind.model3d))
-                DropdownMenuItem(value: k, child: Text(k.label)),
-            ],
-            onChanged: (v) => setState(() => _kind = v ?? MediaKind.photo),
-          ),
-          const SizedBox(height: MmSpace.s3),
+          // Vues par face : utiles à la personnalisation seulement (D20).
+          if (personalization) ...[
+            DropdownButtonFormField<MediaKind>(
+              initialValue: _kind,
+              decoration: const InputDecoration(labelText: 'Type de vue'),
+              items: [
+                for (final k in MediaKind.values.where((k) => k != MediaKind.model3d))
+                  DropdownMenuItem(value: k, child: Text(k.label)),
+              ],
+              onChanged: (v) => setState(() => _kind = v ?? MediaKind.photo),
+            ),
+            const SizedBox(height: MmSpace.s3),
+          ],
           DropdownButtonFormField<String?>(
             initialValue: _variantId,
             isExpanded: true,
@@ -956,8 +961,13 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
             variant: MmButtonVariant.secondary,
             onPressed: () => Navigator.pop(context, (ImageSource.gallery, _kind, _variantId)),
           ),
-          const SizedBox(height: MmSpace.s2),
-          Text('Les modèles 3D (.glb) s\'ajoutent depuis l\'admin Web.', style: Theme.of(context).textTheme.bodySmall),
+          if (personalization) ...[
+            const SizedBox(height: MmSpace.s2),
+            Text(
+              'Les modèles 3D (.glb) s\'ajoutent depuis l\'admin Web.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ],
       ),
     );

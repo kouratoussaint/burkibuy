@@ -238,7 +238,9 @@ class _ProfileTab extends ConsumerWidget {
                 onTap: () => context.push(MyCreationsPage.route),
               ),
             _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
-            _MenuRow(icon: Icons.info_outline, label: 'Crédits', onTap: () => context.push(CreditsPage.route)),
+            // Crédits des modèles 3D : seulement avec la personnalisation (D20).
+            if (personalizationEnabled(ref))
+              _MenuRow(icon: Icons.info_outline, label: 'Crédits', onTap: () => context.push(CreditsPage.route)),
             if (isStaff)
               _MenuRow(
                 icon: Icons.admin_panel_settings_outlined,

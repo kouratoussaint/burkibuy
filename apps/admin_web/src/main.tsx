@@ -12,6 +12,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { AdminLayout } from './app/AdminLayout'
+import { HomeRedirect } from './app/HomeRedirect'
 import { NAV_ITEMS } from './app/navigation'
 import { SessionProvider } from './app/session'
 import { CatalogPage } from './features/catalog/CatalogPage'
@@ -44,9 +45,8 @@ const router = createBrowserRouter([
       { path: 'tarification', element: <PricingPage /> },
       { path: 'notifications', element: <NotificationsAdminPage /> },
       { path: 'avis', element: <ReviewsAdminPage /> },
-      ...NAV_ITEMS.filter((i) => i.milestone).map((i) =>
-        i.path === '/' ? { index: true, element: <PendingPage /> } : { path: i.path.slice(1), element: <PendingPage /> },
-      ),
+      { index: true, element: <HomeRedirect /> },
+      ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({ path: i.path.slice(1), element: <PendingPage /> })),
     ],
   },
 ])
