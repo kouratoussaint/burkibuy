@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/pricing/presentation/admin_pricing_page.dart';
 import '../../features/profile/presentation/credits_page.dart';
 import '../../features/admin/presentation/admin_home_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
@@ -125,6 +126,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminCatalogPage.route, builder: (_, _) => const AdminCatalogPage()),
       GoRoute(path: AdminPersonalizationPage.route, builder: (_, _) => const AdminPersonalizationPage()),
       GoRoute(path: AdminZonesPage.route, builder: (_, _) => const AdminZonesPage()),
+      GoRoute(path: AdminPricingPage.route, builder: (_, _) => const AdminPricingPage()),
       GoRoute(path: AdminTemplatesPage.route, builder: (_, _) => const AdminTemplatesPage()),
       GoRoute(
         path: DesignEditorPage.templateRoute,
