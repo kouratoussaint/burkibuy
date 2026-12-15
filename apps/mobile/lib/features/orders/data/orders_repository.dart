@@ -144,6 +144,56 @@ class OrderItemDetail {
   final int? newerVersionNo;
 }
 
+/// Moyen de paiement à la réception (lot 8.3).
+enum PaymentMethod {
+  cash('cash', 'Espèces'),
+  mobileMoney('mobile_money', 'Mobile money'),
+  other('other', 'Autre');
+
+  const PaymentMethod(this.code, this.label);
+  final String code;
+  final String label;
+
+  static PaymentMethod of(String code) => values.firstWhere((m) => m.code == code, orElse: () => other);
+}
+
+/// Encaissement d'une commande, avec son numéro de reçu.
+class PaymentView {
+  const PaymentView({
+    required this.id,
+    required this.receiptNumber,
+    required this.amountFcfa,
+    required this.method,
+    required this.receivedAt,
+    this.reference,
+    this.voided = false,
+    this.voidReason,
+    this.receivedBy,
+  });
+
+  factory PaymentView.fromJson(Map<String, dynamic> j) => PaymentView(
+    id: j['id'] as String,
+    receiptNumber: j['receipt_number'] as String,
+    amountFcfa: (j['amount_fcfa'] as num).toInt(),
+    method: PaymentMethod.of(j['method'] as String),
+    receivedAt: DateTime.parse(j['received_at'] as String),
+    reference: j['reference'] as String?,
+    voided: j['voided'] as bool? ?? false,
+    voidReason: j['void_reason'] as String?,
+    receivedBy: j['received_by'] as String?,
+  );
+
+  final String id;
+  final String receiptNumber;
+  final int amountFcfa;
+  final PaymentMethod method;
+  final DateTime receivedAt;
+  final String? reference;
+  final bool voided;
+  final String? voidReason;
+  final String? receivedBy;
+}
+
 /// Avis du client sur une ligne de sa commande.
 class MyReview {
   const MyReview({required this.id, required this.rating, this.comment, this.hiddenReason});
@@ -214,6 +264,9 @@ class OrderDetail {
     this.note,
     this.pickupPlace,
     this.deliveryDate,
+    this.paidFcfa = 0,
+    this.balanceFcfa,
+    this.payments = const [],
     this.isSamplePricing = false,
     this.canCancel = false,
     this.canRequestChange = false,
@@ -236,6 +289,11 @@ class OrderDetail {
       createdAt: DateTime.parse(j['created_at'] as String),
       pickupPlace: place is String && place.trim().isNotEmpty ? place : null,
       deliveryDate: j['delivery_date'] == null ? null : DateTime.parse(j['delivery_date'] as String),
+      paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
+      balanceFcfa: (j['balance_fcfa'] as num?)?.toInt(),
+      payments: [
+        for (final p in (j['payments'] as List? ?? const []).cast<Map<String, dynamic>>()) PaymentView.fromJson(p),
+      ],
       canCancel: j['can_cancel'] as bool? ?? false,
       canRequestChange: j['can_request_change'] as bool? ?? false,
       items: [
@@ -263,6 +321,11 @@ class OrderDetail {
 
   /// Date de livraison prévue par la boutique (lot 8.2).
   final DateTime? deliveryDate;
+
+  /// Encaissements (lot 8.3) : payé, reste à payer, reçus.
+  final int paidFcfa;
+  final int? balanceFcfa;
+  final List<PaymentView> payments;
   final Map<String, dynamic>? address;
   final String contactPhone;
   final String? note;

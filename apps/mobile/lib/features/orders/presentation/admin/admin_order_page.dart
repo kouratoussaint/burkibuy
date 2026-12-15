@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../payments_widgets.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_text_field.dart';
@@ -278,6 +279,8 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   Text('Paiement à la réception.', style: muted),
                 ],
               ),
+              const SizedBox(height: MmSpace.s3),
+              PaymentsTile(order: o, staff: true, onChanged: () => ref.invalidate(adminOrderProvider(widget.orderId))),
               const SizedBox(height: MmSpace.s3),
               MmTile(
                 title: 'Notes internes',

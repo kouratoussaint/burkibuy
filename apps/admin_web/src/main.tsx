@@ -24,6 +24,7 @@ import { ReviewsAdminPage } from './features/reviews/ReviewsAdminPage'
 import { TestDataPage } from './features/testdata/TestDataPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { DeliveriesPage } from './features/deliveries/DeliveriesPage'
+import { PaymentsPage } from './features/payments/PaymentsPage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
 import { PricingPage } from './features/pricing/PricingPage'
@@ -51,8 +52,12 @@ const router = createBrowserRouter([
       { path: 'donnees-test', element: <TestDataPage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'livraisons', element: <DeliveriesPage /> },
+      { path: 'paiements', element: <PaymentsPage /> },
       { index: true, element: <HomeRedirect /> },
-      ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({ path: i.path.slice(1), element: <PendingPage /> })),
+      ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({
+        path: i.path.slice(1),
+        element: <PendingPage />,
+      })),
     ],
   },
 ])
@@ -69,7 +74,9 @@ createRoot(root).render(
         </SessionProvider>
       </QueryClientProvider>
     ) : (
-      <p className="mm-center">Configuration manquante : renseigner VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY.</p>
+      <p className="mm-center">
+        Configuration manquante : renseigner VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY.
+      </p>
     )}
   </StrictMode>,
 )

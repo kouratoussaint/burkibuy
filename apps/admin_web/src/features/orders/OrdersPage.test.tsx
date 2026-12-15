@@ -59,6 +59,9 @@ const detail: OrderDetail = {
     { to_status: 'cancelled', requires_comment: true, blocked_reason: null },
   ],
   can_decide_changes: true,
+  paid_fcfa: 0,
+  balance_fcfa: 18000,
+  payments: [],
 }
 
 function renderPage() {
