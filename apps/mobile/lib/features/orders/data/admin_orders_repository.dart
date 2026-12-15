@@ -129,6 +129,58 @@ class AdminOrderDetail {
 }
 
 /// Module Commandes de l'administration (lot 6.7) : tout passe par des RPC contrôlées par le serveur.
+/// Livraison à faire (lot 8.2), lue par courier_deliveries.
+class DeliveryRow {
+  const DeliveryRow({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.contactPhone,
+    required this.totalFcfa,
+    required this.articles,
+    required this.transitions,
+    this.address,
+    this.deliveryDate,
+    this.courierId,
+    this.courierName,
+    this.customerName,
+  });
+
+  factory DeliveryRow.fromJson(Map<String, dynamic> j) => DeliveryRow(
+    id: j['id'] as String,
+    number: j['number'] as String,
+    status: j['status'] as String,
+    contactPhone: j['contact_phone'] as String,
+    totalFcfa: (j['total_fcfa'] as num).toInt(),
+    articles: (j['articles'] as num? ?? 0).toInt(),
+    address: j['address'] == null ? null : Map<String, dynamic>.from(j['address'] as Map),
+    deliveryDate: j['delivery_date'] == null ? null : DateTime.parse(j['delivery_date'] as String),
+    courierId: j['courier_id'] as String?,
+    courierName: j['courier_name'] as String?,
+    customerName: j['customer_name'] as String?,
+    transitions: [
+      for (final t in (j['transitions'] as List? ?? const []).cast<Map<String, dynamic>>())
+        if (t['to_status'] != 'cancelled')
+          (to: t['to_status'] as String, requiresComment: t['requires_comment'] as bool? ?? false),
+    ],
+  );
+
+  final String id;
+  final String number;
+  final String status;
+  final String contactPhone;
+  final int totalFcfa;
+  final int articles;
+  final Map<String, dynamic>? address;
+  final DateTime? deliveryDate;
+  final String? courierId;
+  final String? courierName;
+  final String? customerName;
+  final List<({String to, bool requiresComment})> transitions;
+}
+
+typedef Courier = ({String id, String name});
+
 class AdminOrdersRepository {
   AdminOrdersRepository(this._client);
 
@@ -167,6 +219,31 @@ class AdminOrdersRepository {
     () async => _client.rpc<dynamic>(
       'transition_order',
       params: {'p_order_id': id, 'p_from': from, 'p_to': to, 'p_comment': comment},
+    ),
+  );
+
+  Future<List<DeliveryRow>> deliveries({bool all = false}) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('courier_deliveries', params: {'p_all': all});
+    return [for (final r in rows.cast<Map<String, dynamic>>()) DeliveryRow.fromJson(r)];
+  });
+
+  Future<List<Courier>> couriers() => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('delivery_couriers');
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>()) (id: r['id'] as String, name: r['name'] as String? ?? ''),
+    ];
+  });
+
+  Future<void> setDelivery(String orderId, {String? courierId, DateTime? date}) => _guard(
+    () async => _client.rpc<dynamic>(
+      'set_order_delivery',
+      params: {
+        'p_order_id': orderId,
+        'p_courier_id': courierId,
+        'p_date': date == null
+            ? null
+            : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+      },
     ),
   );
 

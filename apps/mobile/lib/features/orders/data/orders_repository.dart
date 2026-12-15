@@ -213,6 +213,7 @@ class OrderDetail {
     this.address,
     this.note,
     this.pickupPlace,
+    this.deliveryDate,
     this.isSamplePricing = false,
     this.canCancel = false,
     this.canRequestChange = false,
@@ -234,6 +235,7 @@ class OrderDetail {
       isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
       createdAt: DateTime.parse(j['created_at'] as String),
       pickupPlace: place is String && place.trim().isNotEmpty ? place : null,
+      deliveryDate: j['delivery_date'] == null ? null : DateTime.parse(j['delivery_date'] as String),
       canCancel: j['can_cancel'] as bool? ?? false,
       canRequestChange: j['can_request_change'] as bool? ?? false,
       items: [
@@ -258,6 +260,9 @@ class OrderDetail {
   final String number;
   final String status;
   final Fulfillment fulfillment;
+
+  /// Date de livraison prévue par la boutique (lot 8.2).
+  final DateTime? deliveryDate;
   final Map<String, dynamic>? address;
   final String contactPhone;
   final String? note;

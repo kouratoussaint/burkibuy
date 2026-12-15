@@ -24,9 +24,19 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
   changent pas.
 - Tous les contrôles sont faits par le serveur (`admin_update_settings`) ; au moins un mode de remise reste proposé.
 
+## Règles du lot 8.2
+
+- Un responsable des commandes (orders.manage) confie une commande à livrer à un membre de l'équipe chargé des
+  livraisons (deliveries.manage) et fixe la date prévue ; le livreur est prévenu (« Livraison confiée »).
+- Le livreur voit ses livraisons (client, téléphone, adresse, montant à encaisser, date) ; il part en livraison, note la
+  remise (note facultative) ou l'échec (motif obligatoire, nouvelle date facultative). Il ne peut que reporter la date
+  de ses propres livraisons, pas les confier à un autre.
+- Une livraison confiée n'est menée que par son livreur ou par un responsable. Le client voit la date prévue.
+
 ## Avancement
 
 | Lot | État |
 | --- | --- |
 | Données de test | Fait (15/12/2026, demandé) : 20 T-shirts de démonstration sur staging et écran « Données de test » (voir rapport du jalon 7) |
 | 8.1 | Fait (15/12/2026) : écran Paramètres Android et Web ; RPC `admin_get_settings` / `admin_update_settings` avec contrôles ; frais de livraison par ville sans grille ; migration `20261215300000_parametres.sql`, 15 tests pgTAP |
+| 8.2 | Fait (15/12/2026) : module Livraisons Android et Web (mes livraisons / toutes), livreur et date prévue, départ, livrée avec note, échec avec motif et nouvelle date, retour ; appel et WhatsApp du client ; date prévue dans le suivi client ; migration `20261215320000_livraisons.sql`, 21 tests pgTAP |
