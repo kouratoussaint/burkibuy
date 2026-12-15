@@ -63,6 +63,10 @@ class _EditorState extends ConsumerState<_Editor> {
   late final _slug = TextEditingController(text: widget.product?.slug);
   late final _description = TextEditingController(text: widget.product?.description);
   late final _kind = TextEditingController(text: widget.product?.productKind);
+  late final _price = TextEditingController(text: widget.product?.priceFcfa?.toString());
+  late final _promo = TextEditingController(text: widget.product?.promoPriceFcfa?.toString());
+  late DateTime? _promoStart = widget.product?.promoStartsAt?.toLocal();
+  late DateTime? _promoEnd = widget.product?.promoEndsAt?.toLocal();
   late String? _categoryId = widget.product?.categoryId;
   late bool _slugTouched = widget.product != null;
   bool _saving = false;
@@ -76,6 +80,8 @@ class _EditorState extends ConsumerState<_Editor> {
     _slug.dispose();
     _description.dispose();
     _kind.dispose();
+    _price.dispose();
+    _promo.dispose();
     super.dispose();
   }
 
@@ -88,7 +94,26 @@ class _EditorState extends ConsumerState<_Editor> {
     productKind: _kind.text,
     position: _product?.position ?? 0,
     status: _product?.status ?? PublicationStatus.draft,
+    priceFcfa: parseFcfa(_price.text),
+    promoPriceFcfa: parseFcfa(_promo.text),
+    promoStartsAt: _promoStart,
+    promoEndsAt: _promoEnd,
   );
+
+  Future<void> _pickDate({required bool start}) async {
+    final now = DateTime.now();
+    final current = start ? _promoStart : _promoEnd;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+      helpText: start ? 'Début de la promotion' : 'Fin de la promotion',
+    );
+    if (picked == null) return;
+    // Début : 0 h ; fin : le lendemain à 0 h (le jour choisi est inclus).
+    setState(() => start ? _promoStart = picked : _promoEnd = picked.add(const Duration(days: 1)));
+  }
 
   Future<void> _run(Future<void> Function() action, String success) async {
     setState(() {
@@ -258,6 +283,73 @@ class _EditorState extends ConsumerState<_Editor> {
               ],
             ),
             const SizedBox(height: MmSpace.s4),
+            MmTile(
+              title: 'Prix et promotion',
+              icon: Icons.sell_outlined,
+              children: [
+                MmTextField(
+                  label: 'Prix de vente (FCFA)',
+                  hint: 'Ex. 5000 — sans prix, l’article n’est pas en vente',
+                  controller: _price,
+                  keyboardType: TextInputType.number,
+                  showLabelAbove: true,
+                  validator: (v) => (v == null || v.trim().isEmpty || parseFcfa(v) != null) ? null : 'Montant en FCFA.',
+                ),
+                MmTextField(
+                  label: 'Prix promotionnel (FCFA, facultatif)',
+                  hint: 'L’ancien prix s’affiche barré',
+                  controller: _promo,
+                  keyboardType: TextInputType.number,
+                  showLabelAbove: true,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return null;
+                    final promo = parseFcfa(v), price = parseFcfa(_price.text);
+                    if (promo == null) return 'Montant en FCFA.';
+                    if (price != null && promo >= price) return 'Inférieur au prix de vente.';
+                    return null;
+                  },
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.event_outlined),
+                        label: Text(_promoStart == null ? 'Début : immédiat' : 'Début : ${_day(_promoStart!)}'),
+                        onPressed: () => _pickDate(start: true),
+                      ),
+                    ),
+                    const SizedBox(width: MmSpace.s2),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.event_busy_outlined),
+                        label: Text(
+                          _promoEnd == null
+                              ? 'Fin : sans limite'
+                              : 'Fin : ${_day(_promoEnd!.subtract(const Duration(days: 1)))}',
+                        ),
+                        onPressed: () => _pickDate(start: false),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_promoStart != null || _promoEnd != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => setState(() {
+                        _promoStart = null;
+                        _promoEnd = null;
+                      }),
+                      child: const Text('Retirer les dates'),
+                    ),
+                  ),
+                Text(
+                  'Une variante peut avoir son propre prix (fiche de la variante).',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: MmSpace.s4),
             if (p == null)
               const MmTile(
                 children: [
@@ -380,7 +472,14 @@ class _VariantsTile extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(v.label.isEmpty ? v.sku : v.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(v.sku, style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        [
+                          v.sku,
+                          if (v.priceFcfa != null) 'prix propre : ${v.priceFcfa} FCFA',
+                          if (v.promoPriceFcfa != null) 'promo : ${v.promoPriceFcfa} FCFA',
+                        ].join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
@@ -389,21 +488,7 @@ class _VariantsTile extends ConsumerWidget {
                 value: v.available,
                 activeThumbColor: MmColors.tile,
                 activeTrackColor: MmColors.success,
-                onChanged: (on) => run(
-                  () => repo.saveVariant(
-                    ProductVariant(
-                      id: v.id,
-                      productId: v.productId,
-                      sku: v.sku,
-                      size: v.size,
-                      colorName: v.colorName,
-                      colorHex: v.colorHex,
-                      material: v.material,
-                      available: on,
-                      position: v.position,
-                    ),
-                  ),
-                ),
+                onChanged: (on) => run(() => repo.saveVariant(v.withAvailability(on))),
               ),
               IconButton(
                 tooltip: 'Retirer la variante',
@@ -453,6 +538,8 @@ class _VariantSheetState extends ConsumerState<_VariantSheet> {
   late final _color = TextEditingController(text: widget.variant?.colorName);
   late final _hex = TextEditingController(text: widget.variant?.colorHex);
   late final _material = TextEditingController(text: widget.variant?.material);
+  late final _vPrice = TextEditingController(text: widget.variant?.priceFcfa?.toString());
+  late final _vPromo = TextEditingController(text: widget.variant?.promoPriceFcfa?.toString());
   late final _sku = TextEditingController(text: widget.variant?.sku ?? suggestSku(widget.productSlug, null, null));
   late bool _skuTouched = widget.variant != null;
   bool _saving = false;
@@ -460,7 +547,7 @@ class _VariantSheetState extends ConsumerState<_VariantSheet> {
 
   @override
   void dispose() {
-    for (final c in [_size, _color, _hex, _material, _sku]) {
+    for (final c in [_size, _color, _hex, _material, _sku, _vPrice, _vPromo]) {
       c.dispose();
     }
     super.dispose();
@@ -492,6 +579,8 @@ class _VariantSheetState extends ConsumerState<_VariantSheet> {
               material: _nullable(_material),
               available: widget.variant?.available ?? true,
               position: widget.variant?.position ?? widget.nextPosition,
+              priceFcfa: parseFcfa(_vPrice.text),
+              promoPriceFcfa: parseFcfa(_vPromo.text),
             ),
           );
       if (mounted) Navigator.pop(context, true);
@@ -594,6 +683,37 @@ class _VariantSheetState extends ConsumerState<_VariantSheet> {
                 },
                 validator: (v) =>
                     RegExp(r'^[A-Z0-9]+(-[A-Z0-9]+)*$').hasMatch(v ?? '') ? null : 'Majuscules, chiffres et tirets.',
+              ),
+              const SizedBox(height: MmSpace.s3),
+              Row(
+                children: [
+                  Expanded(
+                    child: MmTextField(
+                      label: 'Prix propre (facultatif)',
+                      hint: 'Sinon celui de l’article',
+                      controller: _vPrice,
+                      keyboardType: TextInputType.number,
+                      showLabelAbove: true,
+                      validator: (v) => (v == null || v.trim().isEmpty || parseFcfa(v) != null) ? null : 'FCFA',
+                    ),
+                  ),
+                  const SizedBox(width: MmSpace.s3),
+                  Expanded(
+                    child: MmTextField(
+                      label: 'Promo propre (facultatif)',
+                      controller: _vPromo,
+                      keyboardType: TextInputType.number,
+                      showLabelAbove: true,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final promo = parseFcfa(v), price = parseFcfa(_vPrice.text);
+                        if (promo == null) return 'FCFA';
+                        if (price != null && promo >= price) return 'Inférieur au prix';
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: MmSpace.s4),
               MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
@@ -843,3 +963,12 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
     );
   }
 }
+
+/// Montant en FCFA saisi (espaces et séparateurs ignorés) ; null si vide ou invalide.
+int? parseFcfa(String input) {
+  final digits = input.replaceAll(RegExp(r'[\s\u202f.,]'), '');
+  if (digits.isEmpty || !RegExp(r'^\d{1,9}$').hasMatch(digits)) return null;
+  return int.parse(digits);
+}
+
+String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

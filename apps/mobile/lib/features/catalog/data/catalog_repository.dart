@@ -107,6 +107,10 @@ class ProductDetail {
     this.description,
     this.productKind,
     this.position = 0,
+    this.priceFcfa,
+    this.promoPriceFcfa,
+    this.promoStartsAt,
+    this.promoEndsAt,
   });
 
   factory ProductDetail.fromJson(Map<String, dynamic> j) => ProductDetail(
@@ -118,6 +122,10 @@ class ProductDetail {
     productKind: j['product_kind'] as String?,
     position: (j['position'] as num?)?.toInt() ?? 0,
     status: PublicationStatus.parse(j['status'] as String),
+    priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
+    promoPriceFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
+    promoStartsAt: j['promo_starts_at'] == null ? null : DateTime.parse(j['promo_starts_at'] as String),
+    promoEndsAt: j['promo_ends_at'] == null ? null : DateTime.parse(j['promo_ends_at'] as String),
   );
 
   final String id;
@@ -129,6 +137,12 @@ class ProductDetail {
   final int position;
   final PublicationStatus status;
 
+  /// Prix de vente et promotion (lot 7.1, D20) ; null : article non vendable.
+  final int? priceFcfa;
+  final int? promoPriceFcfa;
+  final DateTime? promoStartsAt;
+  final DateTime? promoEndsAt;
+
   Map<String, dynamic> toRow() => {
     'category_id': categoryId,
     'slug': slug,
@@ -136,6 +150,10 @@ class ProductDetail {
     'description': (description?.trim().isEmpty ?? true) ? null : description!.trim(),
     'product_kind': (productKind?.trim().isEmpty ?? true) ? null : productKind!.trim(),
     'position': position,
+    'price_fcfa': priceFcfa,
+    'promo_price_fcfa': promoPriceFcfa,
+    'promo_starts_at': promoStartsAt?.toUtc().toIso8601String(),
+    'promo_ends_at': promoEndsAt?.toUtc().toIso8601String(),
   };
 }
 
@@ -150,6 +168,8 @@ class ProductVariant {
     this.material,
     this.available = true,
     this.position = 0,
+    this.priceFcfa,
+    this.promoPriceFcfa,
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> j) => ProductVariant(
@@ -162,6 +182,8 @@ class ProductVariant {
     material: j['material'] as String?,
     available: j['availability'] == 'available',
     position: (j['position'] as num?)?.toInt() ?? 0,
+    priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
+    promoPriceFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
   );
 
   final String? id;
@@ -174,6 +196,25 @@ class ProductVariant {
   final bool available;
   final int position;
 
+  /// Prix et promotion propres à la variante (sinon ceux de l'article).
+  final int? priceFcfa;
+  final int? promoPriceFcfa;
+
+  /// Copie avec une autre disponibilité (le reste, prix compris, est conservé).
+  ProductVariant withAvailability(bool on) => ProductVariant(
+    id: id,
+    productId: productId,
+    sku: sku,
+    size: size,
+    colorName: colorName,
+    colorHex: colorHex,
+    material: material,
+    available: on,
+    position: position,
+    priceFcfa: priceFcfa,
+    promoPriceFcfa: promoPriceFcfa,
+  );
+
   String get label => [size, colorName].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
 
   Map<String, dynamic> toRow() => {
@@ -185,6 +226,8 @@ class ProductVariant {
     'material': material,
     'availability': available ? 'available' : 'unavailable',
     'position': position,
+    'price_fcfa': priceFcfa,
+    'promo_price_fcfa': promoPriceFcfa,
   };
 }
 
@@ -289,7 +332,10 @@ class CatalogRepository {
   Future<ProductDetail> getProduct(String id) => _guard(() async {
     final row = await _client
         .from('products')
-        .select('id, category_id, slug, name, description, product_kind, position, status')
+        .select(
+          'id, category_id, slug, name, description, product_kind, position, status, '
+          'price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at',
+        )
         .eq('id', id)
         .single();
     return ProductDetail.fromJson(row);
@@ -316,7 +362,9 @@ class CatalogRepository {
   Future<List<ProductVariant>> listVariants(String productId) => _guard(() async {
     final rows = await _client
         .from('product_variants')
-        .select('id, product_id, sku, size, color_name, color_hex, material, availability, position')
+        .select(
+          'id, product_id, sku, size, color_name, color_hex, material, availability, position, price_fcfa, promo_price_fcfa',
+        )
         .eq('product_id', productId)
         .isFilter('archived_at', null)
         .order('position');

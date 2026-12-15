@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/features.dart';
 import '../../../notifications/presentation/notifications_page.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
@@ -47,7 +48,7 @@ class HomeTab extends ConsumerWidget {
                 _CategoryShortcuts(categories: value.usedCategories.take(4).toList(), onOpenShop: onOpenShop),
                 const SizedBox(height: MmSpace.s4),
               ],
-              const HomeCollectionsSection(),
+              if (personalizationEnabled(ref)) const HomeCollectionsSection(),
               _SectionHeader(title: 'Nos produits', onSeeAll: () => onOpenShop(null)),
               const SizedBox(height: MmSpace.s2),
               if (value.products.isEmpty)

@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/features.dart';
 import '../../../cart/presentation/cart_page.dart';
+import '../../../orders/presentation/checkout_page.dart';
+import '../../../pricing/presentation/quote_widgets.dart' show QuantityStepper;
 import '../../data/catalog_repository.dart' show CatalogFailure;
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
@@ -46,6 +49,8 @@ class _ProductPageState extends ConsumerState<ProductPage> {
   int _page = 0;
   String? _color;
   String? _size;
+  int _quantity = 1;
+  bool _buying = false;
 
   @override
   void dispose() {
@@ -128,6 +133,38 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       }
     }
 
+    // Boutique (D20) : l'article lui-même, à son prix, dans la variante choisie.
+    final personalization = personalizationEnabled(ref);
+    final now = DateTime.now();
+    final shownVariant = selectedVariant ?? (sizes.isEmpty ? variant : null);
+    final shownPrice = shownVariant == null ? product.fromPrice(now) : product.priceOf(shownVariant, now);
+    final forSale = template == null && product.isForSale;
+    Future<void> buy({required bool checkout}) async {
+      final v = chosenVariant();
+      if (v == null) return;
+      if (product.priceOf(v, now) == null) {
+        MmToast.show(context, 'Cette variante n\'a pas encore de prix.', kind: MmBannerKind.warning);
+        return;
+      }
+      setState(() => _buying = true);
+      try {
+        await ref
+            .read(cartRepositoryProvider)
+            .addArticle(productId: product.id, lines: [(variantId: v.id, quantity: _quantity)]);
+        ref.invalidate(cartProvider);
+        if (!context.mounted) return;
+        if (checkout) {
+          unawaited(context.push(CheckoutPage.route));
+        } else {
+          MmToast.show(context, 'Ajouté au panier.', kind: MmBannerKind.success);
+        }
+      } on CatalogFailure catch (e) {
+        if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+      } finally {
+        if (mounted) setState(() => _buying = false);
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         actions: [
@@ -180,6 +217,15 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           ],
           const SizedBox(height: MmSpace.s4),
           Text(product.name, style: text.headlineSmall),
+          if (template == null) ...[
+            const SizedBox(height: MmSpace.s2),
+            ShopPriceText(
+              key: const ValueKey('product-price'),
+              price: shownPrice,
+              fromPrefix: shownVariant == null && product.hasVariablePrice,
+              large: true,
+            ),
+          ],
           if (product.description != null && product.description!.isNotEmpty) ...[
             const SizedBox(height: MmSpace.s2),
             Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
@@ -256,19 +302,51 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ),
               if (!product.hasAvailableVariant && product.variants.isNotEmpty)
                 const MmBanner(kind: MmBannerKind.warning, message: 'Ce produit est momentanément indisponible.'),
+              if (forSale) ...[
+                Row(
+                  children: [
+                    Expanded(child: Text('Quantité', style: text.titleSmall)),
+                    QuantityStepper(value: _quantity, onChanged: (q) => setState(() => _quantity = q), max: 999),
+                  ],
+                ),
+              ],
             ],
           ),
         ],
       ),
       bottomNavigationBar: MmActionBar(
         children: [
-          if (template == null)
-            MmButton(
-              label: 'Personnaliser',
-              icon: Icons.arrow_forward,
-              onPressed: canAct && widget.templateId == null ? customize : null,
-            )
-          else if (template.customizable)
+          if (template == null) ...[
+            if (forSale || !personalization)
+              Row(
+                children: [
+                  Expanded(
+                    child: MmButton(
+                      label: 'Ajouter au panier',
+                      variant: MmButtonVariant.secondary,
+                      onPressed: canAct && forSale && !_buying ? () => buy(checkout: false) : null,
+                    ),
+                  ),
+                  const SizedBox(width: MmSpace.s3),
+                  Expanded(
+                    child: MmButton(
+                      label: 'Commander',
+                      loading: _buying,
+                      onPressed: canAct && forSale && !_buying ? () => buy(checkout: true) : null,
+                    ),
+                  ),
+                ],
+              ),
+            if (personalization) ...[
+              if (forSale) const SizedBox(height: MmSpace.s2),
+              MmButton(
+                label: 'Personnaliser',
+                icon: Icons.arrow_forward,
+                variant: forSale ? MmButtonVariant.text : MmButtonVariant.primary,
+                onPressed: canAct && widget.templateId == null ? customize : null,
+              ),
+            ],
+          ] else if (template.customizable)
             Row(
               children: [
                 Expanded(

@@ -54,6 +54,17 @@ réglage `features.personalization` (faux par défaut).
 | 7.4 | Commande simplifiée : confirmation par l'atelier avec réservation du stock, statuts, libellés et notifications adaptés, admin Commandes |
 | 7.5 | Clôture : rapport, démonstration « je publie un T-shirt en promotion, un client le commande, l'atelier confirme, le client laisse un avis » |
 
+## Avancement
+
+| Lot | État |
+| --- | --- |
+| Icône | Fait (15/12/2026) : symbole du logo officiel extrait sans retouche, fond blanc ; icône Android classique et adaptative, Google Play 512 px, favicon admin Web (`scripts/brand/generate_icons.py`) |
+| 7.1 | Fait (15/12/2026) : prix de l'article et prix propre par variante, promotion (prix barré, dates), `private.variant_price` ; devis, panier et commande des articles de la boutique **sans grille** (la grille ne sert plus qu'aux frais de livraison et aux articles personnalisés) ; saisie dans l'admin Android et Web ; fiche article : prix, ancien prix barré, réduction, quantité, « Ajouter au panier » et « Commander » ; personnalisation masquée (onglet Créer, Mes créations, collections) par `features.personalization` ; 22 tests pgTAP |
+
+**Livraison** : tant qu'aucune grille n'est publiée avec des frais de livraison, seul le retrait est possible. Pour
+livrer, publier une grille (Tarification) contenant au moins une règle « Livraison » ; ses autres règles ne
+s'appliquent qu'aux articles personnalisés.
+
 ## Après
 
 J8 (inchangé) : livraison, encaissement, statistiques. Plus tard : personnalisation (éditeur, revue humaine, 3D).

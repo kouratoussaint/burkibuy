@@ -34,6 +34,8 @@ class ShopVariant {
     this.material,
     this.available = true,
     this.position = 0,
+    this.priceFcfa,
+    this.promoPriceFcfa,
   });
 
   factory ShopVariant.fromJson(Map<String, dynamic> j) => ShopVariant(
@@ -45,6 +47,8 @@ class ShopVariant {
     material: j['material'] as String?,
     available: (j['availability'] ?? 'available') == 'available',
     position: (j['position'] as num?)?.toInt() ?? 0,
+    priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
+    promoPriceFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
   );
 
   final String id;
@@ -56,6 +60,10 @@ class ShopVariant {
   final bool available;
   final int position;
 
+  /// Prix propre à la variante (sinon celui de l'article) et promotion propre (lot 7.1).
+  final int? priceFcfa;
+  final int? promoPriceFcfa;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'sku': sku,
@@ -65,7 +73,18 @@ class ShopVariant {
     'material': material,
     'availability': available ? 'available' : 'unavailable',
     'position': position,
+    'price_fcfa': priceFcfa,
+    'promo_price_fcfa': promoPriceFcfa,
   };
+}
+
+/// Prix affiché d'une variante : normal, actuel (promotion comprise), promotion en cours.
+/// Même règle que le serveur (private.variant_price) ; le serveur reste seul juge à la commande.
+typedef ShopPrice = ({int regular, int current, bool onPromo});
+
+extension ShopPriceX on ShopPrice {
+  /// Réduction en pourcentage, arrondie (ex. 20 pour −20 %).
+  int get discountPercent => onPromo && regular > 0 ? ((regular - current) * 100 / regular).round() : 0;
 }
 
 class ShopMedia {
@@ -117,6 +136,10 @@ class ShopProduct {
     this.position = 0,
     this.variants = const [],
     this.media = const [],
+    this.priceFcfa,
+    this.promoPriceFcfa,
+    this.promoStartsAt,
+    this.promoEndsAt,
   });
 
   factory ShopProduct.fromJson(Map<String, dynamic> j) {
@@ -139,6 +162,10 @@ class ShopProduct {
       position: (j['position'] as num?)?.toInt() ?? 0,
       variants: variants,
       media: media,
+      priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
+      promoPriceFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
+      promoStartsAt: j['promo_starts_at'] == null ? null : DateTime.parse(j['promo_starts_at'] as String),
+      promoEndsAt: j['promo_ends_at'] == null ? null : DateTime.parse(j['promo_ends_at'] as String),
     );
   }
 
@@ -150,6 +177,40 @@ class ShopProduct {
   final int position;
   final List<ShopVariant> variants;
   final List<ShopMedia> media;
+
+  /// Prix de l'article et promotion (lot 7.1) ; null : article non vendable.
+  final int? priceFcfa;
+  final int? promoPriceFcfa;
+  final DateTime? promoStartsAt;
+  final DateTime? promoEndsAt;
+
+  bool promoWindowOpen(DateTime at) =>
+      (promoStartsAt == null || !promoStartsAt!.isAfter(at)) && (promoEndsAt == null || promoEndsAt!.isAfter(at));
+
+  /// Prix d'une variante à l'instant [at] (null : pas de prix).
+  ShopPrice? priceOf(ShopVariant v, DateTime at) {
+    final regular = v.priceFcfa ?? priceFcfa;
+    if (regular == null) return null;
+    final promo = v.promoPriceFcfa ?? promoPriceFcfa;
+    final onPromo = promo != null && promo < regular && promoWindowOpen(at);
+    return (regular: regular, current: onPromo ? promo : regular, onPromo: onPromo);
+  }
+
+  /// Prix « à partir de » : la variante disponible la moins chère (null : pas en vente).
+  ShopPrice? fromPrice(DateTime at) {
+    ShopPrice? best;
+    for (final v in variants.where((v) => v.available)) {
+      final p = priceOf(v, at);
+      if (p != null && (best == null || p.current < best.current)) best = p;
+    }
+    return best;
+  }
+
+  bool get isForSale => variants.any((v) => v.available && (v.priceFcfa ?? priceFcfa) != null);
+
+  /// Prix différents selon la variante (affiché « à partir de »).
+  bool get hasVariablePrice =>
+      {for (final v in variants.where((v) => v.available)) v.priceFcfa ?? priceFcfa}.length > 1;
 
   /// Photos affichables (le modèle 3D est réservé à l'aperçu, jalon 5).
   List<ShopMedia> get images => media.where((m) => m.kind != MediaKind.model3d).toList();
@@ -214,6 +275,10 @@ class ShopProduct {
     'position': position,
     'product_variants': [for (final v in variants) v.toJson()],
     'product_media': [for (final m in media) m.toJson()],
+    'price_fcfa': priceFcfa,
+    'promo_price_fcfa': promoPriceFcfa,
+    'promo_starts_at': promoStartsAt?.toIso8601String(),
+    'promo_ends_at': promoEndsAt?.toIso8601String(),
   };
 }
 

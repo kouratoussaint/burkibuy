@@ -16,6 +16,8 @@ final shopCatalogJson = {
       'description': 'Coton doux, idéal pour l\'été',
       'category_id': 'c-ts',
       'position': 0,
+      'price_fcfa': 5000,
+      'promo_price_fcfa': 4000,
       'product_variants': [
         {
           'id': 'v1',
@@ -38,6 +40,8 @@ final shopCatalogJson = {
         {
           'id': 'v3',
           'sku': 'TS-L-NOIR',
+          'price_fcfa': 6000,
+          'promo_price_fcfa': 5500,
           'size': 'L',
           'color_name': 'Noir',
           'color_hex': '#111827',

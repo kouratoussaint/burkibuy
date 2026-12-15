@@ -103,6 +103,11 @@ export const productSchema = z.object({
   position: z.number(),
   status,
   published_at: z.string().nullable(),
+  // Lot 7.1 (D20) : prix de vente et promotion ; sans prix, l'article n'est pas en vente.
+  price_fcfa: z.number().nullable(),
+  promo_price_fcfa: z.number().nullable(),
+  promo_starts_at: z.string().nullable(),
+  promo_ends_at: z.string().nullable(),
 })
 export type Product = z.infer<typeof productSchema>
 export type ProductInput = Omit<Product, 'id' | 'published_at'>
@@ -110,7 +115,9 @@ export type ProductInput = Omit<Product, 'id' | 'published_at'>
 export async function getProduct(id: string): Promise<Product> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, category_id, slug, name, description, product_kind, position, status, published_at')
+    .select(
+      'id, category_id, slug, name, description, product_kind, position, status, published_at, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at',
+    )
     .eq('id', id)
     .single()
   fail(error)
@@ -158,11 +165,13 @@ export const variantSchema = z.object({
   availability: z.enum(['available', 'unavailable']),
   position: z.number(),
   archived_at: z.string().nullable(),
+  price_fcfa: z.number().nullable(),
+  promo_price_fcfa: z.number().nullable(),
 })
 export type Variant = z.infer<typeof variantSchema>
 export type VariantInput = Omit<Variant, 'id' | 'archived_at'> & { id?: string }
 
-const VARIANT_COLUMNS = 'id, product_id, sku, size, color_name, color_hex, material, availability, position, archived_at'
+const VARIANT_COLUMNS = 'id, product_id, sku, size, color_name, color_hex, material, availability, position, archived_at, price_fcfa, promo_price_fcfa'
 
 export async function listVariants(productId: string): Promise<Variant[]> {
   const { data, error } = await supabase
@@ -277,4 +286,26 @@ export async function deleteMedia(media: Media): Promise<void> {
   const { error } = await supabase.from('product_media').delete().eq('id', media.id)
   fail(error)
   await supabase.storage.from(BUCKET).remove([media.path])
+}
+
+/** Montant en FCFA saisi (espaces ignorés) ; null si vide, NaN si invalide. */
+export function parseFcfa(input: string): number | null {
+  const digits = input.replace(/[\s\u202f.,]/g, '')
+  if (!digits) return null
+  return /^\d{1,9}$/.test(digits) ? Number(digits) : Number.NaN
+}
+
+/** Date du jour (AAAA-MM-JJ, heure locale) ↔ instant : début à 0 h ; fin le lendemain à 0 h (jour inclus). */
+export function dayToInstant(day: string, end: boolean): string | null {
+  if (!day) return null
+  const d = new Date(`${day}T00:00:00`)
+  if (end) d.setDate(d.getDate() + 1)
+  return d.toISOString()
+}
+export function instantToDay(iso: string | null, end: boolean): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (end) d.setDate(d.getDate() - 1)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }

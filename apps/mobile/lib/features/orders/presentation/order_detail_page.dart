@@ -266,11 +266,7 @@ class _OrderView extends ConsumerWidget {
           children: [
             for (final i in o.items) ...[
               row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
-              Text(
-                '${i.productName}'
-                '${i.isCreation ? ' · ma création${i.versionNo == null ? '' : ', version ${i.versionNo}'}' : ' · modèle'}',
-                style: muted,
-              ),
+              Text('${i.productName}${i.originLabel}', style: muted),
               Text(i.lines.join(' · '), style: text.bodyMedium),
               const SizedBox(height: MmSpace.s2),
             ],

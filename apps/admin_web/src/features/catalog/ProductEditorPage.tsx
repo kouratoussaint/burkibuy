@@ -4,11 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router'
 import {
   archiveVariant,
   createProduct,
+  dayToInstant,
   deleteMedia,
   getProduct,
+  instantToDay,
   listCategories,
   listMedia,
   listVariants,
+  parseFcfa,
   publicUrl,
   saveVariant,
   updateMedia,
@@ -59,6 +62,18 @@ function Editor({ product }: { product: Product | null }) {
   const [description, setDescription] = useState(product?.description ?? '')
   const [kind, setKind] = useState(product?.product_kind ?? '')
   const [position, setPosition] = useState(product?.position ?? 0)
+  const [price, setPrice] = useState(product?.price_fcfa?.toString() ?? '')
+  const [promo, setPromo] = useState(product?.promo_price_fcfa?.toString() ?? '')
+  const [promoStart, setPromoStart] = useState(instantToDay(product?.promo_starts_at ?? null, false))
+  const [promoEnd, setPromoEnd] = useState(instantToDay(product?.promo_ends_at ?? null, true))
+  const priceValue = parseFcfa(price)
+  const promoValue = parseFcfa(promo)
+  const priceError = Number.isNaN(priceValue) ? 'Montant en FCFA.' : null
+  const promoError = Number.isNaN(promoValue)
+    ? 'Montant en FCFA.'
+    : promoValue !== null && priceValue !== null && !Number.isNaN(priceValue) && promoValue >= priceValue
+      ? 'Inférieur au prix de vente.'
+      : null
   const [saved, setSaved] = useState(false)
 
   const fields = () => ({
@@ -68,6 +83,10 @@ function Editor({ product }: { product: Product | null }) {
     description: description.trim() || null,
     product_kind: kind.trim() || null,
     position,
+    price_fcfa: priceValue,
+    promo_price_fcfa: promoValue,
+    promo_starts_at: dayToInstant(promoStart, false),
+    promo_ends_at: dayToInstant(promoEnd, true),
   })
 
   const save = useMutation({
@@ -101,7 +120,7 @@ function Editor({ product }: { product: Product | null }) {
       className="mm-stack mm-editor"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (!priceError && !promoError) save.mutate()
       }}
     >
       <header className="mm-page-header">
@@ -181,6 +200,31 @@ function Editor({ product }: { product: Product | null }) {
         </label>
       </section>
 
+      <section className="mm-tile mm-stack" aria-labelledby="price-title">
+        <h2 id="price-title">Prix et promotion</h2>
+        <div className="mm-grid-2">
+          <label className="mm-field">
+            <span>Prix de vente (FCFA)</span>
+            <input inputMode="numeric" placeholder="Ex. 5000" value={price} aria-invalid={Boolean(priceError)} onChange={(e) => setPrice(e.target.value)} />
+            {priceError ? <small className="mm-error-text">{priceError}</small> : <small className="mm-muted">Sans prix, l’article n’est pas en vente.</small>}
+          </label>
+          <label className="mm-field">
+            <span>Prix promotionnel (facultatif)</span>
+            <input inputMode="numeric" placeholder="L’ancien prix s’affiche barré" value={promo} aria-invalid={Boolean(promoError)} onChange={(e) => setPromo(e.target.value)} />
+            {promoError && <small className="mm-error-text">{promoError}</small>}
+          </label>
+          <label className="mm-field">
+            <span>Début de la promotion</span>
+            <input type="date" value={promoStart} onChange={(e) => setPromoStart(e.target.value)} />
+          </label>
+          <label className="mm-field">
+            <span>Fin de la promotion (jour inclus)</span>
+            <input type="date" value={promoEnd} onChange={(e) => setPromoEnd(e.target.value)} />
+          </label>
+        </div>
+        <p className="mm-muted">Une variante peut avoir son propre prix (fiche de la variante). Dates vides : promotion immédiate et sans fin.</p>
+      </section>
+
       {product ? (
         <>
           <VariantsSection product={product} productSlug={slug} />
@@ -254,6 +298,7 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
                 <th>Couleur</th>
                 <th>Matière</th>
                 <th>SKU</th>
+                <th>Prix propre</th>
                 <th>Disponibilité</th>
                 <th aria-label="Actions" />
               </tr>
@@ -269,6 +314,10 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
                   <td>{v.material ?? '—'}</td>
                   <td>
                     <code>{v.sku}</code>
+                  </td>
+                  <td>
+                    {v.price_fcfa === null ? '—' : `${v.price_fcfa.toLocaleString('fr-FR')} FCFA`}
+                    {v.promo_price_fcfa !== null && ` (promo ${v.promo_price_fcfa.toLocaleString('fr-FR')})`}
                   </td>
                   <td>
                     <label className="mm-switch">
@@ -330,6 +379,14 @@ function VariantDialog(props: {
   const [colorHex, setColorHex] = useState(variant?.color_hex ?? '')
   const [material, setMaterial] = useState(variant?.material ?? '')
   const [sku, setSku] = useState(variant?.sku ?? '')
+  const [vPrice, setVPrice] = useState(variant?.price_fcfa?.toString() ?? '')
+  const [vPromo, setVPromo] = useState(variant?.promo_price_fcfa?.toString() ?? '')
+  const vPriceValue = parseFcfa(vPrice)
+  const vPromoValue = parseFcfa(vPromo)
+  const vPriceInvalid =
+    Number.isNaN(vPriceValue) ||
+    Number.isNaN(vPromoValue) ||
+    (vPromoValue !== null && vPriceValue !== null && vPromoValue >= vPriceValue)
   const [skuTouched, setSkuTouched] = useState(Boolean(variant))
   const autoSku = suggestSku(props.productSlug, size, colorName)
   const effectiveSku = skuTouched ? sku : autoSku
@@ -348,6 +405,8 @@ function VariantDialog(props: {
         material: material.trim() || null,
         availability: variant?.availability ?? 'available',
         position: variant?.position ?? props.nextPosition,
+        price_fcfa: vPriceValue,
+        promo_price_fcfa: vPromoValue,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['catalog'] })
@@ -365,7 +424,7 @@ function VariantDialog(props: {
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault()
-          if (!hexInvalid) save.mutate()
+          if (!hexInvalid && !vPriceInvalid) save.mutate()
         }}
       >
         <h2 id="variant-title">{variant ? 'Modifier la variante' : 'Nouvelle variante'}</h2>
@@ -401,6 +460,17 @@ function VariantDialog(props: {
             {hexInvalid && <small className="mm-error-text">Format attendu : #RRGGBB</small>}
           </label>
         </div>
+        <div className="mm-grid-2">
+          <label className="mm-field">
+            <span>Prix propre (facultatif)</span>
+            <input inputMode="numeric" placeholder="Sinon celui de l’article" value={vPrice} onChange={(e) => setVPrice(e.target.value)} />
+          </label>
+          <label className="mm-field">
+            <span>Promotion propre (facultatif)</span>
+            <input inputMode="numeric" value={vPromo} onChange={(e) => setVPromo(e.target.value)} />
+          </label>
+        </div>
+        {vPriceInvalid && <small className="mm-error-text">Montants en FCFA ; la promotion doit être inférieure au prix.</small>}
         <label className="mm-field">
           <span>Référence (SKU)</span>
           <input

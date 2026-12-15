@@ -6,7 +6,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/design_system/theme.dart';
 import 'package:monmood/features/cart/data/cart_repository.dart';
+import 'package:monmood/core/features.dart';
 import 'package:monmood/features/cart/presentation/cart_page.dart';
+import 'package:monmood/features/orders/presentation/checkout_page.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/catalog/data/shop_repository.dart';
 import 'package:monmood/features/catalog/domain/shop_models.dart';
@@ -105,6 +107,12 @@ void main() {
           lines: any(named: 'lines'),
         ),
       ).thenAnswer((_) async {});
+      when(
+        () => cart.addArticle(
+          productId: any(named: 'productId'),
+          lines: any(named: 'lines'),
+        ),
+      ).thenAnswer((_) async {});
       when(repo.cachedCatalog).thenAnswer((_) async => null);
       when(repo.fetchCatalog).thenAnswer((_) async => _catalog());
       when(repo.cachedFavorites).thenAnswer((_) async => <String>{});
@@ -129,6 +137,7 @@ void main() {
           ),
           GoRoute(path: '/creer/:productId', builder: (_, s) => Text('Atelier ${s.uri.query}')),
           GoRoute(path: CartPage.route, builder: (_, _) => const Text('Écran panier')),
+          GoRoute(path: CheckoutPage.route, builder: (_, _) => const Text('Écran commande')),
         ],
       );
       await tester.pumpWidget(
@@ -136,6 +145,7 @@ void main() {
           overrides: [
             shopRepositoryProvider.overrideWithValue(repo),
             cartRepositoryProvider.overrideWithValue(cart),
+            personalizationEnabledProvider.overrideWith((ref) async => false),
             catalogImageLoaderProvider.overrideWithValue(
               (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
             ),
@@ -187,18 +197,43 @@ void main() {
       expect(find.bySemanticsLabel('Ajouter T-shirt unisexe aux favoris'), findsOneWidget);
     });
 
-    testWidgets('Fiche produit : couleur, tailles indisponibles barrées, Personnaliser', (tester) async {
+    testWidgets('Fiche produit : couleur, tailles indisponibles barrées, prix et promotion', (tester) async {
       await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
       expect(find.text('T-shirt unisexe'), findsOneWidget);
       expect(find.text('Couleur : Blanc'), findsOneWidget);
       expect(find.bySemanticsLabel('Taille L, indisponible'), findsOneWidget);
+      String price() => tester
+          .widgetList<Text>(
+            find.descendant(of: find.byKey(const ValueKey('product-price')), matching: find.byType(Text)),
+          )
+          .map((t) => (t.data ?? '').replaceAll('\u202f', ' '))
+          .join(' | ');
+      expect(price(), 'À partir de 4 000 FCFA | 5 000 FCFA | −20 %');
+      expect(find.text('Personnaliser'), findsNothing, reason: 'personnalisation en pause (D20)');
       await tester.tap(find.bySemanticsLabel('Noir'));
       await tester.pump();
       expect(find.text('Couleur : Noir'), findsOneWidget);
-      expect(find.bySemanticsLabel('Taille L'), findsOneWidget);
-      await tester.tap(find.text('Personnaliser'));
+      await tester.tap(find.bySemanticsLabel('Taille L'));
+      await tester.pump();
+      expect(price(), '5 500 FCFA | 6 000 FCFA | −8 %', reason: 'prix et promotion propres à la variante');
+    });
+
+    testWidgets('Fiche produit : « Commander » ajoute l’article puis ouvre la commande', (tester) async {
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
+      await tester.tap(find.text('Commander'));
       await tester.pump();
       expect(find.text('Choisissez une taille.'), findsOneWidget);
+      await tester.ensureVisible(find.bySemanticsLabel('Taille M'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Taille M'));
+      await tester.pump();
+      await tester.ensureVisible(find.byTooltip('Augmenter la quantité'));
+      await tester.tap(find.byTooltip('Augmenter la quantité'));
+      await tester.pump();
+      await tester.tap(find.text('Commander'));
+      await tester.pumpAndSettle();
+      verify(() => cart.addArticle(productId: 'p-ts', lines: [(variantId: 'v1', quantity: 2)])).called(1);
+      expect(find.text('Écran commande'), findsOneWidget);
     });
 
     testWidgets('D12 : modèle personnalisable → « Commander » et « Personnaliser »', (tester) async {

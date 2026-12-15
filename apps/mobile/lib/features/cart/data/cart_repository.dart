@@ -145,6 +145,11 @@ class CartRepository {
         ),
       );
 
+  /// Ajoute un article de la boutique (D20), vendu tel quel à son prix.
+  Future<void> addArticle({required String productId, required List<QuoteLine> lines}) => _guard(
+    () async => _client.rpc<dynamic>('add_to_cart', params: {'p_product_id': productId, 'p_lines': _lines(lines)}),
+  );
+
   /// Ajoute un modèle publié tel quel (D12 « Commander »).
   Future<void> addTemplate({
     required String productId,

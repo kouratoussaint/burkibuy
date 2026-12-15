@@ -16,7 +16,7 @@ class ShopRepository {
   final SupabaseClient _client;
   final Future<SharedPreferences> _prefs;
 
-  static const cacheKey = 'shop.catalog.v1';
+  static const cacheKey = 'shop.catalog.v2';
 
   /// Favoris conservés par compte (un autre compte sur le même téléphone ne les voit pas).
   String get _favoritesKey => 'shop.favorites.v1.${_client.auth.currentUser?.id ?? 'anonyme'}';
@@ -46,7 +46,9 @@ class ShopRepository {
           .from('products')
           .select(
             'id, slug, name, description, category_id, position, '
-            'product_variants(id, sku, size, color_name, color_hex, material, availability, position, archived_at), '
+            'price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, '
+            'product_variants(id, sku, size, color_name, color_hex, material, availability, position, archived_at, '
+            'price_fcfa, promo_price_fcfa), '
             'product_media(id, variant_id, kind, path, alt_text, position)',
           )
           .eq('status', 'published')
