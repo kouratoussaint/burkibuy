@@ -55,7 +55,8 @@ Pour qu'un modèle réel remplace un modèle provisoire (dépôt : lot 5.5, ci-d
    `center` = position habituelle d'impression dans la face (0..1), `wrap: true` pour une face qui fait le tour.
    Sans cette description, les faces sont disposées comme celles du modèle provisoire du même type : le dépliage UV
    doit alors reprendre exactement les mêmes rectangles.
-5. Poids conseillé : moins de 30 000 triangles et moins de 2 Mo, pour les téléphones modestes.
+5. Poids conseillé : moins de 175 000 triangles et moins de 2 Mo, pour les téléphones modestes (au-delà : avertissement, pas de refus).
+6. Coordonnées de texture **entre 0 et 1** : des UV en millimètres de patron (export Marvelous Designer, CLO…) doivent être remises à l'échelle, sinon la création se répète en mosaïque.
 
 ## Déposer le modèle de l'atelier (lot 5.5)
 
@@ -67,8 +68,8 @@ côtés (`glb.ts` et `glb_inspection.dart`, testées aussi sur les 5 modèles pr
 | --- | --- | --- |
 | Format | pas un GLB glTF 2.0, fichier endommagé | — |
 | Taille | plus de 10 Mo | plus de 2 Mo |
-| Matériau `impression` | absent, ou surface sans coordonnées UV | — |
-| Détail | plus de 100 000 triangles | plus de 30 000 |
+| Matériau(x) `impression` | absent, surface sans coordonnées UV, ou UV hors de 0..1 | — |
+| Détail | — (jamais un refus, choix du 15/12/2026) | plus de 175 000 triangles |
 | Faces décrites par le fichier | description invalide (mêmes règles que la base) | — |
 
 On choisit ensuite le **type d'article** (tee-shirt, mug…) : il sert de disposition des faces si le fichier n'en décrit
@@ -77,3 +78,11 @@ que le fichier existe, qu'il est rangé dans le dossier de son produit, et la de
 Choisir ensuite un modèle provisoire ou « Aucun » supprime le fichier. Sur Android, le fichier est choisi dans les
 fichiers du téléphone (Téléchargements, Drive…).
 Côté client, l'aperçu télécharge le fichier (mis en cache par la WebView) ; il n'est plus signalé « provisoire ».
+
+## Exemple : tee-shirt Sketchfab (15/12/2026)
+
+« T Shirt » de funlab117 (Sketchfab, licence **CC BY 4.0** : crédit obligatoire dans l'application) : 237 938 triangles,
+UV en millimètres de patron, matériaux non nommés « impression ». Rendu conforme sans toucher à la géométrie : UV des
+patrons remises à l'échelle (devant 51 × 70 cm, dos 51 × 73 cm, manches 40 × 20 cm), matériaux renommés, rotation de 29°
+pour tourner le devant vers +Z, faces décrites dans le fichier. Fichier : `T-shirt-MONMOOD.glb` (6,5 Mo), remis au
+porteur de projet ; il ne figure pas dans le dépôt.

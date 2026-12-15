@@ -5,8 +5,9 @@ import 'dart:typed_data';
 /// (apps/admin_web/src/features/personalization/glb.ts) et la base (private.valid_model_layout).
 /// Cahier des charges : docs/architecture/MODELES_3D.md.
 const glbMaxBytes = 10 * 1024 * 1024;
-const glbMaxTriangles = 100000;
-const glbAdvisedTriangles = 30000;
+
+/// Au-delà : simple avertissement (choix du 15/12/2026), jamais un refus.
+const glbHeavyTriangles = 175000;
 const printMaterial = 'impression';
 const layoutFaces = ['front', 'back', 'left', 'right', 'other'];
 
@@ -93,31 +94,51 @@ GlbReport inspectGlb(Uint8List bytes) {
   report.materials = [
     for (final m in (gltf['materials'] as List<dynamic>? ?? const [])) ((m as Map)['name'] as String?) ?? '',
   ];
-  final print = report.materials.indexOf(printMaterial);
-  if (print < 0) {
+  // Plusieurs matériaux peuvent s'appeler « impression » (corps, manches…).
+  final print = {
+    for (var i = 0; i < report.materials.length; i++)
+      if (report.materials[i] == printMaterial) i,
+  };
+  if (print.isEmpty) {
     report.errors.add('Aucun matériau nommé « $printMaterial » : la création ne pourrait pas être posée.');
   }
   final accessors = gltf['accessors'] as List<dynamic>? ?? const [];
   int? countOf(Object? index) =>
       index is int && index < accessors.length ? ((accessors[index] as Map)['count'] as num?)?.toInt() : null;
+  var missingUv = false, uvOutside = false;
   for (final mesh in (gltf['meshes'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>()) {
     for (final p in (mesh['primitives'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>()) {
       if ((p['mode'] as num? ?? 4) != 4) continue;
       final attributes = p['attributes'] as Map<String, dynamic>? ?? const {};
       final count = p['indices'] != null ? countOf(p['indices']) : countOf(attributes['POSITION']);
       report.triangles += (count ?? 0) ~/ 3;
-      if (print >= 0 && p['material'] == print && !attributes.containsKey('TEXCOORD_0')) {
-        report.errors.add('Une surface « $printMaterial » n’a pas de coordonnées de texture (UV) : dépliage manquant.');
+      if (!print.contains(p['material'])) continue;
+      final uv = attributes['TEXCOORD_0'];
+      if (uv is! int || uv >= accessors.length) {
+        missingUv = true;
+      } else {
+        // Bornes déclarées du dépliage : hors de 0..1, la création se répéterait (motif en mosaïque).
+        final a = accessors[uv] as Map<String, dynamic>;
+        final bounds = [...?(a['min'] as List<dynamic>?), ...?(a['max'] as List<dynamic>?)];
+        if (bounds.any((v) => v is num && (v < -0.01 || v > 1.01))) uvOutside = true;
       }
     }
   }
+  if (missingUv) {
+    report.errors.add('Une surface « $printMaterial » n’a pas de coordonnées de texture (UV) : dépliage manquant.');
+  }
+  if (uvOutside) {
+    report.errors.add(
+      'Coordonnées de texture (UV) de la surface « $printMaterial » hors de 0..1 : la création se répéterait au lieu '
+      'd’être posée une fois (dépliage à remettre à l’échelle).',
+    );
+  }
   if (report.triangles == 0) {
     report.errors.add('Le fichier ne contient aucune surface.');
-  } else if (report.triangles > glbMaxTriangles) {
-    report.errors.add('Modèle trop détaillé : ${_fr(report.triangles)} triangles (100 000 au maximum).');
-  } else if (report.triangles > glbAdvisedTriangles) {
+  } else if (report.triangles > glbHeavyTriangles) {
     report.warnings.add(
-      '${_fr(report.triangles)} triangles : au-delà de 30 000, l’aperçu peut ralentir sur les téléphones modestes.',
+      '${_fr(report.triangles)} triangles : au-delà de 175 000, l’aperçu peut ralentir sur les téléphones modestes, '
+      'voire passer en 2D.',
     );
   }
   if (bytes.length > 2 * 1024 * 1024) report.warnings.add('Plus de 2 Mo : chargement plus long sur réseau mobile.');

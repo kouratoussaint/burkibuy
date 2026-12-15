@@ -4,8 +4,8 @@
  */
 
 export const GLB_MAX_BYTES = 10 * 1024 * 1024
-export const GLB_MAX_TRIANGLES = 100_000
-export const GLB_ADVISED_TRIANGLES = 30_000
+/** Au-delà : simple avertissement (choix du 15/12/2026), jamais un refus. */
+export const GLB_HEAVY_TRIANGLES = 175_000
 export const PRINT_MATERIAL = 'impression'
 export const FACES = ['front', 'back', 'left', 'right', 'other'] as const
 export type FaceKey = (typeof FACES)[number]
@@ -27,7 +27,7 @@ type Gltf = {
   extras?: { monmood?: unknown }
   materials?: { name?: string }[]
   meshes?: { primitives?: { attributes?: Record<string, number>; indices?: number; material?: number; mode?: number }[] }[]
-  accessors?: { count?: number }[]
+  accessors?: { count?: number; min?: number[]; max?: number[] }[]
 }
 
 const isNum = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
@@ -79,24 +79,35 @@ export function inspectGlb(buffer: ArrayBuffer): GlbReport {
   }
 
   report.materials = (gltf.materials ?? []).map((m) => m.name ?? '')
-  const print = report.materials.indexOf(PRINT_MATERIAL)
-  if (print < 0) report.errors.push(`Aucun matériau nommé « ${PRINT_MATERIAL} » : la création ne pourrait pas être posée.`)
+  // Plusieurs matériaux peuvent s'appeler « impression » (corps, manches…).
+  const print = new Set(report.materials.flatMap((name, i) => (name === PRINT_MATERIAL ? [i] : [])))
+  if (print.size === 0) report.errors.push(`Aucun matériau nommé « ${PRINT_MATERIAL} » : la création ne pourrait pas être posée.`)
 
+  let missingUv = false
+  let uvOutside = false
   for (const mesh of gltf.meshes ?? []) {
     for (const p of mesh.primitives ?? []) {
       if ((p.mode ?? 4) !== 4) continue
       const count = p.indices !== undefined ? gltf.accessors?.[p.indices]?.count : gltf.accessors?.[p.attributes?.POSITION ?? -1]?.count
       report.triangles += Math.floor((count ?? 0) / 3)
-      if (print >= 0 && p.material === print && p.attributes?.TEXCOORD_0 === undefined) {
-        report.errors.push(`Une surface « ${PRINT_MATERIAL} » n’a pas de coordonnées de texture (UV) : dépliage manquant.`)
-      }
+      if (p.material === undefined || !print.has(p.material)) continue
+      const uv = p.attributes?.TEXCOORD_0 === undefined ? undefined : gltf.accessors?.[p.attributes.TEXCOORD_0]
+      if (!uv) missingUv = true
+      // Bornes déclarées du dépliage : hors de 0..1, la création se répéterait (motif en mosaïque).
+      else if ([...(uv.min ?? []), ...(uv.max ?? [])].some((v) => v < -0.01 || v > 1.01)) uvOutside = true
     }
   }
+  if (missingUv) report.errors.push(`Une surface « ${PRINT_MATERIAL} » n’a pas de coordonnées de texture (UV) : dépliage manquant.`)
+  if (uvOutside) {
+    report.errors.push(
+      `Coordonnées de texture (UV) de la surface « ${PRINT_MATERIAL} » hors de 0..1 : la création se répéterait au lieu d’être posée une fois (dépliage à remettre à l’échelle).`,
+    )
+  }
   if (report.triangles === 0) report.errors.push('Le fichier ne contient aucune surface.')
-  else if (report.triangles > GLB_MAX_TRIANGLES) {
-    report.errors.push(`Modèle trop détaillé : ${report.triangles.toLocaleString('fr-FR')} triangles (100 000 au maximum).`)
-  } else if (report.triangles > GLB_ADVISED_TRIANGLES) {
-    report.warnings.push(`${report.triangles.toLocaleString('fr-FR')} triangles : au-delà de 30 000, l’aperçu peut ralentir sur les téléphones modestes.`)
+  else if (report.triangles > GLB_HEAVY_TRIANGLES) {
+    report.warnings.push(
+      `${report.triangles.toLocaleString('fr-FR')} triangles : au-delà de 175 000, l’aperçu peut ralentir sur les téléphones modestes, voire passer en 2D.`,
+    )
   }
   if (buffer.byteLength > 2 * 1024 * 1024) report.warnings.push('Plus de 2 Mo : chargement plus long sur réseau mobile.')
 
