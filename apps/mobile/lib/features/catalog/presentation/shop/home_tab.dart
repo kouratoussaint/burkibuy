@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,15 +17,16 @@ import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 
-/// Accueil client (maquette planche 01, écran « Accueil ») : logo et cloche, bannière
-/// « Crée ton style. Affiche ton mood. », bouton « Créer mon Mood », raccourcis catégories.
-/// « Nos collections » (modèles prédéfinis, lot 4.6) apparaît dès qu'une collection est
-/// publiée ; « Nos produits » présente le catalogue publié.
+/// Accueil client, design A « Marché » retenu (D21) : en-tête blanc (logo, favoris, notifications), recherche,
+/// raccourcis ronds (promotions, nouveautés, catégories), bannière « Ventes flash » avec compte à rebours,
+/// sections Ventes flash, Nouveautés, Meilleures ventes sur cartes blanches, puis « Recommandé pour vous ».
 class HomeTab extends ConsumerWidget {
   const HomeTab({super.key, required this.onOpenShop, required this.onCreate, this.onOpenShopFilter});
 
   /// Ouvre la Boutique, filtrée sur une catégorie (null = toutes).
   final ValueChanged<String?> onOpenShop;
+
+  /// Personnalisation (si active, D20).
   final VoidCallback onCreate;
 
   /// Ouvre la Boutique avec un filtre ou un tri (promotions, nouveautés).
@@ -35,46 +38,67 @@ class HomeTab extends ConsumerWidget {
     final personalization = personalizationEnabled(ref);
     final bestIds = ref.watch(bestSellersProvider).value ?? const <String>[];
     void openFilter(ShopFilter f) => onOpenShopFilter == null ? onOpenShop(null) : onOpenShopFilter!(f);
+    final value = catalog.value;
 
-    return RefreshIndicator(
-      color: MmColors.primary,
-      onRefresh: () => ref.read(shopCatalogProvider.notifier).refresh(),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSpace.s2, MmSizes.pageGutter, MmSpace.s6),
-        children: [
-          const Row(children: [MmLogo(height: 44), Spacer(), NotificationBell()]),
-          const SizedBox(height: MmSpace.s3),
-          _Hero(onCreate: onCreate, label: personalization ? 'Créer mon Mood' : 'Découvrir la boutique'),
-          const SizedBox(height: MmSpace.s4),
-          ...switch (catalog) {
-            AsyncData(:final value) => [
-              if (value.fromCache) ...[OfflineBanner(catalog: value), const SizedBox(height: MmSpace.s3)],
-              if (value.usedCategories.isNotEmpty) ...[
-                _CategoryShortcuts(categories: value.usedCategories.take(4).toList(), onOpenShop: onOpenShop),
-                const SizedBox(height: MmSpace.s4),
+    return ColoredBox(
+      color: MmColors.surfaceMuted,
+      child: RefreshIndicator(
+        color: MmColors.primary,
+        onRefresh: () => ref.read(shopCatalogProvider.notifier).refresh(),
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: MmSpace.s6),
+          children: [
+            _Header(
+              onSearch: () => openFilter(const ShopFilter()),
+              shortcuts: [
+                (
+                  icon: Icons.local_offer_outlined,
+                  label: 'Promos',
+                  onTap: () => openFilter(const ShopFilter(promoOnly: true)),
+                ),
+                (
+                  icon: Icons.auto_awesome_outlined,
+                  label: 'Nouveautés',
+                  onTap: () => openFilter(const ShopFilter(sort: ShopSort.newest)),
+                ),
+                if (value != null)
+                  for (final c in value.usedCategories)
+                    (icon: categoryIcon(c), label: c.name, onTap: () => onOpenShop(c.id)),
+                if (personalization) (icon: Icons.brush_outlined, label: 'Créer', onTap: onCreate),
               ],
-              if (personalizationEnabled(ref)) const HomeCollectionsSection(),
-              ..._sections(context, value, personalization, bestIds, openFilter),
-            ],
-            AsyncError(:final error) => [
-              MmBanner(
-                kind: MmBannerKind.error,
-                message: error is CatalogFailure ? error.message : 'Catalogue indisponible. Tirez pour réessayer.',
-              ),
-            ],
-            _ => [
-              const Padding(
-                padding: EdgeInsets.all(MmSpace.s6),
-                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-              ),
-            ],
-          },
-        ],
+            ),
+            ...switch (catalog) {
+              AsyncData(:final value) => [
+                if (value.fromCache)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    child: OfflineBanner(catalog: value),
+                  ),
+                if (personalization) const HomeCollectionsSection(),
+                ..._sections(context, value, personalization, bestIds, openFilter),
+              ],
+              AsyncError(:final error) => [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: MmBanner(
+                    kind: MmBannerKind.error,
+                    message: error is CatalogFailure ? error.message : 'Catalogue indisponible. Tirez pour réessayer.',
+                  ),
+                ),
+              ],
+              _ => [
+                const Padding(
+                  padding: EdgeInsets.all(MmSpace.s6),
+                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                ),
+              ],
+            },
+          ],
+        ),
       ),
     );
   }
 
-  /// Sections façon AliExpress (lot 7.2) : promotions, nouveautés, meilleures ventes, tous les articles.
   List<Widget> _sections(
     BuildContext context,
     ShopCatalog catalog,
@@ -85,7 +109,14 @@ class HomeTab extends ConsumerWidget {
     final now = DateTime.now();
     final text = Theme.of(context).textTheme;
     final all = const ShopFilter().apply(catalog, now: now, forSaleOnly: !personalization);
-    if (all.isEmpty) return [Text('Le catalogue arrive bientôt.', style: text.bodyMedium)];
+    if (all.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('Le catalogue arrive bientôt.', style: text.bodyMedium),
+        ),
+      ];
+    }
     final promos = all.where((p) => p.onPromo(now)).take(10).toList();
     final newest = const ShopFilter(sort: ShopSort.newest).apply(catalog, now: now, forSaleOnly: !personalization);
     final byId = {for (final p in all) p.id: p};
@@ -93,173 +124,368 @@ class HomeTab extends ConsumerWidget {
     void open(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
     return [
       if (promos.isNotEmpty) ...[
-        _SectionHeader(title: 'Promotions', onSeeAll: () => openFilter(const ShopFilter(promoOnly: true))),
-        const SizedBox(height: MmSpace.s2),
-        _ProductStrip(key: const ValueKey('strip-promos'), products: promos, onOpen: open),
-        const SizedBox(height: MmSpace.s4),
+        FlashBanner(promos: promos, now: now, onTap: () => openFilter(const ShopFilter(promoOnly: true))),
+        _WhiteSection(
+          title: 'Ventes flash',
+          onSeeAll: () => openFilter(const ShopFilter(promoOnly: true)),
+          child: _Strip(key: const ValueKey('strip-promos'), products: promos, onOpen: open, compact: true),
+        ),
       ],
-      _SectionHeader(
+      _WhiteSection(
         title: 'Nouveautés',
         onSeeAll: () => openFilter(const ShopFilter(sort: ShopSort.newest)),
+        child: _Strip(key: const ValueKey('strip-newest'), products: newest.take(10).toList(), onOpen: open),
       ),
-      const SizedBox(height: MmSpace.s2),
-      _ProductStrip(key: const ValueKey('strip-newest'), products: newest.take(10).toList(), onOpen: open),
-      const SizedBox(height: MmSpace.s4),
-      if (best.isNotEmpty) ...[
-        const _SectionHeader(title: 'Meilleures ventes'),
-        const SizedBox(height: MmSpace.s2),
-        _ProductStrip(key: const ValueKey('strip-best'), products: best, onOpen: open),
-        const SizedBox(height: MmSpace.s4),
-      ],
-      _SectionHeader(title: 'Tous nos articles', onSeeAll: () => openFilter(const ShopFilter())),
-      const SizedBox(height: MmSpace.s2),
+      if (best.isNotEmpty)
+        _WhiteSection(
+          title: 'Meilleures ventes',
+          child: _Strip(key: const ValueKey('strip-best'), products: best, onOpen: open),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, MmSpace.s4, 14, MmSpace.s2),
+        child: Text('Recommandé pour vous', style: text.titleMedium),
+      ),
       GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          mainAxisSpacing: MmSpace.s3,
-          crossAxisSpacing: MmSpace.s3,
-          childAspectRatio: 0.66,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 0.62,
         ),
         itemCount: all.take(20).length,
         itemBuilder: (_, i) => ProductCard(product: all[i], onTap: () => open(all[i])),
       ),
-      if (all.length > 20) ...[
-        const SizedBox(height: MmSpace.s3),
-        MmButton(
-          label: 'Voir toute la boutique',
-          variant: MmButtonVariant.secondary,
-          onPressed: () => openFilter(const ShopFilter()),
+      if (all.length > 20)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, MmSpace.s3, 12, 0),
+          child: MmButton(
+            label: 'Voir toute la boutique',
+            variant: MmButtonVariant.secondary,
+            onPressed: () => openFilter(const ShopFilter()),
+          ),
         ),
-      ],
     ];
   }
 }
 
-/// Rangée horizontale de cartes.
-class _ProductStrip extends StatelessWidget {
-  const _ProductStrip({super.key, required this.products, required this.onOpen});
+typedef _Shortcut = ({IconData icon, String label, VoidCallback onTap});
 
-  final List<ShopProduct> products;
-  final ValueChanged<ShopProduct> onOpen;
+/// En-tête blanc : logo, favoris, notifications, recherche (bordure orange), raccourcis ronds.
+class _Header extends StatelessWidget {
+  const _Header({required this.onSearch, required this.shortcuts});
 
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 250,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      itemCount: products.length,
-      separatorBuilder: (_, _) => const SizedBox(width: MmSpace.s3),
-      itemBuilder: (_, i) => SizedBox(
-        width: 160,
-        child: ProductCard(product: products[i], onTap: () => onOpen(products[i])),
-      ),
-    ),
-  );
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.onCreate, required this.label});
-
-  final VoidCallback onCreate;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Bannière : texte #111827 sur l'orange (décision D2). Photo de la maquette à fournir.
-        Container(
-          constraints: const BoxConstraints(minHeight: 140),
-          padding: const EdgeInsets.all(MmSpace.s5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(MmRadius.tile),
-            gradient: const LinearGradient(
-              colors: [MmColors.primary, Color(0xFFFF9A3D)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Crée ton style.\nAffiche ton mood.',
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700, height: 1.2),
-          ),
-        ),
-        const SizedBox(height: MmSpace.s3),
-        MmButton(label: label, icon: Icons.arrow_forward, onPressed: onCreate),
-      ],
-    );
-  }
-}
-
-class _CategoryShortcuts extends StatelessWidget {
-  const _CategoryShortcuts({required this.categories, required this.onOpenShop});
-
-  final List<ShopCategory> categories;
-  final ValueChanged<String?> onOpenShop;
+  final VoidCallback onSearch;
+  final List<_Shortcut> shortcuts;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    Widget item(IconData icon, String label, VoidCallback onTap) => Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(MmRadius.md),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
-          child: Column(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(MmRadius.lg)),
-                child: Icon(icon, color: MmColors.ink),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: text.bodySmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ],
+    return ColoredBox(
+      color: MmColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 4, 0),
+            child: Row(
+              children: [
+                const MmLogo(height: 44),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Mes favoris',
+                  icon: const Icon(Icons.favorite_border, color: MmColors.ink),
+                  onPressed: () => context.push(FavoritesPage.route),
+                ),
+                const NotificationBell(),
+              ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 12, MmSpace.s3),
+            child: Semantics(
+              button: true,
+              label: 'Rechercher un article',
+              excludeSemantics: true,
+              child: InkWell(
+                key: const ValueKey('home-search'),
+                onTap: onSearch,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.only(left: 14, right: 4),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: MmColors.primary, width: 2),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.search, color: MmColors.inkMuted, size: 20),
+                      const SizedBox(width: MmSpace.s2),
+                      Expanded(
+                        child: Text(
+                          'T-shirt, couleur, taille…',
+                          style: text.bodyMedium?.copyWith(color: MmColors.inkMuted),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(999)),
+                        child: Text(
+                          'Rechercher',
+                          style: text.labelLarge?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              itemCount: shortcuts.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 4),
+              itemBuilder: (_, i) {
+                final s = shortcuts[i];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(MmRadius.lg),
+                  onTap: s.onTap,
+                  child: SizedBox(
+                    width: 76,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: const BoxDecoration(color: MmColors.iconTint, shape: BoxShape.circle),
+                          child: Icon(s.icon, color: MmColors.ink),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          s.label,
+                          style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w500),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
-    );
-    return Row(
-      children: [
-        for (final c in categories) item(categoryIcon(c), c.name, () => onOpenShop(c.id)),
-        item(Icons.more_horiz, 'Tout voir', () => onOpenShop(null)),
-      ],
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.onSeeAll});
+/// Bannière orange « Ventes flash » : plus forte réduction en cours et, si une promotion a une date de fin,
+/// compte à rebours jusqu'à la plus proche (texte #111827 sur orange, D2).
+class FlashBanner extends StatefulWidget {
+  const FlashBanner({super.key, required this.promos, required this.now, required this.onTap});
+
+  final List<ShopProduct> promos;
+  final DateTime now;
+  final VoidCallback onTap;
+
+  @override
+  State<FlashBanner> createState() => _FlashBannerState();
+}
+
+class _FlashBannerState extends State<FlashBanner> {
+  Timer? _timer;
+  late DateTime _now = widget.now;
+
+  DateTime? get _endsAt {
+    DateTime? first;
+    for (final p in widget.promos) {
+      final e = p.promoEndsAt;
+      if (e != null && e.isAfter(_now) && (first == null || e.isBefore(first))) first = e;
+    }
+    return first;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_endsAt != null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _now = DateTime.now());
+        if (_endsAt == null) _timer?.cancel();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    var maxOff = 0;
+    for (final p in widget.promos) {
+      final price = p.fromPrice(_now);
+      if (price != null && price.discountPercent > maxOff) maxOff = price.discountPercent;
+      for (final v in p.variants) {
+        final vp = p.priceOf(v, _now);
+        if (vp != null && vp.discountPercent > maxOff) maxOff = vp.discountPercent;
+      }
+    }
+    final ends = _endsAt;
+    final left = ends?.difference(_now);
+    String two(int v) => v.toString().padLeft(2, '0');
+    Widget chip(String v) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(color: MmColors.ink, borderRadius: BorderRadius.circular(6)),
+      child: Text(
+        v,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Material(
+        color: MmColors.primary,
+        borderRadius: BorderRadius.circular(MmRadius.tile),
+        child: InkWell(
+          key: const ValueKey('flash-banner'),
+          borderRadius: BorderRadius.circular(MmRadius.tile),
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(MmSpace.s4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'VENTES FLASH',
+                        style: text.labelMedium?.copyWith(
+                          color: MmColors.onPrimary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        maxOff > 0 ? 'Jusqu’à −$maxOff % sur une sélection' : 'Promotions en cours',
+                        style: text.headlineSmall?.copyWith(
+                          color: MmColors.onPrimary,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
+                      ),
+                      if (left != null && !left.isNegative) ...[
+                        const SizedBox(height: MmSpace.s2),
+                        Wrap(
+                          spacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              left.inDays >= 1 ? 'Fin dans ${left.inDays} j' : 'Fin dans',
+                              style: text.bodySmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w600),
+                            ),
+                            chip(two(left.inHours % 24)),
+                            const Text(':', style: TextStyle(fontWeight: FontWeight.w700)),
+                            chip(two(left.inMinutes % 60)),
+                            const Text(':', style: TextStyle(fontWeight: FontWeight.w700)),
+                            chip(two(left.inSeconds % 60)),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Icon(Icons.local_fire_department_outlined, size: 56, color: MmColors.onPrimary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section sur carte blanche (règle UI-01), titre et « Tout voir ».
+class _WhiteSection extends StatelessWidget {
+  const _WhiteSection({required this.title, required this.child, this.onSeeAll});
 
   final String title;
+  final Widget child;
   final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-        if (onSeeAll != null)
-          TextButton(
-            onPressed: onSeeAll,
-            style: TextButton.styleFrom(foregroundColor: MmColors.ink),
-            child: const Text('Voir tout'),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.fromLTRB(14, 4, 0, 14),
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(MmRadius.tile)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+              if (onSeeAll != null)
+                TextButton(
+                  onPressed: onSeeAll,
+                  style: TextButton.styleFrom(foregroundColor: MmColors.ink),
+                  child: const Text('Tout voir ›'),
+                ),
+              if (onSeeAll == null) const SizedBox(height: 48),
+            ],
           ),
-      ],
+          child,
+        ],
+      ),
     );
   }
+}
+
+/// Rangée horizontale : petites cartes « ventes flash » (photo, réduction, prix) ou cartes d'article.
+class _Strip extends StatelessWidget {
+  const _Strip({super.key, required this.products, required this.onOpen, this.compact = false});
+
+  final List<ShopProduct> products;
+  final ValueChanged<ShopProduct> onOpen;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: compact ? 186 : 244,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(right: 14),
+      itemCount: products.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 10),
+      itemBuilder: (_, i) => SizedBox(
+        width: compact ? 112 : 150,
+        child: compact
+            ? FlashProductCard(product: products[i], onTap: () => onOpen(products[i]))
+            : ProductCard(product: products[i], onTap: () => onOpen(products[i]), flat: true),
+      ),
+    ),
+  );
 }

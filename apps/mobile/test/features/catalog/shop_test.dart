@@ -181,13 +181,29 @@ void main() {
       expect(find.text('T-shirt unisexe'), findsNothing);
     });
 
-    testWidgets('Accueil façon AliExpress : promotions, nouveautés, meilleures ventes, tous les articles', (
+    testWidgets('Accueil design A : recherche, raccourcis, ventes flash, nouveautés, meilleures ventes, recommandés', (
       tester,
     ) async {
       ShopFilter? opened;
-      await pump(tester, HomeTab(onOpenShop: (_) {}, onCreate: () {}, onOpenShopFilter: (f) => opened = f));
+      String? category = 'aucune';
+      await pump(
+        tester,
+        HomeTab(onOpenShop: (c) => category = c, onCreate: () {}, onOpenShopFilter: (f) => opened = f),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Découvrir la boutique'), findsOneWidget, reason: 'personnalisation en pause (D20)');
+      expect(find.text('Créer'), findsNothing, reason: 'personnalisation en pause (D20)');
+      await tester.tap(find.byKey(const ValueKey('home-search')));
+      expect(opened, isNotNull);
+      expect(opened!.promoOnly, isFalse);
+      await tester.tap(find.text('Promos'));
+      expect(opened!.promoOnly, isTrue);
+      await tester.tap(find.text('Nouveautés').first);
+      expect(opened!.sort, ShopSort.newest);
+      await tester.tap(find.text('Mugs'));
+      expect(category, 'c-mug');
+      expect(find.text('VENTES FLASH'), findsOneWidget);
+      expect(find.text('Jusqu’à −20 % sur une sélection'), findsOneWidget);
+      expect(find.text('Fin dans'), findsNothing, reason: 'aucune date de fin : pas de compte à rebours');
       final promos = find.byKey(const ValueKey('strip-promos'));
       await tester.scrollUntilVisible(promos, 200, scrollable: find.byType(Scrollable).first);
       expect(find.descendant(of: promos, matching: find.text('T-shirt unisexe')), findsOneWidget);
@@ -202,11 +218,47 @@ void main() {
       final best = find.byKey(const ValueKey('strip-best'));
       await tester.scrollUntilVisible(best, 200, scrollable: find.byType(Scrollable).first);
       expect(find.descendant(of: best, matching: find.text('Mug blanc')), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Tous nos articles'), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text('Tous nos articles'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Promotions'), -200, scrollable: find.byType(Scrollable).first);
-      await tester.tap(find.widgetWithText(TextButton, 'Voir tout').first);
+      await tester.scrollUntilVisible(
+        find.text('Recommandé pour vous'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Recommandé pour vous'), findsOneWidget);
+      opened = null;
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('flash-banner')),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final seeAll = find.widgetWithText(TextButton, 'Tout voir ›').first;
+      await tester.ensureVisible(seeAll);
+      await tester.pumpAndSettle();
+      await tester.tap(seeAll);
       expect(opened?.promoOnly, isTrue);
+    });
+
+    testWidgets('Ventes flash : compte à rebours jusqu’à la fin de la promotion', (tester) async {
+      final json = Map<String, dynamic>.from(shopCatalogJson);
+      final products = [for (final p in json['products'] as List) Map<String, dynamic>.from(p as Map)];
+      products.first['promo_ends_at'] = DateTime.now()
+          .add(const Duration(hours: 2, minutes: 5))
+          .toUtc()
+          .toIso8601String();
+      json['products'] = products;
+      final catalog = ShopCatalog.fromJson(json);
+      final promos = catalog.products.where((p) => p.onPromo(DateTime.now())).toList();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MmTheme.light(),
+          home: Scaffold(
+            body: FlashBanner(promos: promos, now: DateTime.now(), onTap: () {}),
+          ),
+        ),
+      );
+      expect(find.text('Fin dans'), findsOneWidget);
+      expect(find.text('02'), findsOneWidget);
+      expect(find.text('04'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('Boutique : tri par prix et filtre promotions', (tester) async {
