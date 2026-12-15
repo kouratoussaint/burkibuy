@@ -1,0 +1,31 @@
+# Jalon 6 — Tarification et commandes : plan
+
+Référence : rapport de phase 1 §9 (J6), ADR-008 (tarification en PL/pgSQL), D4, D12.
+Démonstration attendue : commande de bout en bout avec un prix serveur reproductible ; une soumission rejouée après
+coupure ne crée aucun doublon.
+
+| Lot | Contenu | Questions métier |
+| --- | --- | --- |
+| 6.1 | Règles tarifaires versionnées (grilles, brouillon, publication, une seule active), admin Web et Android | A6 (tarifs réels) |
+| 6.2 | Devis serveur `compute_quote` : prix reproductible avec sa grille, devis figé et daté, prix affiché dans l'app | M1, M2, M4, M5 |
+| 6.3 | Panier : création ou modèle « Commander » (D12), variante, quantité, répartition par tailles | M3 |
+| 6.4 | Tunnel de commande, `place_order` idempotent, adresse, livraison ou retrait | M8 |
+| 6.5 | Suivi client, demandes de modification | M6 |
+| 6.6 | Notifications in-app et push (Firebase, T5) | M10, M11 |
+
+## Questions métier en attente : traitées comme des réglages, sans valeur supposée
+
+| # | Question | Ce qui est livré en attendant |
+| --- | --- | --- |
+| A6 | Tarifs réels | Grille d'**essai** « tarifs fictifs » en brouillon (migration), signalée partout ; l'admin la remplace |
+| M1 | Qui choisit la technique | Le client choisit parmi les techniques de la zone (la première par défaut) ; l'atelier confirme en revue (J7) |
+| M2 | Surface facturée | Chaque règle de surface choisit sa mesure : zone entière ou boîte englobante de la création |
+| M3 | Commande en série | Une ligne peut répartir la quantité entre plusieurs tailles ; quantité minimale en réglage (`orders.min_quantity` = 1) |
+| M4 | Prix selon le contenu | Règles « supplément selon le contenu » (texte, image, forme), facultatives |
+| M5 | Validité d'un devis | Réglage `pricing.quote_validity_hours` = 48 (provisoire) |
+
+## Avancement
+
+| Lot | État |
+| --- | --- |
+| 6.1 | Fait (15/12/2026) : tables `pricing_rule_sets` / `pricing_rules` (champs par type de règle validés par la base, grille publiée figée), RPC `create_pricing_draft` et `publish_pricing_rule_set`, grille d'essai, écrans Tarification Web et Android ; 18 tests pgTAP |
