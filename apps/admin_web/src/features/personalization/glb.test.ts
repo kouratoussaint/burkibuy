@@ -35,11 +35,25 @@ describe('contrôle d’un fichier GLB (lot 5.5)', () => {
     expect(inspectGlb(makeGlb(g)).errors.join()).toMatch(/coordonnées de texture/)
   })
 
-  it('trop détaillé : refusé au-delà de 100 000 triangles, averti au-delà de 30 000', () => {
-    expect(inspectGlb(makeGlb(validGltf(120_000))).errors.join()).toMatch(/trop détaillé/)
-    const r = inspectGlb(makeGlb(validGltf(40_000)))
-    expect(r.errors).toEqual([])
-    expect(r.warnings.join()).toMatch(/30 000/)
+  it('beaucoup de triangles : simple avertissement au-delà de 175 000, jamais un refus', () => {
+    const medium = inspectGlb(makeGlb(validGltf(120_000)))
+    expect(medium.errors).toEqual([])
+    expect(medium.warnings).toEqual([])
+    const heavy = inspectGlb(makeGlb(validGltf(240_000)))
+    expect(heavy.errors).toEqual([])
+    expect(heavy.warnings.join()).toMatch(/175 000/)
+  })
+
+  it('UV hors de 0..1 (patron en millimètres) : refusé', () => {
+    const r = inspectGlb(makeGlb(validGltf(1000, undefined, [[-255.8, -406], [255.8, 297.2]])))
+    expect(r.errors.join()).toMatch(/hors de 0\.\.1/)
+  })
+
+  it('plusieurs matériaux « impression » : tous contrôlés', () => {
+    const g = validGltf()
+    g.materials = [{ name: 'impression' }, { name: 'impression' }]
+    g.meshes.push({ primitives: [{ attributes: { POSITION: 1 } as never, indices: 0, material: 1 }] })
+    expect(inspectGlb(makeGlb(g)).errors.join()).toMatch(/coordonnées de texture/)
   })
 
   it('faces décrites par le fichier (extras « monmood ») : reprises si valides', () => {

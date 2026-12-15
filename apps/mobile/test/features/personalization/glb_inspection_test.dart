@@ -22,7 +22,13 @@ Uint8List makeGlb(Map<String, dynamic> gltf) {
   return out;
 }
 
-Map<String, dynamic> validGltf({int triangles = 1000, Map<String, dynamic>? layout, bool uv = true}) => {
+Map<String, dynamic> validGltf({
+  int triangles = 1000,
+  Map<String, dynamic>? layout,
+  bool uv = true,
+  List<num> uvMin = const [0, 0],
+  List<num> uvMax = const [1, 1],
+}) => {
   'asset': {
     'version': '2.0',
     if (layout != null) 'extras': {'monmood': layout},
@@ -33,7 +39,7 @@ Map<String, dynamic> validGltf({int triangles = 1000, Map<String, dynamic>? layo
   'accessors': [
     {'count': triangles * 3},
     {'count': 500},
-    {'count': 500},
+    {'count': 500, 'min': uvMin, 'max': uvMax},
   ],
   'meshes': [
     {
@@ -76,7 +82,7 @@ void main() {
     expect(r.layout, isNull);
   });
 
-  test('refus : pas un GLB, sans « impression », sans UV, trop détaillé', () {
+  test('refus : pas un GLB, sans « impression », sans UV ; beaucoup de triangles = simple avertissement', () {
     expect(inspectGlb(Uint8List.fromList(utf8.encode('bonjour, ceci est un texte'))).errors.single, contains('GLB'));
     expect(
       inspectGlb(
@@ -90,10 +96,35 @@ void main() {
       contains('« impression »'),
     );
     expect(inspectGlb(makeGlb(validGltf(uv: false))).errors.join(), contains('coordonnées de texture'));
-    expect(inspectGlb(makeGlb(validGltf(triangles: 120000))).errors.join(), contains('trop détaillé'));
-    final heavy = inspectGlb(makeGlb(validGltf(triangles: 40000)));
-    expect(heavy.ok, isTrue);
-    expect(heavy.warnings.join(), contains('30 000'));
+    final medium = inspectGlb(makeGlb(validGltf(triangles: 120000)));
+    expect(medium.ok, isTrue);
+    expect(medium.warnings, isEmpty);
+    final heavy = inspectGlb(makeGlb(validGltf(triangles: 240000)));
+    expect(heavy.ok, isTrue, reason: 'avertissement seulement, jamais un refus');
+    expect(heavy.warnings.join(), contains('175 000'));
+  });
+
+  test('UV hors de 0..1 (patron en millimètres) : refusé', () {
+    final r = inspectGlb(makeGlb(validGltf(uvMin: const [-255.8, -406], uvMax: const [255.8, 297.2])));
+    expect(r.errors.join(), contains('hors de 0..1'));
+  });
+
+  test('plusieurs matériaux « impression » : tous contrôlés', () {
+    final g = validGltf();
+    g['materials'] = [
+      {'name': 'impression'},
+      {'name': 'impression'},
+    ];
+    (g['meshes'] as List).add({
+      'primitives': [
+        {
+          'attributes': {'POSITION': 1},
+          'indices': 0,
+          'material': 1,
+        },
+      ],
+    });
+    expect(inspectGlb(makeGlb(g)).errors.join(), contains('coordonnées de texture'));
   });
 
   test('faces décrites par le fichier : reprises si valides, mêmes règles que la base', () {
