@@ -636,8 +636,13 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
         .firstOrNull;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            PreviewPage(controller: controller, supportHex: variant?.colorHex, supportName: variant?.colorName),
+        builder: (_) => PreviewPage(
+          controller: controller,
+          supportHex: variant?.colorHex,
+          supportName: variant?.colorName,
+          creationId: _session?.id,
+          beforeQuote: _session?.flush,
+        ),
       ),
     );
   }

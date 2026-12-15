@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 
+import '../../../pricing/presentation/quote_widgets.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/tokens.g.dart';
@@ -25,9 +26,20 @@ import 'element_painting.dart';
 /// ne s'affiche pas sur ce téléphone, l'aperçu 2D de repli montre chaque zone telle qu'elle sera
 /// imprimée (Lot 07 §6 : repli obligatoire). On peut toujours passer de l'un à l'autre.
 class PreviewPage extends ConsumerStatefulWidget {
-  const PreviewPage({super.key, required this.controller, this.supportHex, this.supportName});
+  const PreviewPage({
+    super.key,
+    required this.controller,
+    this.supportHex,
+    this.supportName,
+    this.creationId,
+    this.beforeQuote,
+  });
 
   final DesignEditorController controller;
+
+  /// Création synchronisée (absente pour un modèle en cours d'édition) : affiche son prix estimé.
+  final String? creationId;
+  final Future<void> Function()? beforeQuote;
 
   /// Couleur de la variante (« #1E3A8A ») ; absente : gris clair neutre.
   final String? supportHex;
@@ -109,6 +121,15 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
             const SizedBox(height: MmSpace.s4),
           ],
           if (show3d) ..._view3d(context, m) else ..._view2d(context, model: m),
+          if (widget.creationId case final creationId?) ...[
+            const SizedBox(height: MmSpace.s4),
+            CreationPriceTile(
+              productId: productId,
+              variantId: widget.controller.editor.document.variantId,
+              creationId: creationId,
+              beforeQuote: widget.beforeQuote,
+            ),
+          ],
         ],
       ),
     );
