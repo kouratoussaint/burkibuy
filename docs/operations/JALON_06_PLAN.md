@@ -26,6 +26,8 @@ coupure ne crée aucun doublon.
 | A8 | Livraison | **Réponse du 15/12/2026** : livraison ou retrait au choix du client ; frais de livraison réglables par ville (règles « livraison » : ville précise, sinon frais par défaut, valables aussi pour « Autre localité ») ; modes activables (`orders.delivery_enabled`, `orders.pickup_enabled`) |
 | M8 | Format du numéro de commande | Réglages `orders.number_prefix` = « MM- » et `orders.number_digits` = 6 (ex. MM-000125), à confirmer |
 | — | Lieu de retrait | Réglage `orders.pickup_place` vide : « communiqué par l'atelier » tant qu'il n'est pas renseigné |
+| M6 | Annulation par le client | Réglage `orders.client_cancel_statuses` = « reçue » seulement ; aucun frais (paiement à la réception) ; à confirmer |
+| — | Demande de modification | Réglage `orders.change_request_statuses` = avant la fabrication (reçue, vérification, correction demandée) ; une demande en attente à la fois ; décision par l'équipe au jalon 7 |
 
 ## Avancement
 
@@ -35,6 +37,7 @@ coupure ne crée aucun doublon.
 | 6.2 | Fait (15/12/2026) : RPC `compute_quote` (grille active, techniques résolues, surface M2, suppléments M4, préparation par technique, palier de remise, minimum, quantité minimale M3), devis figés `price_quotes` (validité M5, non modifiables, recalcul identique avec leur grille), prix estimé dans l'aperçu Android ; 26 tests pgTAP |
 | 6.3 | Fait (15/12/2026) : `cart_items` / `cart_item_lines` (écriture par RPC seulement), `add_to_cart` (dernière version enregistrée d'une création, ou modèle D12), `update_cart_item` (tailles M3, technique M1), `get_cart` (devis recalculé ligne par ligne, motif si non chiffrable) ; Android : « Ajouter au panier » dans l'aperçu, « Commander » d'un modèle, écran Panier (onglet Commandes), bouton de commande inactif jusqu'au lot 6.4 ; 20 tests pgTAP |
 | 6.4 | Fait (15/12/2026) : `orders`, `order_items`, `order_item_lines`, `order_events` (lecture : client ou orders.read ; écriture par RPC), `place_order` (une transaction : devis recalculés et enregistrés, instantanés, statut « reçue » journalisé, panier vidé ; clé d'idempotence avec verrou ; total affiché vérifié), `delivery_quote`, numéro `MM-000001` ; création commandée non supprimable ; Android : tunnel Commander (mode, adresse, note, récapitulatif, confirmation), « Mes commandes » ; frais par ville choisis dans la liste des villes (Web et Android) ; 26 tests pgTAP |
+| 6.5 | Fait (15/12/2026) : `get_order` (suivi complet, actions permises calculées par le serveur), `cancel_order` (M6 en réglage, rejouable), `change_requests` + `request_order_change` (message, et proposition de la dernière version de la création chiffrée avec l'écart de prix) + `withdraw_change_request` ; Android : écran de suivi (frise, demandes, articles, remise, montant, historique), annulation avec motif, demande de modification ; 26 tests pgTAP |
 
 ## Calcul du devis (provisoire, à valider par l'atelier)
 
