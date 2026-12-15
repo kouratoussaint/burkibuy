@@ -93,7 +93,10 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
         appBar: AppBar(title: const Text('Commandes')),
         body: const Padding(
           padding: EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(kind: MmBannerKind.info, message: 'Cette page demande la permission « Consulter les commandes ».'),
+          child: MmBanner(
+            kind: MmBannerKind.info,
+            message: 'Cette page demande la permission « Consulter les commandes ».',
+          ),
         ),
       );
     }
