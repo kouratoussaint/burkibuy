@@ -1,46 +1,77 @@
-# Jalon 10 — Standards internationaux : plan
+# Jalon 10 — Standards internationaux : plan d'intégration
 
-Date : 15/12/2026 · Origine : retour utilisateur « UX 4/10, UI 6/10 » et audit `AUDIT_UX_2026-12-15.md`.
+Date : 15/12/2026 · Origine : retour utilisateur « UX 4/10, UI 6/10 », audit `AUDIT_UX_2026-12-15.md`.
+Maquettes validées : https://claude.ai/artifact/3CV1oZ6UYyhakfkVTANcRr
 
-## Décisions du 15/12/2026
+## Décisions
 
 | # | Question | Réponse |
 | --- | --- | --- |
 | D22 | Méthode | Maquettes v2 d'abord, validées avant tout code |
 | D23 | Références | AliExpress et Jumia |
 | D24 | Priorités | Notifications et suivi ; recherche et accueil ; finition et fiche article (le paiement en ligne intégré n'est pas prioritaire) |
-| D25 | Paiement mobile | Afficher, pour chaque moyen, le numéro marchand et un code court USSD cliquable (Orange Money, Moov Money), réglés par la boutique ; pas d'intégration d'un compte marchand |
-| D26 | Preuve de paiement (15/12, 22:29) | Le client envoie une **capture de la transaction**, et non une référence. Il a le choix entre « Prendre une photo » et « Choisir une image ». L'équipe valide la capture (encaissement et reçu) ou la refuse avec un motif |
-| D28 | Console (15/12, 22:39) | « La priorité est mise sur l'application » : la console Android de l'équipe passe avant la console Web ; 12 écrans Android proposés |
-| D27 | Maquettes v2 | « J'aime bien le nouveau design » : application v2 approuvée, sauf le changement D26 ; console d'administration v2 proposée le 15/12, à valider |
+| D25 | Paiement mobile | Pour chaque moyen, le numéro marchand et un code court USSD cliquable (Orange Money, Moov Money), réglés par la boutique ; pas d'intégration d'un compte marchand |
+| D26 | Preuve de paiement | Le client envoie une **capture de la transaction** (prendre une photo ou choisir une image) ; l'équipe la valide (encaissement et reçu) ou la refuse avec un motif |
+| D27 | Maquettes de l'application | Approuvées (« j'aime bien le nouveau design ») |
+| D28 | Console | Priorité à l'application : la console Android de l'équipe passe avant la console Web |
+| D29 | Ouverture de la console (15/12, 22:52) | Validée : chaque rôle arrive sur son écran utile. Livreur → Mes livraisons ; caissier → captures à vérifier ; manager et super administrateur → Accueil |
+| D30 | Maquettes de la console (15/12, 22:52) | Validées (Web et Android) ; plan d'intégration demandé avant la suite |
 
-## Maquettes v2
+## Principes d'intégration
 
-Le canevas https://claude.ai/artifact/3CV1oZ6UYyhakfkVTANcRr contient une rangée « Maquettes v2 », générée par `design-monmood/gen/v2.py`. Elle comprend 11 écrans :
-- système de design ;
-- accueil, recherche, résultats, filtres ;
-- fiche article (haut et bas) ;
-- commande reçue et paiement mobile ;
-- suivi ;
-- notifications (avec l'aperçu push) ;
-- compte.
+1. **Fondations d'abord.** Les jetons de design et les composants v2 sont faits une fois, testés une fois, puis utilisés par tous les écrans, client comme équipe. Cela évite que chaque écran réinvente ses cartes, ses prix et ses états.
+2. **Un lot = une livraison utilisable** : fusion, déploiement sur staging, APK, captures avant/après comparées aux maquettes. Aucun écran à moitié migré n'est livré : un écran passe en v2 entièrement ou pas du tout.
+3. **Chaque fonction client arrive avec son pendant équipe sur Android.** Par exemple, la capture de paiement est livrée avec l'écran qui permet de la vérifier.
+4. **Contrôles de qualité à chaque lot** :
+   - tests golden des écrans à 360 dp et en caractères agrandis (130 %), sans texte tronqué ;
+   - libellés TalkBack sur chaque action ;
+   - tests pgTAP pour toute règle serveur ;
+   - CI verte et audit de sécurité (test 29) à jour.
+5. **Rien d'inventé.** Numéros, codes, délais de livraison et textes métier sont des réglages remplis par la boutique. Tant qu'un réglage est vide, l'élément qui en dépend est masqué, pas simulé.
 
-Statut : application v2 **approuvée** (D27). Console d'administration v2 **proposée**, à valider. Elle compte 8 écrans Web (tableau de bord, commandes, fiche commande avec capture à vérifier, paiements à vérifier, livraisons par livreur, articles, éditeur d'article, accueil et bannières) et 12 écrans Android pour l'équipe, **prioritaires** (D28). Générateur : `design-monmood/gen/admin.py`.
+## Lots, dans l'ordre
 
-## Lots (après validation des maquettes)
+Taille indicative : S (1 livraison), M (2), L (3 ou plus).
 
-| Lot | Contenu | Critère d'acceptation |
+| Lot | Contenu | Côté serveur | Dépend de | Taille |
+| --- | --- | --- | --- | --- |
+| **10.1 Fondations v2** | Jetons v2 (couleur remise, vert texte, rayons, ombres, typographie), composants : prix (jamais tronqué), carte article à hauteur fixe (note, ventes, livraison), pastilles de statut, filtres, feuille modale, squelettes, états vides et erreurs, barre d'actions, compte à rebours, galerie avec zoom. Coques de navigation : client (Accueil · Catégories · Panier · Commandes · Compte) et console Android (Accueil · Commandes · Livraisons · Articles · Plus), avec ouverture par rôle (D29). Les listes existantes passent aux nouvelles cartes | Aucun | — | L |
+| **10.2 Suivi et notifications** | Suivi de commande v2 (bandeau d'arrivée, frise datée, carte livreur, paiement, reçu PDF, racheter) ; centre de notifications par catégorie ; préférences ; push prêt à brancher ; option WhatsApp mémorisée | Préférences de notification ; envoi push par le serveur (Firebase) ; heure de passage prévue | Fichier Firebase et compte de service (push) ; fournisseur WhatsApp (envois WhatsApp, plus tard) | M |
+| **10.3 Recherche et accueil** | Recherche plein écran (suggestions, récentes, tendances, tolérance aux fautes), résultats et feuille de filtres, tri, défilement infini ; accueil v2 (adresse de livraison, bannières, garanties, catégories illustrées, ventes flash, vus récemment, recommandé). Côté équipe Android : « Accueil de la boutique » (bannières et sections) | Recherche tolérante (extensions pg_trgm et unaccent) avec filtres et pagination ; tendances anonymes ; tables des bannières et des sections, avec leur stockage | — | L |
+| **10.4 Fiche article** | Galerie avec miniatures et zoom, couleurs nommées, guide des tailles, stock restant, « me prévenir du retour », date de livraison estimée, paiement, retours et protection, avis avec photos et filtres, similaires, partage, barre d'achat | Guides des tailles ; délais de livraison par ville (réglages) ; alertes de retour en stock ; articles similaires ; photos dans les avis | Délais de livraison par ville (boutique) | L |
+| **10.5 Paiement mobile par capture** | Écran « Commande reçue » : cartes Orange Money et Moov Money avec code cliquable, capture par photo ou galerie ; « Payer le reste » dans le suivi. Côté équipe Android : vérification plein écran (valider ou refuser) ; réglages du paiement mobile | Réglages (numéros, codes avec {montant}) ; bucket privé des captures ; table des preuves (en attente, validée, refusée) ; validation reliée à l'encaissement existant ; notifications | Numéros et codes Orange Money et Moov Money | M |
+| **10.6 Console Android de l'équipe** | Accueil (montants, à traiter), commandes (onglets, confirmer en glissant), fiche commande, livraisons (confier depuis une feuille), tournée du livreur, articles et éditeur (photo prise sur le téléphone, variantes et stock), stock (réception, inventaire), menu Plus selon le rôle | Compteurs « à traiter » ; ordre de tournée enregistré | — | L |
+| **10.7 Compte v2** | Commandes par étape (à payer, en livraison, à noter…), favoris avec alerte de baisse de prix, centre d'aide et FAQ, retours et réclamations | Alertes de prix ; demandes de retour (traitées dans la console) ; FAQ en réglage | Politique de retour confirmée | M |
+| **10.8 Console Web v2** | Les 8 écrans Web : tableau de bord, commandes avec actions groupées, fiche commande, paiements à vérifier, livraisons par glisser-déposer, articles, éditeur, accueil et bannières | Réutilise les fonctions des lots précédents | 10.3 à 10.6 | L |
+| **10.9 Performance et pilotage** | Mesures sur l'Itel (démarrage, défilement), vignettes générées à l'envoi des photos, suivi des plantages, réglages après mesure | — | Itel ; Firebase (Crashlytics) | M |
+
+L'ordre suit vos priorités (D24) : suivi et notifications, puis recherche et accueil, puis fiche article. Le lot 10.1 vient avant tout, car il donne à tous ces écrans leurs composants. Il corrige déjà, partout, les prix tronqués et les cartes inégales.
+
+## Points à trancher (une proposition par défaut est indiquée)
+
+| # | Question | Proposition |
 | --- | --- | --- |
-| 10.1 | Système de design v2 et finitions : composant prix (jamais tronqué), carte de hauteur fixe avec note, ventes et livraison, squelettes, états vides et erreurs, transitions, retours haptiques, accessibilité | Aucun texte tronqué à 360 dp et à 130 % ; libellés TalkBack ; contraste AA ; captures avant/après |
-| 10.2 | Fiche article v2 : galerie avec miniatures et zoom, couleurs nommées, guide des tailles, stock restant et alerte de retour en stock, date de livraison estimée selon la ville, résumé paiement, retours et protection, avis avec photos et filtres, similaires, partage avec lien direct, barre d'achat | Toutes les informations d'achat sur la fiche |
-| 10.3 | Recherche et accueil : recherche plein écran (suggestions, historique, tendances, tolérance aux fautes), filtres en feuille (prix, taille, couleur, note, offres), tri ; accueil avec bannières et sections gérées depuis l'admin, catégories illustrées, mentions de confiance, vus récemment, défilement infini | « tshrt nior » trouve « T-shirt noir » ; l'équipe change l'accueil sans nouvelle version |
-| 10.4 | Notifications et suivi : push (Firebase), suivi WhatsApp au choix du client, centre de notifications par catégorie, suivi v2 (carte livreur, heure prévue, paiement, reçu PDF, retour ou échange, racheter), invitation à noter | Le client est prévenu à chaque étape hors de l'application |
-| 10.5 | Paiement mobile par code court (D25, D26) : numéros et codes réglés dans Paramètres, codes cliquables après la commande et dans le suivi ; capture de la transaction (photo ou image de la galerie) envoyée par le client dans un stockage privé ; l'équipe la valide (encaissement et reçu, capture jointe) ou la refuse avec un motif, et le client peut en renvoyer une | Payer sans quitter le parcours ; aucun numéro inventé dans le code ; captures visibles seulement par le client et l'équipe autorisée |
-| 10.6 | Compte v2 : raccourcis de commandes par étape, favoris avec alerte de prix, centre d'aide et FAQ, retours et réclamations | — |
-| 10.8 | Console d'administration v2, **Android d'abord** (D28) : accueil, commandes, fiche commande, vérification de capture en plein écran, livraisons (confier), tournée du livreur, articles et éditeur (photo prise sur le téléphone), stock, accueil de la boutique, menu Plus selon le rôle, réglages du paiement mobile ; puis la console Web : menu par métier avec compteurs, recherche globale, tableau de bord « À traiter », commandes avec actions groupées, vérification des captures, livraisons par glisser-déposer, éditeur d'article avec aperçu, gestion de l'accueil | Après validation des maquettes de la console |
-| 10.7 | Performance et pilotage : images redimensionnées, mesures sur l'Itel, suivi des plantages | Démarrage < 2,5 s sur l'Itel |
+| Q1 | Le client voit-il le téléphone du livreur (carte livreur du suivi) ? | Oui : prénom et bouton d'appel ou WhatsApp, seulement pendant « En livraison » |
+| Q2 | Afficher le nombre de ventes sur les cartes (« 120 vendus ») ? | Oui, à partir de 10 ventes |
+| Q3 | « Mes coupons » (compte) et les coupons au panier ? | Masqués dans ce jalon ; lot dédié plus tard |
+| Q4 | Distances et ordre de tournée calculés (« 2,1 km ») ? | Pas dans ce jalon : ordre réglé par le livreur ; la position GPS de l'adresse viendra plus tard |
 
-## Ce qu'il faut fournir
+## Ce qu'il faut fournir, et quand
 
-- **Pour 10.4** : le fichier Firebase (`google-services.json` et un compte de service) et un fournisseur WhatsApp Business.
-- **Pour 10.5** : les numéros marchands et les codes courts exacts d'Orange Money et de Moov Money.
+| Élément | Pour le lot |
+| --- | --- |
+| Fichier Firebase (`google-services.json`) et compte de service | 10.2 (push) et 10.9 (plantages) |
+| Délais de livraison par ville | 10.4 |
+| Numéros marchands et codes courts Orange Money et Moov Money | 10.5 |
+| Politique de retour confirmée (7 jours proposés) | 10.7 |
+| Fournisseur WhatsApp Business | Envois WhatsApp, quand il sera choisi |
+| Téléphone Itel pour les mesures | 10.9 |
+
+## Risques et parades
+
+| Risque | Parade |
+| --- | --- |
+| Pendant la migration, des écrans v1 et v2 cohabitent | 10.1 fait d'abord les coques et les cartes, qui sont présentes partout ; ensuite, un écran migre entièrement en un lot |
+| Composer un code USSD contenant « # » depuis l'application varie selon les téléphones | Lien `tel:` encodé, testé sur l'Itel et le S22 ; bouton « Copier le code » en secours |
+| Le push dépend de Firebase | Écrans et préférences livrés avant ; l'envoi s'active dès réception du fichier, sans nouvelle maquette |
+| Volume de travail | Lots livrables un par un : vous pouvez réordonner ou arrêter entre deux lots |
