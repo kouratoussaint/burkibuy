@@ -134,6 +134,26 @@ describe('Personnalisation – Zones (lot 4.2, maquette ADM-06)', () => {
     expect(screen.getByText('Brouillon')).toBeInTheDocument()
   })
 
+  it('position sur l\'article : réglée sur la face du modèle 3D et enregistrée', async () => {
+    model3d.getProductModel3d.mockResolvedValue({ key: 'tshirt', storagePath: null, fileName: null, fileSize: null, layoutFromFile: false, layout: null })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }))
+    const vertical = await screen.findByLabelText(/Vertical/)
+    fireEvent.change(vertical, { target: { value: '0.7' } })
+    expect(screen.getByLabelText(/Vertical/)).toHaveValue('0.7')
+    // Trop bas : la zone (moitié de la hauteur de la face) est ramenée sur la face.
+    fireEvent.change(vertical, { target: { value: '0.95' } })
+    expect(screen.getByLabelText(/Vertical/)).toHaveValue('0.75')
+    fireEvent.change(screen.getByLabelText(/Vertical/), { target: { value: '0.7' } })
+    // Formulaire valide (une valeur hors du pas d'un curseur bloquerait l'envoi dans le navigateur).
+    expect((screen.getByRole('dialog') as HTMLFormElement).checkValidity()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(zones.saveZone).toHaveBeenCalled())
+    const [input] = zones.saveZone.mock.calls[0] as [Record<string, unknown>]
+    // Poitrine 280 × 360 mm sur une face de 720 × 720 mm, centrée à 70 % de la hauteur.
+    expect(input.preview_box).toEqual({ x: 0.3056, y: 0.45, w: 0.3889, h: 0.5 })
+  })
+
   it('une zone sans technique ne peut pas être activée', async () => {
     renderPage()
     expect(await screen.findByRole('button', { name: 'Activer' })).toBeDisabled()

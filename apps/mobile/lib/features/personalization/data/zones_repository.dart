@@ -95,7 +95,7 @@ class PersonalizationZone {
   final int version;
   final ZoneStatus status;
 
-  /// Position de la zone sur la face (fractions 0..1), utilisée par les aperçus ; lecture seule ici.
+  /// Position de la zone sur la face (fractions 0..1 de la face du modèle 3D, lot 5.6), utilisée par les aperçus.
   final ({double x, double y, double w, double h})? previewBox;
 
   Map<String, dynamic> toRow() => {
@@ -111,6 +111,9 @@ class PersonalizationZone {
     'notes': (notes?.trim().isEmpty ?? true) ? null : notes!.trim(),
     'position': position,
     'status': status.name,
+    'preview_box': previewBox == null
+        ? null
+        : {'x': previewBox!.x, 'y': previewBox!.y, 'w': previewBox!.w, 'h': previewBox!.h},
   };
 }
 

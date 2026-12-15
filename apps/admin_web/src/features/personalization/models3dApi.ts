@@ -26,6 +26,8 @@ export type ProductModel3d = {
   fileName: string | null
   fileSize: number | null
   layoutFromFile: boolean
+  /** Disposition des faces décrite par le fichier déposé. */
+  layout: ModelLayout | null
 }
 
 const rowSchema = z.object({
@@ -58,6 +60,7 @@ export async function getProductModel3d(productId: string): Promise<ProductModel
     fileName: row.file_name,
     fileSize: row.file_size,
     layoutFromFile: row.layout !== null,
+    layout: (row.layout as ModelLayout | null) ?? null,
   }
 }
 

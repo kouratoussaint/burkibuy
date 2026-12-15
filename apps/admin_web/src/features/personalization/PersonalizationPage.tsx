@@ -20,6 +20,7 @@ import {
   type ZoneStatus,
 } from './zonesApi'
 import { Model3dSection } from './Model3dSection'
+import { ZonePositionField } from './ZonePositionField'
 import { TemplatesSection } from './TemplatesSection'
 
 /**
@@ -267,6 +268,7 @@ function ZoneDialog(props: {
   const [elements, setElements] = useState<Set<ElementKind>>(new Set(zone?.allowed_element_types ?? ['text', 'image', 'shape']))
   const [techs, setTechs] = useState<Set<string>>(new Set(zone?.zone_techniques.map((t) => t.technique_code) ?? []))
   const [notes, setNotes] = useState(zone?.notes ?? '')
+  const [previewBox, setPreviewBox] = useState(zone?.preview_box ?? null)
   const w = Number(width), h = Number(height), m = Number(margin)
   const dimsOk = w > 0 && h > 0 && w <= 5000 && h <= 5000 && m >= 0 && m * 2 < Math.min(w, h)
   const dimsChanged = zone !== null && (w !== zone.width_mm || h !== zone.height_mm || m !== zone.safe_margin_mm)
@@ -288,6 +290,7 @@ function ZoneDialog(props: {
           notes: notes.trim() || null,
           position: zone?.position ?? props.nextPosition,
           status: zone?.status ?? 'draft',
+          preview_box: previewBox,
         },
         [...techs],
       ),
@@ -395,6 +398,10 @@ function ZoneDialog(props: {
             dimensions d'origine.
           </p>
         )}
+        <fieldset>
+          <legend>Position sur l'article</legend>
+          <ZonePositionField productId={props.productId} face={face} widthMm={w} heightMm={h} value={previewBox} onChange={setPreviewBox} />
+        </fieldset>
         <fieldset>
           <legend>Techniques possibles sur cette zone</legend>
           <div className="mm-row mm-wrap">
