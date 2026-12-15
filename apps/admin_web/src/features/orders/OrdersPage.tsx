@@ -1,6 +1,7 @@
 import { PaymentsSection } from '../payments/PaymentsSection'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import {
   actionLabel,
@@ -25,7 +26,8 @@ export function OrdersPage() {
   const [status, setStatus] = useState<OrderStatus | null>(null)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const [selected, setSelected] = useState<string | null>(params.get('commande'))
   const orders = useQuery({
     queryKey: ['orders', status, query],
     queryFn: () => listOrders(status, query),
@@ -130,6 +132,7 @@ export function OrdersPage() {
 }
 
 function OrderPanel(props: { id: string }) {
+  const { permissions } = useSession()
   const queryClient = useQueryClient()
   const order = useQuery({ queryKey: ['order', props.id], queryFn: () => getOrder(props.id) })
   const [message, setMessage] = useState<string | null>(null)
@@ -191,6 +194,12 @@ function OrderPanel(props: { id: string }) {
       <h3>Client</h3>
       <p>
         {o.customer?.name ?? 'Client sans nom'} · {o.customer?.email ?? ''} · contact : {o.contact_phone}
+        {o.customer?.id && permissions.has('customers.read') && (
+          <>
+            {' · '}
+            <Link to={`/clients?client=${o.customer.id}`}>Fiche client</Link>
+          </>
+        )}
       </p>
       <h3>Articles</h3>
       <ul>

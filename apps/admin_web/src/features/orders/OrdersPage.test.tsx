@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type OrderDetail } from './ordersApi'
 import { OrdersPage } from './OrdersPage'
@@ -8,7 +9,13 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ listOrders: vi.fn(), getOrder: vi.fn(), transitionOrder: vi.fn(), decideChange: vi.fn(), addNote: vi.fn() }))
+const api = vi.hoisted(() => ({
+  listOrders: vi.fn(),
+  getOrder: vi.fn(),
+  transitionOrder: vi.fn(),
+  decideChange: vi.fn(),
+  addNote: vi.fn(),
+}))
 vi.mock('./ordersApi', async (orig) => ({ ...(await orig<typeof import('./ordersApi')>()), ...api }))
 
 const ID = '70000000-0000-4000-8000-000000000001'
@@ -55,7 +62,11 @@ const detail: OrderDetail = {
   notes: [],
   transitions: [
     { to_status: 'correction_requested', requires_comment: true, blocked_reason: null },
-    { to_status: 'approved', requires_comment: false, blocked_reason: 'Validation après revue humaine (module de revue, jalon 7).' },
+    {
+      to_status: 'approved',
+      requires_comment: false,
+      blocked_reason: 'Validation après revue humaine (module de revue, jalon 7).',
+    },
     { to_status: 'cancelled', requires_comment: true, blocked_reason: null },
   ],
   can_decide_changes: true,
@@ -68,7 +79,9 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <OrdersPage />
+      <MemoryRouter>
+        <OrdersPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -127,11 +140,15 @@ describe('Commandes (lot 6.7)', () => {
     expect((p.getByRole('button', { name: 'Demander une correction' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(p.getByLabelText('Motif (correction, annulation, refus)'), { target: { value: 'Image floue' } })
     fireEvent.click(p.getByRole('button', { name: 'Demander une correction' }))
-    await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'human_review', 'correction_requested', 'Image floue'))
+    await waitFor(() =>
+      expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'human_review', 'correction_requested', 'Image floue'),
+    )
 
     fireEvent.change(p.getByLabelText('Motif (correction, annulation, refus)'), { target: { value: 'Indisponible' } })
     fireEvent.click(p.getByRole('button', { name: 'Refuser (motif requis)' }))
-    await waitFor(() => expect(api.decideChange).toHaveBeenCalledWith('72000000-0000-4000-8000-000000000001', false, 'Indisponible'))
+    await waitFor(() =>
+      expect(api.decideChange).toHaveBeenCalledWith('72000000-0000-4000-8000-000000000001', false, 'Indisponible'),
+    )
 
     fireEvent.change(p.getByLabelText('Nouvelle note'), { target: { value: 'Rappeler demain' } })
     fireEvent.click(p.getByRole('button', { name: 'Ajouter la note' }))

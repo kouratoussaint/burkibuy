@@ -86,6 +86,7 @@ class AdminOrderDetail {
     required this.transitions,
     required this.notes,
     required this.canDecideChanges,
+    this.customerId,
     this.customerName,
     this.customerWhatsapp,
     this.customerEmail,
@@ -95,6 +96,7 @@ class AdminOrderDetail {
     final c = j['customer'] as Map? ?? const {};
     return AdminOrderDetail(
       order: OrderDetail.fromJson(j),
+      customerId: c['id'] as String?,
       customerName: c['name'] as String?,
       customerWhatsapp: c['whatsapp'] as String?,
       customerEmail: c['email'] as String?,
@@ -120,6 +122,7 @@ class AdminOrderDetail {
   }
 
   final OrderDetail order;
+  final String? customerId;
   final String? customerName;
   final String? customerWhatsapp;
   final String? customerEmail;

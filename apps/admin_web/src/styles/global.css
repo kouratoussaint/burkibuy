@@ -467,3 +467,16 @@ h2 {
 
 /* Lot 6.7 : demande de modification en attente */
 .mm-badge--warning { background: #fef3c7; color: var(--mm-color-ink); }
+
+/* Indicateurs d'une fiche (clients, lot 8.4) : libellé à gauche, valeur à droite. */
+.mm-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  margin: 0;
+  max-width: 420px;
+}
+.mm-stats dd {
+  margin: 0;
+  text-align: right;
+}

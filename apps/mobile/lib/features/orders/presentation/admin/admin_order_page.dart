@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../payments_widgets.dart';
@@ -8,7 +9,9 @@ import '../../../../design_system/components/mm_text_field.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../../core/supabase/providers.dart';
 import '../../../catalog/data/catalog_repository.dart';
+import '../../../customers/presentation/admin_customer_page.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
 import '../../data/admin_orders_repository.dart';
@@ -115,6 +118,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final detail = ref.watch(adminOrderProvider(widget.orderId));
     final d = detail.value;
@@ -183,7 +187,17 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                 title: 'Client',
                 icon: Icons.person_outline,
                 children: [
-                  Text(d.customerName ?? 'Client sans nom', style: text.bodyLarge),
+                  Row(
+                    children: [
+                      Expanded(child: Text(d.customerName ?? 'Client sans nom', style: text.bodyLarge)),
+                      if (d.customerId != null && perms.contains('customers.read'))
+                        TextButton(
+                          key: const ValueKey('order-customer-link'),
+                          onPressed: () => context.push(AdminCustomerPage.routeFor(d.customerId!)),
+                          child: const Text('Fiche client'),
+                        ),
+                    ],
+                  ),
                   if (d.customerEmail != null) Text(d.customerEmail!, style: muted),
                   Text('Contact de la commande : ${o.contactPhone}', style: muted),
                   Align(
