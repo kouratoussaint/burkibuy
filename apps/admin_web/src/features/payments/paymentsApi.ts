@@ -3,14 +3,23 @@ import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
 /** Encaissements à la réception (lot 8.3) : record_payment (idempotent), void_payment, journal de caisse. */
-export const METHOD_LABELS = { cash: 'Espèces', mobile_money: 'Mobile money', other: 'Autre' } as const
+export const METHOD_LABELS = {
+  cash: 'Espèces',
+  orange_money: 'Orange Money',
+  moov_money: 'Moov Money',
+  other: 'Autre',
+  mobile_money: 'Mobile money',
+} as const
 export type PaymentMethod = keyof typeof METHOD_LABELS
+
+/** Moyens proposés à la saisie (décision P1 du 15/12/2026) ; « Mobile money » reste lisible pour l'existant. */
+export const SELECTABLE_METHODS: readonly PaymentMethod[] = ['cash', 'orange_money', 'moov_money', 'other']
 
 export const paymentSchema = z.object({
   id: z.string(),
   receipt_number: z.string(),
   amount_fcfa: z.number(),
-  method: z.enum(['cash', 'mobile_money', 'other']),
+  method: z.enum(['cash', 'orange_money', 'moov_money', 'other', 'mobile_money']),
   reference: z.string().nullable(),
   received_at: z.string(),
   voided: z.boolean(),

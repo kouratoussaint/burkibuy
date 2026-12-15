@@ -330,7 +330,7 @@ class _OrderView extends ConsumerWidget {
               ),
             ] else
               Text(o.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.', style: text.bodyMedium),
-            Text('Contact : ${o.contactPhone}', style: muted),
+            if (o.contactPhone != null) Text('Contact : ${o.contactPhone}', style: muted),
             if (o.note != null) Text('Note : ${o.note}', style: muted),
           ],
         ),

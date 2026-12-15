@@ -36,7 +36,7 @@ Migrations du jalon (6 fichiers, toutes déployées sur staging) : `202612153000
 | Paramètres | Super admin (settings.manage) |
 | Confier une livraison, choisir la date | Manager (orders.manage) |
 | Mener une livraison | Le livreur (rôle « Responsable livraison ») à qui elle est confiée, ou un manager |
-| Encaisser | Manager, caissier (payments.record) — **pas le livreur** (voir questions) |
+| Encaisser | Manager, caissier, livreur (payments.record ; livreur ajouté le 15/12/2026, décision P2) |
 | Annuler un encaissement | Manager (payments.void) |
 | Consulter les clients | Manager, designer, production, livreur, caissier (customers.read) |
 | Suspendre un client | Manager (customers.manage) |
@@ -90,11 +90,11 @@ Manager ou super admin :
 Livreur :
 
 6. Livraisons → Mes livraisons : la commande, le reste à encaisser, les boutons Appeler et WhatsApp →
-   **Partir en livraison** → **Livrée** avec une note.
+   **Partir en livraison** → **Livrée** avec une note. Depuis le 15/12, le livreur peut aussi **Encaisser** sur place.
 
 Caissier (ou manager) :
 
-7. Fiche de la commande → Paiements → **Encaisser** : saisir un acompte en mobile money avec une référence → reçu
+7. Fiche de la commande → Paiements → **Encaisser** : saisir un acompte en Orange Money avec une référence → reçu
    REC-… ; le client est prévenu et voit « Reste à payer ».
 8. Tableau de bord : le montant encaissé est inférieur au montant commandé ; « Remis non soldé » montre le reste.
 9. **Encaisser** le reste en espèces : la commande passe seule à **« Clôturée »**.
@@ -142,14 +142,15 @@ contrôle de compte lisait une colonne absente de la table des commandes (corrig
 de bord Android resserré après capture d'écran (cases sur deux colonnes, séparateurs clairs, ligne de base du
 graphique).
 
-## Questions ouvertes (à trancher par la boutique)
+## Décisions prises à la clôture (15/12/2026)
 
-| # | Question | Réglage actuel |
-| --- | --- | --- |
-| P1 | Moyens de paiement proposés | Espèces, mobile money, autre (hypothèse) |
-| P2 | Les livreurs encaissent-ils à la livraison ? | Non (rôles validés) : le caissier ou le manager saisit l'encaissement |
-| C1 | Effet de la suspension d'un compte client | Plus de commande ni d'avis ; commandes en cours inchangées |
-| M6, M8 | Annulation par le client, format du numéro | Réglables dans Paramètres ; valeurs provisoires inchangées |
+| # | Question | Réponse | Mise en œuvre |
+| --- | --- | --- | --- |
+| P1 | Moyens de paiement | « Détailler mobile money » | Espèces, Orange Money, Moov Money, autre ; « Mobile money » reste lisible pour les encaissements déjà saisis (migration `20261215420000_suppression_compte`) |
+| P2 | Les livreurs encaissent-ils ? | « Oui, ils encaissent » | Permission payments.record ajoutée au rôle Responsable livraison ; l'annulation reste au manager |
+| C1 | Effet de la suspension | « Oui, c'est bien » | Inchangé : plus de commande ni d'avis, commandes en cours inchangées |
+
+Restent provisoires : M6 (annulation par le client) et M8 (format du numéro), réglables dans Paramètres.
 
 ## Limites connues
 

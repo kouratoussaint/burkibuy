@@ -10,7 +10,7 @@ export const deliverySchema = z.object({
   id: z.string(),
   number: z.string(),
   status: z.string(),
-  contact_phone: z.string(),
+  contact_phone: z.string().nullable(),
   total_fcfa: z.number(),
   articles: z.number(),
   address: z.record(z.string(), z.unknown()).nullable(),

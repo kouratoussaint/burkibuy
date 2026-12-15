@@ -199,19 +199,25 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                     ],
                   ),
                   if (d.customerEmail != null) Text(d.customerEmail!, style: muted),
-                  Text('Contact de la commande : ${o.contactPhone}', style: muted),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.chat_outlined),
-                      label: const Text('Écrire sur WhatsApp'),
-                      onPressed: () => ref.read(externalLinkLauncherProvider)(
-                        Uri.https('wa.me', '/${o.contactPhone.replaceAll('+', '')}', {
-                          'text': 'Bonjour, ici la boutique MON MOOD. au sujet de votre commande ${o.number}.',
-                        }),
+                  Text(
+                    o.contactPhone == null
+                        ? 'Compte supprimé : commande gardée sans données personnelles.'
+                        : 'Contact de la commande : ${o.contactPhone}',
+                    style: muted,
+                  ),
+                  if (o.contactPhone != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.chat_outlined),
+                        label: const Text('Écrire sur WhatsApp'),
+                        onPressed: () => ref.read(externalLinkLauncherProvider)(
+                          Uri.https('wa.me', '/${o.contactPhone!.replaceAll('+', '')}', {
+                            'text': 'Bonjour, ici la boutique MON MOOD. au sujet de votre commande ${o.number}.',
+                          }),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: MmSpace.s3),

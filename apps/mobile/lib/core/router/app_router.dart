@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/profile/presentation/delete_account_page.dart';
 import '../../features/dashboard/presentation/admin_dashboard_page.dart';
 import '../../features/customers/presentation/admin_customer_page.dart';
 import '../../features/customers/presentation/admin_customers_page.dart';
@@ -131,6 +132,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
       GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfilePage()),
       GoRoute(path: Routes.addresses, builder: (_, _) => const AddressesPage()),
+      GoRoute(
+        path: DeleteAccountPage.route,
+        builder: (_, _) => const DeleteAccountPage(afterDeletion: Routes.signIn),
+      ),
       GoRoute(
         path: Routes.addressForm,
         builder: (_, state) => AddressFormPage(address: state.extra as Address?),

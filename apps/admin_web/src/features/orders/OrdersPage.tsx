@@ -197,7 +197,9 @@ function OrderPanel(props: { id: string }) {
       )}
       <h3>Client</h3>
       <p>
-        {o.customer?.name ?? 'Client sans nom'} · {o.customer?.email ?? ''} · contact : {o.contact_phone}
+        {o.contact_phone === null
+          ? 'Compte supprimé : commande gardée sans données personnelles.'
+          : `${o.customer?.name ?? 'Client sans nom'} · ${o.customer?.email ?? ''} · contact : ${o.contact_phone}`}
         {o.customer?.id && permissions.has('customers.read') && (
           <>
             {' · '}

@@ -154,7 +154,7 @@ class DeliveryRow {
     id: j['id'] as String,
     number: j['number'] as String,
     status: j['status'] as String,
-    contactPhone: j['contact_phone'] as String,
+    contactPhone: j['contact_phone'] as String?,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
     articles: (j['articles'] as num? ?? 0).toInt(),
     balanceFcfa: (j['balance_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
@@ -173,7 +173,9 @@ class DeliveryRow {
   final String id;
   final String number;
   final String status;
-  final String contactPhone;
+
+  /// Vide si le compte du client a été supprimé (lot 9.2).
+  final String? contactPhone;
   final int totalFcfa;
 
   /// Reste à payer (lot 8.3).

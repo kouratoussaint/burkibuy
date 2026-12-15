@@ -19,6 +19,7 @@ import '../../orders/presentation/my_orders_section.dart';
 import '../../personalization/presentation/creations_providers.dart';
 import '../../personalization/presentation/my_creations_page.dart';
 import '../../profile/presentation/credits_page.dart';
+import '../../profile/presentation/delete_account_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
@@ -320,6 +321,15 @@ class _ProfileTab extends ConsumerWidget {
             await ref.read(authRepositoryProvider).signOut();
             if (context.mounted) context.go(Routes.signIn);
           },
+        ),
+        const SizedBox(height: MmSpace.s2),
+        Center(
+          child: TextButton(
+            key: const ValueKey('delete-account'),
+            style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
+            onPressed: () => context.push(DeleteAccountPage.route),
+            child: const Text('Supprimer mon compte'),
+          ),
         ),
       ],
     );

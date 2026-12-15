@@ -78,7 +78,7 @@ const detailSchema = z.object({
   status: statusSchema,
   fulfillment: z.enum(['delivery', 'pickup']),
   address: z.record(z.string(), z.string()).nullable(),
-  contact_phone: z.string(),
+  contact_phone: z.string().nullable(),
   note: z.string().nullable(),
   items_total_fcfa: z.number(),
   delivery_fee_fcfa: z.number(),
