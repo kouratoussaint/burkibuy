@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monmood/features/personalization/data/models_3d.dart' show creditLine;
 import 'package:monmood/features/personalization/domain/glb_inspection.dart';
 
 /// GLB minimal : en-tête + bloc JSON.
@@ -125,6 +126,21 @@ void main() {
       ],
     });
     expect(inspectGlb(makeGlb(g)).errors.join(), contains('coordonnées de texture'));
+  });
+
+  test('crédit lu dans le fichier (convention Sketchfab)', () {
+    final g = validGltf();
+    (g['asset'] as Map<String, dynamic>)['extras'] = {
+      'author': 'funlab117 (https://sketchfab.com/funlab117)',
+      'license': 'CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
+      'title': 'T Shirt',
+      'source': 'https://sketchfab.com/3d-models/t-shirt',
+      'autre': 'ignoré',
+    };
+    final credit = inspectGlb(makeGlb(g)).credit!;
+    expect(credit.keys, unorderedEquals(['author', 'license', 'title', 'source']));
+    expect(creditLine(credit), '« T Shirt » — funlab117 — licence CC-BY-4.0');
+    expect(inspectGlb(makeGlb(validGltf())).credit, isNull);
   });
 
   test('faces décrites par le fichier : reprises si valides, mêmes règles que la base', () {

@@ -258,6 +258,10 @@ class _Model3dTileState extends ConsumerState<Model3dTile> {
             'Choisir un modèle provisoire ou « Aucun » supprime ce fichier.',
             style: muted,
           ),
+          if (row.credit case final credit?) ...[
+            const SizedBox(height: MmSpace.s1),
+            Text('Crédit affiché au client : ${creditLine(credit)}', style: muted),
+          ],
           const SizedBox(height: MmSpace.s2),
         ],
         Text(
@@ -350,6 +354,7 @@ class _GlbUploadSheetState extends ConsumerState<_GlbUploadSheet> {
             fileName: widget.file.name,
             fileId: newAssetId(),
             layout: widget.report.layout,
+            credit: widget.report.credit,
             previousPath: widget.current?.storagePath,
           );
       if (mounted) Navigator.of(context).pop(true);
@@ -400,6 +405,14 @@ class _GlbUploadSheetState extends ConsumerState<_GlbUploadSheet> {
                           'du type choisi.',
                 style: text.bodySmall,
               ),
+              if (r.credit case final credit?) ...[
+                const SizedBox(height: MmSpace.s2),
+                Text(
+                  'Crédit trouvé dans le fichier (affiché au client) : ${creditLine(credit)}. '
+                  'Vérifiez que la licence permet l\'usage commercial.',
+                  style: text.bodySmall,
+                ),
+              ],
               const SizedBox(height: MmSpace.s3),
               DropdownButtonFormField<String>(
                 initialValue: _key,

@@ -35,6 +35,7 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 | Lot | État |
 | --- | --- |
+| 5.7 | Fait (15/12/2026) : crédit des modèles (colonne `credit`, lu dans le GLB), écran « Crédits », rapport `JALON_05_RAPPORT.md` |
 | 5.6 | Fait (15/12/2026) : éditeur de position (aperçu à l'échelle de la face, glisser au doigt, curseurs, retour à la position par défaut), mêmes règles Android/Web (zone gardée sur la face, sauf tour complet) |
 | 5.5 | Fait (14/12/2026) : bucket `models-3d`, colonnes fichier/disposition de `product_3d_models` (fichier existant, dossier du produit, faces validées ; 13 tests), contrôle du GLB et dépôt dans l'admin Web et Android (mêmes règles, demandé le 14/12), aperçu client depuis le fichier |
 | 5.4 | Fait (14/12/2026) : table `product_3d_models` (zones.manage, 13 tests), modèles provisoires `apps/mobile/assets/models_3d` (≈ 0,7 Mo), aperçu 3D client avec texture de la création à l'échelle, choix du modèle dans l'admin Android et Web, Java 21. Détail : `docs/architecture/MODELES_3D.md` |

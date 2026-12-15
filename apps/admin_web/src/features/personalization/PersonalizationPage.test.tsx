@@ -115,10 +115,13 @@ describe('Personnalisation – Zones (lot 4.2, maquette ADM-06)', () => {
       fileName: 'tshirt-atelier.glb',
       fileSize: 834512,
       layoutFromFile: false,
+      layout: null,
+      credit: { title: 'T Shirt', author: 'funlab117', license: 'CC-BY-4.0' },
     })
     renderPage()
     expect(await screen.findByRole('option', { name: 'Modèle de l\'atelier : tshirt-atelier.glb (0,8 Mo)' })).toBeInTheDocument()
     expect(screen.getByText(/disposées comme le modèle « Tee-shirt »/)).toBeInTheDocument()
+    expect(screen.getByText(/Crédit affiché au client : « T Shirt » — funlab117 — licence CC-BY-4.0/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Modèle 3D de l\'article'), { target: { value: 'tshirt' } })
     await waitFor(() =>
       expect(model3d.setProductModel3d).toHaveBeenCalledWith(PRODUCT, 'tshirt', `${PRODUCT}/a0000000-0000-4000-8000-000000000001.glb`),

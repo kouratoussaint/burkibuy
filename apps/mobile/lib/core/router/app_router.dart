@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/profile/presentation/credits_page.dart';
 import '../../features/admin/presentation/admin_home_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
@@ -135,6 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ProductPage(productId: state.pathParameters['id']!, templateId: state.uri.queryParameters['modele']),
       ),
       GoRoute(path: FavoritesPage.route, builder: (_, _) => const FavoritesPage()),
+      GoRoute(path: CreditsPage.route, builder: (_, _) => const CreditsPage()),
       GoRoute(
         path: DesignEditorPage.route,
         builder: (_, state) => DesignEditorPage(

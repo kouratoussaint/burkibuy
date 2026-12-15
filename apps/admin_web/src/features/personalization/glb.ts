@@ -20,10 +20,22 @@ export type GlbReport = {
   materials: string[]
   /** Disposition des faces décrite par le fichier (extras « monmood »), sinon null. */
   layout: ModelLayout | null
+  /** Crédit lu dans le fichier (titre, auteur, licence, source ; convention Sketchfab), sinon null. */
+  credit: Credit | null
+}
+
+export type Credit = Partial<Record<'title' | 'author' | 'license' | 'source', string>>
+
+/** « T Shirt » — funlab117 — licence CC-BY-4.0 (mêmes règles qu'Android). */
+export function creditLine(c: Credit): string {
+  const clean = (v?: string) => v?.replace(/\s*\(https?:\/\/[^)]*\)/g, '').trim()
+  const author = clean(c.author)
+  const license = clean(c.license)
+  return [c.title ? `« ${c.title} »` : null, author || null, license ? `licence ${license}` : null].filter(Boolean).join(' — ')
 }
 
 type Gltf = {
-  asset?: { version?: string; extras?: { monmood?: unknown } }
+  asset?: { version?: string; extras?: { monmood?: unknown } & Record<string, unknown> }
   extras?: { monmood?: unknown }
   materials?: { name?: string }[]
   meshes?: { primitives?: { attributes?: Record<string, number>; indices?: number; material?: number; mode?: number }[] }[]
@@ -59,7 +71,7 @@ export function layoutError(raw: unknown): string | null {
 }
 
 export function inspectGlb(buffer: ArrayBuffer): GlbReport {
-  const report: GlbReport = { errors: [], warnings: [], triangles: 0, materials: [], layout: null }
+  const report: GlbReport = { errors: [], warnings: [], triangles: 0, materials: [], layout: null, credit: null }
   const fail = (m: string) => {
     report.errors.push(m)
     return report
@@ -110,6 +122,14 @@ export function inspectGlb(buffer: ArrayBuffer): GlbReport {
     )
   }
   if (buffer.byteLength > 2 * 1024 * 1024) report.warnings.push('Plus de 2 Mo : chargement plus long sur réseau mobile.')
+
+  const extras = gltf.asset?.extras ?? {}
+  const credit: Credit = {}
+  for (const k of ['title', 'author', 'license', 'source'] as const) {
+    const v = extras[k]
+    if (typeof v === 'string' && v.trim()) credit[k] = v.trim().slice(0, 300)
+  }
+  if (Object.keys(credit).length > 0) report.credit = credit
 
   const raw = gltf.asset?.extras?.monmood ?? gltf.extras?.monmood
   if (raw !== undefined) {

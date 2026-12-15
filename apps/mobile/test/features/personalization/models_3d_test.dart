@@ -282,6 +282,7 @@ void main() {
           fileName: 'tshirt-atelier.glb',
           fileSize: 834512,
           layout: layout,
+          credit: {'title': 'T Shirt', 'author': 'funlab117', 'license': 'CC-BY-4.0'},
         ),
       );
       Uint8List? texture;
@@ -299,6 +300,10 @@ void main() {
       });
       expect(find.text('vue 3D https://stockage.test/p1/a.glb'), findsOneWidget);
       expect(find.textContaining('Modèle 3D provisoire'), findsNothing);
+      expect(
+        find.text('Modèle 3D : « T Shirt » — funlab117 — licence CC-BY-4.0, modifié par MON MOOD.'),
+        findsOneWidget,
+      );
       final codec = await tester.runAsync(() => ui.instantiateImageCodec(texture!));
       final frame = await tester.runAsync(() => codec!.getNextFrame());
       expect(frame!.image.width, 1024, reason: 'taille de texture décrite par le fichier');

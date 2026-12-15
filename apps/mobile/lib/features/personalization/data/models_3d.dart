@@ -48,6 +48,7 @@ class Model3d {
     required this.faces,
     this.url,
     this.fileName,
+    this.credit,
   });
 
   factory Model3d.fromJson(Map<String, dynamic> j) {
@@ -75,6 +76,9 @@ class Model3d {
   final String? url;
   final String? fileName;
 
+  /// Crédit du fichier de l'atelier (licence type CC BY), affiché sous l'aperçu.
+  final Map<String, String>? credit;
+
   /// Taille de texture conseillée (pixels carrés : la création n'est pas déformée).
   final Size textureSize;
   final String defaultFace;
@@ -87,7 +91,12 @@ class Model3d {
 
   /// Modèle de l'atelier : fichier [url] ; faces décrites par le fichier ([layout]) ou, à
   /// défaut, disposées comme celles de ce modèle provisoire.
-  Model3d uploaded({required String url, required String fileName, Map<String, dynamic>? layout}) {
+  Model3d uploaded({
+    required String url,
+    required String fileName,
+    Map<String, dynamic>? layout,
+    Map<String, String>? credit,
+  }) {
     final texture = (layout?['texture'] as List<dynamic>?)?.cast<num>();
     return Model3d(
       key: key,
@@ -104,6 +113,7 @@ class Model3d {
             },
       url: url,
       fileName: fileName,
+      credit: credit,
     );
   }
 
@@ -132,7 +142,14 @@ class Model3dCatalog {
 
 /// Ligne de product_3d_models : type de modèle et, le cas échéant, fichier de l'atelier.
 class ProductModel3dRow {
-  const ProductModel3dRow({required this.key, this.storagePath, this.fileName, this.fileSize, this.layout});
+  const ProductModel3dRow({
+    required this.key,
+    this.storagePath,
+    this.fileName,
+    this.fileSize,
+    this.layout,
+    this.credit,
+  });
 
   factory ProductModel3dRow.fromJson(Map<String, dynamic> j) => ProductModel3dRow(
     key: j['model_key'] as String,
@@ -140,6 +157,7 @@ class ProductModel3dRow {
     fileName: j['file_name'] as String?,
     fileSize: (j['file_size'] as num?)?.toInt(),
     layout: j['layout'] as Map<String, dynamic>?,
+    credit: (j['credit'] as Map<String, dynamic>?)?.map((k, v) => MapEntry(k, '$v')),
   );
 
   final String key;
@@ -147,6 +165,7 @@ class ProductModel3dRow {
   final String? fileName;
   final int? fileSize;
   final Map<String, dynamic>? layout;
+  final Map<String, String>? credit;
 
   bool get isUploaded => storagePath != null;
 }
@@ -165,7 +184,7 @@ class Product3dRepository {
     try {
       final row = await _client
           .from('product_3d_models')
-          .select('model_key, storage_path, file_name, file_size, layout')
+          .select('model_key, storage_path, file_name, file_size, layout, credit')
           .eq('product_id', productId)
           .maybeSingle();
       return row == null ? null : ProductModel3dRow.fromJson(row);
@@ -185,6 +204,7 @@ class Product3dRepository {
     required String fileName,
     required String fileId,
     Map<String, dynamic>? layout,
+    Map<String, String>? credit,
     String? previousPath,
   }) async {
     final path = '$productId/$fileId.glb';
@@ -203,6 +223,7 @@ class Product3dRepository {
         'file_name': fileName.length > 120 ? fileName.substring(0, 120) : fileName,
         'file_size': bytes.length,
         'layout': layout,
+        'credit': credit,
       });
     } catch (e) {
       await _removeQuietly(path);
@@ -233,6 +254,7 @@ class Product3dRepository {
           'file_name': null,
           'file_size': null,
           'layout': null,
+          'credit': null,
         });
       }
     } catch (e) {
@@ -251,4 +273,15 @@ String storageMessage(String message) {
   if (m.contains('size')) return 'Fichier trop lourd : 10 Mo au maximum.';
   if (m.contains('mime')) return 'Type de fichier refusé : un fichier .glb est attendu.';
   return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
+}
+
+/// « T Shirt » — funlab117 — licence CC-BY-4.0 (URL retirées de l'auteur et de la licence : la source suffit).
+String creditLine(Map<String, String> credit) {
+  String? clean(String? v) => v?.replaceAll(RegExp(r'\s*\(https?://[^)]*\)'), '').trim();
+  final author = clean(credit['author']), license = clean(credit['license']);
+  return [
+    if (credit['title'] != null) '« ${credit['title']} »',
+    if (author != null && author.isNotEmpty) author,
+    if (license != null && license.isNotEmpty) 'licence $license',
+  ].join(' — ');
 }
