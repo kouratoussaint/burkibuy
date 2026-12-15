@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/dashboard/presentation/admin_dashboard_page.dart';
 import '../../features/customers/presentation/admin_customer_page.dart';
 import '../../features/customers/presentation/admin_customers_page.dart';
 import '../../features/orders/presentation/admin/admin_payments_page.dart';
@@ -156,7 +157,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: CartPage.route, builder: (_, _) => const CartPage()),
       GoRoute(path: CheckoutPage.route, builder: (_, _) => const CheckoutPage()),
       GoRoute(path: NotificationsPage.route, builder: (_, _) => const NotificationsPage()),
-      GoRoute(path: AdminOrdersPage.route, builder: (_, _) => const AdminOrdersPage()),
+      GoRoute(
+        path: AdminOrdersPage.route,
+        builder: (_, state) => AdminOrdersPage(initialStatus: state.uri.queryParameters['statut']),
+      ),
       GoRoute(path: AdminReviewsPage.route, builder: (_, _) => const AdminReviewsPage()),
       GoRoute(path: AdminTestDataPage.route, builder: (_, _) => const AdminTestDataPage()),
       GoRoute(path: AdminSettingsPage.route, builder: (_, _) => const AdminSettingsPage()),
@@ -167,6 +171,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AdminCustomerPage(customerId: state.pathParameters['id']!),
       ),
       GoRoute(path: AdminPaymentsPage.route, builder: (_, _) => const AdminPaymentsPage()),
+      GoRoute(path: AdminDashboardPage.route, builder: (_, _) => const AdminDashboardPage()),
       GoRoute(
         path: AdminOrderPage.route,
         builder: (_, state) => AdminOrderPage(orderId: state.pathParameters['id']!),

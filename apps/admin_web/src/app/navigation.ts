@@ -9,7 +9,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { path: '/', label: 'Tableau de bord', anyOf: ['stats.read', 'orders.read'], milestone: 'J7' },
+  { path: '/tableau-de-bord', label: 'Tableau de bord', anyOf: ['stats.read', 'orders.read'] },
   { path: '/commandes', label: 'Commandes', anyOf: ['orders.read'] },
   { path: '/production', label: 'Production', anyOf: ['production.read'], milestone: 'J8' },
   { path: '/catalogue', label: 'Catalogue', anyOf: ['catalog.manage', 'stock.read'] },

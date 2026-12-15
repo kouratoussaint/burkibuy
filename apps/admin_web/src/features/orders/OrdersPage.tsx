@@ -23,10 +23,14 @@ const date = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle:
 export function OrdersPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('orders.read')
-  const [status, setStatus] = useState<OrderStatus | null>(null)
+
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [params] = useSearchParams()
+  const [status, setStatus] = useState<OrderStatus | null>(() => {
+    const s = params.get('statut')
+    return s && s in STATUS_LABELS ? (s as OrderStatus) : null
+  })
   const [selected, setSelected] = useState<string | null>(params.get('commande'))
   const orders = useQuery({
     queryKey: ['orders', status, query],

@@ -64,9 +64,13 @@ class StaffStatusBadge extends StatelessWidget {
 
 /// Liste des commandes (lot 6.7) : recherche (numéro, client, téléphone) et filtre par statut.
 class AdminOrdersPage extends ConsumerStatefulWidget {
-  const AdminOrdersPage({super.key});
+  const AdminOrdersPage({this.initialStatus, super.key});
+
+  /// Statut présélectionné (lien depuis le tableau de bord : `/admin/commandes?statut=received`).
+  final String? initialStatus;
 
   static const route = '/admin/commandes';
+  static String routeFor(String status) => '$route?statut=$status';
 
   @override
   ConsumerState<AdminOrdersPage> createState() => _AdminOrdersPageState();
@@ -74,7 +78,7 @@ class AdminOrdersPage extends ConsumerStatefulWidget {
 
 class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
   final _search = TextEditingController();
-  String? _status;
+  late String? _status = widget.initialStatus;
   String _query = '';
 
   @override

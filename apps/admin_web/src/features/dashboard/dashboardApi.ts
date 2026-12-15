@@ -1,0 +1,88 @@
+import { z } from 'zod'
+import { toFrench } from '../../lib/errors'
+import { supabase } from '../../lib/supabase'
+
+/** Tableau de bord (lot 8.5) : RPC admin_dashboard. Montants absents sans stats.finance, stock sans stock.read. */
+const schema = z.object({
+  from: z.string(),
+  to: z.string(),
+  can_finance: z.boolean(),
+  can_stock: z.boolean(),
+  orders: z.object({
+    placed: z.number(),
+    cancelled: z.number(),
+    handed_over: z.number(),
+    by_status: z.record(z.string(), z.number()),
+  }),
+  to_handle: z.object({
+    to_confirm: z.number(),
+    to_prepare: z.number(),
+    ready_for_pickup: z.number(),
+    out_for_delivery: z.number(),
+    delivery_failed: z.number(),
+  }),
+  finance: z
+    .object({
+      ordered_fcfa: z.number(),
+      cashed_fcfa: z.number(),
+      average_basket_fcfa: z.number(),
+      outstanding_fcfa: z.number(),
+      handed_over_unpaid_fcfa: z.number(),
+    })
+    .nullable(),
+  days: z.array(
+    z.object({
+      day: z.string(),
+      orders: z.number(),
+      ordered_fcfa: z.number().optional(),
+      cashed_fcfa: z.number().optional(),
+    }),
+  ),
+  top_products: z.array(
+    z.object({ product_id: z.string(), name: z.string(), quantity: z.number(), amount_fcfa: z.number().optional() }),
+  ),
+  customers: z.object({ new: z.number(), buyers: z.number() }),
+  stock_alerts: z
+    .object({
+      count: z.number(),
+      items: z.array(
+        z.object({
+          product_name: z.string(),
+          sku: z.string(),
+          size: z.string().nullable(),
+          color_name: z.string().nullable(),
+          available: z.number(),
+          threshold: z.number(),
+        }),
+      ),
+    })
+    .nullable(),
+})
+export type Dashboard = z.infer<typeof schema>
+
+export async function getDashboard(from: string, to: string): Promise<Dashboard> {
+  const { data, error } = await supabase.rpc('admin_dashboard', { p_from: from, p_to: to })
+  if (error) throw new Error(toFrench(error))
+  return schema.parse(data)
+}
+
+export const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export const dm = (isoDay: string) => `${isoDay.slice(8, 10)}/${isoDay.slice(5, 7)}`
+
+/** Mêmes définitions que la migration 20261215380000 et l'écran Android. */
+export const DEFINITIONS: readonly (readonly [string, string])[] = [
+  ['Commandes passées', 'commandes créées sur la période, annulées comprises.'],
+  ['Remises', 'parmi elles, celles livrées, retirées ou clôturées.'],
+  ['Montant commandé', 'total des commandes de la période non annulées.'],
+  ['Montant encaissé', 'encaissements non annulés reçus sur la période, quelle que soit la date de la commande.'],
+  ['Panier moyen', 'montant commandé divisé par le nombre de commandes non annulées.'],
+  ['Reste à encaisser', 'aujourd’hui, pour toutes les commandes non annulées : total moins encaissé.'],
+  ['Remis non soldé', 'aujourd’hui, commandes livrées ou retirées pas encore entièrement payées.'],
+  ['À traiter', 'aujourd’hui, commandes à chaque étape du parcours boutique.'],
+  ['Meilleures ventes', 'quantités des commandes non annulées de la période, par article.'],
+  ['Nouveaux clients', 'comptes clients créés sur la période (équipe exclue).'],
+  ['Clients acheteurs', 'clients ayant passé au moins une commande non annulée sur la période.'],
+  ['Stock en alerte', 'variantes dont le disponible (physique moins réservé) est au seuil ou en dessous.'],
+]
