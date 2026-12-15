@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -412,6 +414,105 @@ class ShopPriceText extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Bouton « pilule » du design A : orange plein (texte #111827, D2) ou contour orange.
+class PillButton extends StatelessWidget {
+  const PillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.outlined = false,
+    this.loading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool outlined;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
+      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      textStyle: const WidgetStatePropertyAll(
+        TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 15),
+      ),
+      foregroundColor: WidgetStatePropertyAll(enabled ? MmColors.ink : MmColors.disabled),
+      backgroundColor: WidgetStatePropertyAll(
+        outlined ? MmColors.tile : (enabled || loading ? MmColors.primary : MmColors.border),
+      ),
+      side: outlined
+          ? WidgetStatePropertyAll(BorderSide(color: enabled ? MmColors.primary : MmColors.border, width: 2))
+          : null,
+      overlayColor: WidgetStatePropertyAll(MmColors.ink.withValues(alpha: 0.06)),
+    );
+    final child = loading
+        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: MmColors.ink))
+        : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return outlined
+        ? OutlinedButton(style: style, onPressed: enabled ? onPressed : null, child: child)
+        : FilledButton(style: style, onPressed: enabled ? onPressed : null, child: child);
+  }
+}
+
+/// Bandeau orange « Vente flash · Fin dans hh:mm:ss » de la fiche article (promotion datée).
+class PromoCountdownStrip extends StatefulWidget {
+  const PromoCountdownStrip({super.key, required this.endsAt});
+
+  final DateTime endsAt;
+
+  @override
+  State<PromoCountdownStrip> createState() => _PromoCountdownStripState();
+}
+
+class _PromoCountdownStripState extends State<PromoCountdownStrip> {
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      if (!widget.endsAt.isAfter(_now)) _timer?.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.endsAt.difference(_now);
+    if (left.isNegative) return const SizedBox.shrink();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final clock = '${two(left.inHours % 24)}:${two(left.inMinutes % 60)}:${two(left.inSeconds % 60)}';
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700);
+    return Container(
+      color: MmColors.primary,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.timer_outlined, size: 18, color: MmColors.onPrimary),
+          const SizedBox(width: MmSpace.s2),
+          Text('Vente flash', style: style),
+          const Spacer(),
+          Text(
+            left.inDays >= 1 ? 'Fin dans ${left.inDays} j $clock' : 'Fin dans $clock',
+            style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
     );
   }
 }

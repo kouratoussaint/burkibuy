@@ -170,7 +170,8 @@ void main() {
 
     testWidgets('Boutique : pastilles de catégories et grille', (tester) async {
       await pump(tester, const ShopTab());
-      expect(find.text('Boutique'), findsOneWidget);
+      expect(find.byKey(const ValueKey('shop-search')), findsOneWidget);
+      expect(find.textContaining(' articles'), findsOneWidget);
       expect(find.text('Tous'), findsOneWidget);
       expect(find.text('T-shirts'), findsOneWidget);
       expect(find.text('T-shirt unisexe'), findsOneWidget);
@@ -281,11 +282,30 @@ void main() {
       expect(order(), ['Mug blanc', 'T-shirt unisexe']);
       await tester.tap(find.byTooltip('Filtres'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('En promotion'));
+      await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('En promotion')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Appliquer'));
       await tester.pumpAndSettle();
       expect(order(), ['T-shirt unisexe']);
+      expect(find.text('1 article'), findsOneWidget);
+    });
+
+    testWidgets('Boutique : pastille « En promotion » et recherche', (tester) async {
+      await pump(tester, const ShopTab());
+      await tester.tap(find.text('En promotion'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mug blanc'), findsNothing);
+      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      await tester.tap(find.text('En promotion'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('shop-search')), 'mug');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.text('T-shirt unisexe'), findsNothing);
+      expect(find.text('1 article pour « mug »'), findsOneWidget);
+      await tester.tap(find.byTooltip('Effacer la recherche'));
+      await tester.pumpAndSettle();
+      expect(find.text('T-shirt unisexe'), findsOneWidget);
     });
 
     testWidgets('Boutique lisible avec un grand texte système (×1,3), sans débordement', (tester) async {

@@ -84,6 +84,16 @@ class ShopFilterNotifier extends Notifier<ShopFilter> {
 
 final shopFilterProvider = NotifierProvider<ShopFilterNotifier, ShopFilter>(ShopFilterNotifier.new);
 
+/// Demande de placer le curseur dans la recherche de la Boutique (recherche de l'accueil, design A).
+class ShopSearchFocusNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void request() => state++;
+}
+
+final shopSearchFocusProvider = NotifierProvider<ShopSearchFocusNotifier, int>(ShopSearchFocusNotifier.new);
+
 /// Meilleures ventes (90 jours) ; liste vide hors connexion ou en cas d'erreur.
 final bestSellersProvider = FutureProvider.autoDispose<List<String>>((ref) async {
   try {
