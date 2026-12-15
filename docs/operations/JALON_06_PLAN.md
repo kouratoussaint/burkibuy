@@ -29,3 +29,14 @@ coupure ne crée aucun doublon.
 | Lot | État |
 | --- | --- |
 | 6.1 | Fait (15/12/2026) : tables `pricing_rule_sets` / `pricing_rules` (champs par type de règle validés par la base, grille publiée figée), RPC `create_pricing_draft` et `publish_pricing_rule_set`, grille d'essai, écrans Tarification Web et Android ; 18 tests pgTAP |
+| 6.2 | Fait (15/12/2026) : RPC `compute_quote` (grille active, techniques résolues, surface M2, suppléments M4, préparation par technique, palier de remise, minimum, quantité minimale M3), devis figés `price_quotes` (validité M5, non modifiables, recalcul identique avec leur grille), prix estimé dans l'aperçu Android ; 26 tests pgTAP |
+
+## Calcul du devis (provisoire, à valider par l'atelier)
+
+- Prix unitaire = prix de base (variante > article > général) + pour chaque zone imprimée : surface × FCFA/cm²
+  (mesure choisie par la règle, M2) + forfait de zone + un supplément par type de contenu présent (M4).
+- Préparation : une fois par technique utilisée sur la ligne.
+- Remise : palier le plus élevé atteint par la quantité totale de la ligne, appliqué aux articles (pas à la préparation).
+- Montant minimal : la ligne est portée au minimum si elle est en dessous.
+- Arrondi au franc près, composant par composant ; livraison calculée au tunnel de commande (6.4).
+- Technique d'une zone : celle choisie par le client si la zone l'accepte, sinon la première prévue (M1).

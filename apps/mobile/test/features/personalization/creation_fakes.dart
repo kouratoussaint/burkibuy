@@ -3,10 +3,13 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/personalization/data/creation_store.dart';
 import 'package:monmood/features/personalization/data/creations_repository.dart';
 import 'package:monmood/features/personalization/data/imports_repository.dart';
 import 'package:monmood/features/personalization/presentation/creations_providers.dart';
+import 'package:monmood/features/pricing/data/quote_repository.dart';
+import 'package:monmood/features/pricing/presentation/quote_widgets.dart';
 
 /// Serveur de créations en mémoire : même règle de révision que `save_creation`.
 class FakeCreationsRepository implements CreationsRepository {
@@ -91,7 +94,15 @@ CreationStore tempStore() {
 List<Override> creationOverrides(CreationStore store, FakeCreationsRepository repo) => [
   creationStoreProvider.overrideWithValue(store),
   creationsRepositoryProvider.overrideWithValue(repo),
+  quoteRepositoryProvider.overrideWithValue(_NoPrices()),
 ];
+
+/// Prix indisponibles dans les tests de l'atelier (le devis a ses propres tests).
+class _NoPrices implements QuoteRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      Future<Quote>.error(const CatalogFailure('Les prix ne sont pas encore disponibles.'));
+}
 
 /// Laisse aboutir les écritures de fichiers réelles lancées pendant un test de widget
 /// (le temps simulé ne les fait pas avancer).
