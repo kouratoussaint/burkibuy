@@ -1,0 +1,311 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/design_system/components/mm_toast.dart';
+import 'package:monmood/features/catalog/data/catalog_repository.dart';
+import 'package:monmood/features/orders/data/orders_repository.dart';
+import 'package:monmood/features/orders/presentation/checkout_page.dart';
+import 'package:monmood/features/orders/presentation/order_detail_page.dart';
+import 'package:monmood/features/reviews/data/reviews_repository.dart';
+import 'package:monmood/features/reviews/presentation/admin_reviews_page.dart';
+import 'package:monmood/features/reviews/presentation/product_reviews_section.dart';
+import 'package:monmood/features/reviews/presentation/review_widgets.dart';
+
+class _Orders extends Mock implements OrdersRepository {}
+
+class _Reviews extends Mock implements ReviewsRepository {}
+
+/// get_order d'une commande livrée (forme du test pgTAP 20).
+Map<String, dynamic> _order({Map<String, dynamic>? review, bool canReview = true}) => {
+  'id': 'o1',
+  'number': 'MM-000001',
+  'status': 'delivered',
+  'fulfillment': 'pickup',
+  'address': null,
+  'contact_phone': '+22670000001',
+  'note': null,
+  'items_total_fcfa': 5000,
+  'delivery_fee_fcfa': 0,
+  'total_fcfa': 5000,
+  'is_sample_pricing': false,
+  'created_at': '2026-12-15T09:30:00Z',
+  'pickup_place': null,
+  'can_cancel': false,
+  'can_request_change': false,
+  'items': [
+    {
+      'id': 'i1',
+      'position': 1,
+      'product_id': 'p1',
+      'product_name': 'T-shirt Burkina',
+      'title': 'T-shirt Burkina',
+      'quantity': 1,
+      'total_fcfa': 5000,
+      'techniques': null,
+      'creation_version_id': null,
+      'template_version_id': null,
+      'version_no': null,
+      'newer_version_no': null,
+      'lines': [
+        {'size': 'M', 'color_name': 'Noir', 'quantity': 1},
+      ],
+      'can_review': canReview,
+      'review': review,
+    },
+  ],
+  'events': [
+    {'to_status': 'delivered', 'comment': null, 'created_at': '2026-12-16T09:30:00Z'},
+  ],
+  'change_requests': const <Map<String, dynamic>>[],
+};
+
+void main() {
+  late _Orders orders;
+  late _Reviews reviews;
+  setUp(() {
+    orders = _Orders();
+    reviews = _Reviews();
+    when(orders.myOrders).thenAnswer((_) async => const []);
+    when(
+      () => reviews.submit(
+        any(),
+        rating: any(named: 'rating'),
+        comment: any(named: 'comment'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => reviews.delete(any())).thenAnswer((_) async {});
+    when(reviews.summaries).thenAnswer((_) async => const {});
+    when(() => reviews.forProduct(any())).thenAnswer((_) async => const ProductReviews(count: 0, items: []));
+  });
+  tearDown(MmToast.hide);
+
+  test('lecture de product_reviews_list : moyenne, répartition, auteur', () {
+    final r = ProductReviews.fromJson({
+      'average': 4.5,
+      'count': 2,
+      'distribution': {'5': 1, '4': 1, '3': 0, '2': 0, '1': 0},
+      'items': [
+        {
+          'id': 'r1',
+          'rating': 5,
+          'comment': 'Top',
+          'created_at': '2026-12-15T10:00:00Z',
+          'author': 'Awa Z.',
+          'variant': 'M · Noir',
+        },
+      ],
+    });
+    expect(r.average, 4.5);
+    expect(r.distribution[5], 1);
+    expect(r.items.single.author, 'Awa Z.');
+    expect(ProductReviews.fromJson(null).count, 0);
+    expect(formatAverage(4.25), '4,3');
+  });
+
+  Future<void> pumpOrder(WidgetTester tester, Map<String, dynamic> json) async {
+    when(() => orders.detail('o1')).thenAnswer((_) async => OrderDetail.fromJson(json));
+    tester.view.physicalSize = const Size(1080, 3600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ordersRepositoryProvider.overrideWithValue(orders),
+          reviewsRepositoryProvider.overrideWithValue(reviews),
+          supportWhatsappProvider.overrideWith((ref) async => null),
+        ],
+        child: const MaterialApp(home: OrderDetailPage(orderId: 'o1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('article reçu : donner son avis (note obligatoire, commentaire facultatif)', (tester) async {
+    await pumpOrder(tester, _order());
+    await tester.tap(find.text('Donner mon avis'));
+    await tester.pumpAndSettle();
+    expect(find.text('Touchez une étoile'), findsOneWidget);
+    await tester.tap(find.text('Publier mon avis'));
+    await tester.pumpAndSettle();
+    verifyNever(
+      () => reviews.submit(
+        any(),
+        rating: any(named: 'rating'),
+        comment: any(named: 'comment'),
+      ),
+    );
+    await tester.tap(find.byTooltip('4 étoiles'));
+    await tester.pump();
+    expect(find.text('Bien'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '  Bonne qualité  ');
+    await tester.tap(find.text('Publier mon avis'));
+    await tester.pumpAndSettle();
+    verify(() => reviews.submit('i1', rating: 4, comment: 'Bonne qualité')).called(1);
+    expect(find.text('Merci pour votre avis.'), findsOneWidget);
+  });
+
+  testWidgets('commande non reçue : pas de bouton d’avis', (tester) async {
+    await pumpOrder(tester, _order(canReview: false));
+    expect(find.text('Donner mon avis'), findsNothing);
+  });
+
+  testWidgets('avis existant : affiché, motif de masquage visible, retrait possible', (tester) async {
+    await pumpOrder(
+      tester,
+      _order(
+        review: {'id': 'r1', 'rating': 3, 'comment': 'Taille petite', 'status': 'hidden', 'hidden_reason': 'Doublon'},
+      ),
+    );
+    expect(find.text('« Taille petite »'), findsOneWidget);
+    expect(find.text('Avis masqué par l’atelier : Doublon'), findsOneWidget);
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    expect(find.text('Modifier mon avis'), findsOneWidget);
+    expect(find.text('Correct'), findsOneWidget);
+    await tester.tap(find.text('Retirer mon avis'));
+    await tester.pumpAndSettle();
+    verify(() => reviews.delete('r1')).called(1);
+  });
+
+  testWidgets('fiche article : moyenne, répartition et derniers avis', (tester) async {
+    when(() => reviews.forProduct('p1')).thenAnswer(
+      (_) async => ProductReviews.fromJson({
+        'average': 4.5,
+        'count': 2,
+        'distribution': {'5': 1, '4': 1},
+        'items': [
+          {
+            'id': 'r1',
+            'rating': 5,
+            'comment': 'Top',
+            'created_at': '2026-12-15T10:00:00Z',
+            'author': 'Awa Z.',
+            'variant': 'M · Noir',
+          },
+          {
+            'id': 'r2',
+            'rating': 4,
+            'comment': null,
+            'created_at': '2026-12-14T10:00:00Z',
+            'author': 'Client MON MOOD.',
+          },
+        ],
+      }),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [reviewsRepositoryProvider.overrideWithValue(reviews)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ProductReviewsSection(productId: 'p1')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('4,5'), findsOneWidget);
+    expect(find.text('2 avis'), findsOneWidget);
+    expect(find.text('Awa Z.'), findsOneWidget);
+    expect(find.text('Article acheté : M · Noir'), findsOneWidget);
+    expect(find.text('Top'), findsOneWidget);
+    expect(find.text('15/12/2026'), findsOneWidget);
+  });
+
+  testWidgets('fiche article sans avis', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [reviewsRepositoryProvider.overrideWithValue(reviews)],
+        child: const MaterialApp(
+          home: Scaffold(body: ProductReviewsSection(productId: 'p1')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Aucun avis pour le moment'), findsOneWidget);
+  });
+
+  testWidgets('badge de note des cartes', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: RatingBadge(summary: (average: 4.25, count: 12))),
+      ),
+    );
+    expect(find.text('4,3 (12)'), findsOneWidget);
+  });
+
+  group('modération (admin Android)', () {
+    final review = AdminReview(
+      id: 'r1',
+      rating: 2,
+      comment: 'Propos déplacé',
+      status: 'visible',
+      productName: 'T-shirt Burkina',
+      author: 'Awa Z.',
+      orderNumber: 'MM-000001',
+      createdAt: _date,
+    );
+
+    Future<void> pumpAdmin(WidgetTester tester, Set<String> perms) async {
+      when(() => reviews.adminList(status: any(named: 'status'))).thenAnswer((_) async => [review]);
+      when(
+        () => reviews.setVisibility(
+          any(),
+          visible: any(named: 'visible'),
+          reason: any(named: 'reason'),
+        ),
+      ).thenAnswer((_) async {});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            reviewsRepositoryProvider.overrideWithValue(reviews),
+            myPermissionsProvider.overrideWith((ref) async => perms),
+          ],
+          child: const MaterialApp(home: AdminReviewsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sans catalog.manage : page fermée', (tester) async {
+      await pumpAdmin(tester, {'orders.read'});
+      expect(find.textContaining('permission catalogue'), findsOneWidget);
+      verifyNever(() => reviews.adminList(status: any(named: 'status')));
+    });
+
+    testWidgets('masquer avec un motif', (tester) async {
+      await pumpAdmin(tester, {'catalog.manage'});
+      expect(find.text('Propos déplacé'), findsOneWidget);
+      expect(find.text('Awa Z. · commande MM-000001'), findsOneWidget);
+      await tester.tap(find.text('Masquer'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Hors sujet');
+      await tester.pump();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Masquer')));
+      await tester.pumpAndSettle();
+      verify(() => reviews.setVisibility('r1', visible: false, reason: 'Hors sujet')).called(1);
+      expect(find.text('Avis masqué.'), findsOneWidget);
+    });
+
+    testWidgets('erreur serveur affichée', (tester) async {
+      await pumpAdmin(tester, {'catalog.manage'});
+      when(
+        () => reviews.setVisibility(
+          any(),
+          visible: any(named: 'visible'),
+          reason: any(named: 'reason'),
+        ),
+      ).thenThrow(const CatalogFailure('Avis introuvable.'));
+      await tester.tap(find.text('Masquer'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'x');
+      await tester.pump();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Masquer')));
+      await tester.pumpAndSettle();
+      expect(find.text('Avis introuvable.'), findsOneWidget);
+    });
+  });
+}
+
+final _date = DateTime.utc(2026, 12, 15);

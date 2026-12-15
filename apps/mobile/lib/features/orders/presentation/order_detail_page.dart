@@ -12,6 +12,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
 import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
+import '../../reviews/presentation/review_widgets.dart';
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
 
@@ -268,6 +269,28 @@ class _OrderView extends ConsumerWidget {
               row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
               Text('${i.productName}${i.originLabel}', style: muted),
               Text(i.lines.join(' · '), style: text.bodyMedium),
+              if (i.review case final review?) ...[
+                const SizedBox(height: MmSpace.s1),
+                Row(
+                  children: [
+                    Text('Mon avis : ', style: muted),
+                    RatingStars(rating: review.rating.toDouble(), size: 14),
+                    const Spacer(),
+                    TextButton(onPressed: busy ? null : () => _review(context, ref, i), child: const Text('Modifier')),
+                  ],
+                ),
+                if (review.comment != null) Text('« ${review.comment} »', style: muted),
+                if (review.hiddenReason != null)
+                  MmBanner(kind: MmBannerKind.info, message: 'Avis masqué par l’atelier : ${review.hiddenReason}'),
+              ] else if (i.canReview)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.star_outline, color: reviewStarColor),
+                    label: const Text('Donner mon avis'),
+                    onPressed: busy ? null : () => _review(context, ref, i),
+                  ),
+                ),
               const SizedBox(height: MmSpace.s2),
             ],
           ],
@@ -325,6 +348,23 @@ class _OrderView extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _review(BuildContext context, WidgetRef ref, OrderItemDetail item) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => ReviewSheet(item: item),
+    );
+    if (saved ?? false) {
+      ref
+        ..invalidate(orderDetailProvider(order.id))
+        ..invalidate(ratingSummariesProvider);
+      if (item.productId != null) ref.invalidate(productReviewsProvider(item.productId!));
+      if (context.mounted) MmToast.show(context, 'Merci pour votre avis.', kind: MmBannerKind.success);
+    }
   }
 
   static String _delta(int v) => v == 0 ? 'aucun' : (v > 0 ? '+${fcfa(v)}' : '−${fcfa(-v)}');
@@ -487,4 +527,104 @@ class _CancelDialogState extends State<_CancelDialog> {
       ),
     ],
   );
+}
+
+/// Avis sur un article reçu : note de 1 à 5 et commentaire facultatif ; modification ou retrait.
+class ReviewSheet extends ConsumerStatefulWidget {
+  const ReviewSheet({super.key, required this.item});
+
+  final OrderItemDetail item;
+
+  @override
+  ConsumerState<ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends ConsumerState<ReviewSheet> {
+  late int _rating = widget.item.review?.rating ?? 0;
+  late final _comment = TextEditingController(text: widget.item.review?.comment);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await action();
+      if (mounted) Navigator.pop(context, true);
+    } on CatalogFailure catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final repo = ref.read(reviewsRepositoryProvider);
+    final existing = widget.item.review;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        MmSizes.pageGutter,
+        0,
+        MmSizes.pageGutter,
+        MediaQuery.viewInsetsOf(context).bottom + MmSpace.s4,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(existing == null ? 'Donner mon avis' : 'Modifier mon avis', style: text.titleLarge),
+            Text(widget.item.title, style: text.bodyMedium),
+            const SizedBox(height: MmSpace.s3),
+            if (_error != null) ...[
+              MmBanner(kind: MmBannerKind.error, message: _error!),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            StarPicker(value: _rating, onChanged: (v) => setState(() => _rating = v)),
+            const SizedBox(height: MmSpace.s3),
+            MmTextField(
+              label: 'Commentaire (facultatif)',
+              hint: 'Qualité, taille, couleurs…',
+              controller: _comment,
+              maxLines: 4,
+            ),
+            Text(
+              'Votre prénom et l’initiale de votre nom s’afficheront avec votre avis.',
+              style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+            ),
+            const SizedBox(height: MmSpace.s3),
+            MmButton(
+              label: 'Publier mon avis',
+              loading: _saving,
+              onPressed: _saving || _rating == 0
+                  ? null
+                  : () => _run(
+                      () => repo.submit(
+                        widget.item.id,
+                        rating: _rating,
+                        comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
+                      ),
+                    ),
+            ),
+            if (existing != null)
+              MmButton(
+                label: 'Retirer mon avis',
+                variant: MmButtonVariant.text,
+                onPressed: _saving ? null : () => _run(() => repo.delete(existing.id)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

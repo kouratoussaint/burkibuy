@@ -13,6 +13,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/commandes', label: 'Commandes', anyOf: ['orders.read'] },
   { path: '/production', label: 'Production', anyOf: ['production.read'], milestone: 'J8' },
   { path: '/catalogue', label: 'Catalogue', anyOf: ['catalog.manage', 'stock.read'] },
+  { path: '/avis', label: 'Avis clients', anyOf: ['catalog.manage'] },
   { path: '/personnalisation', label: 'Personnalisation', anyOf: ['zones.manage', 'templates.manage'] },
   { path: '/tarification', label: 'Tarification', anyOf: ['pricing.read', 'pricing.manage'] },
   { path: '/clients', label: 'Clients', anyOf: ['customers.read'], milestone: 'J7' },

@@ -1,0 +1,110 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/supabase/providers.dart';
+import '../../../design_system/tokens.g.dart';
+import '../data/reviews_repository.dart';
+
+final reviewsRepositoryProvider = Provider<ReviewsRepository>(
+  (ref) => ReviewsRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// Moyennes de tous les articles (cartes) ; vide hors connexion ou en cas d'erreur.
+final ratingSummariesProvider = FutureProvider<Map<String, RatingSummary>>((ref) async {
+  try {
+    return await ref.watch(reviewsRepositoryProvider).summaries();
+  } catch (_) {
+    return const <String, RatingSummary>{};
+  }
+});
+
+final productReviewsProvider = FutureProvider.autoDispose.family<ProductReviews, String>(
+  (ref, productId) => ref.watch(reviewsRepositoryProvider).forProduct(productId),
+);
+
+const reviewStarColor = Color(0xFFF59E0B);
+
+String formatAverage(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
+
+/// Étoiles (pleines, demi, vides) d'une note sur 5.
+class RatingStars extends StatelessWidget {
+  const RatingStars({super.key, required this.rating, this.size = 16});
+
+  final double rating;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Note ${formatAverage(rating)} sur 5',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(
+            rating >= i ? Icons.star : (rating >= i - 0.5 ? Icons.star_half : Icons.star_border),
+            size: size,
+            color: reviewStarColor,
+          ),
+      ],
+    ),
+  );
+}
+
+/// « ★ 4,3 (12) » pour les cartes et la fiche.
+class RatingBadge extends StatelessWidget {
+  const RatingBadge({super.key, required this.summary, this.large = false});
+
+  final RatingSummary summary;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (large)
+          RatingStars(rating: summary.average, size: 18)
+        else
+          const Icon(Icons.star, size: 14, color: reviewStarColor),
+        const SizedBox(width: 4),
+        Text(
+          large
+              ? '${formatAverage(summary.average)} · ${summary.count} avis'
+              : '${formatAverage(summary.average)} (${summary.count})',
+          style: (large ? text.bodyMedium : text.bodySmall)?.copyWith(color: MmColors.ink),
+        ),
+      ],
+    );
+  }
+}
+
+/// Choix d'une note par étoiles (avis du client).
+class StarPicker extends StatelessWidget {
+  const StarPicker({super.key, required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  static const _labels = ['Très décevant', 'Décevant', 'Correct', 'Bien', 'Excellent'];
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 1; i <= 5; i++)
+            IconButton(
+              tooltip: '$i étoile${i > 1 ? 's' : ''}',
+              iconSize: 36,
+              icon: Icon(i <= value ? Icons.star : Icons.star_border, color: reviewStarColor),
+              onPressed: () => onChanged(i),
+            ),
+        ],
+      ),
+      Text(value == 0 ? 'Touchez une étoile' : _labels[value - 1], style: Theme.of(context).textTheme.bodyMedium),
+    ],
+  );
+}

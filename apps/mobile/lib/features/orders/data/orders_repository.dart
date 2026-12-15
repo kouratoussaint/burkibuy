@@ -90,6 +90,9 @@ class OrderItemDetail {
     this.newerVersionNo,
     this.isCreation = false,
     this.isTemplate = false,
+    this.productId,
+    this.canReview = false,
+    this.review,
   });
 
   factory OrderItemDetail.fromJson(Map<String, dynamic> j) => OrderItemDetail(
@@ -101,6 +104,9 @@ class OrderItemDetail {
     techniques: Map<String, String>.from(j['techniques'] as Map? ?? const {}),
     isCreation: j['creation_version_id'] != null,
     isTemplate: j['template_version_id'] != null,
+    productId: j['product_id'] as String?,
+    canReview: j['can_review'] as bool? ?? false,
+    review: j['review'] == null ? null : MyReview.fromJson(Map<String, dynamic>.from(j['review'] as Map)),
     versionNo: (j['version_no'] as num?)?.toInt(),
     newerVersionNo: (j['newer_version_no'] as num?)?.toInt(),
     lines: [
@@ -122,12 +128,37 @@ class OrderItemDetail {
   final bool isTemplate;
   final int? versionNo;
 
+  final String? productId;
+
+  /// Article reçu : le client peut donner (ou modifier) son avis (lot 7.3).
+  final bool canReview;
+  final MyReview? review;
+
   /// Origine affichée après le nom de l'article (vide pour un article de la boutique).
   String get originLabel =>
       isCreation ? ' · ma création${versionNo == null ? '' : ', version $versionNo'}' : (isTemplate ? ' · modèle' : '');
 
   /// Dernière version enregistrée de la création, si elle est plus récente que celle commandée.
   final int? newerVersionNo;
+}
+
+/// Avis du client sur une ligne de sa commande.
+class MyReview {
+  const MyReview({required this.id, required this.rating, this.comment, this.hiddenReason});
+
+  factory MyReview.fromJson(Map<String, dynamic> j) => MyReview(
+    id: j['id'] as String,
+    rating: (j['rating'] as num).toInt(),
+    comment: j['comment'] as String?,
+    hiddenReason: j['hidden_reason'] as String?,
+  );
+
+  final String id;
+  final int rating;
+  final String? comment;
+
+  /// Motif si l'atelier a masqué l'avis.
+  final String? hiddenReason;
 }
 
 typedef OrderEvent = ({String toStatus, String? comment, DateTime at});
