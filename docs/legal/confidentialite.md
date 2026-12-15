@@ -1,0 +1,116 @@
+---
+id: confidentialite
+title: Politique de confidentialité
+version: 2026-12-15
+---
+
+# Politique de confidentialité
+
+Cette politique explique quelles données personnelles MON MOOD. collecte, pourquoi, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits. Elle s'applique à l'application MON MOOD. et à ses pages web.
+
+## 1. Responsable du traitement
+
+FasoSoft, qui édite et exploite MON MOOD. :
+
+- Adresse : [À COMPLÉTER], Burkina Faso
+- E-mail : contact@fasosoft.com
+- Téléphone et WhatsApp : +226 67 40 20 44
+
+Le traitement est soumis à la loi n° 037-2026/ALP portant protection des personnes à l'égard du traitement des données à caractère personnel. Le contrôle en est assuré par l'Autorité de régulation de la communication et du traitement des données à caractère personnel (ARCOD).
+
+## 2. Données collectées
+
+- **Compte** : adresse e-mail et mot de passe. Le mot de passe est stocké sous forme chiffrée et nous ne le connaissons pas.
+- **Profil** : nom, prénom, numéro WhatsApp et, si vous l'ajoutez, une photo.
+- **Adresses** : ville, quartier, secteur, repère et téléphone de contact.
+- **Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes.
+- **Paiements** : montant, moyen de paiement, référence de transaction éventuelle et reçu. Nous ne collectons aucune donnée de carte bancaire ni code de paiement.
+- **Avis** : note et commentaire sur les articles reçus.
+- **Utilisation** : favoris, panier, notifications reçues et, lorsque les notifications sur le téléphone seront activées, un identifiant technique de l'appareil.
+- **Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service.
+
+Nous ne collectons pas de données sensibles. Nous n'utilisons ni publicité ciblée ni outil de pistage publicitaire.
+
+## 3. Pourquoi nous les utilisons
+
+| Finalité | Base légale |
+| --- | --- |
+| Créer et gérer votre compte | Exécution du contrat |
+| Traiter, livrer et suivre vos commandes, vous contacter à leur sujet | Exécution du contrat |
+| Enregistrer les paiements et émettre les reçus, tenir la comptabilité | Obligation légale |
+| Publier et modérer les avis | Exécution du contrat |
+| Vous envoyer les notifications liées à vos commandes | Exécution du contrat |
+| Sécuriser le service, prévenir la fraude, tracer les opérations sensibles | Intérêt légitime |
+| Établir des statistiques internes (ventes, commandes) | Intérêt légitime ; elles ne permettent pas de vous identifier |
+
+Nous ne vendons ni ne louons vos données.
+
+## 4. Qui y a accès
+
+- **L'équipe MON MOOD.**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées.
+- **Nos prestataires techniques**, qui agissent sur nos instructions :
+  - Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;
+  - Brevo, pour l'envoi des e-mails ;
+  - Google (Firebase Cloud Messaging), pour les notifications sur le téléphone lorsqu'elles seront activées ;
+  - Google Play, pour la distribution de l'application.
+- **WhatsApp**, lorsque vous nous écrivez ou que nous vous écrivons par ce moyen.
+- **Les autorités**, sur demande légale.
+
+Certains prestataires hébergent les données hors du Burkina Faso. Ces transferts se font avec les garanties prévues par la loi n° 037-2026/ALP.
+
+## 5. Durée de conservation
+
+| Données | Durée |
+| --- | --- |
+| Compte, profil, adresses, favoris, panier, notifications | Jusqu'à la suppression du compte |
+| Avis | Jusqu'à leur retrait ou la suppression du compte |
+| Commandes et paiements | 10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte |
+| Journal des opérations sensibles | [À COMPLÉTER : durée à fixer], sans données personnelles d'un compte supprimé |
+| Journaux techniques de l'hébergeur | Durée limitée fixée par l'hébergeur |
+
+## 6. Suppression de votre compte
+
+Vous pouvez supprimer votre compte à tout moment, depuis l'application (Compte → Supprimer mon compte) ou en nous écrivant (voir la page « Suppression de compte »).
+
+- **Sont effacés** : le compte, le profil, les adresses, les avis, les favoris, le panier, les notifications, la photo de profil et les fichiers déposés.
+- **Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement.
+- **Commandes terminées et paiements** : conservés pour la comptabilité, sans votre nom, votre téléphone, votre adresse détaillée ni vos notes. Seule la ville reste, pour les statistiques.
+- **Journal des opérations** : vos données personnelles en sont retirées.
+
+## 7. Vos droits
+
+Conformément à la loi n° 037-2026/ALP, vous disposez des droits suivants sur vos données :
+- accès ;
+- rectification ;
+- effacement ;
+- opposition ;
+- limitation, dans les cas prévus par la loi.
+
+Vous pouvez aussi retirer votre consentement lorsqu'un traitement repose sur lui.
+
+- Vous pouvez consulter et corriger la plupart de vos données directement dans l'application : Compte → Mes informations, Mes adresses.
+- Pour toute autre demande, écrivez à contact@fasosoft.com ou sur WhatsApp au +226 67 40 20 44. Nous pourrons vous demander de justifier de votre identité. Nous répondons au plus tard dans un délai d'un mois.
+- Vous pouvez introduire une réclamation auprès de l'ARCOD.
+
+## 8. Sécurité
+
+Nous protégeons vos données par plusieurs mesures :
+- des échanges chiffrés (HTTPS) ;
+- des contrôles d'accès appliqués par le serveur à chaque donnée ;
+- des permissions par rôle pour l'équipe ;
+- la journalisation des opérations sensibles ;
+- des vérifications de sécurité automatiques à chaque évolution de l'application.
+
+En cas de violation de données susceptible de présenter un risque, nous informons l'ARCOD et, si nécessaire, les personnes concernées, comme la loi le prévoit.
+
+## 9. Mineurs
+
+MON MOOD. s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord d'un parent ou d'un représentant légal. Si vous pensez qu'un mineur nous a transmis des données sans cet accord, contactez-nous : nous les supprimerons.
+
+## 10. Stockage sur l'appareil
+
+L'application garde sur votre téléphone votre session de connexion et quelques préférences, comme l'écran de présentation déjà vu. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion.
+
+## 11. Modification de la politique
+
+Nous pouvons mettre à jour cette politique. La date de version figure en tête du document. En cas de changement important, la nouvelle version vous est présentée dans l'application.

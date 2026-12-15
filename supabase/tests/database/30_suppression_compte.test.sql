@@ -2,7 +2,7 @@
 -- avec anonymisation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 alter sequence public.order_number_seq restart with 1;
 alter sequence public.payment_receipt_seq restart with 1;
@@ -75,8 +75,8 @@ select is((public.account_deletion_preview() ->> 'open_orders')::int, 1, 'Aperç
 select is((public.account_deletion_preview() ->> 'kept_orders')::int, 1, 'Aperçu : une commande gardée');
 select throws_ok($$select public.delete_my_account('oui')$$, '22023', 'Tapez SUPPRIMER pour confirmer.',
   'Confirmation exigée');
-select is(public.delete_my_account('SUPPRIMER'), '{"cancelled_orders": 1, "kept_orders": 1}'::jsonb,
-  'Compte supprimé : 1 commande annulée, 1 gardée');
+select is(public.delete_my_account('SUPPRIMER'), '{"done_orders": 1, "open_orders_kept": 1}'::jsonb,
+  'Compte supprimé : 1 commande terminée anonymisée, 1 commande en cours gardée');
 reset role;
 
 select is((select count(*)::int from auth.users where id = '00000000-0000-0000-0000-0000000000c1'), 0, 'Compte effacé');
@@ -88,20 +88,18 @@ select is((select count(*)::int from public.profiles where id = '00000000-0000-0
 select is((select (status, owner_id is null, contact_phone is null, note is null, address)::text
            from public.orders where id = (select id from o1)),
   '(closed,t,t,t,"{""city"": ""Ouagadougou""}")', 'Commande gardée, anonymisée (la ville reste)');
-select is((select status from public.orders where id = (select id from o2)), 'cancelled'::public.order_status,
-  'Commande en cours annulée');
-select is((select comment from public.order_events where order_id = (select id from o2) and to_status = 'cancelled'),
-  'Annulée : compte supprimé par le client', 'Motif inscrit à l''historique');
-select is((select (on_hand, reserved)::text from public.stock_levels), '(9,0)', 'Stock : les 2 pièces préparées réintégrées');
+select is((select (status, owner_id is null, contact_phone, note is null, address ->> 'landmark', anonymize_when_done)::text
+           from public.orders where id = (select id from o2)),
+  '(production_preparation,t,+22670000001,t,,t)', 'Commande en cours gardée avec son contact, pour être remise');
+select is((select (on_hand, reserved)::text from public.stock_levels), '(7,0)', 'Stock inchangé : rien n''est annulé');
 select is((select count(*)::int from public.payments), 2, 'Paiements gardés pour la comptabilité');
 select is((select array_agg(bucket || '/' || path) from private.pending_file_erasure),
   array['avatars/00000000-0000-0000-0000-0000000000c1/photo.webp'], 'Photo de profil à effacer par la tâche serveur');
 select is((select count(*)::int from private.audit_logs
-           where (before::text || coalesce(after::text, '')) ~ '(\+22670000001|Gounghin|Appeler avant|merci Awa)'
-              or (after::text) ~ '(\+22670000001|Gounghin|Appeler avant|merci Awa)'), 0,
-  'Journal d''audit : plus aucune donnée personnelle du compte');
+           where coalesce(before::text, '') || coalesce(after::text, '') ~ '(Gounghin|Appeler avant|merci Awa)'), 0,
+  'Journal d''audit : plus d''adresse, de note ni d''avis du compte');
 select is((select after from private.audit_logs where action = 'account_deleted'),
-  '{"cancelled_orders": 1, "kept_orders": 1}'::jsonb, 'Suppression journalisée, sans donnée personnelle');
+  '{"done_orders": 1, "open_orders_kept": 1}'::jsonb, 'Suppression journalisée, sans donnée personnelle');
 select throws_ok($$update private.audit_logs set action = 'x'$$, '42501', null, 'Journal toujours en ajout seul');
 
 -- Rapport : la commande d'un compte supprimé reste comptée.
@@ -112,6 +110,20 @@ select is((select r -> 0 ->> 'customer' from (select public.admin_orders_report(
 select throws_ok($$select public.delete_my_account('SUPPRIMER')$$, '22023', null,
   'Un compte de l''équipe ne se supprime pas depuis l''application');
 reset role;
+
+-- La commande gardée est retirée à la boutique : elle s'anonymise d'elle-même, journal compris.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select public.transition_order(id, 'production_preparation', 'ready_for_pickup') from o2;
+select public.transition_order(id, 'ready_for_pickup', 'collected') from o2;
+reset role;
+select is((select (status, contact_phone is null, anonymize_when_done)::text from public.orders where id = (select id from o2)),
+  '(collected,t,f)', 'Commande terminée : contact effacé automatiquement');
+select is((select count(*)::int from private.audit_logs
+           where coalesce(before::text, '') || coalesce(after::text, '') ~ '\+22670000001'), 0,
+  'Journal d''audit : plus aucun téléphone du compte');
+select is((select count(*)::int from public.orders where contact_phone is not null and owner_id is null), 0,
+  'Aucune commande sans compte ne garde de contact une fois terminée');
 
 -- Tâche serveur : réservée à la clé serveur.
 set local role authenticated;

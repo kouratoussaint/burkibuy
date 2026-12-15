@@ -537,3 +537,33 @@ h2 {
 .mm-text-error {
   color: var(--mm-color-error);
 }
+
+/* Pages publiques des textes juridiques (lot 9.3). */
+.mm-legal {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+.mm-legal__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.mm-legal__header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.mm-legal__body {
+  line-height: 1.6;
+}
+.mm-legal__body h2 {
+  margin-top: 24px;
+}
+.mm-legal__footer {
+  margin-top: 16px;
+  text-align: center;
+}

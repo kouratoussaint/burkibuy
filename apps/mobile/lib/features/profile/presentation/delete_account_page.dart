@@ -98,13 +98,6 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                   ' et votre photo de profil.',
                 ),
                 if (p.reviews > 0) Text('Vos avis : ${_n(p.reviews, 'avis', 'avis')}.'),
-                if (p.openOrders > 0)
-                  Text(
-                    'Vos commandes en cours (${p.openOrders}) seront annulées : sans compte, la boutique ne peut plus'
-                    ' vous joindre pour les remettre.',
-                    key: const ValueKey('open-orders'),
-                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
               ],
             ),
             const SizedBox(height: MmSpace.s3),
@@ -112,6 +105,14 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
               title: 'Ce qui est gardé',
               icon: Icons.receipt_long_outlined,
               children: [
+                if (p.openOrders > 0)
+                  Text(
+                    'Vos commandes en cours (${p.openOrders}) seront menées à leur terme : la boutique garde votre'
+                    ' téléphone et votre adresse le temps de vous les remettre, puis les efface. Vous ne pourrez plus'
+                    ' les suivre dans l’application.',
+                    key: const ValueKey('open-orders'),
+                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 Text(
                   p.keptOrders > 0
                       ? 'Vos ${_n(p.keptOrders, 'commande terminée', 'commandes terminées')} et leurs paiements restent'

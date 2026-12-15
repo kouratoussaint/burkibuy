@@ -6,7 +6,8 @@ typedef DeletionPreview = ({bool isStaff, int openOrders, int keptOrders, int re
 
 /// Suppression de compte (lot 9.2, exigence Google Play) : RPC account_deletion_preview et delete_my_account.
 /// Choix « Anonymiser » du 15/12/2026 : les commandes terminées et leurs paiements restent, sans données
-/// personnelles ; les commandes en cours sont annulées ; les fichiers sont effacés par une tâche serveur.
+/// personnelles ; les commandes en cours sont menées à leur terme puis anonymisées (« on garde ») ; les fichiers
+/// sont effacés par une tâche serveur.
 class AccountDeletionRepository {
   AccountDeletionRepository(this._client);
 
