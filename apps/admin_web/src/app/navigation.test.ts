@@ -24,8 +24,9 @@ describe('Menu de l’admin filtré par permissions', () => {
     expect(visibleNavItems(perms, { personalization: true }).map((i) => i.label)).toContain('Personnalisation')
   })
 
-  it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » (lot 7.3)', () => {
-    expect(NAV_ITEMS).toHaveLength(15)
+  it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » et « Données de test »', () => {
+    expect(NAV_ITEMS).toHaveLength(16)
+    expect(visibleNavItems(new Set(['settings.manage'])).map((i) => i.label)).toEqual(['Données de test'])
     expect(visibleNavItems(new Set(['catalog.manage'])).map((i) => i.label)).toContain('Avis clients')
   })
 })

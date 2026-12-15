@@ -38,10 +38,11 @@ void main() {
         'Tarification',
         'Utilisateurs & Rôles',
         'Notifications',
+        'Données de test',
       ]);
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
     });
-    test('mêmes 15 modules que l\'admin Web', () => expect(adminModules, hasLength(15)));
+    test('mêmes 16 modules que l\'admin Web', () => expect(adminModules, hasLength(16)));
     test('modules disponibles au jalon 7 : Commandes, Catalogue, Avis, Personnalisation, Tarification, Utilisateurs, Notifications', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Commandes',
@@ -51,6 +52,7 @@ void main() {
         'Tarification',
         'Utilisateurs & Rôles',
         'Notifications',
+        'Données de test',
       ]);
     });
   });

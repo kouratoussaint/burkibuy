@@ -21,6 +21,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { PersonalizationPage } from './features/personalization/PersonalizationPage'
 import { PendingPage } from './features/pending/PendingPage'
 import { ReviewsAdminPage } from './features/reviews/ReviewsAdminPage'
+import { TestDataPage } from './features/testdata/TestDataPage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
 import { PricingPage } from './features/pricing/PricingPage'
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
       { path: 'tarification', element: <PricingPage /> },
       { path: 'notifications', element: <NotificationsAdminPage /> },
       { path: 'avis', element: <ReviewsAdminPage /> },
+      { path: 'donnees-test', element: <TestDataPage /> },
       { index: true, element: <HomeRedirect /> },
       ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({ path: i.path.slice(1), element: <PendingPage /> })),
     ],

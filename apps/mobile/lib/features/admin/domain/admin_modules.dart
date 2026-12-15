@@ -30,6 +30,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/fichiers', 'Fichiers de production', ['production.files'], milestone: 'J8'),
   AdminModule('/admin/notifications', 'Notifications', ['notifications.manage']),
   AdminModule('/admin/parametres', 'Paramètres', ['settings.manage'], milestone: 'J7'),
+  AdminModule('/admin/donnees-test', 'Données de test', ['settings.manage']),
 ];
 
 /// Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20).

@@ -154,3 +154,13 @@ personnalisation. Proposition pour la boutique :
 | 8.4 | Clients : liste, fiche, historique des commandes |
 | 8.5 | Tableau de bord et statistiques : commandes, chiffre commandé et encaissé, meilleures ventes, stock en alerte, avec la définition de chaque indicateur |
 | 8.6 | Clôture : une commande menée jusqu'à « Clôturée » ; un rapport qui distingue montant commandé et montant encaissé |
+
+## Après la clôture : données de test (15/12/2026, demandé)
+
+- 20 T-shirts de démonstration sur staging (4 catégories de test, 7 à 9 photos par article, prix, 8 promotions dont
+  5 datées, variantes taille × couleur, XXL à +500, stock de démonstration), marqués `is_test`.
+  Création : `public.seed_test_tshirts()` (rôle serveur uniquement), lancée par le workflow `seed-staging`
+  (pousser sur `seed/staging`) qui dépose aussi les photos. Migration `20261215280000_donnees_test.sql`.
+- Administration → **Données de test** (Android et Web, permission settings.manage) : choix de ce qu'on efface
+  (commandes contenant des articles de test, avis, articles et photos, catégories) ; les articles commandés ne
+  partent qu'avec leurs commandes ; les données réelles ne sont jamais touchées. 19 tests pgTAP.
