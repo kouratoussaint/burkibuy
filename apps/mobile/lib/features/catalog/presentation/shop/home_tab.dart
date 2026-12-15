@@ -152,12 +152,7 @@ class HomeTab extends ConsumerWidget {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.62,
-        ),
+        gridDelegate: ProductGridDelegate(scaler: MediaQuery.textScalerOf(context)),
         itemCount: all.take(20).length,
         itemBuilder: (_, i) => ProductCard(product: all[i], onTap: () => open(all[i])),
       ),
@@ -477,7 +472,9 @@ class _Strip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: compact ? 186 : 244,
+    height: compact
+        ? flashCardExtent(MediaQuery.textScalerOf(context), 112)
+        : productCardExtent(MediaQuery.textScalerOf(context), 150),
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.only(right: 14),

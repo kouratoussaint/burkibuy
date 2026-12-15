@@ -75,3 +75,11 @@ L'ordre suit vos priorités (D24) : suivi et notifications, puis recherche et ac
 | Composer un code USSD contenant « # » depuis l'application varie selon les téléphones | Lien `tel:` encodé, testé sur l'Itel et le S22 ; bouton « Copier le code » en secours |
 | Le push dépend de Firebase | Écrans et préférences livrés avant ; l'envoi s'active dès réception du fichier, sans nouvelle maquette |
 | Volume de travail | Lots livrables un par un : vous pouvez réordonner ou arrêter entre deux lots |
+
+## Avancement
+
+| Étape | État | Contenu livré |
+|---|---|---|
+| 10.1a Jetons, composants, cartes et prix | Livré le 16/12/2026 | Jetons v2 (`discount` #C2410C, `successInk` #047857, `rating`, `scrim`). Composants `mm_v2.dart` : prix v2 (montant jamais coupé, ancien prix et remise dessous), ligne note et ventes, pastille de statut, squelette, état vide, section. Carte article v2 à hauteur fixe calculée avec la taille de texte du téléphone, squelette de carte, grille à cartes égales (boutique, accueil, favoris, similaires) ; petite carte des ventes flash au prix v2. Serveur : `product_sales_counts()` (pièces des commandes non annulées, articles publics, affiché à partir de 10, Q2). La mention de livraison des cartes attend les délais par ville (10.4) |
+| 10.1b Navigation client et console, ouverture par rôle | À faire | |
+| 10.1c États de chargement, vides et d'erreur ; finition des listes | À faire | |

@@ -1,0 +1,130 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/design_system/components/mm_v2.dart';
+import 'package:monmood/design_system/theme.dart';
+import 'package:monmood/features/catalog/data/shop_repository.dart';
+import 'package:monmood/features/catalog/domain/shop_models.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart';
+import 'package:monmood/features/reviews/presentation/review_widgets.dart';
+
+import '../features/catalog/shop_test_data.dart';
+
+class _MockShop extends Mock implements ShopRepository {}
+
+String _plain(WidgetTester tester, Finder f) => tester
+    .widgetList<Text>(find.descendant(of: f, matching: find.byType(Text)))
+    .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
+    .join(' | ')
+    .replaceAll(RegExp(r'[\s  ]+'), ' ');
+
+void main() {
+  group('Prix v2', () {
+    Future<void> pumpPrice(WidgetTester tester, Widget w, {double width = 140}) => tester.pumpWidget(
+      MaterialApp(
+        theme: MmTheme.light(),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(width: width, child: w),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('montant, devise, ancien prix et remise ; deux lignes', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000));
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA | 5 000 FCFA −20 %');
+      expect(find.bySemanticsLabel(RegExp(r'^4.000 francs CFA$')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Au lieu de 5.000 francs CFA, moins 20 pour cent$')), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('sans promotion : une seule valeur, la seconde ligne reste réservée', (tester) async {
+      await pumpPrice(tester, const MmPrice(current: 4000, regular: 4000));
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA');
+      final withPromo = tester.getSize(find.byType(MmPrice)).height;
+      await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000));
+      expect(tester.getSize(find.byType(MmPrice)).height, withPromo);
+    });
+
+    testWidgets('grand montant dans une carte étroite, texte agrandi : rien ne déborde', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpPrice(tester, const MmPrice(current: 175000, regular: 210000, fromPrefix: true), width: 110);
+      expect(tester.takeException(), isNull);
+      expect(_plain(tester, find.byType(MmPrice)), startsWith('Dès 175 000 FCFA'));
+    });
+  });
+
+  group('Ligne note et ventes', () {
+    Future<void> pumpLine(WidgetTester tester, Widget w) => tester.pumpWidget(MaterialApp(home: Scaffold(body: w)));
+
+    testWidgets('ventes affichées à partir de 10 seulement (Q2)', (tester) async {
+      await pumpLine(tester, const MmRatingLine(average: 4.6, sold: 120));
+      expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' 4,6 · 120 vendus'));
+      await pumpLine(tester, const MmRatingLine(average: 4.6, sold: 9));
+      expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' 4,6'));
+      await pumpLine(tester, const MmRatingLine(sold: 9));
+      expect(find.byType(Text), findsNothing);
+      expect(tester.getSize(find.byType(MmRatingLine)).height, greaterThan(0), reason: 'hauteur réservée');
+    });
+  });
+
+  group('Cartes v2 en grille (360 dp)', () {
+    final catalog = ShopCatalog.fromJson(shopCatalogJson);
+
+    Future<void> pumpGrid(WidgetTester tester, {double scale = 1}) async {
+      tester.view.physicalSize = const Size(360 * 3, 900 * 3);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final repo = _MockShop();
+      when(repo.cachedFavorites).thenAnswer((_) async => <String>{});
+      when(repo.fetchFavorites).thenAnswer((_) async => <String>{});
+      when(() => repo.publicUrl(any())).thenReturn('');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            shopRepositoryProvider.overrideWithValue(repo),
+            catalogImageLoaderProvider.overrideWithValue(
+              (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+            ),
+            salesCountsProvider.overrideWith((ref) async => {'p-ts': 120, 'p-mug': 4}),
+            ratingSummariesProvider.overrideWith((ref) async => {'p-ts': (average: 4.6, count: 38)}),
+          ],
+          child: MaterialApp(
+            theme: MmTheme.light(),
+            home: Scaffold(
+              body: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.all(10),
+                    sliver: ProductGrid(products: catalog.products, onOpen: (_) {}),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('taille de texte ×$scale : cartes de même hauteur, rien de coupé', (tester) async {
+        await pumpGrid(tester, scale: scale);
+        expect(tester.takeException(), isNull, reason: 'aucun débordement');
+        final cards = find.byType(ProductCard);
+        expect(cards, findsNWidgets(2));
+        expect(tester.getSize(cards.at(0)).height, tester.getSize(cards.at(1)).height);
+        expect(find.textContaining('120 vendus', findRichText: true), findsOneWidget);
+        expect(find.textContaining('4 vendus', findRichText: true), findsNothing);
+      });
+    }
+  });
+}

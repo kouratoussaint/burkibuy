@@ -42,6 +42,14 @@ abstract final class MmColors {
   static const Color disabled = Color(0xFF9CA3AF);
   /// Barre latérale de l'admin Web
   static const Color navDark = Color(0xFF111827);
+  /// Prix promotionnel et pourcentage de remise (v2, contraste AA sur blanc)
+  static const Color discount = Color(0xFFC2410C);
+  /// Texte vert lisible : livraison, encaissé (v2, contraste AA sur blanc)
+  static const Color successInk = Color(0xFF047857);
+  /// Étoiles des notes (v2)
+  static const Color rating = Color(0xFFF59E0B);
+  /// Voile des feuilles modales, utilisé avec opacité (v2)
+  static const Color scrim = Color(0xFF111827);
 }
 
 abstract final class MmFonts {

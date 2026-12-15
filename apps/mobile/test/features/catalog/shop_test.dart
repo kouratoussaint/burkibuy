@@ -335,16 +335,16 @@ void main() {
           .widgetList<Text>(
             find.descendant(of: find.byKey(const ValueKey('product-price')), matching: find.byType(Text)),
           )
-          .map((t) => (t.data ?? '').replaceAll('\u202f', ' '))
+          .map((t) => (t.data ?? t.textSpan?.toPlainText() ?? '').replaceAll(RegExp(r'[\s\u00a0\u202f]+'), ' ').trim())
           .join(' | ');
-      expect(price(), 'À partir de 4 000 FCFA | 5 000 FCFA | −20 %');
+      expect(price(), 'À partir de | 4 000 FCFA | 5 000 FCFA −20 %');
       expect(find.text('Personnaliser'), findsNothing, reason: 'personnalisation en pause (D20)');
       await tester.tap(find.bySemanticsLabel('Noir'));
       await tester.pump();
       expect(find.text('Couleur : Noir'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Taille L'));
       await tester.pump();
-      expect(price(), '5 500 FCFA | 6 000 FCFA | −8 %', reason: 'prix et promotion propres à la variante');
+      expect(price(), '5 500 FCFA | 6 000 FCFA −8 %', reason: 'prix et promotion propres à la variante');
     });
 
     testWidgets('Fiche produit : « Commander » ajoute l’article puis ouvre la commande', (tester) async {
