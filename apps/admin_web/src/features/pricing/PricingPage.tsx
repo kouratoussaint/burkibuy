@@ -11,6 +11,7 @@ import {
   describeRule,
   ELEMENT_TYPES,
   listRules,
+  listCities,
   listRuleSets,
   MEASURES,
   publishRuleSet,
@@ -112,6 +113,7 @@ function RuleSetDetail(props: { set: RuleSet; canManage: boolean; canPublish: bo
   const rules = useQuery({ queryKey: ['pricing', 'rules', set.id], queryFn: () => listRules(set.id) })
   const products = useQuery({ queryKey: ['catalog', 'product-options'], queryFn: listProductOptions })
   const techniques = useQuery({ queryKey: ['techniques'], queryFn: listTechniques, staleTime: 10 * 60_000 })
+  const cities = useQuery({ queryKey: ['address', 'cities'], queryFn: listCities, staleTime: 10 * 60_000 })
   const names = {
     products: new Map((products.data ?? []).map((p) => [p.id, p.name])),
     techniques: new Map((techniques.data ?? []).map((t) => [t.code, t.name])),
@@ -202,6 +204,7 @@ function RuleSetDetail(props: { set: RuleSet; canManage: boolean; canPublish: bo
           ruleSetId={set.id}
           products={products.data ?? []}
           techniques={techniques.data ?? []}
+          cities={cities.data ?? []}
           nextPosition={(rules.data?.length ?? 0) + 1}
           onAdded={() => rules.refetch()}
         />
@@ -243,6 +246,7 @@ function RuleForm(props: {
   ruleSetId: string
   products: { id: string; name: string }[]
   techniques: { code: string; name: string }[]
+  cities: string[]
   nextPosition: number
   onAdded: () => void
 }) {
@@ -381,9 +385,16 @@ function RuleForm(props: {
           </label>
         )}
         {kind === 'delivery' && (
-          <label className="mm-field">
-            <span>Ville (vide : par défaut)</span>
-            <input className="mm-input" maxLength={80} value={rule.city ?? ''} onChange={(e) => set({ city: e.target.value.trim() || null })} />
+          <label className="mm-field" title="Les frais d’une ville priment ; les frais par défaut valent aussi pour « Autre localité ».">
+            <span>Ville</span>
+            <select className="mm-input" value={rule.city ?? ''} onChange={(e) => set({ city: e.target.value || null })}>
+              <option value="">Toutes les autres villes (frais par défaut)</option>
+              {props.cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </label>
         )}
       </div>

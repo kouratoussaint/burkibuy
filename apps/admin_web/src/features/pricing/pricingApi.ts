@@ -139,3 +139,11 @@ export function describeRule(r: Rule, names: { products: Map<string, string>; te
       return `${fcfa(r.amount_fcfa ?? 0)}${r.city ? ` (${r.city})` : ' (par défaut)'}`
   }
 }
+
+/** Villes proposées dans les adresses (paramètre public `address.cities`) : frais de livraison par ville. */
+export async function listCities(): Promise<string[]> {
+  const { data, error } = await supabase.from('app_settings').select('value').eq('key', 'address.cities').maybeSingle()
+  if (error) throw new Error(toFrench(error))
+  const parsed = z.array(z.string()).safeParse(data?.value)
+  return parsed.success ? parsed.data : []
+}

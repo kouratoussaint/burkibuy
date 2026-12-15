@@ -9,7 +9,7 @@ coupure ne crée aucun doublon.
 | 6.1 | Règles tarifaires versionnées (grilles, brouillon, publication, une seule active), admin Web et Android | A6 (tarifs réels) |
 | 6.2 | Devis serveur `compute_quote` : prix reproductible avec sa grille, devis figé et daté, prix affiché dans l'app | M1, M2, M4, M5 |
 | 6.3 | Panier : création ou modèle « Commander » (D12), variante, quantité, répartition par tailles | M3 |
-| 6.4 | Tunnel de commande, `place_order` idempotent, adresse, livraison ou retrait | M8 |
+| 6.4 | Tunnel de commande, `place_order` idempotent, adresse, livraison ou retrait | A8, M8 |
 | 6.5 | Suivi client, demandes de modification | M6 |
 | 6.6 | Notifications in-app et push (Firebase, T5) | M10, M11 |
 
@@ -23,6 +23,9 @@ coupure ne crée aucun doublon.
 | M3 | Commande en série | Une ligne peut répartir la quantité entre plusieurs tailles ; quantité minimale en réglage (`orders.min_quantity` = 1) |
 | M4 | Prix selon le contenu | Règles « supplément selon le contenu » (texte, image, forme), facultatives |
 | M5 | Validité d'un devis | Réglage `pricing.quote_validity_hours` = 48 (provisoire) |
+| A8 | Livraison | **Réponse du 15/12/2026** : livraison ou retrait au choix du client ; frais de livraison réglables par ville (règles « livraison » : ville précise, sinon frais par défaut, valables aussi pour « Autre localité ») ; modes activables (`orders.delivery_enabled`, `orders.pickup_enabled`) |
+| M8 | Format du numéro de commande | Réglages `orders.number_prefix` = « MM- » et `orders.number_digits` = 6 (ex. MM-000125), à confirmer |
+| — | Lieu de retrait | Réglage `orders.pickup_place` vide : « communiqué par l'atelier » tant qu'il n'est pas renseigné |
 
 ## Avancement
 
@@ -31,6 +34,7 @@ coupure ne crée aucun doublon.
 | 6.1 | Fait (15/12/2026) : tables `pricing_rule_sets` / `pricing_rules` (champs par type de règle validés par la base, grille publiée figée), RPC `create_pricing_draft` et `publish_pricing_rule_set`, grille d'essai, écrans Tarification Web et Android ; 18 tests pgTAP |
 | 6.2 | Fait (15/12/2026) : RPC `compute_quote` (grille active, techniques résolues, surface M2, suppléments M4, préparation par technique, palier de remise, minimum, quantité minimale M3), devis figés `price_quotes` (validité M5, non modifiables, recalcul identique avec leur grille), prix estimé dans l'aperçu Android ; 26 tests pgTAP |
 | 6.3 | Fait (15/12/2026) : `cart_items` / `cart_item_lines` (écriture par RPC seulement), `add_to_cart` (dernière version enregistrée d'une création, ou modèle D12), `update_cart_item` (tailles M3, technique M1), `get_cart` (devis recalculé ligne par ligne, motif si non chiffrable) ; Android : « Ajouter au panier » dans l'aperçu, « Commander » d'un modèle, écran Panier (onglet Commandes), bouton de commande inactif jusqu'au lot 6.4 ; 20 tests pgTAP |
+| 6.4 | Fait (15/12/2026) : `orders`, `order_items`, `order_item_lines`, `order_events` (lecture : client ou orders.read ; écriture par RPC), `place_order` (une transaction : devis recalculés et enregistrés, instantanés, statut « reçue » journalisé, panier vidé ; clé d'idempotence avec verrou ; total affiché vérifié), `delivery_quote`, numéro `MM-000001` ; création commandée non supprimable ; Android : tunnel Commander (mode, adresse, note, récapitulatif, confirmation), « Mes commandes » ; frais par ville choisis dans la liste des villes (Web et Android) ; 26 tests pgTAP |
 
 ## Calcul du devis (provisoire, à valider par l'atelier)
 
