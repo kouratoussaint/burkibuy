@@ -17,7 +17,8 @@ String orderStatusLabel(String status) => switch (status) {
   'received' => 'Commande reçue',
   'technical_check' || 'human_review' => 'Vérification de la création',
   'correction_requested' => 'Correction demandée',
-  'approved' || 'production_preparation' || 'in_production' || 'quality_control' => 'En confection',
+  'approved' => 'Confirmée',
+  'production_preparation' || 'in_production' || 'quality_control' => 'En préparation',
   'ready' => 'Prête',
   'ready_for_pickup' => 'Prête au retrait',
   'out_for_delivery' => 'En livraison',
@@ -50,20 +51,21 @@ class CheckoutSettings {
   List<Fulfillment> get modes => [if (deliveryEnabled) Fulfillment.delivery, if (pickupEnabled) Fulfillment.pickup];
 }
 
-/// Étapes de la frise client (rapport de phase 1 §7.5), selon le mode de remise.
+/// Étapes de la frise client (parcours de la boutique, lot 7.4), selon le mode de remise.
 List<String> orderSteps(Fulfillment f) => [
   'Reçue',
-  'Vérification',
-  'En confection',
-  'Prête',
+  'Confirmée',
+  'En préparation',
+  if (f == Fulfillment.delivery) 'En livraison' else 'Prête au retrait',
   if (f == Fulfillment.delivery) 'Livrée' else 'Retirée',
 ];
 
-/// Étape atteinte (index dans [orderSteps]) ; null pour une commande annulée.
+/// Étape atteinte (index dans [orderSteps]) ; null pour une commande annulée. La vérification d'une
+/// création personnalisée reste à l'étape « Reçue ».
 int? orderStepIndex(String status) => switch (status) {
-  'received' => 0,
-  'technical_check' || 'human_review' || 'correction_requested' => 1,
-  'approved' || 'production_preparation' || 'in_production' || 'quality_control' => 2,
+  'received' || 'technical_check' || 'human_review' || 'correction_requested' => 0,
+  'approved' => 1,
+  'production_preparation' || 'in_production' || 'quality_control' => 2,
   'ready' || 'ready_for_pickup' || 'out_for_delivery' || 'delivery_failed' || 'returned' => 3,
   'delivered' || 'collected' || 'closed' => 4,
   _ => null,

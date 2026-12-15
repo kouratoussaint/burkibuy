@@ -178,7 +178,7 @@ void main() {
       expect(find.text('Awa Zongo'), findsOneWidget);
       expect(find.text('Client appelé.'), findsOneWidget);
       expect(find.text('Revue humaine'), findsWidgets);
-      final approve = tester.widget<MmButton>(find.widgetWithText(MmButton, 'Valider la commande'));
+      final approve = tester.widget<MmButton>(find.widgetWithText(MmButton, 'Confirmer la commande'));
       expect(approve.onPressed, isNull);
       expect(find.text('Validation après revue humaine (module de revue, jalon 7).'), findsOneWidget);
       await tester.tap(find.text('Écrire sur WhatsApp'));

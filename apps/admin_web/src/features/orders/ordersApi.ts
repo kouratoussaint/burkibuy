@@ -12,8 +12,8 @@ export const STATUS_LABELS = {
   technical_check: 'Contrôle technique',
   human_review: 'Revue humaine',
   correction_requested: 'Correction demandée',
-  approved: 'Validée',
-  production_preparation: 'Préparation de production',
+  approved: 'Confirmée',
+  production_preparation: 'En préparation',
   in_production: 'En production',
   quality_control: 'Contrôle qualité',
   ready: 'Prête',
@@ -36,7 +36,7 @@ export const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`
 export function actionLabel(to: OrderStatus): string {
   if (to === 'cancelled') return 'Annuler la commande'
   if (to === 'correction_requested') return 'Demander une correction'
-  if (to === 'approved') return 'Valider la commande'
+  if (to === 'approved') return 'Confirmer la commande'
   return `Passer à « ${STATUS_LABELS[to]} »`
 }
 

@@ -66,7 +66,7 @@ select public.add_to_cart('20000000-0000-0000-0000-000000000001',
   p_creation_id => '60000000-0000-4000-8000-000000000001', p_techniques => '{"poitrine":"dtf"}');
 create temp table o on commit drop as select (public.place_order(gen_random_uuid(), 'pickup') ->> 'id')::uuid as id;
 select is((select (title, body, push_body, category, data ->> 'route')::text from public.notifications),
-  (select ('Commande reçue', 'Votre commande MM-000001 a bien été reçue. La boutique va vérifier votre création.',
+  (select ('Commande reçue', 'Votre commande MM-000001 a bien été reçue. La boutique va la confirmer.',
            'Votre commande a bien été reçue.', 'orders', '/commandes/' || id)::text from o),
   'Client : « Commande reçue » avec lien vers le suivi ; texte push neutre');
 select is((select count(*)::int from public.notifications), 1, 'Le client ne voit que ses notifications');
