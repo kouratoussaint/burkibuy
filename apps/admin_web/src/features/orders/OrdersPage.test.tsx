@@ -120,7 +120,7 @@ describe('Commandes (lot 6.7)', () => {
     fireEvent.click(await screen.findByText('Awa Zongo'))
     const panel = await screen.findByLabelText('Commande MM-000001')
     const p = within(panel)
-    expect((p.getByRole('button', { name: 'Valider la commande' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((p.getByRole('button', { name: 'Confirmer la commande' }) as HTMLButtonElement).disabled).toBe(true)
     expect((p.getByRole('button', { name: 'Demander une correction' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(p.getByLabelText('Motif (correction, annulation, refus)'), { target: { value: 'Image floue' } })
     fireEvent.click(p.getByRole('button', { name: 'Demander une correction' }))

@@ -9,8 +9,8 @@ const staffStatusLabels = <String, String>{
   'technical_check': 'Contrôle technique',
   'human_review': 'Revue humaine',
   'correction_requested': 'Correction demandée',
-  'approved': 'Validée',
-  'production_preparation': 'Préparation de production',
+  'approved': 'Confirmée',
+  'production_preparation': 'En préparation',
   'in_production': 'En production',
   'quality_control': 'Contrôle qualité',
   'ready': 'Prête',
@@ -30,7 +30,7 @@ String staffStatusLabel(String s) => staffStatusLabels[s] ?? s;
 String transitionActionLabel(String to) => switch (to) {
   'cancelled' => 'Annuler la commande',
   'correction_requested' => 'Demander une correction',
-  'approved' => 'Valider la commande',
+  'approved' => 'Confirmer la commande',
   _ => 'Passer à « ${staffStatusLabel(to)} »',
 };
 

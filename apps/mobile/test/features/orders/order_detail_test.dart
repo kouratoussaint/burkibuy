@@ -97,7 +97,8 @@ void main() {
 
   test('frise : étapes selon le mode de remise', () {
     expect(orderSteps(Fulfillment.pickup).last, 'Retirée');
-    expect(orderStepIndex('human_review'), 1);
+    expect(orderStepIndex('human_review'), 0);
+    expect(orderStepIndex('approved'), 1);
     expect(orderStepIndex('out_for_delivery'), 3);
     expect(orderStepIndex('cancelled'), isNull);
   });

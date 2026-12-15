@@ -188,7 +188,7 @@ void main() {
     expect(find.text('MM-000001'), findsOneWidget);
     expect(find.text('Commande reçue'), findsOneWidget);
     expect(find.textContaining('15/12/2026 · 1 article · Livraison · tarifs fictifs'), findsOneWidget);
-    expect(orderStatusLabel('in_production'), 'En confection');
+    expect(orderStatusLabel('in_production'), 'En préparation');
     expect(orderStatusLabel('ready_for_pickup'), 'Prête au retrait');
   });
 }
