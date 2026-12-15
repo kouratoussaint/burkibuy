@@ -18,6 +18,8 @@ class CatalogFailure implements Exception {
 CatalogFailure mapCatalogError(Object e) {
   if (e is CatalogFailure) return e;
   if (e is PostgrestException) {
+    // Compte suspendu (lot 8.4) : le message du serveur s'adresse directement au client.
+    if (e.code == '42501' && e.message.startsWith('Votre compte est suspendu')) return CatalogFailure(e.message);
     return CatalogFailure(switch (e.code) {
       '42501' => 'Vous n\'avez pas la permission d\'effectuer cette action.',
       '23505' => 'Cette valeur existe déjà (adresse web, SKU ou combinaison taille et couleur).',

@@ -25,6 +25,7 @@ import { TestDataPage } from './features/testdata/TestDataPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { DeliveriesPage } from './features/deliveries/DeliveriesPage'
 import { PaymentsPage } from './features/payments/PaymentsPage'
+import { CustomersPage } from './features/customers/CustomersPage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
 import { PricingPage } from './features/pricing/PricingPage'
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'livraisons', element: <DeliveriesPage /> },
       { path: 'paiements', element: <PaymentsPage /> },
+      { path: 'clients', element: <CustomersPage /> },
       { index: true, element: <HomeRedirect /> },
       ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({
         path: i.path.slice(1),

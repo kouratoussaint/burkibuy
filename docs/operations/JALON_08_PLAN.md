@@ -42,6 +42,14 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
 - Une commande livrée ou retirée passe automatiquement à « Clôturée » quand elle est entièrement payée ; l'annulation d'un encaissement rouvre une commande clôturée.
 - Les encaissements ne sont jamais supprimés (annulation tracée, journal d'audit).
 
+## Règles du lot 8.4
+
+- Un client est un compte sans rôle d'équipe. Consultation : `customers.read` (responsable, designer, production, livreur, caissier selon les rôles validés). Suspension et réactivation : `customers.manage` (responsable), avec confirmation ; journalisée.
+- Recherche : nom, e-mail, WhatsApp (espaces ignorés) ou numéro de commande. Tris : dernière commande (par défaut), inscription récente, nombre de commandes, montant commandé, nom.
+- Indicateurs : commandes (annulées comprises, nombre d'annulées affiché) ; montant commandé = total des commandes non annulées ; montant encaissé = encaissements non annulés ; reste à payer = commandé non encore encaissé.
+- Un compte suspendu ne peut plus passer de commande ni publier ou modifier d'avis (« Votre compte est suspendu. Contactez la boutique. ») ; ses commandes en cours ne changent pas.
+- Fiche client : coordonnées (appel, WhatsApp), indicateurs, adresses, historique des commandes avec lien vers chaque commande ; lien « Fiche client » depuis la fiche commande.
+
 ## Avancement
 
 | Lot | État |
@@ -50,3 +58,4 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
 | 8.1 | Fait (15/12/2026) : écran Paramètres Android et Web ; RPC `admin_get_settings` / `admin_update_settings` avec contrôles ; frais de livraison par ville sans grille ; migration `20261215300000_parametres.sql`, 15 tests pgTAP |
 | 8.2 | Fait (15/12/2026) : module Livraisons Android et Web (mes livraisons / toutes), livreur et date prévue, départ, livrée avec note, échec avec motif et nouvelle date, retour ; appel et WhatsApp du client ; date prévue dans le suivi client ; migration `20261215320000_livraisons.sql`, 21 tests pgTAP |
 | 8.3 | Fait (15/12/2026) : encaissement à la réception (fiche commande Android et Web, bouton « Encaisser » dans les livraisons), reçus numérotés, reste à payer côté client, annulation avec motif, clôture automatique une fois payée, journal « Paiements » (période, total, répartition par moyen) ; migration `20261215340000_encaissements.sql`, 20 tests pgTAP |
+| 8.4 | Fait (15/12/2026) : module Clients Android et Web (recherche, tris, indicateurs), fiche client (coordonnées, chiffres, adresses, commandes), suspension effective et réactivation, lien depuis la fiche commande ; migration `20261215360000_clients.sql`, 21 tests pgTAP |

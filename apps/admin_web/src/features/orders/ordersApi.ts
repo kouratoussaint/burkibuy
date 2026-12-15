@@ -114,7 +114,12 @@ const detailSchema = z.object({
     }),
   ),
   customer: z
-    .object({ name: z.string().nullable(), whatsapp: z.string().nullable(), email: z.string().nullable() })
+    .object({
+      id: z.string().optional(),
+      name: z.string().nullable(),
+      whatsapp: z.string().nullable(),
+      email: z.string().nullable(),
+    })
     .nullable(),
   notes: z.array(z.object({ id: z.uuid(), body: z.string(), created_at: z.string(), author: z.string().nullable() })),
   transitions: z.array(
