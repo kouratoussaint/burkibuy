@@ -399,3 +399,59 @@ class MmSection extends StatelessWidget {
     );
   }
 }
+
+/// Entrée de la barre du bas v2.
+typedef MmNavItem = ({IconData icon, IconData selected, String label, int badge});
+
+/// Barre du bas v2, commune à l'espace client et à la console : fond blanc, icône active orange, libellé actif
+/// noir gras (contraste AA), pastille orange de nombre. Hauteur 64, cibles de 48 dp minimum.
+class MmBottomNav extends StatelessWidget {
+  const MmBottomNav({super.key, required this.items, required this.selectedIndex, required this.onSelected});
+
+  final List<MmNavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  Widget _icon(MmNavItem d, Widget icon) => d.badge > 0
+      ? Badge(
+          label: Text(d.badge > 99 ? '99+' : '${d.badge}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          backgroundColor: MmColors.primary,
+          textColor: MmColors.onPrimary,
+          child: icon,
+        )
+      : icon;
+
+  @override
+  Widget build(BuildContext context) => NavigationBarTheme(
+    data: NavigationBarThemeData(
+      backgroundColor: MmColors.surface,
+      indicatorColor: Colors.transparent,
+      height: 64,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: states.contains(WidgetState.selected) ? MmColors.ink : MmColors.inkMuted,
+        ),
+      ),
+    ),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: MmColors.border)),
+      ),
+      child: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onSelected,
+        destinations: [
+          for (final d in items)
+            NavigationDestination(
+              icon: _icon(d, Icon(d.icon, color: MmColors.inkMuted)),
+              selectedIcon: _icon(d, Icon(d.selected, color: MmColors.primary)),
+              label: d.label,
+              tooltip: d.badge > 0 ? '${d.label}, ${d.badge}' : d.label,
+            ),
+        ],
+      ),
+    ),
+  );
+}

@@ -1,0 +1,128 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/features/admin/domain/admin_console.dart';
+import 'package:monmood/features/admin/presentation/admin_console_page.dart';
+import 'package:monmood/features/profile/presentation/profile_providers.dart';
+
+const _manager = {
+  'catalog.manage',
+  'orders.read',
+  'orders.manage',
+  'deliveries.manage',
+  'payments.record',
+  'payments.void',
+  'customers.read',
+  'stats.read',
+  'stock.read',
+  'notifications.manage',
+  'pricing.read',
+};
+const _livreur = {'orders.read', 'deliveries.manage', 'customers.read', 'payments.record'};
+const _caissier = {'orders.read', 'pricing.read', 'payments.record', 'customers.read', 'stats.read', 'stats.finance'};
+
+void main() {
+  group('Console : onglets et ouverture par rôle (D29)', () {
+    test('manager : cinq onglets, ouverture sur l\'Accueil', () {
+      expect(visibleConsoleTabs(_manager).map((t) => t.label), [
+        'Accueil',
+        'Commandes',
+        'Livraisons',
+        'Articles',
+        'Plus',
+      ]);
+      expect((consoleLandingFor(_manager) as LandOnTab).tab, ConsoleTab.home);
+    });
+
+    test('livreur : ouverture sur « Livraisons », sans onglet Articles', () {
+      expect(visibleConsoleTabs(_livreur).map((t) => t.label), ['Accueil', 'Commandes', 'Livraisons', 'Plus']);
+      expect((consoleLandingFor(_livreur) as LandOnTab).tab, ConsoleTab.deliveries);
+    });
+
+    test('caissier : ouverture sur les paiements, retour vers « Plus »', () {
+      expect(visibleConsoleTabs(_caissier).map((t) => t.label), ['Accueil', 'Commandes', 'Plus']);
+      final landing = consoleLandingFor(_caissier) as LandOnScreen;
+      expect(landing.route, '/admin/paiements');
+      expect(landing.tab, ConsoleTab.more);
+    });
+
+    test('compte avec seulement la gestion des utilisateurs : « Plus »', () {
+      expect(visibleConsoleTabs({'users.manage'}), [ConsoleTab.more]);
+      expect((consoleLandingFor({'users.manage'}) as LandOnTab).tab, ConsoleTab.more);
+    });
+
+    test('menu « Plus » groupé et filtré ; groupes vides retirés ; personnalisation en pause masquée', () {
+      final menu = consoleMenuFor(_caissier);
+      expect(menu.map((g) => g.$1), ['Ventes', 'Catalogue']);
+      expect(menu.first.$2.map((m) => m.label), ['Paiements', 'Clients']);
+      expect(menu.last.$2.map((m) => m.label), ['Tarification']);
+      final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage'});
+      expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
+      expect(all.expand((g) => g.$2).map((m) => m.label), isNot(contains('Personnalisation')));
+      expect(consoleMenuFor({'zones.manage'}, personalization: true).single.$2.single.label, 'Personnalisation');
+    });
+  });
+
+  group('Écran de la console', () {
+    Future<GoRouter> pump(WidgetTester tester, Set<String> perms) async {
+      final router = GoRouter(
+        initialLocation: '/admin',
+        routes: [
+          GoRoute(
+            path: '/accueil',
+            builder: (_, _) => const Scaffold(body: Text('Boutique')),
+          ),
+          GoRoute(path: '/admin', builder: (_, _) => const AdminConsolePage()),
+          GoRoute(
+            path: '/admin/paiements',
+            builder: (_, _) => const Scaffold(body: Text('Écran paiements')),
+          ),
+          GoRoute(
+            path: '/admin/utilisateurs',
+            builder: (_, _) => const Scaffold(body: Text('Écran utilisateurs')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            myPermissionsProvider.overrideWith((ref) async => perms),
+            currentUserEmailProvider.overrideWithValue('equipe@monmood.bf'),
+            profileProvider.overrideWith((ref) => Future.error('hors ligne')),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    testWidgets('« Plus » : modules du rôle, puis ouverture d\'un module', (tester) async {
+      await pump(tester, {'users.manage'});
+      expect(find.text('ADMINISTRATION'), findsOneWidget);
+      expect(find.text('VENTES'), findsNothing);
+      expect(find.text('equipe@monmood.bf'), findsOneWidget);
+      await tester.tap(find.text('Utilisateurs & Rôles'));
+      await tester.pumpAndSettle();
+      expect(find.text('Écran utilisateurs'), findsOneWidget);
+    });
+
+    testWidgets('caissier : la console s\'ouvre sur les paiements ; retour vers « Plus »', (tester) async {
+      final router = await pump(tester, _caissier);
+      expect(find.text('Écran paiements'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('VENTES'), findsOneWidget);
+      expect(find.text('Paiements'), findsOneWidget);
+    });
+
+    testWidgets('« Retour à la boutique »', (tester) async {
+      await pump(tester, {'users.manage'});
+      await tester.tap(find.text('Retour à la boutique'));
+      await tester.pumpAndSettle();
+      expect(find.text('Boutique'), findsOneWidget);
+    });
+  });
+}
