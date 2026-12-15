@@ -18,3 +18,8 @@ final myPermissionsProvider = FutureProvider.autoDispose<Set<String>>((ref) asyn
   final rows = await client.rpc<List<dynamic>>('my_permissions');
   return rows.map((e) => e.toString()).toSet();
 });
+
+/// Adresse e-mail du compte connecté (vide sans session). Remplacée dans les tests.
+final currentUserEmailProvider = Provider.autoDispose<String>(
+  (ref) => ref.watch(supabaseClientProvider).auth.currentUser?.email ?? '',
+);

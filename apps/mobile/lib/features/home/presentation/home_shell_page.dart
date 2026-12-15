@@ -10,6 +10,7 @@ import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
+import '../../../design_system/components/mm_v2.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/home_tab.dart';
 import '../../catalog/presentation/shop/product_page.dart';
@@ -26,7 +27,7 @@ import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
 
-/// Coquille de l'espace client (design A, D21) : Accueil, Boutique, Panier (avec le nombre d'articles),
+/// Coquille de l'espace client (v2, D27) : Accueil, Catégories, Panier (avec le nombre d'articles),
 /// Commandes, Compte ; « Créer » seulement si la personnalisation est active (D20).
 /// Bouton retour : double appui pour quitter depuis l'écran principal.
 class HomeShellPage extends ConsumerStatefulWidget {
@@ -132,6 +133,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       _ => const _ProfileTab(),
     };
 
+    final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -144,10 +146,17 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
             child: KeyedSubtree(key: ValueKey(_tab), child: body),
           ),
         ),
-        bottomNavigationBar: _ShopNavigationBar(
-          destinations: [for (final t in visible) _destinations[t]],
+        bottomNavigationBar: MmBottomNav(
+          items: [
+            for (final t in visible)
+              (
+                icon: _destinations[t].icon,
+                selected: _destinations[t].selected,
+                label: _destinations[t].label,
+                badge: t == 3 ? cartCount : 0,
+              ),
+          ],
           selectedIndex: visible.indexOf(_tab),
-          cartCount: ref.watch(cartProvider).value?.items.length ?? 0,
           onSelected: (i) => setState(() => _tab = visible[i]),
         ),
       ),
@@ -157,77 +166,16 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
 
 typedef _Destination = ({IconData icon, IconData selected, String label});
 
+// Barre validée (V2, D27) : Accueil · Catégories · Panier · Commandes · Compte (« Créer » si la personnalisation
+// est active).
 const _destinations = <_Destination>[
   (icon: Icons.home_outlined, selected: Icons.home, label: 'Accueil'),
-  (icon: Icons.grid_view_outlined, selected: Icons.grid_view_rounded, label: 'Boutique'),
+  (icon: Icons.grid_view_outlined, selected: Icons.grid_view_rounded, label: 'Catégories'),
   (icon: Icons.add_circle_outline, selected: Icons.add_circle, label: 'Créer'),
   (icon: Icons.shopping_cart_outlined, selected: Icons.shopping_cart, label: 'Panier'),
   (icon: Icons.inventory_2_outlined, selected: Icons.inventory_2, label: 'Commandes'),
   (icon: Icons.person_outline, selected: Icons.person, label: 'Compte'),
 ];
-
-/// Barre du bas du design A : fond blanc, icône active orange, libellé actif en noir gras (contraste AA),
-/// pastille orange du nombre d'articles du panier.
-class _ShopNavigationBar extends StatelessWidget {
-  const _ShopNavigationBar({
-    required this.destinations,
-    required this.selectedIndex,
-    required this.cartCount,
-    required this.onSelected,
-  });
-
-  final List<_Destination> destinations;
-  final int selectedIndex;
-  final int cartCount;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        backgroundColor: MmColors.surface,
-        indicatorColor: Colors.transparent,
-        height: 64,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: states.contains(WidgetState.selected) ? MmColors.ink : MmColors.inkMuted,
-          ),
-        ),
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: MmColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onSelected,
-          destinations: [
-            for (final d in destinations)
-              NavigationDestination(
-                icon: _badge(d, Icon(d.icon, color: MmColors.inkMuted)),
-                selectedIcon: _badge(d, Icon(d.selected, color: MmColors.primary)),
-                label: d.label,
-                tooltip: d.label == 'Panier' && cartCount > 0
-                    ? 'Panier, $cartCount article${cartCount > 1 ? 's' : ''}'
-                    : d.label,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _badge(_Destination d, Widget icon) => d.label == 'Panier' && cartCount > 0
-      ? Badge(
-          label: Text('$cartCount', style: const TextStyle(fontWeight: FontWeight.w700)),
-          backgroundColor: MmColors.primary,
-          textColor: MmColors.onPrimary,
-          child: icon,
-        )
-      : icon;
-}
 
 /// Onglet Commandes : suivi des commandes passées.
 class _OrdersTab extends StatelessWidget {

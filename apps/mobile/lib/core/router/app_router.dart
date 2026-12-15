@@ -25,7 +25,7 @@ import '../../features/orders/presentation/checkout_page.dart';
 import '../../features/cart/presentation/cart_page.dart';
 import '../../features/pricing/presentation/admin_pricing_page.dart';
 import '../../features/profile/presentation/credits_page.dart';
-import '../../features/admin/presentation/admin_home_page.dart';
+import '../../features/admin/presentation/admin_console_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/onboarding_page.dart';
@@ -155,7 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AddressFormPage(address: state.extra as Address?),
       ),
       // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
-      GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomePage()),
+      GoRoute(path: Routes.admin, builder: (_, _) => const AdminConsolePage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
       GoRoute(path: AdminCatalogPage.route, builder: (_, _) => const AdminCatalogPage()),
       GoRoute(path: AdminPersonalizationPage.route, builder: (_, _) => const AdminPersonalizationPage()),
