@@ -44,6 +44,12 @@ jobs:
           distribution: temurin
           # 21 : le lint Android de webview_flutter_android (aperçu 3D, lot 5.4) échoue en Java 17.
           java-version: 21
+          # Cache Gradle : moins de téléchargements, Maven Central répond parfois 429 (trop de requêtes).
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/*.gradle*
+            apps/mobile/android/app/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
