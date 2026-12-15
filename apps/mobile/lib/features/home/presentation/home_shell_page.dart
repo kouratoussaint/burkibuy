@@ -15,6 +15,7 @@ import '../../catalog/presentation/shop/home_tab.dart';
 import '../../catalog/presentation/shop/product_page.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_tab.dart';
+import '../../orders/presentation/my_orders_section.dart';
 import '../../personalization/presentation/creations_providers.dart';
 import '../../personalization/presentation/my_creations_page.dart';
 import '../../profile/presentation/credits_page.dart';
@@ -22,8 +23,8 @@ import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
 
-/// Coquille de l'espace client : navigation Accueil, Boutique, Créer, Commandes,
-/// Profil (Design System). Les onglets se remplissent aux jalons suivants.
+/// Coquille de l'espace client (design A, D21) : Accueil, Boutique, Panier (avec le nombre d'articles),
+/// Commandes, Compte ; « Créer » seulement si la personnalisation est active (D20).
 /// Bouton retour : double appui pour quitter depuis l'écran principal.
 class HomeShellPage extends ConsumerStatefulWidget {
   const HomeShellPage({super.key});
@@ -83,7 +84,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     _maybeRemindProfile();
     // Personnalisation en pause (D20) : onglet « Créer » masqué ; les autres gardent leur rôle.
     final customize = personalizationEnabled(ref);
-    final visible = [0, 1, if (customize) 2, 3, 4];
+    final visible = [0, 1, if (customize) 2, 3, 4, 5];
     if (!visible.contains(_tab)) _tab = 0;
     final body = switch (_tab) {
       0 => HomeTab(
@@ -107,7 +108,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      3 => const CartView(title: 'Commandes'),
+      3 => const CartView(title: 'Panier'),
+      4 => const _OrdersTab(),
       _ => const _ProfileTab(),
     };
 
@@ -123,47 +125,100 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
             child: KeyedSubtree(key: ValueKey(_tab), child: body),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: _ShopNavigationBar(
+          destinations: [for (final t in visible) _destinations[t]],
           selectedIndex: visible.indexOf(_tab),
-          onDestinationSelected: (i) => setState(() => _tab = visible[i]),
-          backgroundColor: MmColors.surface,
-          indicatorColor: MmColors.primary.withValues(alpha: 0.15),
+          cartCount: ref.watch(cartProvider).value?.items.length ?? 0,
+          onSelected: (i) => setState(() => _tab = visible[i]),
+        ),
+      ),
+    );
+  }
+}
+
+typedef _Destination = ({IconData icon, IconData selected, String label});
+
+const _destinations = <_Destination>[
+  (icon: Icons.home_outlined, selected: Icons.home, label: 'Accueil'),
+  (icon: Icons.grid_view_outlined, selected: Icons.grid_view_rounded, label: 'Boutique'),
+  (icon: Icons.add_circle_outline, selected: Icons.add_circle, label: 'Créer'),
+  (icon: Icons.shopping_cart_outlined, selected: Icons.shopping_cart, label: 'Panier'),
+  (icon: Icons.inventory_2_outlined, selected: Icons.inventory_2, label: 'Commandes'),
+  (icon: Icons.person_outline, selected: Icons.person, label: 'Compte'),
+];
+
+/// Barre du bas du design A : fond blanc, icône active orange, libellé actif en noir gras (contraste AA),
+/// pastille orange du nombre d'articles du panier.
+class _ShopNavigationBar extends StatelessWidget {
+  const _ShopNavigationBar({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.cartCount,
+    required this.onSelected,
+  });
+
+  final List<_Destination> destinations;
+  final int selectedIndex;
+  final int cartCount;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigationBarTheme(
+      data: NavigationBarThemeData(
+        backgroundColor: MmColors.surface,
+        indicatorColor: Colors.transparent,
+        height: 64,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? MmColors.ink : MmColors.inkMuted,
+          ),
+        ),
+      ),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: MmColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onSelected,
           destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Accueil',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view),
-              label: 'Boutique',
-            ),
-            if (customize)
+            for (final d in destinations)
               NavigationDestination(
-                icon: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(color: MmColors.primary, shape: BoxShape.circle),
-                  child: const Icon(Icons.add, color: MmColors.onPrimary),
-                ),
-                label: 'Créer',
+                icon: _badge(d, Icon(d.icon, color: MmColors.inkMuted)),
+                selectedIcon: _badge(d, Icon(d.selected, color: MmColors.primary)),
+                label: d.label,
+                tooltip: d.label == 'Panier' && cartCount > 0
+                    ? 'Panier, $cartCount article${cartCount > 1 ? 's' : ''}'
+                    : d.label,
               ),
-            const NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2),
-              label: 'Commandes',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'Profil',
-            ),
           ],
         ),
       ),
     );
   }
+
+  Widget _badge(_Destination d, Widget icon) => d.label == 'Panier' && cartCount > 0
+      ? Badge(
+          label: Text('$cartCount', style: const TextStyle(fontWeight: FontWeight.w700)),
+          backgroundColor: MmColors.primary,
+          textColor: MmColors.onPrimary,
+          child: icon,
+        )
+      : icon;
+}
+
+/// Onglet Commandes : suivi des commandes passées.
+class _OrdersTab extends StatelessWidget {
+  const _OrdersTab();
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: MmColors.surfaceMuted,
+    child: ListView(padding: const EdgeInsets.all(MmSizes.pageGutter), children: const [MyOrdersSection()]),
+  );
 }
 
 /// Onglet Profil (règle UI-01 : sections sur tuiles blanches).

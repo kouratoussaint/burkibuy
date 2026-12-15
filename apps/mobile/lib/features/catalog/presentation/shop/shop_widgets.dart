@@ -102,7 +102,7 @@ class FavoriteButton extends ConsumerWidget {
 
 /// Carte produit de la grille Boutique (maquette planche 01 : photo, cœur, nom).
 class ProductCard extends ConsumerWidget {
-  const ProductCard({super.key, required this.product, required this.onTap, this.showPrice = true});
+  const ProductCard({super.key, required this.product, required this.onTap, this.showPrice = true, this.flat = false});
 
   final ShopProduct product;
   final VoidCallback onTap;
@@ -110,28 +110,34 @@ class ProductCard extends ConsumerWidget {
   /// Prix, ancien prix barré et réduction (boutique, lot 7.2).
   final bool showPrice;
 
+  /// Carte posée sur une section blanche : sans ombre (design A).
+  final bool flat;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final colors = product.colors;
     final price = showPrice ? product.fromPrice(DateTime.now()) : null;
     final rating = ref.watch(ratingSummariesProvider).value?[product.id];
+    final radius = BorderRadius.circular(14);
+    // Design A (D21) : photo en haut sur fond gris clair, pastille de réduction, nom, note, prix.
     return Semantics(
       button: true,
       label: product.name,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(MmRadius.tile),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: MmColors.tile,
-            borderRadius: BorderRadius.circular(MmRadius.tile),
-            boxShadow: MmShadows.light,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(MmSpace.s2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: MmColors.tile,
+          borderRadius: radius,
+          boxShadow: flat ? null : MmShadows.light,
+          border: flat ? Border.all(color: MmColors.border) : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // L'image prend la place restante : un nom sur deux lignes ou une grande
                 // taille de texte système ne fait jamais déborder la carte.
@@ -139,28 +145,17 @@ class ProductCard extends ConsumerWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(MmRadius.md),
+                      ColoredBox(
+                        color: MmColors.surfaceMuted,
                         child: CatalogImage(path: product.thumbPath, decodeWidth: 400),
                       ),
                       Positioned(top: 4, right: 4, child: FavoriteButton(product: product)),
                       if (price != null && price.onPromo)
-                        Positioned(
-                          top: 6,
-                          left: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(6)),
-                            child: Text(
-                              '−${price.discountPercent} %',
-                              style: text.labelSmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
+                        Positioned(top: 8, left: 8, child: DiscountBadge(percent: price.discountPercent)),
                       if (!product.hasAvailableVariant && product.variants.isNotEmpty)
                         Positioned(
-                          left: 4,
-                          bottom: 4,
+                          left: 6,
+                          bottom: 6,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(999)),
@@ -173,27 +168,105 @@ class ProductCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: MmSpace.s2),
-                Text(product.name, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                if (showPrice) ...[
-                  const SizedBox(height: 2),
-                  ShopPriceText(price: price, fromPrefix: product.hasVariablePrice, compact: true),
-                ],
-                if (rating != null) RatingBadge(summary: rating),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    for (final c in colors.take(5))
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: ColorDot(hex: c.hex, size: 12),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        style: text.bodyMedium?.copyWith(height: 1.25),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    if (colors.length > 5) Text('+${colors.length - 5}', style: text.bodySmall),
-                  ],
+                      if (rating != null) ...[const SizedBox(height: 2), RatingBadge(summary: rating)],
+                      if (showPrice) ...[
+                        const SizedBox(height: 4),
+                        ShopPriceText(price: price, fromPrefix: product.hasVariablePrice, compact: true),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pastille orange « −20 % » (texte #111827 sur orange, D2).
+class DiscountBadge extends StatelessWidget {
+  const DiscountBadge({super.key, required this.percent});
+
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(6)),
+    child: Text(
+      '−$percent %',
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// Petite carte des ventes flash (design A) : photo carrée avec réduction, prix, ancien prix barré.
+class FlashProductCard extends StatelessWidget {
+  const FlashProductCard({super.key, required this.product, required this.onTap});
+
+  final ShopProduct product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final price = product.fromPrice(DateTime.now());
+    return Semantics(
+      button: true,
+      label: product.name,
+      excludeSemantics: false,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(
+                      color: MmColors.surfaceMuted,
+                      child: CatalogImage(path: product.thumbPath, decodeWidth: 300),
+                    ),
+                    if (price != null && price.onPromo)
+                      Positioned(top: 6, left: 6, child: DiscountBadge(percent: price.discountPercent)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(product.name, style: text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (price != null) ...[
+              Text(
+                '${product.hasVariablePrice ? 'Dès ' : ''}${fcfa(price.current)}',
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (price.onPromo)
+                Text(
+                  fcfa(price.regular),
+                  style: text.bodySmall?.copyWith(color: MmColors.inkMuted, decoration: TextDecoration.lineThrough),
+                ),
+            ],
+          ],
         ),
       ),
     );

@@ -12,7 +12,6 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../orders/presentation/checkout_page.dart';
-import '../../orders/presentation/my_orders_section.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/data/quote_repository.dart';
 import '../../pricing/presentation/quote_widgets.dart';
@@ -34,11 +33,11 @@ class CartPage extends StatelessWidget {
   );
 }
 
-/// Contenu du panier, aussi affiché dans l'onglet Commandes. Les prix viennent du serveur.
+/// Contenu du panier, aussi affiché dans l'onglet Panier. Les prix viennent du serveur.
 class CartView extends ConsumerStatefulWidget {
   const CartView({super.key, this.title});
 
-  /// Titre de page (onglet Commandes) ; absent sous une barre d'application.
+  /// Titre de page (onglet Panier) ; absent sous une barre d'application.
   final String? title;
 
   @override
@@ -120,7 +119,6 @@ class _CartViewState extends ConsumerState<CartView> {
               child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
             ),
           },
-          if (widget.title != null) ...[const SizedBox(height: MmSpace.s4), const MyOrdersSection()],
         ],
       ),
     );
