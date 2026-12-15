@@ -26,7 +26,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/parametres', label: 'Paramètres', anyOf: ['settings.manage'], milestone: 'J7' },
 ]
 
-/** Menu filtré selon les permissions renvoyées par le serveur. */
-export function visibleNavItems(permissions: ReadonlySet<string>): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.anyOf.some((p) => permissions.has(p)))
+/** Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20). */
+export const PERSONALIZATION_PATHS: readonly string[] = ['/personnalisation']
+
+/**
+ * Menu filtré selon les permissions renvoyées par le serveur. Les modules pas encore livrés et, tant que la
+ * personnalisation est en pause, ceux qui la concernent ne sont pas affichés (boutique d'abord, D20).
+ */
+export function visibleNavItems(permissions: ReadonlySet<string>, options: { personalization?: boolean } = {}): NavItem[] {
+  return NAV_ITEMS.filter(
+    (item) =>
+      !item.milestone &&
+      (options.personalization || !PERSONALIZATION_PATHS.includes(item.path)) &&
+      item.anyOf.some((p) => permissions.has(p)),
+  )
 }

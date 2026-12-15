@@ -1,3 +1,4 @@
+import { usePersonalizationEnabled } from '../../lib/features'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -509,6 +510,7 @@ function MediaSection({ product }: { product: Product }) {
   const media = useQuery({ queryKey: ['catalog', 'media', product.id], queryFn: () => listMedia(product.id) })
   const variants = useQuery({ queryKey: ['catalog', 'variants', product.id], queryFn: () => listVariants(product.id) })
   const inputRef = useRef<HTMLInputElement>(null)
+  const personalization = usePersonalizationEnabled()
   const [kind, setKind] = useState<MediaKind>('photo')
   const [variantId, setVariantId] = useState('')
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['catalog'] })
@@ -545,19 +547,21 @@ function MediaSection({ product }: { product: Product }) {
   return (
     <section className="mm-tile mm-stack" aria-labelledby="media-title">
       <h2 id="media-title" className="mm-tile__title">
-        Photos et vues ({list.length})
+        {personalization ? 'Photos et vues' : 'Photos'} ({list.length})
       </h2>
       <div className="mm-toolbar mm-toolbar--plain">
-        <label className="mm-field">
-          <span>Type</span>
-          <select className="mm-input" value={kind} onChange={(e) => setKind(e.target.value as MediaKind)}>
-            {Object.entries(MEDIA_KIND_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {personalization && (
+          <label className="mm-field">
+            <span>Type</span>
+            <select className="mm-input" value={kind} onChange={(e) => setKind(e.target.value as MediaKind)}>
+              {Object.entries(MEDIA_KIND_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="mm-field">
           <span>Variante</span>
           <select className="mm-input" value={variantId} onChange={(e) => setVariantId(e.target.value)}>

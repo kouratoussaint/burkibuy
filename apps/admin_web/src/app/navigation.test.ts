@@ -11,12 +11,17 @@ describe('Menu de l’admin filtré par permissions', () => {
     expect(labels(['users.manage'])).toContain('Utilisateurs & Rôles')
   })
 
-  it('montre au caissier les paiements mais pas la production', () => {
+  it('ne montre que les modules livrés (boutique d’abord)', () => {
     const labels = visibleNavItems(
       new Set(['orders.read', 'pricing.read', 'payments.record', 'customers.read', 'stats.read', 'stats.finance']),
     ).map((i) => i.label)
-    expect(labels).toContain('Paiements')
-    expect(labels).not.toContain('Production')
+    expect(labels).toEqual(['Commandes', 'Tarification'])
+  })
+
+  it('personnalisation masquée tant qu’elle est en pause', () => {
+    const perms = new Set(['catalog.manage', 'zones.manage', 'templates.manage'])
+    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Catalogue', 'Avis clients'])
+    expect(visibleNavItems(perms, { personalization: true }).map((i) => i.label)).toContain('Personnalisation')
   })
 
   it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » (lot 7.3)', () => {

@@ -32,5 +32,16 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/parametres', 'Paramètres', ['settings.manage'], milestone: 'J7'),
 ];
 
-List<AdminModule> visibleAdminModules(Set<String> permissions) =>
-    adminModules.where((m) => m.anyOf.any(permissions.contains)).toList();
+/// Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20).
+const personalizationModuleRoutes = {'/admin/personnalisation'};
+
+/// Modules affichés : ceux que les permissions ouvrent, déjà livrés et, tant que la personnalisation est en
+/// pause, hors personnalisation (boutique d'abord, D20).
+List<AdminModule> visibleAdminModules(Set<String> permissions, {bool personalization = false}) => adminModules
+    .where(
+      (m) =>
+          m.available &&
+          (personalization || !personalizationModuleRoutes.contains(m.route)) &&
+          m.anyOf.any(permissions.contains),
+    )
+    .toList();
