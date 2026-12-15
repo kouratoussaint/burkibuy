@@ -83,3 +83,12 @@ class ShopFilterNotifier extends Notifier<ShopFilter> {
 }
 
 final shopFilterProvider = NotifierProvider<ShopFilterNotifier, ShopFilter>(ShopFilterNotifier.new);
+
+/// Meilleures ventes (90 jours) ; liste vide hors connexion ou en cas d'erreur.
+final bestSellersProvider = FutureProvider.autoDispose<List<String>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).bestSellers();
+  } catch (_) {
+    return const <String>[];
+  }
+});

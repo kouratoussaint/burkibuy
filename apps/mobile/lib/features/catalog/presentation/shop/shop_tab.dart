@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/features.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/tokens.g.dart';
@@ -55,6 +56,16 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                 Row(
                   children: [
                     Expanded(child: Text('Boutique', style: text.headlineSmall)),
+                    PopupMenuButton<ShopSort>(
+                      tooltip: 'Trier',
+                      initialValue: filter.sort,
+                      icon: const Icon(Icons.sort, color: MmColors.ink),
+                      onSelected: (v) => _update(filter.copyWith(sort: v)),
+                      itemBuilder: (_) => [
+                        for (final s in ShopSort.values)
+                          CheckedPopupMenuItem(value: s, checked: s == filter.sort, child: Text(s.label)),
+                      ],
+                    ),
                     IconButton(
                       tooltip: 'Filtres',
                       icon: Badge(
@@ -103,6 +114,24 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                     selected: filter.categoryId,
                     onSelect: (id) => _update(filter.copyWith(categoryId: () => id)),
                   ),
+                  if (filter.sort != ShopSort.relevance || filter.promoOnly) ...[
+                    const SizedBox(height: MmSpace.s2),
+                    Wrap(
+                      spacing: MmSpace.s2,
+                      children: [
+                        if (filter.promoOnly)
+                          InputChip(
+                            label: const Text('Promotions'),
+                            onDeleted: () => _update(filter.copyWith(promoOnly: false)),
+                          ),
+                        if (filter.sort != ShopSort.relevance)
+                          InputChip(
+                            label: Text('Tri : ${filter.sort.label}'),
+                            onDeleted: () => _update(filter.copyWith(sort: ShopSort.relevance)),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: MmSpace.s3),
                   if (c.fromCache) ...[OfflineBanner(catalog: c), const SizedBox(height: MmSpace.s3)],
                 ],
@@ -134,7 +163,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
   }
 
   List<Widget> _results(BuildContext context, ShopCatalog catalog, ShopFilter filter) {
-    final products = filter.apply(catalog);
+    final products = filter.apply(catalog, forSaleOnly: !personalizationEnabled(ref));
     if (products.isEmpty) {
       return [
         SliverPadding(
@@ -290,6 +319,13 @@ class _FilterSheetState extends State<_FilterSheet> {
             const SizedBox(height: MmSpace.s3),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
+              title: const Text('En promotion'),
+              value: _f.promoOnly,
+              activeTrackColor: MmColors.success,
+              onChanged: (v) => setState(() => _f = _f.copyWith(promoOnly: v)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
               title: const Text('Disponibles uniquement'),
               value: _f.availableOnly,
               activeTrackColor: MmColors.success,
@@ -301,8 +337,10 @@ class _FilterSheetState extends State<_FilterSheet> {
             MmButton(
               label: 'Réinitialiser',
               variant: MmButtonVariant.text,
-              onPressed: () =>
-                  Navigator.pop(context, _f.copyWith(size: () => null, color: () => null, availableOnly: false)),
+              onPressed: () => Navigator.pop(
+                context,
+                _f.copyWith(size: () => null, color: () => null, availableOnly: false, promoOnly: false),
+              ),
             ),
           ],
         ),

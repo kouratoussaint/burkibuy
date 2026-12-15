@@ -140,6 +140,7 @@ class ShopProduct {
     this.promoPriceFcfa,
     this.promoStartsAt,
     this.promoEndsAt,
+    this.publishedAt,
   });
 
   factory ShopProduct.fromJson(Map<String, dynamic> j) {
@@ -166,6 +167,7 @@ class ShopProduct {
       promoPriceFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
       promoStartsAt: j['promo_starts_at'] == null ? null : DateTime.parse(j['promo_starts_at'] as String),
       promoEndsAt: j['promo_ends_at'] == null ? null : DateTime.parse(j['promo_ends_at'] as String),
+      publishedAt: j['published_at'] == null ? null : DateTime.parse(j['published_at'] as String),
     );
   }
 
@@ -184,6 +186,12 @@ class ShopProduct {
   final DateTime? promoStartsAt;
   final DateTime? promoEndsAt;
 
+  /// Date de publication (section « Nouveautés »).
+  final DateTime? publishedAt;
+
+  /// Une variante disponible est en promotion à l'instant [at].
+  bool onPromo(DateTime at) => variants.any((v) => v.available && (priceOf(v, at)?.onPromo ?? false));
+
   bool promoWindowOpen(DateTime at) =>
       (promoStartsAt == null || !promoStartsAt!.isAfter(at)) && (promoEndsAt == null || promoEndsAt!.isAfter(at));
 
@@ -196,17 +204,25 @@ class ShopProduct {
     return (regular: regular, current: onPromo ? promo : regular, onPromo: onPromo);
   }
 
-  /// Prix « à partir de » : la variante disponible la moins chère (null : pas en vente).
+  /// Prix « à partir de » : la variante disponible la moins chère ; à défaut (article
+  /// momentanément indisponible), la moins chère de toutes. Null : article sans prix.
   ShopPrice? fromPrice(DateTime at) {
-    ShopPrice? best;
-    for (final v in variants.where((v) => v.available)) {
-      final p = priceOf(v, at);
-      if (p != null && (best == null || p.current < best.current)) best = p;
+    ShopPrice? cheapest(Iterable<ShopVariant> vs) {
+      ShopPrice? best;
+      for (final v in vs) {
+        final p = priceOf(v, at);
+        if (p != null && (best == null || p.current < best.current)) best = p;
+      }
+      return best;
     }
-    return best;
+
+    return cheapest(variants.where((v) => v.available)) ?? cheapest(variants);
   }
 
   bool get isForSale => variants.any((v) => v.available && (v.priceFcfa ?? priceFcfa) != null);
+
+  /// A un prix (même momentanément indisponible) : montré dans la boutique (D20).
+  bool get hasPrice => variants.any((v) => (v.priceFcfa ?? priceFcfa) != null);
 
   /// Prix différents selon la variante (affiché « à partir de »).
   bool get hasVariablePrice =>
@@ -279,6 +295,7 @@ class ShopProduct {
     'promo_price_fcfa': promoPriceFcfa,
     'promo_starts_at': promoStartsAt?.toIso8601String(),
     'promo_ends_at': promoEndsAt?.toIso8601String(),
+    'published_at': publishedAt?.toIso8601String(),
   };
 }
 
@@ -325,8 +342,27 @@ class ShopCatalog {
 }
 
 /// Filtres de la boutique (appliqués sur le téléphone : fonctionnent hors connexion).
+/// Tri de la Boutique (lot 7.2).
+enum ShopSort {
+  relevance('Pertinence'),
+  newest('Nouveautés'),
+  priceAsc('Prix croissant'),
+  priceDesc('Prix décroissant');
+
+  const ShopSort(this.label);
+  final String label;
+}
+
 class ShopFilter {
-  const ShopFilter({this.query = '', this.categoryId, this.size, this.color, this.availableOnly = false});
+  const ShopFilter({
+    this.query = '',
+    this.categoryId,
+    this.size,
+    this.color,
+    this.availableOnly = false,
+    this.promoOnly = false,
+    this.sort = ShopSort.relevance,
+  });
 
   final String query;
   final String? categoryId;
@@ -334,7 +370,11 @@ class ShopFilter {
   final String? color;
   final bool availableOnly;
 
-  bool get hasExtraFilters => size != null || color != null || availableOnly;
+  /// Articles en promotion seulement.
+  final bool promoOnly;
+  final ShopSort sort;
+
+  bool get hasExtraFilters => size != null || color != null || availableOnly || promoOnly;
 
   ShopFilter copyWith({
     String? query,
@@ -342,15 +382,21 @@ class ShopFilter {
     String? Function()? size,
     String? Function()? color,
     bool? availableOnly,
+    bool? promoOnly,
+    ShopSort? sort,
   }) => ShopFilter(
     query: query ?? this.query,
     categoryId: categoryId != null ? categoryId() : this.categoryId,
     size: size != null ? size() : this.size,
     color: color != null ? color() : this.color,
     availableOnly: availableOnly ?? this.availableOnly,
+    promoOnly: promoOnly ?? this.promoOnly,
+    sort: sort ?? this.sort,
   );
 
-  List<ShopProduct> apply(ShopCatalog catalog) {
+  /// [forSaleOnly] : boutique (D20) — les articles sans prix ne sont pas montrés.
+  List<ShopProduct> apply(ShopCatalog catalog, {DateTime? now, bool forSaleOnly = false}) {
+    final at = now ?? DateTime.now();
     final words = foldText(query).split(' ').where((w) => w.isNotEmpty).toList();
     final childOf = <String, String?>{for (final c in catalog.categories) c.id: c.parentId};
     bool inCategory(String? id) {
@@ -362,7 +408,9 @@ class ShopFilter {
       return false;
     }
 
-    return catalog.products.where((p) {
+    final out = catalog.products.where((p) {
+      if (forSaleOnly && !p.hasPrice) return false;
+      if (promoOnly && !p.onPromo(at)) return false;
       if (categoryId != null && !inCategory(p.categoryId)) return false;
       if (availableOnly && !p.hasAvailableVariant) return false;
       if (size != null && !p.sizes.any((s) => s.toLowerCase() == size!.toLowerCase())) return false;
@@ -371,6 +419,25 @@ class ShopFilter {
       final haystack = foldText('${p.name} ${p.description ?? ''} ${catalog.categoryById(p.categoryId)?.name ?? ''}');
       return words.every(haystack.contains);
     }).toList();
+    // Articles sans prix toujours en fin de liste, quel que soit le sens du tri.
+    int byPrice(ShopProduct a, ShopProduct b, {required bool asc}) {
+      final pa = a.fromPrice(at)?.current, pb = b.fromPrice(at)?.current;
+      if (pa == null || pb == null) return (pa == null ? 1 : 0) - (pb == null ? 1 : 0);
+      return asc ? pa.compareTo(pb) : pb.compareTo(pa);
+    }
+
+    switch (sort) {
+      case ShopSort.relevance:
+        break;
+      case ShopSort.newest:
+        final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+        out.sort((a, b) => (b.publishedAt ?? epoch).compareTo(a.publishedAt ?? epoch));
+      case ShopSort.priceAsc:
+        out.sort((a, b) => byPrice(a, b, asc: true));
+      case ShopSort.priceDesc:
+        out.sort((a, b) => byPrice(a, b, asc: false));
+    }
+    return out;
   }
 }
 

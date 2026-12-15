@@ -16,6 +16,7 @@ final shopCatalogJson = {
       'description': 'Coton doux, idéal pour l\'été',
       'category_id': 'c-ts',
       'position': 0,
+      'published_at': '2026-12-01T10:00:00Z',
       'price_fcfa': 5000,
       'promo_price_fcfa': 4000,
       'product_variants': [
@@ -72,6 +73,8 @@ final shopCatalogJson = {
       'description': null,
       'category_id': 'c-mug',
       'position': 1,
+      'price_fcfa': 3000,
+      'published_at': '2026-12-14T10:00:00Z',
       'product_variants': [
         {
           'id': 'v9',

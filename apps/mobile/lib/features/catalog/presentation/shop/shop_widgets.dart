@@ -101,15 +101,19 @@ class FavoriteButton extends ConsumerWidget {
 
 /// Carte produit de la grille Boutique (maquette planche 01 : photo, cœur, nom).
 class ProductCard extends StatelessWidget {
-  const ProductCard({super.key, required this.product, required this.onTap});
+  const ProductCard({super.key, required this.product, required this.onTap, this.showPrice = true});
 
   final ShopProduct product;
   final VoidCallback onTap;
+
+  /// Prix, ancien prix barré et réduction (boutique, lot 7.2).
+  final bool showPrice;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = product.colors;
+    final price = showPrice ? product.fromPrice(DateTime.now()) : null;
     return Semantics(
       button: true,
       label: product.name,
@@ -138,6 +142,19 @@ class ProductCard extends StatelessWidget {
                         child: CatalogImage(path: product.thumbPath, decodeWidth: 400),
                       ),
                       Positioned(top: 4, right: 4, child: FavoriteButton(product: product)),
+                      if (price != null && price.onPromo)
+                        Positioned(
+                          top: 6,
+                          left: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(6)),
+                            child: Text(
+                              '−${price.discountPercent} %',
+                              style: text.labelSmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
                       if (!product.hasAvailableVariant && product.variants.isNotEmpty)
                         Positioned(
                           left: 4,
@@ -156,6 +173,10 @@ class ProductCard extends StatelessWidget {
                 ),
                 const SizedBox(height: MmSpace.s2),
                 Text(product.name, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (showPrice) ...[
+                  const SizedBox(height: 2),
+                  ShopPriceText(price: price, fromPrefix: product.hasVariablePrice, compact: true),
+                ],
                 const SizedBox(height: 4),
                 Row(
                   children: [
@@ -211,7 +232,7 @@ class ProductGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: MmSpace.s3,
         crossAxisSpacing: MmSpace.s3,
-        childAspectRatio: 0.72,
+        childAspectRatio: 0.66,
       ),
       delegate: SliverChildBuilderDelegate(
         (_, i) => ProductCard(product: products[i], onTap: () => onOpen(products[i])),
@@ -254,13 +275,22 @@ IconData categoryIcon(ShopCategory c) {
 
 /// Prix affiché (lot 7.1) : prix actuel, ancien prix barré et réduction pendant une promotion.
 class ShopPriceText extends StatelessWidget {
-  const ShopPriceText({super.key, required this.price, this.fromPrefix = false, this.large = false});
+  const ShopPriceText({
+    super.key,
+    required this.price,
+    this.fromPrefix = false,
+    this.large = false,
+    this.compact = false,
+  });
 
   final ShopPrice? price;
 
   /// « À partir de » quand le prix dépend de la variante.
   final bool fromPrefix;
   final bool large;
+
+  /// Carte : une ligne, sans pastille de réduction (affichée sur la photo).
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -270,6 +300,22 @@ class ShopPriceText extends StatelessWidget {
       return Text('Prix bientôt disponible', style: text.bodySmall?.copyWith(color: MmColors.inkMuted));
     }
     final main = (large ? text.headlineSmall : text.titleSmall)?.copyWith(fontWeight: FontWeight.w700);
+    if (compact) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '${fromPrefix ? 'Dès ' : ''}${fcfa(p.current)}', style: main),
+            if (p.onPromo)
+              TextSpan(
+                text: '  ${fcfa(p.regular)}',
+                style: text.bodySmall?.copyWith(color: MmColors.inkMuted, decoration: TextDecoration.lineThrough),
+              ),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
     return Wrap(
       spacing: MmSpace.s2,
       crossAxisAlignment: WrapCrossAlignment.center,

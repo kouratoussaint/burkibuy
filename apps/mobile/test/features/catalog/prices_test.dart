@@ -87,4 +87,35 @@ void main() {
       allOf(containsPair('price_fcfa', 5500), containsPair('availability', 'unavailable')),
     );
   });
+
+  test('boutique : articles sans prix masqués, tri par prix (sans prix en dernier), promotions', () {
+    ShopProduct p(String id, int? price, {int? promo, String? published}) => ShopProduct.fromJson({
+      'id': id,
+      'slug': id,
+      'name': id,
+      'price_fcfa': price,
+      'promo_price_fcfa': promo,
+      'published_at': published,
+      'product_variants': [
+        {'id': '$id-v', 'sku': id.toUpperCase(), 'availability': 'available'},
+      ],
+    });
+    final catalog = ShopCatalog(
+      categories: const [],
+      products: [
+        p('a', 5000, published: '2026-12-01T00:00:00Z'),
+        p('b', null),
+        p('c', 3000, promo: 2500, published: '2026-12-10T00:00:00Z'),
+      ],
+      fetchedAt: now,
+    );
+    List<String> ids(ShopFilter f, {bool forSale = false}) => [
+      for (final x in f.apply(catalog, now: now, forSaleOnly: forSale)) x.id,
+    ];
+    expect(ids(const ShopFilter(), forSale: true), ['a', 'c']);
+    expect(ids(const ShopFilter(sort: ShopSort.priceAsc)), ['c', 'a', 'b']);
+    expect(ids(const ShopFilter(sort: ShopSort.priceDesc)), ['a', 'c', 'b']);
+    expect(ids(const ShopFilter(sort: ShopSort.newest), forSale: true), ['c', 'a']);
+    expect(ids(const ShopFilter(promoOnly: true)), ['c']);
+  });
 }

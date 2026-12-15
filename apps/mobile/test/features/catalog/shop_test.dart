@@ -12,6 +12,7 @@ import 'package:monmood/features/orders/presentation/checkout_page.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/catalog/data/shop_repository.dart';
 import 'package:monmood/features/catalog/domain/shop_models.dart';
+import 'package:monmood/features/catalog/presentation/shop/home_tab.dart';
 import 'package:monmood/features/catalog/presentation/shop/product_page.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_tab.dart';
@@ -117,6 +118,7 @@ void main() {
       when(repo.fetchCatalog).thenAnswer((_) async => _catalog());
       when(repo.cachedFavorites).thenAnswer((_) async => <String>{});
       when(repo.fetchFavorites).thenAnswer((_) async => <String>{});
+      when(repo.bestSellers).thenAnswer((_) async => ['p-mug']);
       when(() => repo.publicUrl(any())).thenReturn('https://cdn.test/x.webp');
     });
     tearDown(MmToast.hide);
@@ -177,6 +179,61 @@ void main() {
       await tester.tap(find.text('Mugs'));
       await tester.pump();
       expect(find.text('T-shirt unisexe'), findsNothing);
+    });
+
+    testWidgets('Accueil façon AliExpress : promotions, nouveautés, meilleures ventes, tous les articles', (
+      tester,
+    ) async {
+      ShopFilter? opened;
+      await pump(tester, HomeTab(onOpenShop: (_) {}, onCreate: () {}, onOpenShopFilter: (f) => opened = f));
+      await tester.pumpAndSettle();
+      expect(find.text('Découvrir la boutique'), findsOneWidget, reason: 'personnalisation en pause (D20)');
+      final promos = find.byKey(const ValueKey('strip-promos'));
+      await tester.scrollUntilVisible(promos, 200, scrollable: find.byType(Scrollable).first);
+      expect(find.descendant(of: promos, matching: find.text('T-shirt unisexe')), findsOneWidget);
+      expect(find.descendant(of: promos, matching: find.text('Mug blanc')), findsNothing);
+      expect(find.descendant(of: promos, matching: find.text('−20 %')), findsOneWidget);
+      final newestStrip = find.byKey(const ValueKey('strip-newest'));
+      await tester.scrollUntilVisible(newestStrip, 200, scrollable: find.byType(Scrollable).first);
+      final names = [
+        for (final t in tester.widgetList<Text>(find.descendant(of: newestStrip, matching: find.byType(Text)))) t.data,
+      ].where((n) => n == 'Mug blanc' || n == 'T-shirt unisexe').toList();
+      expect(names, ['Mug blanc', 'T-shirt unisexe'], reason: 'le plus récent d’abord');
+      final best = find.byKey(const ValueKey('strip-best'));
+      await tester.scrollUntilVisible(best, 200, scrollable: find.byType(Scrollable).first);
+      expect(find.descendant(of: best, matching: find.text('Mug blanc')), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Tous nos articles'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Tous nos articles'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Promotions'), -200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.widgetWithText(TextButton, 'Voir tout').first);
+      expect(opened?.promoOnly, isTrue);
+    });
+
+    testWidgets('Boutique : tri par prix et filtre promotions', (tester) async {
+      await pump(tester, const ShopTab());
+      List<String?> order() => tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data)
+          .where((n) => n == 'Mug blanc' || n == 'T-shirt unisexe')
+          .toList();
+      await tester.tap(find.byTooltip('Trier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Prix décroissant'));
+      await tester.pumpAndSettle();
+      expect(order(), ['T-shirt unisexe', 'Mug blanc']);
+      expect(find.text('Tri : Prix décroissant'), findsOneWidget);
+      await tester.tap(find.byTooltip('Trier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Prix croissant'));
+      await tester.pumpAndSettle();
+      expect(order(), ['Mug blanc', 'T-shirt unisexe']);
+      await tester.tap(find.byTooltip('Filtres'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('En promotion'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Appliquer'));
+      await tester.pumpAndSettle();
+      expect(order(), ['T-shirt unisexe']);
     });
 
     testWidgets('Boutique lisible avec un grand texte système (×1,3), sans débordement', (tester) async {

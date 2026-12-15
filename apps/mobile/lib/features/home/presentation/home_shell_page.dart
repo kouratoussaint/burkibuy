@@ -91,6 +91,10 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           ref.read(shopFilterProvider.notifier).set(ShopFilter(categoryId: categoryId));
           setState(() => _tab = 1);
         },
+        onOpenShopFilter: (filter) {
+          ref.read(shopFilterProvider.notifier).set(filter);
+          setState(() => _tab = 1);
+        },
         onCreate: () {
           setState(() => _tab = 1);
           if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
