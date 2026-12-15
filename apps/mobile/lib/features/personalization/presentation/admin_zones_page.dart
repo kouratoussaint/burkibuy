@@ -17,6 +17,7 @@ import '../data/imports_repository.dart' show newAssetId;
 import '../data/models_3d.dart';
 import '../domain/glb_inspection.dart';
 import 'preview/model_3d_providers.dart';
+import 'zone_position_editor.dart';
 
 final zonesRepositoryProvider = Provider<ZonesRepository>((ref) => ZonesRepository(ref.watch(supabaseClientProvider)));
 
@@ -594,6 +595,7 @@ class _ZoneSheetState extends ConsumerState<_ZoneSheet> {
   };
   late final Set<String> _techniques = {...?widget.zone?.techniques};
   late bool _codeTouched = widget.zone != null;
+  late PreviewBox? _previewBox = widget.zone?.previewBox;
   bool _saving = false;
   String? _error;
 
@@ -645,6 +647,7 @@ class _ZoneSheetState extends ConsumerState<_ZoneSheet> {
               notes: widget.zone?.notes,
               position: widget.zone?.position ?? widget.nextPosition,
               status: widget.zone?.status ?? ZoneStatus.draft,
+              previewBox: _previewBox,
             ),
           );
       if (mounted) Navigator.pop(context, true);
@@ -756,6 +759,17 @@ class _ZoneSheetState extends ConsumerState<_ZoneSheet> {
                       'Les dimensions changent : la zone passera en v${z.version + 1}. Les créations existantes gardent leurs dimensions d\'origine.',
                 ),
               ],
+              const SizedBox(height: MmSpace.s4),
+              Text('Position sur l\'article', style: text.titleSmall),
+              const SizedBox(height: MmSpace.s2),
+              ZonePositionEditor(
+                model: ref.watch(productModel3dProvider(widget.productId)).value,
+                face: _face,
+                widthMm: w,
+                heightMm: h,
+                value: _previewBox,
+                onChanged: (b) => setState(() => _previewBox = b),
+              ),
               const SizedBox(height: MmSpace.s4),
               Text('Techniques possibles', style: text.titleSmall),
               Wrap(

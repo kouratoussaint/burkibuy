@@ -10,6 +10,8 @@ Sortie du jalon : **ta décision** sur le moteur 3D, à partir des mesures (rien
 | 5.3 | Décision ADR-004 (model_viewer_plus, Thermion ou repli 2D seul) | Toi : choix |
 | 5.4 | Intégration de model_viewer_plus derrière « Aperçu 3D », avec 5 modèles **provisoires** générés (tee-shirt, mug, gourde, tote bag, coque) choisis par l'admin ; repli 2D conservé | 5.3 |
 | 5.5 | Dépôt des vrais modèles GLB de l'atelier par l'admin (stockage, contrôle du fichier, faces) | Modèles réels (**A10**) |
+| 5.6 | Position de chaque zone sur sa face (preview_box), réglée dans l'admin Android et Web, utilisée par l'aperçu 3D | Un modèle 3D associé au produit |
+| 5.7 | Clôture : crédit des modèles 3D (licences), rapport du jalon | — |
 
 Le modèle 3D réel des articles (A10) n'est pas inventé : le prototype utilise un tee-shirt **généré** pour la mesure,
 clairement signalé comme tel. Les seuils d'acceptation (images par seconde, mémoire, délai) ne sont pas fixés
@@ -33,6 +35,7 @@ Tous les résultats restent sur le téléphone et se copient en JSON (« Copier 
 
 | Lot | État |
 | --- | --- |
+| 5.6 | Fait (15/12/2026) : éditeur de position (aperçu à l'échelle de la face, glisser au doigt, curseurs, retour à la position par défaut), mêmes règles Android/Web (zone gardée sur la face, sauf tour complet) |
 | 5.5 | Fait (14/12/2026) : bucket `models-3d`, colonnes fichier/disposition de `product_3d_models` (fichier existant, dossier du produit, faces validées ; 13 tests), contrôle du GLB et dépôt dans l'admin Web et Android (mêmes règles, demandé le 14/12), aperçu client depuis le fichier |
 | 5.4 | Fait (14/12/2026) : table `product_3d_models` (zones.manage, 13 tests), modèles provisoires `apps/mobile/assets/models_3d` (≈ 0,7 Mo), aperçu 3D client avec texture de la création à l'échelle, choix du modèle dans l'admin Android et Web, Java 21. Détail : `docs/architecture/MODELES_3D.md` |
 | 5.3 | Fait (14/12/2026) : **model_viewer_plus retenu** (ADR-004 accepté), sur la base des mesures du S22 Ultra |

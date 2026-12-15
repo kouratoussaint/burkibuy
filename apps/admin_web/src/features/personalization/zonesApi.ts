@@ -36,6 +36,7 @@ export const zoneSchema = z.object({
   position: z.number(),
   version: z.number(),
   status: z.enum(['draft', 'active', 'archived']),
+  preview_box: z.object({ x: num, y: num, w: num, h: num }).nullable().optional(),
   zone_techniques: z.array(z.object({ technique_code: z.string() })),
 })
 export type Zone = z.infer<typeof zoneSchema>
@@ -54,6 +55,7 @@ export type ZoneInput = {
   notes: string | null
   position: number
   status: ZoneStatus
+  preview_box: { x: number; y: number; w: number; h: number } | null
 }
 
 export const techniqueSchema = z.object({ code: z.string(), name: z.string(), active: z.boolean() })
@@ -73,7 +75,7 @@ export async function listZones(productId: string): Promise<Zone[]> {
   const { data, error } = await supabase
     .from('personalization_zones')
     .select(
-      'id, product_id, variant_id, code, name, face, width_mm, height_mm, safe_margin_mm, allowed_element_types, notes, position, version, status, zone_techniques(technique_code)',
+      'id, product_id, variant_id, code, name, face, width_mm, height_mm, safe_margin_mm, allowed_element_types, notes, position, version, status, preview_box, zone_techniques(technique_code)',
     )
     .eq('product_id', productId)
     .order('position')
