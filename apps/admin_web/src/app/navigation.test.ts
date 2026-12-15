@@ -26,7 +26,7 @@ describe('Menu de l’admin filtré par permissions', () => {
 
   it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » et « Données de test »', () => {
     expect(NAV_ITEMS).toHaveLength(16)
-    expect(visibleNavItems(new Set(['settings.manage'])).map((i) => i.label)).toEqual(['Données de test'])
+    expect(visibleNavItems(new Set(['settings.manage'])).map((i) => i.label)).toEqual(['Paramètres', 'Données de test'])
     expect(visibleNavItems(new Set(['catalog.manage'])).map((i) => i.label)).toContain('Avis clients')
   })
 })

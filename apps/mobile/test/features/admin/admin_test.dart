@@ -38,6 +38,7 @@ void main() {
         'Tarification',
         'Utilisateurs & Rôles',
         'Notifications',
+        'Paramètres',
         'Données de test',
       ]);
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
@@ -52,6 +53,7 @@ void main() {
         'Tarification',
         'Utilisateurs & Rôles',
         'Notifications',
+        'Paramètres',
         'Données de test',
       ]);
     });
