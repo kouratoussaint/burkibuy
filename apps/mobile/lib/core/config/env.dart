@@ -13,8 +13,9 @@ abstract final class Env {
   /// Lien profond utilisé dans les e-mails de vérification et de réinitialisation.
   static const authRedirect = 'monmood://auth-callback';
 
-  /// Version des CGU acceptées à l'inscription (à aligner sur app_settings).
-  static const termsVersion = '2026-12-13';
+  /// Version des CGU et de la politique de confidentialité acceptées à l'inscription : celle de docs/legal/*.md
+  /// et du réglage legal.terms_version (vérifié par un test).
+  static const termsVersion = '2026-12-15';
 
   /// APK de test uniquement (`--dart-define=SHOW_ERROR_DETAILS=true`) : ajoute le code
   /// technique sous les messages d'erreur pour le diagnostic. Jamais en production.

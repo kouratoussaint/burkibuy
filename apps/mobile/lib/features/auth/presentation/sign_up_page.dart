@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../legal/legal_document.dart';
+import '../../legal/legal_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/tokens.g.dart';
-import '../../../design_system/components/mm_toast.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_validators.dart';
 import 'widgets/auth_scaffold.dart';
@@ -123,9 +124,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                         style: text.bodyMedium,
                         children: [
                           const TextSpan(text: 'J\'accepte les '),
-                          _link('Conditions d\'utilisation'),
+                          _link('Conditions d\'utilisation', LegalIds.terms),
                           const TextSpan(text: ' et la '),
-                          _link('Politique de confidentialité'),
+                          _link('Politique de confidentialité', LegalIds.privacy),
                           const TextSpan(text: '.'),
                         ],
                       ),
@@ -161,11 +162,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     );
   }
 
-  // Les textes juridiques (J1) ne sont pas encore rédigés : le lien informe en attendant.
-  TextSpan _link(String label) => TextSpan(
+  // Textes juridiques (lot 9.3), lisibles avant de créer le compte.
+  TextSpan _link(String label, String id) => TextSpan(
     text: label,
     style: const TextStyle(color: MmColors.primary, decoration: TextDecoration.underline),
-    recognizer: TapGestureRecognizer()..onTap = () => MmToast.show(context, '$label : document en cours de rédaction.'),
+    recognizer: TapGestureRecognizer()..onTap = () => context.push(LegalPage.routeFor(id)),
   );
 }
 

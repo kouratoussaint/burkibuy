@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/legal/legal_page.dart';
+import '../../features/legal/terms_update_page.dart';
 import '../../features/profile/presentation/delete_account_page.dart';
 import '../../features/dashboard/presentation/admin_dashboard_page.dart';
 import '../../features/customers/presentation/admin_customer_page.dart';
@@ -111,6 +113,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final signedIn = repo.currentSession != null;
       if (session.recovering) return loc == Routes.resetPassword ? null : Routes.resetPassword;
       if (loc == Routes.splash) return null; // le splash décide seul après vérification
+      // Textes juridiques : lisibles avec ou sans compte (inscription, Google Play).
+      if (loc.startsWith(LegalIndexPage.route)) return null;
       if (!signedIn && !Routes.public.contains(loc)) return Routes.signIn;
       if (signedIn && Routes.public.contains(loc)) return Routes.home;
       return null;
@@ -132,6 +136,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
       GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfilePage()),
       GoRoute(path: Routes.addresses, builder: (_, _) => const AddressesPage()),
+      GoRoute(path: LegalIndexPage.route, builder: (_, _) => const LegalIndexPage()),
+      GoRoute(
+        path: LegalPage.route,
+        builder: (_, state) => LegalPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: TermsUpdatePage.route,
+        builder: (_, state) =>
+            TermsUpdatePage(version: state.uri.queryParameters['version'] ?? '', signInRoute: Routes.signIn),
+      ),
       GoRoute(
         path: DeleteAccountPage.route,
         builder: (_, _) => const DeleteAccountPage(afterDeletion: Routes.signIn),

@@ -2,10 +2,10 @@ name: ci-web
 
 on:
   pull_request:
-    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'packages/creation_schema/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
+    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'packages/creation_schema/**', 'scripts/generate-tokens.mjs', 'docs/legal/**', 'scripts/generate-legal.mjs', 'apps/mobile/assets/legal/**', '.github/workflows/ci-web.yml']
   push:
     branches: [main]
-    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'packages/creation_schema/**', 'scripts/generate-tokens.mjs', '.github/workflows/ci-web.yml']
+    paths: ['apps/admin_web/**', 'packages/design_tokens/**', 'packages/creation_schema/**', 'scripts/generate-tokens.mjs', 'docs/legal/**', 'scripts/generate-legal.mjs', 'apps/mobile/assets/legal/**', '.github/workflows/ci-web.yml']
 
 permissions:
   contents: read
@@ -32,6 +32,9 @@ jobs:
       - name: Tokens à jour
         working-directory: .
         run: node scripts/generate-tokens.mjs --check
+      - name: Textes juridiques à jour (docs/legal → application et Web)
+        working-directory: .
+        run: node scripts/generate-legal.mjs --check
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint

@@ -1,0 +1,83 @@
+{
+  "id": "suppression-compte",
+  "title": "Suppression de compte",
+  "version": "2026-12-15",
+  "blocks": [
+    {
+      "type": "p",
+      "text": "Vous pouvez supprimer votre compte MON MOOD. et les données qui y sont liées à tout moment."
+    },
+    {
+      "type": "h2",
+      "text": "Depuis l'application"
+    },
+    {
+      "type": "ol",
+      "items": [
+        {
+          "text": "Ouvrez l'application MON MOOD. et connectez-vous."
+        },
+        {
+          "text": "Allez dans **Compte**, puis touchez **Supprimer mon compte**, en bas de l'écran."
+        },
+        {
+          "text": "Lisez ce qui sera effacé et ce qui est gardé, tapez **SUPPRIMER**, puis confirmez."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "La suppression est immédiate et définitive."
+    },
+    {
+      "type": "h2",
+      "text": "Sans l'application"
+    },
+    {
+      "type": "p",
+      "text": "Écrivez-nous depuis l'adresse e-mail ou le numéro WhatsApp de votre compte, avec pour objet « Suppression de compte » :"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "E-mail : contact@fasosoft.com"
+        },
+        {
+          "text": "WhatsApp : +226 67 40 20 44"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Nous pourrons vous demander de confirmer votre identité. La suppression est faite au plus tard dans un délai d'un mois, et nous vous le confirmons."
+    },
+    {
+      "type": "h2",
+      "text": "Ce qui est effacé"
+    },
+    {
+      "type": "p",
+      "text": "Le compte et le profil (nom, prénom, e-mail, WhatsApp, photo), les adresses, les avis, les favoris, le panier, les notifications et les fichiers déposés. Vos données personnelles sont aussi retirées du journal des opérations."
+    },
+    {
+      "type": "h2",
+      "text": "Ce qui est gardé"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "**Commandes en cours** : elles sont menées à leur terme. Votre téléphone et votre adresse sont gardés le temps de vous les remettre, puis effacés automatiquement."
+        },
+        {
+          "text": "**Commandes terminées et paiements** : conservés 10 ans pour la comptabilité (droit comptable OHADA), sans votre nom, votre téléphone, votre adresse détaillée ni vos notes. Seule la ville reste."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Les fichiers sont effacés de nos serveurs dans les 24 heures."
+    }
+  ]
+}

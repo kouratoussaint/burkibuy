@@ -20,6 +20,8 @@ import '../../personalization/presentation/creations_providers.dart';
 import '../../personalization/presentation/my_creations_page.dart';
 import '../../profile/presentation/credits_page.dart';
 import '../../profile/presentation/delete_account_page.dart';
+import '../../legal/legal_page.dart';
+import '../../legal/terms_update_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
@@ -38,6 +40,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
   DateTime? _lastBack;
   bool _reminderShown = false;
+  bool _termsShown = false;
 
   @override
   void initState() {
@@ -56,8 +59,17 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   /// Après connexion, propose « Compléter mon profil » une fois par lancement
   /// (« Plus tard » est permis ; le profil sera exigé avant la première commande).
   void _maybeRemindProfile() {
-    if (_reminderShown || ref.read(profileReminderDismissedProvider)) return;
     final profile = ref.read(profileProvider).value;
+    // Nouvelle version des conditions : acceptation exigée avant tout (lot 9.3).
+    final terms = ref.read(currentTermsVersionProvider).value;
+    if (!_termsShown && profile != null && terms != null && profile.termsVersion != terms) {
+      _termsShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.push('${TermsUpdatePage.route}?version=$terms');
+      });
+      return;
+    }
+    if (_reminderShown || ref.read(profileReminderDismissedProvider)) return;
     if (profile == null || profile.isComplete) return;
     _reminderShown = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -82,6 +94,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
+    ref.listen(currentTermsVersionProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
     // Personnalisation en pause (D20) : onglet « Créer » masqué ; les autres gardent leur rôle.
     final customize = personalizationEnabled(ref);
@@ -299,6 +312,11 @@ class _ProfileTab extends ConsumerWidget {
                 onTap: () => context.push(MyCreationsPage.route),
               ),
             _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
+            _MenuRow(
+              icon: Icons.policy_outlined,
+              label: 'Conditions et confidentialité',
+              onTap: () => context.push(LegalIndexPage.route),
+            ),
             // Crédits des modèles 3D : seulement avec la personnalisation (D20).
             if (personalizationEnabled(ref))
               _MenuRow(icon: Icons.info_outline, label: 'Crédits', onTap: () => context.push(CreditsPage.route)),

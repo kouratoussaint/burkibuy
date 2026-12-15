@@ -1,0 +1,310 @@
+{
+  "id": "confidentialite",
+  "title": "Politique de confidentialité",
+  "version": "2026-12-15",
+  "blocks": [
+    {
+      "type": "p",
+      "text": "Cette politique explique quelles données personnelles MON MOOD. collecte, pourquoi, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits. Elle s'applique à l'application MON MOOD. et à ses pages web."
+    },
+    {
+      "type": "h2",
+      "text": "1. Responsable du traitement"
+    },
+    {
+      "type": "p",
+      "text": "FasoSoft, qui édite et exploite MON MOOD. :"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "Adresse : [À COMPLÉTER], Burkina Faso"
+        },
+        {
+          "text": "E-mail : contact@fasosoft.com"
+        },
+        {
+          "text": "Téléphone et WhatsApp : +226 67 40 20 44"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Le traitement est soumis à la loi n° 037-2026/ALP portant protection des personnes à l'égard du traitement des données à caractère personnel. Le contrôle en est assuré par l'Autorité de régulation de la communication et du traitement des données à caractère personnel (ARCOD)."
+    },
+    {
+      "type": "h2",
+      "text": "2. Données collectées"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "**Compte** : adresse e-mail et mot de passe. Le mot de passe est stocké sous forme chiffrée et nous ne le connaissons pas."
+        },
+        {
+          "text": "**Profil** : nom, prénom, numéro WhatsApp et, si vous l'ajoutez, une photo."
+        },
+        {
+          "text": "**Adresses** : ville, quartier, secteur, repère et téléphone de contact."
+        },
+        {
+          "text": "**Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes."
+        },
+        {
+          "text": "**Paiements** : montant, moyen de paiement, référence de transaction éventuelle et reçu. Nous ne collectons aucune donnée de carte bancaire ni code de paiement."
+        },
+        {
+          "text": "**Avis** : note et commentaire sur les articles reçus."
+        },
+        {
+          "text": "**Utilisation** : favoris, panier, notifications reçues et, lorsque les notifications sur le téléphone seront activées, un identifiant technique de l'appareil."
+        },
+        {
+          "text": "**Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Nous ne collectons pas de données sensibles. Nous n'utilisons ni publicité ciblée ni outil de pistage publicitaire."
+    },
+    {
+      "type": "h2",
+      "text": "3. Pourquoi nous les utilisons"
+    },
+    {
+      "type": "table",
+      "header": [
+        "Finalité",
+        "Base légale"
+      ],
+      "rows": [
+        [
+          "Créer et gérer votre compte",
+          "Exécution du contrat"
+        ],
+        [
+          "Traiter, livrer et suivre vos commandes, vous contacter à leur sujet",
+          "Exécution du contrat"
+        ],
+        [
+          "Enregistrer les paiements et émettre les reçus, tenir la comptabilité",
+          "Obligation légale"
+        ],
+        [
+          "Publier et modérer les avis",
+          "Exécution du contrat"
+        ],
+        [
+          "Vous envoyer les notifications liées à vos commandes",
+          "Exécution du contrat"
+        ],
+        [
+          "Sécuriser le service, prévenir la fraude, tracer les opérations sensibles",
+          "Intérêt légitime"
+        ],
+        [
+          "Établir des statistiques internes (ventes, commandes)",
+          "Intérêt légitime ; elles ne permettent pas de vous identifier"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Nous ne vendons ni ne louons vos données."
+    },
+    {
+      "type": "h2",
+      "text": "4. Qui y a accès"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "**L'équipe MON MOOD.**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées."
+        },
+        {
+          "text": "**Nos prestataires techniques**, qui agissent sur nos instructions :",
+          "children": [
+            "Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;",
+            "Brevo, pour l'envoi des e-mails ;",
+            "Google (Firebase Cloud Messaging), pour les notifications sur le téléphone lorsqu'elles seront activées ;",
+            "Google Play, pour la distribution de l'application."
+          ]
+        },
+        {
+          "text": "**WhatsApp**, lorsque vous nous écrivez ou que nous vous écrivons par ce moyen."
+        },
+        {
+          "text": "**Les autorités**, sur demande légale."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Certains prestataires hébergent les données hors du Burkina Faso. Ces transferts se font avec les garanties prévues par la loi n° 037-2026/ALP."
+    },
+    {
+      "type": "h2",
+      "text": "5. Durée de conservation"
+    },
+    {
+      "type": "table",
+      "header": [
+        "Données",
+        "Durée"
+      ],
+      "rows": [
+        [
+          "Compte, profil, adresses, favoris, panier, notifications",
+          "Jusqu'à la suppression du compte"
+        ],
+        [
+          "Avis",
+          "Jusqu'à leur retrait ou la suppression du compte"
+        ],
+        [
+          "Commandes et paiements",
+          "10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte"
+        ],
+        [
+          "Journal des opérations sensibles",
+          "[À COMPLÉTER : durée à fixer], sans données personnelles d'un compte supprimé"
+        ],
+        [
+          "Journaux techniques de l'hébergeur",
+          "Durée limitée fixée par l'hébergeur"
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "6. Suppression de votre compte"
+    },
+    {
+      "type": "p",
+      "text": "Vous pouvez supprimer votre compte à tout moment, depuis l'application (Compte → Supprimer mon compte) ou en nous écrivant (voir la page « Suppression de compte »)."
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "**Sont effacés** : le compte, le profil, les adresses, les avis, les favoris, le panier, les notifications, la photo de profil et les fichiers déposés."
+        },
+        {
+          "text": "**Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement."
+        },
+        {
+          "text": "**Commandes terminées et paiements** : conservés pour la comptabilité, sans votre nom, votre téléphone, votre adresse détaillée ni vos notes. Seule la ville reste, pour les statistiques."
+        },
+        {
+          "text": "**Journal des opérations** : vos données personnelles en sont retirées."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "7. Vos droits"
+    },
+    {
+      "type": "p",
+      "text": "Conformément à la loi n° 037-2026/ALP, vous disposez des droits suivants sur vos données :"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "accès ;"
+        },
+        {
+          "text": "rectification ;"
+        },
+        {
+          "text": "effacement ;"
+        },
+        {
+          "text": "opposition ;"
+        },
+        {
+          "text": "limitation, dans les cas prévus par la loi."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Vous pouvez aussi retirer votre consentement lorsqu'un traitement repose sur lui."
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "Vous pouvez consulter et corriger la plupart de vos données directement dans l'application : Compte → Mes informations, Mes adresses."
+        },
+        {
+          "text": "Pour toute autre demande, écrivez à contact@fasosoft.com ou sur WhatsApp au +226 67 40 20 44. Nous pourrons vous demander de justifier de votre identité. Nous répondons au plus tard dans un délai d'un mois."
+        },
+        {
+          "text": "Vous pouvez introduire une réclamation auprès de l'ARCOD."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "8. Sécurité"
+    },
+    {
+      "type": "p",
+      "text": "Nous protégeons vos données par plusieurs mesures :"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "des échanges chiffrés (HTTPS) ;"
+        },
+        {
+          "text": "des contrôles d'accès appliqués par le serveur à chaque donnée ;"
+        },
+        {
+          "text": "des permissions par rôle pour l'équipe ;"
+        },
+        {
+          "text": "la journalisation des opérations sensibles ;"
+        },
+        {
+          "text": "des vérifications de sécurité automatiques à chaque évolution de l'application."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "En cas de violation de données susceptible de présenter un risque, nous informons l'ARCOD et, si nécessaire, les personnes concernées, comme la loi le prévoit."
+    },
+    {
+      "type": "h2",
+      "text": "9. Mineurs"
+    },
+    {
+      "type": "p",
+      "text": "MON MOOD. s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord d'un parent ou d'un représentant légal. Si vous pensez qu'un mineur nous a transmis des données sans cet accord, contactez-nous : nous les supprimerons."
+    },
+    {
+      "type": "h2",
+      "text": "10. Stockage sur l'appareil"
+    },
+    {
+      "type": "p",
+      "text": "L'application garde sur votre téléphone votre session de connexion et quelques préférences, comme l'écran de présentation déjà vu. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion."
+    },
+    {
+      "type": "h2",
+      "text": "11. Modification de la politique"
+    },
+    {
+      "type": "p",
+      "text": "Nous pouvons mettre à jour cette politique. La date de version figure en tête du document. En cas de changement important, la nouvelle version vous est présentée dans l'application."
+    }
+  ]
+}

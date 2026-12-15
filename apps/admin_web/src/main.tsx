@@ -27,6 +27,7 @@ import { DeliveriesPage } from './features/deliveries/DeliveriesPage'
 import { PaymentsPage } from './features/payments/PaymentsPage'
 import { CustomersPage } from './features/customers/CustomersPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
+import { LegalPage } from './features/legal/LegalPage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
 import { PricingPage } from './features/pricing/PricingPage'
@@ -39,6 +40,10 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: '/connexion', element: <LoginPage /> },
+  // Pages publiques, sans connexion (lot 9.3) : adresses à donner à Google Play.
+  { path: '/cgu', element: <LegalPage id="cgu" /> },
+  { path: '/confidentialite', element: <LegalPage id="confidentialite" /> },
+  { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
   {
     path: '/',
     element: <AdminLayout />,

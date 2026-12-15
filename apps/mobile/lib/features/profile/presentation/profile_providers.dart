@@ -11,6 +11,10 @@ final profileProvider = FutureProvider.autoDispose<Profile>(
   (ref) => ref.watch(profileRepositoryProvider).fetchProfile(),
 );
 
+final currentTermsVersionProvider = FutureProvider<String?>(
+  (ref) => ref.watch(profileRepositoryProvider).currentTermsVersion(),
+);
+
 final addressesProvider = FutureProvider.autoDispose<List<Address>>(
   (ref) => ref.watch(profileRepositoryProvider).listAddresses(),
 );

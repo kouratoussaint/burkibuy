@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Profile {
-  const Profile({this.firstName, this.lastName, this.whatsapp, this.avatarPath, this.completedAt});
+  const Profile({this.firstName, this.lastName, this.whatsapp, this.avatarPath, this.completedAt, this.termsVersion});
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
     firstName: j['first_name'] as String?,
@@ -11,6 +11,7 @@ class Profile {
     whatsapp: j['whatsapp_e164'] as String?,
     avatarPath: j['avatar_path'] as String?,
     completedAt: j['profile_completed_at'] == null ? null : DateTime.parse(j['profile_completed_at'] as String),
+    termsVersion: j['terms_version'] as String?,
   );
 
   final String? firstName;
@@ -18,6 +19,9 @@ class Profile {
   final String? whatsapp;
   final String? avatarPath;
   final DateTime? completedAt;
+
+  /// Version des CGU et de la politique de confidentialité acceptée (lot 9.3).
+  final String? termsVersion;
 
   bool get isComplete => completedAt != null;
 }
@@ -94,10 +98,20 @@ class ProfileRepository {
     return id;
   }
 
+  /// Version en vigueur des CGU et de la politique de confidentialité (réglage public legal.terms_version).
+  Future<String?> currentTermsVersion() => _guard(() async {
+    final row = await _client.from('app_settings').select('value').eq('key', 'legal.terms_version').maybeSingle();
+    return row?['value'] as String?;
+  });
+
+  /// Enregistre l'acceptation de la version en vigueur (RPC accept_terms, refusée si elle a changé entre-temps).
+  Future<void> acceptTerms(String version) =>
+      _guard(() => _client.rpc<dynamic>('accept_terms', params: {'p_version': version}));
+
   Future<Profile> fetchProfile() => _guard(() async {
     final row = await _client
         .from('profiles')
-        .select('first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at')
+        .select('first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at, terms_version')
         .eq('id', _uid)
         .single();
     return Profile.fromJson(row);
