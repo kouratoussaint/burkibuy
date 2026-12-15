@@ -57,6 +57,7 @@ Map<String, dynamic> _json({
 
 void main() {
   late _Orders repo;
+  final opened = <Uri>[];
   setUp(() {
     repo = _Orders();
     when(() => repo.cancel(any(), reason: any(named: 'reason'))).thenAnswer((_) async {});
@@ -80,7 +81,14 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [ordersRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ordersRepositoryProvider.overrideWithValue(repo),
+          supportWhatsappProvider.overrideWith((ref) async => '+22667402044'),
+          externalLinkLauncherProvider.overrideWithValue((uri) async {
+            opened.add(uri);
+            return true;
+          }),
+        ],
         child: const MaterialApp(home: OrderDetailPage(orderId: 'o1')),
       ),
     );
@@ -165,10 +173,21 @@ void main() {
     verify(() => repo.withdrawChangeRequest('r1')).called(1);
   });
 
-  testWidgets('commande annulée : bandeau, aucune action', (tester) async {
+  testWidgets('commande annulée : bandeau, seul le contact reste', (tester) async {
     await pump(tester, _json(status: 'cancelled', canCancel: false, canRequestChange: false));
     expect(find.text('Cette commande est annulée.'), findsOneWidget);
     expect(find.text('Annuler la commande'), findsNothing);
     expect(find.text('Demander une modification'), findsNothing);
+    expect(find.text('Contacter l’atelier'), findsOneWidget);
+  });
+
+  testWidgets('« Contacter l’atelier » ouvre WhatsApp au numéro M11 avec la commande citée', (tester) async {
+    opened.clear();
+    await pump(tester, _json());
+    await tester.tap(find.text('Contacter l’atelier'));
+    await tester.pumpAndSettle();
+    expect(opened.single.host, 'wa.me');
+    expect(opened.single.path, '/22667402044');
+    expect(opened.single.queryParameters['text'], contains('MM-000001'));
   });
 }

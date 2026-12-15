@@ -19,6 +19,7 @@ import { ProductEditorPage } from './features/catalog/ProductEditorPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { PersonalizationPage } from './features/personalization/PersonalizationPage'
 import { PendingPage } from './features/pending/PendingPage'
+import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { PricingPage } from './features/pricing/PricingPage'
 import { UsersPage } from './features/users/UsersPage'
 import { isConfigured } from './lib/supabase'
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
       { path: 'personnalisation', element: <PersonalizationPage /> },
       { path: 'tarification', element: <PricingPage /> },
+      { path: 'notifications', element: <NotificationsAdminPage /> },
       ...NAV_ITEMS.filter((i) => i.milestone).map((i) =>
         i.path === '/' ? { index: true, element: <PendingPage /> } : { path: i.path.slice(1), element: <PendingPage /> },
       ),
