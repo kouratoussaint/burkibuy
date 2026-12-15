@@ -3,7 +3,7 @@ import { usePersonalizationEnabled } from '../lib/features'
 import { visibleNavItems } from './navigation'
 import { useSession } from './session-context'
 
-/** Page d'accueil de l'admin : le premier module disponible pour ce compte (le tableau de bord arrive plus tard). */
+/** Page d'accueil de l'admin : le premier module disponible pour ce compte (le tableau de bord quand il est permis). */
 export function HomeRedirect() {
   const { permissions } = useSession()
   const first = visibleNavItems(permissions, {

@@ -32,6 +32,7 @@ void main() {
     test('modules pas encore livrés et personnalisation (en pause) masqués', () {
       final all = adminModules.expand((m) => m.anyOf).toSet();
       expect(visibleAdminModules(all).map((m) => m.label), [
+        'Tableau de bord',
         'Commandes',
         'Catalogue',
         'Avis clients',
@@ -49,6 +50,7 @@ void main() {
     test('mêmes 16 modules que l\'admin Web', () => expect(adminModules, hasLength(16)));
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
+        'Tableau de bord',
         'Commandes',
         'Catalogue',
         'Avis clients',

@@ -480,3 +480,60 @@ h2 {
   margin: 0;
   text-align: right;
 }
+
+/* Tableau de bord (lot 8.5). */
+.mm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.mm-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.mm-kpi {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--mm-color-field-on-tile);
+  color: var(--mm-color-ink);
+  text-decoration: none;
+}
+.mm-kpi[data-active='true'] {
+  background: var(--mm-color-icon-tint);
+}
+.mm-kpi strong {
+  font-family: var(--mm-font-heading);
+  font-size: 1.5rem;
+}
+.mm-kpi:focus-visible,
+.mm-kpi:hover {
+  outline: 2px solid var(--mm-color-primary);
+}
+.mm-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+  border-bottom: 1px solid var(--mm-color-border);
+}
+.mm-bars__slot {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.mm-bars__bar {
+  width: 100%;
+  background: var(--mm-color-primary);
+  border-radius: 4px 4px 0 0;
+}
+.mm-bars__slot:hover .mm-bars__bar {
+  opacity: 0.8;
+}
+.mm-text-error {
+  color: var(--mm-color-error);
+}

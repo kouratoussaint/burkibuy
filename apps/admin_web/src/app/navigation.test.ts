@@ -15,7 +15,7 @@ describe('Menu de l’admin filtré par permissions', () => {
     const labels = visibleNavItems(
       new Set(['orders.read', 'pricing.read', 'payments.record', 'customers.read', 'stats.read', 'stats.finance']),
     ).map((i) => i.label)
-    expect(labels).toEqual(['Commandes', 'Tarification', 'Clients', 'Paiements'])
+    expect(labels).toEqual(['Tableau de bord', 'Commandes', 'Tarification', 'Clients', 'Paiements'])
     expect(visibleNavItems(new Set(['deliveries.manage'])).map((i) => i.label)).toEqual(['Livraisons'])
   })
 

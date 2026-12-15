@@ -50,6 +50,13 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
 - Un compte suspendu ne peut plus passer de commande ni publier ou modifier d'avis (« Votre compte est suspendu. Contactez la boutique. ») ; ses commandes en cours ne changent pas.
 - Fiche client : coordonnées (appel, WhatsApp), indicateurs, adresses, historique des commandes avec lien vers chaque commande ; lien « Fiche client » depuis la fiche commande.
 
+## Règles du lot 8.5
+
+- Accès : `stats.read` ou `orders.read`. Montants (commandé, encaissé, panier moyen, reste à encaisser, montant des ventes) : `stats.finance` seulement (responsable, caissier). Stock en alerte : `stock.read` seulement.
+- Périodes : aujourd'hui, 7 jours (par défaut), 30 jours, mois en cours ; dates libres sur le Web ; un an au plus. Jours comptés à l'heure de Ouagadougou.
+- Définitions (affichées sous le tableau de bord) : commandes passées = créées sur la période, annulées comprises ; remises = livrées, retirées ou clôturées ; montant commandé = commandes non annulées ; montant encaissé = encaissements non annulés reçus sur la période ; panier moyen = commandé / commandes non annulées ; reste à encaisser = aujourd'hui, total moins encaissé des commandes non annulées ; remis non soldé = livrées ou retirées pas entièrement payées ; à traiter = commandes par étape à l'instant ; meilleures ventes = quantités des commandes non annulées ; nouveaux clients = comptes sans rôle créés sur la période ; clients acheteurs = clients distincts avec une commande non annulée ; stock en alerte = disponible au seuil ou en dessous (S5).
+- Chaque case « À traiter » ouvre la liste des commandes filtrée sur ce statut.
+
 ## Avancement
 
 | Lot | État |
@@ -57,5 +64,6 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
 | Données de test | Fait (15/12/2026, demandé) : 20 T-shirts de démonstration sur staging et écran « Données de test » (voir rapport du jalon 7) |
 | 8.1 | Fait (15/12/2026) : écran Paramètres Android et Web ; RPC `admin_get_settings` / `admin_update_settings` avec contrôles ; frais de livraison par ville sans grille ; migration `20261215300000_parametres.sql`, 15 tests pgTAP |
 | 8.2 | Fait (15/12/2026) : module Livraisons Android et Web (mes livraisons / toutes), livreur et date prévue, départ, livrée avec note, échec avec motif et nouvelle date, retour ; appel et WhatsApp du client ; date prévue dans le suivi client ; migration `20261215320000_livraisons.sql`, 21 tests pgTAP |
+| 8.5 | Fait (15/12/2026) : tableau de bord Android et Web (à traiter, période, montants, à encaisser, commandes par jour, meilleures ventes, stock en alerte, définitions), accès selon les permissions ; migration `20261215380000_tableau_de_bord.sql`, 18 tests pgTAP |
 | 8.3 | Fait (15/12/2026) : encaissement à la réception (fiche commande Android et Web, bouton « Encaisser » dans les livraisons), reçus numérotés, reste à payer côté client, annulation avec motif, clôture automatique une fois payée, journal « Paiements » (période, total, répartition par moyen) ; migration `20261215340000_encaissements.sql`, 20 tests pgTAP |
 | 8.4 | Fait (15/12/2026) : module Clients Android et Web (recherche, tris, indicateurs), fiche client (coordonnées, chiffres, adresses, commandes), suspension effective et réactivation, lien depuis la fiche commande ; migration `20261215360000_clients.sql`, 21 tests pgTAP |
