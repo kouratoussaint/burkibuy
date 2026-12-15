@@ -438,6 +438,7 @@ class PillButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final style = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
       shape: const WidgetStatePropertyAll(StadiumBorder()),
       textStyle: const WidgetStatePropertyAll(
         TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 15),

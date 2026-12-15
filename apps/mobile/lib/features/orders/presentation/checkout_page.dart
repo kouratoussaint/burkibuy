@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../catalog/presentation/shop/shop_widgets.dart' show PillButton;
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -114,22 +115,49 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         (mode == Fulfillment.pickup || address != null) &&
         !_placing;
 
+    void confirm() {
+      _mode = mode;
+      _addressId = mode == Fulfillment.delivery ? address?.id : null;
+      _place(expectedTotal: total!);
+    }
+
+    // Design A (D21) : sections blanches sur fond gris, mode de remise en deux cartes, total à payer à la
+    // réception et « Confirmer la commande » fixés en bas.
     return Scaffold(
-      appBar: AppBar(title: const Text('Commander')),
-      bottomNavigationBar: MmActionBar(
-        children: [
-          MmButton(
-            label: total == null ? 'Valider la commande' : 'Valider la commande · ${fcfa(total)}',
-            loading: _placing,
-            onPressed: ready
-                ? () {
-                    _mode = mode;
-                    _addressId = mode == Fulfillment.delivery ? address?.id : null;
-                    _place(expectedTotal: total);
-                  }
-                : null,
+      backgroundColor: MmColors.surfaceMuted,
+      appBar: AppBar(title: const Text('Valider la commande')),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+        decoration: const BoxDecoration(
+          color: MmColors.tile,
+          border: Border(top: BorderSide(color: MmColors.border)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('À payer à la réception', style: muted),
+                    Text(
+                      total == null ? '…' : fcfa(total),
+                      key: const ValueKey('checkout-total'),
+                      style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 200,
+                child: PillButton(label: 'Confirmer la commande', loading: _placing, onPressed: ready ? confirm : null),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
       body: switch ((cart, settings)) {
         (AsyncError(:final error), _) || (_, AsyncError(:final error)) => Padding(
@@ -158,21 +186,23 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               icon: Icons.local_shipping_outlined,
               children: [
                 if (modes.isEmpty) const Text('Aucun mode de remise n’est proposé pour le moment.'),
-                RadioGroup<Fulfillment>(
-                  groupValue: mode,
-                  onChanged: (v) => setState(() => _mode = v),
-                  child: Column(
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final m in modes)
-                        RadioListTile<Fulfillment>(
-                          contentPadding: EdgeInsets.zero,
-                          value: m,
-                          activeColor: MmColors.primary,
-                          title: Text(m.label),
-                          subtitle: m == Fulfillment.pickup
-                              ? Text(settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.')
-                              : const Text('Frais selon la ville'),
+                      for (final m in modes) ...[
+                        if (m != modes.first) const SizedBox(width: 10),
+                        Expanded(
+                          child: _ModeCard(
+                            mode: m,
+                            selected: m == mode,
+                            subtitle: m == Fulfillment.pickup
+                                ? (settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.')
+                                : 'Frais selon la ville',
+                            onTap: () => setState(() => _mode = m),
+                          ),
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -218,6 +248,22 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               ),
             ],
             const SizedBox(height: MmSpace.s3),
+            const MmTile(
+              title: 'Paiement',
+              icon: Icons.payments_outlined,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Paiement à la réception', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    Icon(Icons.check_circle, color: MmColors.success),
+                  ],
+                ),
+                Text('Vous payez à la livraison ou au retrait.'),
+              ],
+            ),
+            const SizedBox(height: MmSpace.s3),
             MmTile(
               title: 'Note pour la boutique',
               icon: Icons.edit_note,
@@ -253,8 +299,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 _row(text, 'Total', total, style: text.titleMedium),
                 const SizedBox(height: MmSpace.s2),
                 Text(
-                  'Le prix est recalculé par MON MOOD. à la validation. Votre commande sera vérifiée par '
-                  'la boutique avant la fabrication. Paiement à la réception.',
+                  'Le prix est recalculé par MON MOOD. à la validation. La boutique confirme votre commande '
+                  'avant de la préparer. Paiement à la réception.',
                   style: muted,
                 ),
               ],
@@ -303,13 +349,53 @@ class _Confirmation extends StatelessWidget {
               Text('Total : ${fcfa(order.totalFcfa)}', textAlign: TextAlign.center, style: text.titleMedium),
               const SizedBox(height: MmSpace.s3),
               const Text(
-                'La boutique vérifie votre création avant de la fabriquer. Vous retrouvez la commande dans '
-                'l’onglet Commandes.',
+                'La boutique va confirmer votre commande. Vous la suivez dans l’onglet Commandes.',
                 textAlign: TextAlign.center,
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Carte de choix du mode de remise (design A).
+class _ModeCard extends StatelessWidget {
+  const _ModeCard({required this.mode, required this.selected, required this.subtitle, required this.onTap});
+
+  final Fulfillment mode;
+  final bool selected;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        key: ValueKey('mode-${mode.code}'),
+        borderRadius: BorderRadius.circular(MmRadius.lg),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? MmColors.iconTint.withValues(alpha: 0.5) : MmColors.tile,
+            borderRadius: BorderRadius.circular(MmRadius.lg),
+            border: Border.all(color: selected ? MmColors.primary : MmColors.border, width: selected ? 2 : 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(mode == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.storefront_outlined),
+              const SizedBox(height: 4),
+              Text(mode.label, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(subtitle, style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+            ],
+          ),
+        ),
       ),
     );
   }

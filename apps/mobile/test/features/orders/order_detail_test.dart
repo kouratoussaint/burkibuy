@@ -105,8 +105,10 @@ void main() {
 
   testWidgets('suivi : statut, frise, articles, adresse figée, montant, historique', (tester) async {
     await pump(tester, _json());
-    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('Commande MM-000001'), findsOneWidget);
     expect(find.text('Commande reçue'), findsWidgets);
+    expect(find.text('La boutique va confirmer votre commande.'), findsOneWidget);
+    expect(find.byType(OrderProgress), findsOneWidget);
     expect(find.text('Livrée'), findsOneWidget);
     expect(find.text('Maillot BF'), findsOneWidget);
     expect(find.text('T-shirt · ma création, version 1'), findsOneWidget);

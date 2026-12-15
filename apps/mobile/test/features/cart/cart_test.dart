@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_button.dart';
+import 'package:monmood/features/catalog/data/shop_repository.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart'
+    show PillButton, catalogImageLoaderProvider;
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/features/cart/data/cart_repository.dart';
 import 'package:monmood/features/cart/presentation/cart_page.dart';
@@ -13,6 +15,8 @@ import 'package:monmood/features/pricing/presentation/quote_widgets.dart';
 import '../catalog/shop_test_data.dart';
 
 class _Repo extends Mock implements CartRepository {}
+
+class _Shop extends Mock implements ShopRepository {}
 
 class _Catalog extends ShopCatalogNotifier {
   @override
@@ -83,6 +87,7 @@ String _plain(String s) => s.replaceAll(' ', ' ');
 
 void main() {
   late _Repo repo;
+  final shop = _Shop();
   setUpAll(() => registerFallbackValue(<({String variantId, int quantity})>[]));
   setUp(() {
     repo = _Repo();
@@ -94,6 +99,7 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => repo.remove(any())).thenAnswer((_) async {});
+    when(() => shop.publicUrl(any())).thenReturn('https://cdn.test/x.webp');
   });
   tearDown(MmToast.hide);
 
@@ -104,9 +110,16 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [cartRepositoryProvider.overrideWithValue(repo), shopCatalogProvider.overrideWith(_Catalog.new)],
+        overrides: [
+          cartRepositoryProvider.overrideWithValue(repo),
+          shopCatalogProvider.overrideWith(_Catalog.new),
+          shopRepositoryProvider.overrideWithValue(shop),
+          catalogImageLoaderProvider.overrideWithValue(
+            (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+          ),
+        ],
         child: const MaterialApp(
-          home: Scaffold(body: CartView(title: 'Commandes')),
+          home: Scaffold(body: CartView(title: 'Panier')),
         ),
       ),
     );
@@ -134,8 +147,9 @@ void main() {
     expect(find.text(sampleTariffMessage), findsOneWidget, reason: 'signalé une seule fois');
     final texts = tester.widgetList<Text>(find.byType(Text)).map((t) => _plain(t.data ?? '')).toList();
     expect(texts.where((t) => t == '6 812 FCFA').length, greaterThanOrEqualTo(2));
-    final order = tester.widget<MmButton>(find.widgetWithText(MmButton, 'Commander'));
-    expect(order.onPressed, isNull, reason: 'tunnel de commande au lot 6.4');
+    final order = tester.widget<PillButton>(find.byType(PillButton));
+    expect(order.label, startsWith('Commander'));
+    expect(order.onPressed, isNull, reason: 'une ligne non chiffrée bloque la commande');
   });
 
   testWidgets('technique changée puis quantités réparties : revalidées par le serveur', (tester) async {
@@ -159,5 +173,38 @@ void main() {
     await tester.tap(find.byTooltip('Retirer du panier').first);
     await tester.pumpAndSettle();
     verify(() => repo.remove('i1')).called(1);
+  });
+
+  testWidgets('article de la boutique : quantité, économie des promotions, barre de commande', (tester) async {
+    await pump(
+      tester,
+      Cart.fromJson({
+        'items': [
+          {
+            'id': 'i9',
+            'product_id': 'p-ts',
+            'product_name': 'T-shirt unisexe',
+            'title': 'T-shirt unisexe',
+            'creation_version_id': null,
+            'template_version_id': null,
+            'lines': [
+              {'variant_id': 'v1', 'quantity': 1, 'size': 'M', 'color_name': 'Blanc'},
+            ],
+            'quote': {..._quote(4000), 'rule_set': null, 'promo_savings_fcfa': 1000},
+            'error': null,
+          },
+        ],
+        'total_fcfa': 4000,
+        'is_sample': false,
+        'complete': true,
+      }),
+    );
+    expect(find.text('Panier (1)'), findsOneWidget);
+    expect(find.text('M · Blanc'), findsOneWidget);
+    expect(find.textContaining('Vous économisez'), findsOneWidget);
+    expect(find.text('Commander (1)'), findsOneWidget);
+    await tester.tap(find.byTooltip('Augmenter la quantité'));
+    await tester.pumpAndSettle();
+    verify(() => repo.update('i9', lines: [(variantId: 'v1', quantity: 2)])).called(1);
   });
 }

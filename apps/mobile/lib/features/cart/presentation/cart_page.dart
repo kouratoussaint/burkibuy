@@ -11,6 +11,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
+import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage, PillButton;
 import '../../orders/presentation/checkout_page.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/data/quote_repository.dart';
@@ -28,6 +29,7 @@ class CartPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: MmColors.surfaceMuted,
     appBar: AppBar(title: const Text('Panier')),
     body: const CartView(),
   );
@@ -66,59 +68,139 @@ class _CartViewState extends ConsumerState<CartView> {
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final cart = ref.watch(cartProvider);
     final repo = ref.read(cartRepositoryProvider);
-    return RefreshIndicator(
-      color: MmColors.primary,
-      onRefresh: () => ref.refresh(cartProvider.future),
-      child: ListView(
-        padding: const EdgeInsets.all(MmSizes.pageGutter),
+    final value = cart.value;
+    final catalog = ref.watch(shopCatalogProvider).value;
+    final savings = value == null ? 0 : value.items.fold<int>(0, (n, i) => n + (i.quote?.promoSavingsFcfa ?? 0));
+    final articles = value == null ? 0 : value.items.fold<int>(0, (n, i) => n + i.quantity);
+    // Design A (D21) : articles sur cartes blanches, économie des promotions, total et « Commander » fixés en bas.
+    return ColoredBox(
+      color: MmColors.surfaceMuted,
+      child: Column(
         children: [
-          if (widget.title != null) ...[
-            Text(widget.title!, style: text.headlineMedium),
-            const SizedBox(height: MmSpace.s4),
-          ],
-          switch (cart) {
-            AsyncError(:final error) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MmBanner(
-                  kind: MmBannerKind.error,
-                  message: error is CatalogFailure ? error.message : 'Chargement du panier impossible.',
-                ),
-                TextButton(onPressed: () => ref.invalidate(cartProvider), child: const Text('Réessayer')),
-              ],
-            ),
-            AsyncData(:final value) when value.items.isEmpty => MmTile(
-              title: 'Panier',
-              icon: Icons.shopping_bag_outlined,
-              children: [
-                const Text('Votre panier est vide.'),
-                Text('Ajoutez une création depuis son aperçu, ou un modèle avec « Commander ».', style: muted),
-              ],
-            ),
-            AsyncData(:final value) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final item in value.items) ...[
-                  _CartItemTile(
-                    key: ValueKey(item.id),
-                    item: item,
-                    busy: _busy,
-                    onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
-                    onTechnique: (zone, code) => _run(
-                      () => repo.update(item.id, lines: _linesOf(item), techniques: {...item.techniques, zone: code}),
+          Expanded(
+            child: RefreshIndicator(
+              color: MmColors.primary,
+              onRefresh: () => ref.refresh(cartProvider.future),
+              child: ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  if (widget.title != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 0, 2, MmSpace.s3),
+                      child: Text(
+                        articles > 0 ? '${widget.title} ($articles)' : widget.title!,
+                        style: text.headlineSmall,
+                      ),
                     ),
-                    onQuantities: () => _editQuantities(item),
-                  ),
-                  const SizedBox(height: MmSpace.s3),
+                  ],
+                  switch (cart) {
+                    AsyncError(:final error) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        MmBanner(
+                          kind: MmBannerKind.error,
+                          message: error is CatalogFailure ? error.message : 'Chargement du panier impossible.',
+                        ),
+                        TextButton(onPressed: () => ref.invalidate(cartProvider), child: const Text('Réessayer')),
+                      ],
+                    ),
+                    AsyncData(:final value) when value.items.isEmpty => MmTile(
+                      title: 'Panier',
+                      icon: Icons.shopping_bag_outlined,
+                      children: [
+                        const Text('Votre panier est vide.'),
+                        Text('Ajoutez un article depuis sa fiche avec « Ajouter au panier ».', style: muted),
+                      ],
+                    ),
+                    AsyncData(:final value) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (value.isSample) ...[
+                          const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
+                          const SizedBox(height: MmSpace.s3),
+                        ],
+                        for (final item in value.items) ...[
+                          if (item.creationVersionId == null && item.templateVersionId == null)
+                            _ShopItemCard(
+                              key: ValueKey(item.id),
+                              item: item,
+                              thumbPath: catalog?.productById(item.productId)?.thumbPath,
+                              busy: _busy,
+                              onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
+                              onQuantity: (q) => _run(
+                                () => repo.update(
+                                  item.id,
+                                  lines: [(variantId: item.lines.single.variantId, quantity: q)],
+                                ),
+                              ),
+                              onQuantities: () => _editQuantities(item),
+                            )
+                          else
+                            _CartItemTile(
+                              key: ValueKey(item.id),
+                              item: item,
+                              busy: _busy,
+                              onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
+                              onTechnique: (zone, code) => _run(
+                                () => repo.update(
+                                  item.id,
+                                  lines: _linesOf(item),
+                                  techniques: {...item.techniques, zone: code},
+                                ),
+                              ),
+                              onQuantities: () => _editQuantities(item),
+                            ),
+                          const SizedBox(height: 10),
+                        ],
+                        if (savings > 0)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: MmColors.success.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(MmRadius.lg),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.local_offer_outlined, size: 20, color: MmColors.ink),
+                                const SizedBox(width: MmSpace.s2),
+                                Expanded(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        const TextSpan(text: 'Vous économisez '),
+                                        TextSpan(
+                                          text: fcfa(savings),
+                                          style: const TextStyle(fontWeight: FontWeight.w700),
+                                        ),
+                                        const TextSpan(text: ' grâce aux promotions.'),
+                                      ],
+                                    ),
+                                    style: text.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (!value.complete)
+                          Padding(
+                            padding: const EdgeInsets.only(top: MmSpace.s2),
+                            child: Text(
+                              'Certaines lignes ne peuvent pas être chiffrées : voir le motif.',
+                              style: muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    _ => const Padding(
+                      padding: EdgeInsets.all(MmSpace.s6),
+                      child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                    ),
+                  },
                 ],
-                _CartSummary(cart: value),
-              ],
+              ),
             ),
-            _ => const Padding(
-              padding: EdgeInsets.all(MmSpace.s6),
-              child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-            ),
-          },
+          ),
+          if (value != null && value.items.isNotEmpty) _CartBar(cart: value, articles: articles),
         ],
       ),
     );
@@ -219,37 +301,164 @@ class _CartItemTile extends StatelessWidget {
   }
 }
 
-class _CartSummary extends StatelessWidget {
-  const _CartSummary({required this.cart});
+/// Barre fixée en bas : total (livraison en plus) et « Commander ».
+class _CartBar extends StatelessWidget {
+  const _CartBar({required this.cart, required this.articles});
 
   final Cart cart;
+  final int articles;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
-    return MmTile(
-      highlighted: true,
-      children: [
-        if (cart.isSample) ...[
-          const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
-          const SizedBox(height: MmSpace.s3),
-        ],
-        Row(
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+      decoration: const BoxDecoration(
+        color: MmColors.tile,
+        border: Border(top: BorderSide(color: MmColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
           children: [
-            Expanded(child: Text('Total du panier', style: text.titleMedium)),
-            Text(fcfa(cart.totalFcfa), style: text.titleLarge),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Total (livraison en plus)', style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+                  Text(
+                    fcfa(cart.totalFcfa),
+                    style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 170,
+              child: PillButton(
+                label: 'Commander ($articles)',
+                onPressed: cart.complete ? () => context.push(CheckoutPage.route) : null,
+              ),
+            ),
           ],
         ),
-        if (!cart.complete) Text('Certaines lignes ne peuvent pas être chiffrées : voir le motif.', style: muted),
-        Text('Livraison calculée à la commande.', style: muted),
-        const SizedBox(height: MmSpace.s3),
-        MmButton(
-          label: 'Commander',
-          icon: Icons.arrow_forward,
-          onPressed: cart.complete ? () => context.push(CheckoutPage.route) : null,
-        ),
-      ],
+      ),
+    );
+  }
+}
+
+/// Article de la boutique dans le panier (design A) : photo, nom, variante, prix, quantité, retrait.
+class _ShopItemCard extends StatelessWidget {
+  const _ShopItemCard({
+    super.key,
+    required this.item,
+    required this.thumbPath,
+    required this.busy,
+    required this.onRemove,
+    required this.onQuantity,
+    required this.onQuantities,
+  });
+
+  final CartItem item;
+  final String? thumbPath;
+  final bool busy;
+  final VoidCallback onRemove;
+  final ValueChanged<int> onQuantity;
+  final VoidCallback onQuantities;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final single = item.lines.length == 1;
+    final variants = [for (final l in item.lines) single ? l.label : '${l.label} × ${l.quantity}'].join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 88,
+              height: 88,
+              child: ColoredBox(
+                color: MmColors.surfaceMuted,
+                child: CatalogImage(path: thumbPath, decodeWidth: 200),
+              ),
+            ),
+          ),
+          const SizedBox(width: MmSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(item.title, style: text.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ),
+                    SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Retirer du panier',
+                        icon: const Icon(Icons.delete_outline, size: 20),
+                        onPressed: busy ? null : onRemove,
+                      ),
+                    ),
+                  ],
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: busy ? null : onQuantities,
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(6)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            variants,
+                            style: text.bodySmall?.copyWith(color: MmColors.ink),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: item.quote == null
+                          ? Text(
+                              item.error ?? 'Prix indisponible',
+                              style: text.bodySmall?.copyWith(color: MmColors.error),
+                            )
+                          : Text(
+                              fcfa(item.quote!.totalFcfa),
+                              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                    ),
+                    if (single)
+                      QuantityStepper(value: item.lines.single.quantity, max: 999, onChanged: busy ? null : onQuantity),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
