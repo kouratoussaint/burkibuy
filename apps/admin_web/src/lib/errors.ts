@@ -9,6 +9,7 @@ export function toFrench(error: { code?: string; message: string }): string {
       return "Vous n'avez pas la permission d'effectuer cette action."
     case '22023':
     case 'P0002':
+    case '40001':
       return error.message
     case '23505':
       return 'Cette valeur existe déjà (adresse web, SKU ou combinaison taille et couleur).'

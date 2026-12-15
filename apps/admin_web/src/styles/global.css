@@ -464,3 +464,6 @@ h2 {
   cursor: pointer;
 }
 .mm-link:focus-visible { outline: 2px solid var(--mm-color-primary); outline-offset: 2px; }
+
+/* Lot 6.7 : demande de modification en attente */
+.mm-badge--warning { background: #fef3c7; color: var(--mm-color-ink); }

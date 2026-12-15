@@ -12,6 +12,7 @@ coupure ne crée aucun doublon.
 | 6.4 | Tunnel de commande, `place_order` idempotent, adresse, livraison ou retrait | A8, M8 |
 | 6.5 | Suivi client, demandes de modification | M6 |
 | 6.6 | Notifications in-app et push (Firebase, T5) | M10 (tout), M11 (+22667402044) |
+| 6.7 | Module Commandes de l'administration (Android et Web) | — |
 
 ## Questions métier en attente : traitées comme des réglages, sans valeur supposée
 
@@ -39,6 +40,7 @@ coupure ne crée aucun doublon.
 | 6.4 | Fait (15/12/2026) : `orders`, `order_items`, `order_item_lines`, `order_events` (lecture : client ou orders.read ; écriture par RPC), `place_order` (une transaction : devis recalculés et enregistrés, instantanés, statut « reçue » journalisé, panier vidé ; clé d'idempotence avec verrou ; total affiché vérifié), `delivery_quote`, numéro `MM-000001` ; création commandée non supprimable ; Android : tunnel Commander (mode, adresse, note, récapitulatif, confirmation), « Mes commandes » ; frais par ville choisis dans la liste des villes (Web et Android) ; 26 tests pgTAP |
 | 6.5 | Fait (15/12/2026) : `get_order` (suivi complet, actions permises calculées par le serveur), `cancel_order` (M6 en réglage, rejouable), `change_requests` + `request_order_change` (message, et proposition de la dernière version de la création chiffrée avec l'écart de prix) + `withdraw_change_request` ; Android : écran de suivi (frise, demandes, articles, remise, montant, historique), annulation avec motif, demande de modification ; 26 tests pgTAP |
 | 6.6 | Fait (15/12/2026) : notifications in-app (modèles modifiables, événements de commande, alertes d'équipe, Realtime), écran Notifications ADM-14 et cloche, administration des canaux et modèles (Android et Web), file d'envoi des canaux push / WhatsApp / SMS / e-mail (M10 « tout ») en attente de leurs fournisseurs, jetons d'appareil prêts, bouton « Contacter l'atelier » WhatsApp (M11) ; 27 tests pgTAP. Détail : `docs/architecture/NOTIFICATIONS.md` |
+| 6.7 | Fait (15/12/2026) : `order_status_transitions` (21 transitions + annulation par l'équipe, permission et précondition par transition, étapes « système » réservées au serveur), `transition_order` (verrou optimiste, motif obligatoire quand requis), validation refusée sans revue humaine (module de revue au jalon 7), `decide_change_request` (refus motivé ; acceptation d'une nouvelle version : ligne et commande recalculées avec le devis proposé, retour en vérification), `order_notes` internes, `admin_list_orders` (recherche, filtre, compteurs), `admin_get_order` ; Android et Web : liste et fiche commande ; 34 tests pgTAP |
 
 ## Calcul du devis (provisoire, à valider par l'atelier)
 

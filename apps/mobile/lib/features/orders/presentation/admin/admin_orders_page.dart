@@ -1,0 +1,206 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/supabase/providers.dart';
+import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_text_field.dart';
+import '../../../../design_system/components/mm_tile.dart';
+import '../../../../design_system/tokens.g.dart';
+import '../../../catalog/data/catalog_repository.dart';
+import '../../../pricing/data/pricing_repository.dart' show fcfa;
+import '../../data/admin_orders_repository.dart';
+import 'admin_order_page.dart';
+
+final adminOrdersRepositoryProvider = Provider<AdminOrdersRepository>(
+  (ref) => AdminOrdersRepository(ref.watch(supabaseClientProvider)),
+);
+final adminOrdersProvider = FutureProvider.autoDispose.family<AdminOrderList, ({String? status, String search})>(
+  (ref, f) => ref.watch(adminOrdersRepositoryProvider).list(status: f.status, search: f.search),
+);
+
+/// Filtres proposés (statuts courants de l'atelier).
+const _filters = <String?>[
+  null,
+  'received',
+  'technical_check',
+  'human_review',
+  'correction_requested',
+  'in_production',
+  'ready',
+  'ready_for_pickup',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+];
+
+Color staffStatusColor(String s) => switch (s) {
+  'cancelled' || 'delivery_failed' || 'returned' => MmColors.error,
+  'correction_requested' => MmColors.warning,
+  'delivered' || 'collected' || 'closed' || 'ready' || 'ready_for_pickup' => MmColors.success,
+  'received' || 'technical_check' || 'human_review' => MmColors.info,
+  _ => MmColors.primary,
+};
+
+/// Badge de statut (fond teinté, texte foncé lisible).
+class StaffStatusBadge extends StatelessWidget {
+  const StaffStatusBadge({super.key, required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = staffStatusColor(status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+      child: Text(
+        staffStatusLabel(status),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Liste des commandes (lot 6.7) : recherche (numéro, client, téléphone) et filtre par statut.
+class AdminOrdersPage extends ConsumerStatefulWidget {
+  const AdminOrdersPage({super.key});
+
+  static const route = '/admin/commandes';
+
+  @override
+  ConsumerState<AdminOrdersPage> createState() => _AdminOrdersPageState();
+}
+
+class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
+  final _search = TextEditingController();
+  String? _status;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
+    final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
+    if (!perms.contains('orders.read')) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Commandes')),
+        body: const Padding(
+          padding: EdgeInsets.all(MmSizes.pageGutter),
+          child: MmBanner(kind: MmBannerKind.info, message: 'Cette page demande la permission « Consulter les commandes ».'),
+        ),
+      );
+    }
+    final filter = (status: _status, search: _query);
+    final orders = ref.watch(adminOrdersProvider(filter));
+    final counts = orders.value?.counts ?? const <String, int>{};
+    final total = counts.values.fold(0, (a, b) => a + b);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Commandes')),
+      body: RefreshIndicator(
+        color: MmColors.primary,
+        onRefresh: () => ref.refresh(adminOrdersProvider(filter).future),
+        child: ListView(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          children: [
+            MmTextField(
+              label: 'Rechercher une commande…',
+              hint: 'Numéro, client ou téléphone',
+              controller: _search,
+              icon: Icons.search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (v) => setState(() => _query = v.trim()),
+            ),
+            const SizedBox(height: MmSpace.s3),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final s in _filters)
+                    Padding(
+                      padding: const EdgeInsets.only(right: MmSpace.s2),
+                      child: ChoiceChip(
+                        label: Text(s == null ? 'Toutes ($total)' : '${staffStatusLabel(s)} (${counts[s] ?? 0})'),
+                        selected: _status == s,
+                        showCheckmark: false,
+                        selectedColor: MmColors.primary,
+                        labelStyle: TextStyle(color: _status == s ? MmColors.onPrimary : MmColors.ink),
+                        onSelected: (_) => setState(() => _status = s),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: MmSpace.s3),
+            switch (orders) {
+              AsyncError(:final error) => MmBanner(
+                kind: MmBannerKind.error,
+                message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+              ),
+              AsyncData(:final value) when value.items.isEmpty => MmTile(
+                children: [Text('Aucune commande.', style: text.bodyMedium)],
+              ),
+              AsyncData(:final value) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final o in value.items) ...[
+                    InkWell(
+                      key: ValueKey('admin-order-${o.id}'),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () async {
+                        await context.push(AdminOrderPage.routeFor(o.id));
+                        ref.invalidate(adminOrdersProvider);
+                      },
+                      child: MmTile(
+                        title: o.number,
+                        trailing: StaffStatusBadge(status: o.status),
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(o.customerName ?? 'Client sans nom', style: text.bodyMedium)),
+                              Text(fcfa(o.totalFcfa), style: text.titleMedium),
+                            ],
+                          ),
+                          Text(
+                            '${_date(o.createdAt)} · ${o.articles} article${o.articles > 1 ? 's' : ''} · '
+                            '${o.fulfillment.label}${o.isSamplePricing ? ' · tarifs fictifs' : ''}',
+                            style: muted,
+                          ),
+                          if (o.pendingChange)
+                            Padding(
+                              padding: const EdgeInsets.only(top: MmSpace.s1),
+                              child: Text(
+                                'Demande de modification en attente',
+                                style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: MmSpace.s3),
+                  ],
+                ],
+              ),
+              _ => const Padding(
+                padding: EdgeInsets.all(MmSpace.s6),
+                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+              ),
+            },
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _date(DateTime d) {
+    final l = d.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
+  }
+}
