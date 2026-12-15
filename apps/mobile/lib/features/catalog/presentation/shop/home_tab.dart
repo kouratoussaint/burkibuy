@@ -21,7 +21,7 @@ import 'shop_widgets.dart';
 /// raccourcis ronds (promotions, nouveautés, catégories), bannière « Ventes flash » avec compte à rebours,
 /// sections Ventes flash, Nouveautés, Meilleures ventes sur cartes blanches, puis « Recommandé pour vous ».
 class HomeTab extends ConsumerWidget {
-  const HomeTab({super.key, required this.onOpenShop, required this.onCreate, this.onOpenShopFilter});
+  const HomeTab({super.key, required this.onOpenShop, required this.onCreate, this.onOpenShopFilter, this.onSearch});
 
   /// Ouvre la Boutique, filtrée sur une catégorie (null = toutes).
   final ValueChanged<String?> onOpenShop;
@@ -31,6 +31,9 @@ class HomeTab extends ConsumerWidget {
 
   /// Ouvre la Boutique avec un filtre ou un tri (promotions, nouveautés).
   final ValueChanged<ShopFilter>? onOpenShopFilter;
+
+  /// Ouvre la Boutique, curseur dans la recherche (sinon : Boutique sans filtre).
+  final VoidCallback? onSearch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +52,7 @@ class HomeTab extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: MmSpace.s6),
           children: [
             _Header(
-              onSearch: () => openFilter(const ShopFilter()),
+              onSearch: onSearch ?? () => openFilter(const ShopFilter()),
               shortcuts: [
                 (
                   icon: Icons.local_offer_outlined,

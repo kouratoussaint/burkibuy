@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/features.dart';
 import '../../../cart/presentation/cart_page.dart';
 import '../../../orders/presentation/checkout_page.dart';
+import '../../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider, supportWhatsappProvider;
 import '../../../pricing/presentation/quote_widgets.dart' show QuantityStepper;
 import '../../../reviews/presentation/product_reviews_section.dart';
 import '../../../reviews/presentation/review_widgets.dart';
@@ -167,179 +168,246 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       }
     }
 
+    final rating = ref.watch(ratingSummariesProvider).value?[product.id];
+    final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
+    final whatsapp = ref.watch(supportWhatsappProvider).value;
+    Widget section(List<Widget> children, {Key? key}) => Container(
+      key: key,
+      margin: const EdgeInsets.only(top: MmSpace.s2),
+      padding: const EdgeInsets.all(14),
+      color: MmColors.tile,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: MmSpace.s3, children: children),
+    );
+
+    // Design A (D21) : grande photo pleine largeur avec boutons ronds, prix d'abord, choix sur carte blanche,
+    // informations de livraison et de paiement, avis ; barre d'achat fixe en bas.
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: MmSpace.s2),
-            child: FavoriteButton(product: product, onTile: false),
-          ),
-        ],
-      ),
+      backgroundColor: MmColors.surfaceMuted,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s6),
+        padding: const EdgeInsets.only(bottom: MmSpace.s6),
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(MmRadius.tile),
-              child: images.isEmpty
-                  ? const CatalogImage(path: null)
-                  : PageView.builder(
-                      key: ValueKey(variant?.id),
-                      controller: _pages,
-                      itemCount: images.length,
-                      onPageChanged: (i) => setState(() => _page = i),
-                      itemBuilder: (_, i) => Semantics(
-                        image: true,
-                        label: images[i].altText ?? product.name,
-                        child: CatalogImage(path: images[i].path, decodeWidth: 1000),
-                      ),
-                    ),
-            ),
-          ),
-          if (images.length > 1) ...[
-            const SizedBox(height: MmSpace.s2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                for (var i = 0; i < images.length; i++)
-                  AnimatedContainer(
-                    duration: MmMotion.feedback,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == _page ? 18 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: i == _page ? MmColors.primary : MmColors.border,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: MmSpace.s4),
-          Text(product.name, style: text.headlineSmall),
-          if (template == null) ...[
-            const SizedBox(height: MmSpace.s2),
-            ShopPriceText(
-              key: const ValueKey('product-price'),
-              price: shownPrice,
-              fromPrefix: shownVariant == null && product.hasVariablePrice,
-              large: true,
-            ),
-          ],
-          if (ref.watch(ratingSummariesProvider).value?[product.id] case final rating?) ...[
-            const SizedBox(height: MmSpace.s1),
-            RatingBadge(summary: rating, large: true),
-          ],
-          if (product.description != null && product.description!.isNotEmpty) ...[
-            const SizedBox(height: MmSpace.s2),
-            Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
-          ],
-          if (forSale) ...[
-            const SizedBox(height: MmSpace.s3),
-            Wrap(
-              spacing: MmSpace.s3,
-              runSpacing: MmSpace.s1,
-              children: [
-                for (final (icon, label) in const [
-                  (Icons.payments_outlined, 'Paiement à la réception'),
-                  (Icons.local_shipping_outlined, 'Livraison ou retrait'),
-                ])
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 16, color: MmColors.inkMuted),
-                      const SizedBox(width: 4),
-                      Text(label, style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
-                    ],
-                  ),
-              ],
-            ),
-          ],
-          if (widget.templateId != null) ...[
-            const SizedBox(height: MmSpace.s4),
-            if (template == null)
-              MmBanner(
-                kind: templates!.isLoading ? MmBannerKind.info : MmBannerKind.warning,
-                message: templates.isLoading ? 'Chargement du modèle…' : 'Ce modèle n\'est plus disponible.',
-              )
-            else
-              _TemplateTile(template: template),
-          ],
-          const SizedBox(height: MmSpace.s4),
-          MmTile(
-            children: [
-              if (colors.isNotEmpty) ...[
-                Text(color == null ? 'Couleur' : 'Couleur : $color', style: text.titleSmall),
-                Wrap(
-                  spacing: MmSpace.s3,
-                  runSpacing: MmSpace.s2,
-                  children: [
-                    for (final c in colors)
-                      Semantics(
-                        button: true,
-                        selected: c.name == color,
-                        label: c.name,
-                        excludeSemantics: true,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => setState(() {
-                            _color = c.name;
-                            _page = 0;
-                            if (_size != null && !product.isSizeAvailable(_size!, color: c.name)) _size = null;
-                          }),
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: c.name == color ? MmColors.primary : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                            child: ColorDot(hex: c.hex, size: 30),
+                ColoredBox(
+                  color: MmColors.surfaceMuted,
+                  child: images.isEmpty
+                      ? const CatalogImage(path: null)
+                      : PageView.builder(
+                          key: ValueKey(variant?.id),
+                          controller: _pages,
+                          itemCount: images.length,
+                          onPageChanged: (i) => setState(() => _page = i),
+                          itemBuilder: (_, i) => Semantics(
+                            image: true,
+                            label: images[i].altText ?? product.name,
+                            child: CatalogImage(path: images[i].path, decodeWidth: 1000),
                           ),
                         ),
+                ),
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + MmSpace.s2,
+                  left: MmSpace.s2,
+                  right: MmSpace.s2,
+                  child: Row(
+                    children: [
+                      _RoundButton(
+                        icon: Icons.arrow_back,
+                        tooltip: 'Retour',
+                        onPressed: () => context.canPop() ? context.pop() : context.go('/'),
                       ),
-                  ],
-                ),
-              ],
-              if (sizes.isNotEmpty) ...[
-                Text('Taille', style: text.titleSmall),
-                Wrap(
-                  spacing: MmSpace.s2,
-                  runSpacing: MmSpace.s2,
-                  children: [
-                    for (final s in sizes)
-                      _SizeChip(
-                        label: s,
-                        selected: _size == s,
-                        available: product.isSizeAvailable(s, color: color),
-                        onTap: () => setState(() => _size = _size == s ? null : s),
+                      const Spacer(),
+                      FavoriteButton(product: product, onTile: false),
+                      const SizedBox(width: MmSpace.s2),
+                      _RoundButton(
+                        icon: Icons.shopping_cart_outlined,
+                        tooltip: cartCount > 0 ? 'Panier, $cartCount article${cartCount > 1 ? 's' : ''}' : 'Panier',
+                        badge: cartCount,
+                        onPressed: () => context.push(CartPage.route),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
+                if (images.length > 1)
+                  Positioned(
+                    right: MmSpace.s3,
+                    bottom: MmSpace.s3,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: MmColors.ink.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${_page + 1} / ${images.length}',
+                        style: text.bodySmall?.copyWith(color: Colors.white),
+                      ),
+                    ),
+                  ),
               ],
-              if (variant?.material != null) Text('Matière : ${variant!.material}', style: text.bodySmall),
-              if (selectedVariant != null && !selectedVariant.available)
-                const MmBanner(
-                  kind: MmBannerKind.warning,
-                  message: 'Cette combinaison est momentanément indisponible.',
-                ),
-              if (!product.hasAvailableVariant && product.variants.isNotEmpty)
-                const MmBanner(kind: MmBannerKind.warning, message: 'Ce produit est momentanément indisponible.'),
-              if (forSale) ...[
-                Row(
-                  children: [
-                    Expanded(child: Text('Quantité', style: text.titleSmall)),
-                    QuantityStepper(value: _quantity, onChanged: (q) => setState(() => _quantity = q), max: 999),
-                  ],
-                ),
-              ],
-            ],
+            ),
           ),
-          if (template == null) ...[const SizedBox(height: MmSpace.s4), ProductReviewsSection(productId: product.id)],
+          if (template == null && shownPrice != null && shownPrice.onPromo && product.promoEndsAt != null)
+            PromoCountdownStrip(endsAt: product.promoEndsAt!),
+          section([
+            if (template == null)
+              ShopPriceText(
+                key: const ValueKey('product-price'),
+                price: shownPrice,
+                fromPrefix: shownVariant == null && product.hasVariablePrice,
+                large: true,
+              ),
+            Text(product.name, style: text.titleLarge?.copyWith(height: 1.3)),
+            if (rating != null) RatingBadge(summary: rating, large: true),
+          ]),
+          if (widget.templateId != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 12, 0),
+              child: template == null
+                  ? MmBanner(
+                      kind: templates!.isLoading ? MmBannerKind.info : MmBannerKind.warning,
+                      message: templates.isLoading ? 'Chargement du modèle…' : 'Ce modèle n\'est plus disponible.',
+                    )
+                  : _TemplateTile(template: template),
+            ),
+          section([
+            if (colors.isNotEmpty) ...[
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'Couleur',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    if (color != null) TextSpan(text: ' : $color'),
+                  ],
+                ),
+                style: text.bodyMedium,
+              ),
+              Wrap(
+                spacing: MmSpace.s2,
+                runSpacing: MmSpace.s2,
+                children: [
+                  for (final c in colors)
+                    Semantics(
+                      button: true,
+                      selected: c.name == color,
+                      label: c.name,
+                      excludeSemantics: true,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() {
+                          _color = c.name;
+                          _page = 0;
+                          if (_size != null && !product.isSizeAvailable(_size!, color: c.name)) _size = null;
+                        }),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: c.name == color ? MmColors.primary : MmColors.border,
+                              width: c.name == color ? 2 : 1,
+                            ),
+                          ),
+                          child: ColorDot(hex: c.hex, size: 36),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (sizes.isNotEmpty) ...[
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'Taille',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    if (_size != null) TextSpan(text: ' : $_size'),
+                  ],
+                ),
+                style: text.bodyMedium,
+              ),
+              Wrap(
+                spacing: MmSpace.s2,
+                runSpacing: MmSpace.s2,
+                children: [
+                  for (final s in sizes)
+                    _SizeChip(
+                      label: s,
+                      selected: _size == s,
+                      available: product.isSizeAvailable(s, color: color),
+                      onTap: () => setState(() => _size = _size == s ? null : s),
+                    ),
+                ],
+              ),
+            ],
+            if (variant?.material != null) Text('Matière : ${variant!.material}', style: text.bodySmall),
+            if (selectedVariant != null && !selectedVariant.available)
+              const MmBanner(kind: MmBannerKind.warning, message: 'Cette combinaison est momentanément indisponible.'),
+            if (!product.hasAvailableVariant && product.variants.isNotEmpty)
+              const MmBanner(kind: MmBannerKind.warning, message: 'Ce produit est momentanément indisponible.'),
+            if (forSale)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Quantité', style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                  QuantityStepper(value: _quantity, onChanged: (q) => setState(() => _quantity = q), max: 999),
+                ],
+              ),
+          ]),
+          if (forSale)
+            section([
+              const _InfoRow(
+                icon: Icons.local_shipping_outlined,
+                title: 'Livraison ou retrait à la boutique',
+                subtitle: 'Frais de livraison calculés selon votre ville',
+              ),
+              const _InfoRow(
+                icon: Icons.payments_outlined,
+                title: 'Paiement à la réception',
+                subtitle: 'Vous payez quand vous recevez l’article',
+              ),
+              if (whatsapp != null)
+                InkWell(
+                  onTap: () async {
+                    final uri = Uri.https('wa.me', '/${whatsapp.replaceAll('+', '')}', {
+                      'text': 'Bonjour MON MOOD., j’ai une question sur l’article « ${product.name} ».',
+                    });
+                    final opened = await ref.read(externalLinkLauncherProvider)(uri);
+                    if (!opened && context.mounted) {
+                      MmToast.show(
+                        context,
+                        'WhatsApp n’a pas pu s’ouvrir. Numéro de la boutique : $whatsapp',
+                        kind: MmBannerKind.warning,
+                      );
+                    }
+                  },
+                  child: const _InfoRow(
+                    icon: Icons.chat_outlined,
+                    title: 'Une question ?',
+                    subtitle: 'Écrivez à la boutique sur WhatsApp',
+                    trailing: Icon(Icons.chevron_right, color: MmColors.inkMuted),
+                  ),
+                ),
+            ]),
+          if (product.description != null && product.description!.isNotEmpty)
+            section([
+              Text('Description', style: text.titleMedium),
+              Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, height: 1.45)),
+            ]),
+          if (template == null)
+            Padding(
+              padding: const EdgeInsets.only(top: MmSpace.s2),
+              child: ProductReviewsSection(productId: product.id),
+            ),
         ],
       ),
       bottomNavigationBar: MmActionBar(
@@ -349,15 +417,15 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               Row(
                 children: [
                   Expanded(
-                    child: MmButton(
+                    child: PillButton(
                       label: 'Ajouter au panier',
-                      variant: MmButtonVariant.secondary,
+                      outlined: true,
                       onPressed: canAct && forSale && !_buying ? () => buy(checkout: false) : null,
                     ),
                   ),
-                  const SizedBox(width: MmSpace.s3),
+                  const SizedBox(width: MmSpace.s2),
                   Expanded(
-                    child: MmButton(
+                    child: PillButton(
                       label: 'Commander',
                       loading: _buying,
                       onPressed: canAct && forSale && !_buying ? () => buy(checkout: true) : null,
@@ -460,9 +528,9 @@ class _SizeChip extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: MmSizes.touchTarget, minHeight: MmSizes.touchTarget - 8),
           padding: const EdgeInsets.symmetric(horizontal: MmSpace.s3),
           decoration: BoxDecoration(
-            color: selected ? MmColors.primary : MmColors.tile,
+            color: selected ? MmColors.ink : MmColors.tile,
             borderRadius: BorderRadius.circular(MmRadius.md),
-            border: Border.all(color: selected ? MmColors.primary : MmColors.border),
+            border: Border.all(color: selected ? MmColors.ink : MmColors.border),
           ),
           // Center à facteurs 1 : la pastille garde la taille de son texte (pas toute la largeur).
           child: Center(
@@ -474,7 +542,7 @@ class _SizeChip extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: available ? MmColors.ink : MmColors.disabled,
+                  color: selected ? Colors.white : (available ? MmColors.ink : MmColors.disabled),
                   decoration: available ? null : TextDecoration.lineThrough,
                 ),
               ),
@@ -524,6 +592,70 @@ class FavoritesPage extends ConsumerWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// Bouton rond blanc posé sur la photo (design A).
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.tooltip, required this.onPressed, this.badge = 0});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = Icon(icon, color: MmColors.ink);
+    return Material(
+      color: Colors.white.withValues(alpha: 0.92),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: badge > 0
+            ? Badge(
+                label: Text('$badge', style: const TextStyle(fontWeight: FontWeight.w700)),
+                backgroundColor: MmColors.primary,
+                textColor: MmColors.onPrimary,
+                child: i,
+              )
+            : i,
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.title, required this.subtitle, this.trailing});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Icon(icon, color: MmColors.ink),
+          const SizedBox(width: MmSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(subtitle, style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
     );
   }
 }
