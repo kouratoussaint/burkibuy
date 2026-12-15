@@ -30,6 +30,7 @@ coupure ne crée aucun doublon.
 | --- | --- |
 | 6.1 | Fait (15/12/2026) : tables `pricing_rule_sets` / `pricing_rules` (champs par type de règle validés par la base, grille publiée figée), RPC `create_pricing_draft` et `publish_pricing_rule_set`, grille d'essai, écrans Tarification Web et Android ; 18 tests pgTAP |
 | 6.2 | Fait (15/12/2026) : RPC `compute_quote` (grille active, techniques résolues, surface M2, suppléments M4, préparation par technique, palier de remise, minimum, quantité minimale M3), devis figés `price_quotes` (validité M5, non modifiables, recalcul identique avec leur grille), prix estimé dans l'aperçu Android ; 26 tests pgTAP |
+| 6.3 | Fait (15/12/2026) : `cart_items` / `cart_item_lines` (écriture par RPC seulement), `add_to_cart` (dernière version enregistrée d'une création, ou modèle D12), `update_cart_item` (tailles M3, technique M1), `get_cart` (devis recalculé ligne par ligne, motif si non chiffrable) ; Android : « Ajouter au panier » dans l'aperçu, « Commander » d'un modèle, écran Panier (onglet Commandes), bouton de commande inactif jusqu'au lot 6.4 ; 20 tests pgTAP |
 
 ## Calcul du devis (provisoire, à valider par l'atelier)
 
