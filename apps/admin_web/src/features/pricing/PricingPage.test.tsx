@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   deleteDraft: vi.fn(),
   addRule: vi.fn(),
   deleteRule: vi.fn(),
+  listCities: vi.fn(),
 }))
 vi.mock('./pricingApi', async (orig) => ({ ...(await orig<typeof import('./pricingApi')>()), ...api }))
 
@@ -68,6 +69,7 @@ describe('Tarification (lot 6.1)', () => {
     ])
     api.publishRuleSet.mockResolvedValue(undefined)
     api.addRule.mockResolvedValue(undefined)
+    api.listCities.mockResolvedValue(['Ouagadougou', 'Bobo-Dioulasso'])
     api.createDraft.mockResolvedValue('60000000-0000-4000-8000-000000000002')
   })
 
@@ -98,6 +100,19 @@ describe('Tarification (lot 6.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publier la version 1' }))
     await waitFor(() => expect(api.publishRuleSet).toHaveBeenCalledWith(SET))
     expect(await screen.findByText(/Version 1 publiée/)).toBeInTheDocument()
+  })
+
+  it('frais de livraison par ville (lot 6.4)', async () => {
+    permissions.add('pricing.read').add('pricing.manage')
+    renderPage()
+    await screen.findByText('3 000 FCFA par article (tous)')
+    fireEvent.change(screen.getByLabelText('Type de règle'), { target: { value: 'delivery' } })
+    fireEvent.change(screen.getByLabelText('Montant (FCFA)'), { target: { value: '2500' } })
+    await screen.findByRole('option', { name: 'Bobo-Dioulasso' })
+    fireEvent.change(screen.getByLabelText('Ville'), { target: { value: 'Bobo-Dioulasso' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter la règle' }))
+    await waitFor(() => expect(api.addRule).toHaveBeenCalled())
+    expect(api.addRule.mock.calls[0]?.[0]).toMatchObject({ kind: 'delivery', amount_fcfa: 2500, city: 'Bobo-Dioulasso' })
   })
 
   it('grille active fictive : avertissement ; grille publiée figée ; nouvelle version', async () => {

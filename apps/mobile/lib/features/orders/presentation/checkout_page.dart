@@ -1,0 +1,316 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_text_field.dart';
+import '../../../design_system/components/mm_tile.dart';
+import '../../../design_system/tokens.g.dart';
+import '../../cart/presentation/cart_page.dart';
+import '../../catalog/data/catalog_repository.dart';
+import '../../personalization/data/imports_repository.dart' show newAssetId;
+import '../../pricing/data/pricing_repository.dart' show fcfa;
+import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
+import '../../profile/data/profile_repository.dart';
+import '../../profile/presentation/address_form_page.dart';
+import '../../profile/presentation/profile_providers.dart';
+import '../data/orders_repository.dart';
+
+final ordersRepositoryProvider = Provider<OrdersRepository>(
+  (ref) => OrdersRepository(ref.watch(supabaseClientProvider)),
+);
+final checkoutSettingsProvider = FutureProvider.autoDispose<CheckoutSettings>(
+  (ref) => ref.watch(ordersRepositoryProvider).settings(),
+);
+final deliveryFeeProvider = FutureProvider.autoDispose.family<int, String>(
+  (ref, city) => ref.watch(ordersRepositoryProvider).deliveryFee(city),
+);
+final myOrdersProvider = FutureProvider.autoDispose<List<OrderSummary>>(
+  (ref) => ref.watch(ordersRepositoryProvider).myOrders(),
+);
+
+/// Tunnel de commande (lot 6.4) : mode de remise, adresse, récapitulatif, validation.
+/// La clé d'idempotence est créée à l'ouverture et réutilisée à chaque nouvel essai :
+/// une validation répétée après une coupure renvoie la même commande.
+class CheckoutPage extends ConsumerStatefulWidget {
+  const CheckoutPage({super.key});
+
+  static const route = '/commande';
+
+  @override
+  ConsumerState<CheckoutPage> createState() => _CheckoutPageState();
+}
+
+class _CheckoutPageState extends ConsumerState<CheckoutPage> {
+  final String _key = newAssetId();
+  final _note = TextEditingController();
+  Fulfillment? _mode;
+  String? _addressId;
+  bool _placing = false;
+  String? _error;
+  PlacedOrder? _placed;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _place({required int expectedTotal}) async {
+    setState(() {
+      _placing = true;
+      _error = null;
+    });
+    try {
+      final order = await ref
+          .read(ordersRepositoryProvider)
+          .place(
+            idempotencyKey: _key,
+            fulfillment: _mode!,
+            addressId: _addressId,
+            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+            expectedTotalFcfa: expectedTotal,
+          );
+      ref
+        ..invalidate(cartProvider)
+        ..invalidate(myOrdersProvider);
+      setState(() => _placed = order);
+    } on CatalogFailure catch (e) {
+      // Prix revu, ligne devenue indisponible… : le panier est rechargé pour afficher l'état réel.
+      ref.invalidate(cartProvider);
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _placing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_placed case final placed?) return _Confirmation(order: placed);
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
+    final cart = ref.watch(cartProvider);
+    final settings = ref.watch(checkoutSettingsProvider);
+    final addresses = ref.watch(addressesProvider);
+
+    final modes = settings.value?.modes ?? const <Fulfillment>[];
+    final mode = _mode ?? (modes.isEmpty ? null : modes.first);
+    final list = addresses.value ?? const <Address>[];
+    final address =
+        list.where((a) => a.id == _addressId).firstOrNull ??
+        list.where((a) => a.isDefault).firstOrNull ??
+        list.firstOrNull;
+    final fee = mode == Fulfillment.delivery && address != null ? ref.watch(deliveryFeeProvider(address.city)) : null;
+    final c = cart.value;
+    final feeValue = mode == Fulfillment.pickup ? 0 : (fee?.hasError ?? true ? null : fee?.value);
+    final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue;
+    final ready =
+        c != null &&
+        c.complete &&
+        mode != null &&
+        total != null &&
+        (mode == Fulfillment.pickup || address != null) &&
+        !_placing;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Commander')),
+      bottomNavigationBar: MmActionBar(
+        children: [
+          MmButton(
+            label: total == null ? 'Valider la commande' : 'Valider la commande · ${fcfa(total)}',
+            loading: _placing,
+            onPressed: ready
+                ? () {
+                    _mode = mode;
+                    _addressId = mode == Fulfillment.delivery ? address?.id : null;
+                    _place(expectedTotal: total);
+                  }
+                : null,
+          ),
+        ],
+      ),
+      body: switch ((cart, settings)) {
+        (AsyncError(:final error), _) || (_, AsyncError(:final error)) => Padding(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          child: MmBanner(
+            kind: MmBannerKind.error,
+            message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+          ),
+        ),
+        (AsyncData(), AsyncData()) => ListView(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          children: [
+            if (_error != null) ...[
+              MmBanner(kind: MmBannerKind.error, message: _error!),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            if (c!.items.isEmpty)
+              const MmBanner(kind: MmBannerKind.info, message: 'Votre panier est vide.')
+            else if (!c.complete)
+              const MmBanner(
+                kind: MmBannerKind.warning,
+                message: 'Certaines lignes du panier ne peuvent pas être chiffrées : corrigez-les avant de commander.',
+              ),
+            MmTile(
+              title: 'Mode de remise',
+              icon: Icons.local_shipping_outlined,
+              children: [
+                if (modes.isEmpty) const Text('Aucun mode de remise n’est proposé pour le moment.'),
+                RadioGroup<Fulfillment>(
+                  groupValue: mode,
+                  onChanged: (v) => setState(() => _mode = v),
+                  child: Column(
+                    children: [
+                      for (final m in modes)
+                        RadioListTile<Fulfillment>(
+                          contentPadding: EdgeInsets.zero,
+                          value: m,
+                          activeColor: MmColors.primary,
+                          title: Text(m.label),
+                          subtitle: m == Fulfillment.pickup
+                              ? Text(settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par l’atelier.')
+                              : const Text('Frais selon la ville'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (mode == Fulfillment.delivery) ...[
+              const SizedBox(height: MmSpace.s3),
+              MmTile(
+                title: 'Adresse de livraison',
+                icon: Icons.place_outlined,
+                children: [
+                  if (addresses.isLoading) const LinearProgressIndicator(color: MmColors.primary),
+                  if (!addresses.isLoading && list.isEmpty) Text('Ajoutez une adresse pour être livré.', style: muted),
+                  RadioGroup<String>(
+                    groupValue: address?.id,
+                    onChanged: (v) => setState(() => _addressId = v),
+                    child: Column(
+                      children: [
+                        for (final a in list)
+                          RadioListTile<String>(
+                            key: ValueKey('address-${a.id}'),
+                            contentPadding: EdgeInsets.zero,
+                            value: a.id!,
+                            activeColor: MmColors.primary,
+                            title: Text('${a.label} · ${a.city}'),
+                            subtitle: Text([a.district, a.landmark].whereType<String>().join(' · ')),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: const Text('Nouvelle adresse'),
+                      onPressed: () async {
+                        await context.push(AddressFormPage.route);
+                        ref.invalidate(addressesProvider);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: MmSpace.s3),
+            MmTile(
+              title: 'Note pour l’atelier',
+              icon: Icons.edit_note,
+              children: [
+                MmTextField(label: 'Note (facultatif)', hint: 'Ex. livrer après 17 h', controller: _note, maxLines: 2),
+              ],
+            ),
+            const SizedBox(height: MmSpace.s3),
+            MmTile(
+              title: 'Récapitulatif',
+              icon: Icons.receipt_long_outlined,
+              highlighted: true,
+              children: [
+                if (c.isSample) ...[
+                  const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
+                  const SizedBox(height: MmSpace.s3),
+                ],
+                for (final item in c.items) _row(text, '${item.title} (${item.quantity})', item.quote?.totalFcfa),
+                if (mode == Fulfillment.delivery)
+                  // Une erreur reste affichée pendant les nouvelles tentatives automatiques.
+                  if (fee?.error case final error?)
+                    MmBanner(
+                      kind: MmBannerKind.warning,
+                      message: error is CatalogFailure ? error.message : 'Frais de livraison indisponibles.',
+                    )
+                  else if (fee?.value case final value?)
+                    _row(text, 'Livraison · ${address!.city}', value)
+                  else
+                    _row(text, 'Livraison', null)
+                else if (mode == Fulfillment.pickup)
+                  _row(text, 'Retrait à l’atelier', 0),
+                const Divider(height: MmSpace.s4),
+                _row(text, 'Total', total, style: text.titleMedium),
+                const SizedBox(height: MmSpace.s2),
+                Text(
+                  'Le prix est recalculé par MON MOOD. à la validation. Votre commande sera vérifiée par '
+                  'l’atelier avant la fabrication. Paiement à la réception.',
+                  style: muted,
+                ),
+              ],
+            ),
+          ],
+        ),
+        _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+      },
+    );
+  }
+
+  static Widget _row(TextTheme text, String label, int? amount, {TextStyle? style}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: style ?? text.bodyMedium)),
+        Text(amount == null ? '…' : fcfa(amount), style: style ?? text.bodyMedium),
+      ],
+    ),
+  );
+}
+
+class _Confirmation extends StatelessWidget {
+  const _Confirmation({required this.order});
+
+  final PlacedOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Commande envoyée'), automaticallyImplyLeading: false),
+      bottomNavigationBar: MmActionBar(
+        children: [MmButton(label: 'Terminer', onPressed: () => context.pop())],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(MmSizes.pageGutter),
+        children: [
+          MmTile(
+            highlighted: true,
+            children: [
+              const Icon(Icons.check_circle, color: MmColors.success, size: 48),
+              const SizedBox(height: MmSpace.s3),
+              Text('Commande ${order.number} reçue', style: text.titleLarge, textAlign: TextAlign.center),
+              const SizedBox(height: MmSpace.s2),
+              Text('Total : ${fcfa(order.totalFcfa)}', textAlign: TextAlign.center, style: text.titleMedium),
+              const SizedBox(height: MmSpace.s3),
+              const Text(
+                'L’atelier vérifie votre création avant de la fabriquer. Vous retrouvez la commande dans '
+                'l’onglet Commandes.',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

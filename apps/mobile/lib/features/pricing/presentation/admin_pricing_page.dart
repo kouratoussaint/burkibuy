@@ -11,6 +11,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../../personalization/data/zones_repository.dart' show Technique;
+import '../../profile/presentation/profile_providers.dart' show citiesProvider;
 import '../../personalization/presentation/admin_zones_page.dart' show techniquesProvider;
 import '../data/pricing_repository.dart';
 
@@ -385,17 +386,17 @@ class _RuleSheetState extends ConsumerState<_RuleSheet> {
   final _minQty = TextEditingController();
   final _discount = TextEditingController();
   final _zone = TextEditingController();
-  final _city = TextEditingController();
   String? _measure;
   String? _element;
   String? _product;
   String? _technique;
+  String? _city;
   bool _saving = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_amount, _rate, _minQty, _discount, _zone, _city]) {
+    for (final c in [_amount, _rate, _minQty, _discount, _zone]) {
       c.dispose();
     }
     super.dispose();
@@ -439,7 +440,7 @@ class _RuleSheetState extends ConsumerState<_RuleSheet> {
       _saving = true;
       _error = null;
     });
-    final zone = _zone.text.trim(), city = _city.text.trim();
+    final zone = _zone.text.trim(), city = _city?.trim() ?? '';
     final rule = PricingRule(
       kind: _kind,
       productId: _needsProduct ? _product : null,
@@ -587,7 +588,22 @@ class _RuleSheetState extends ConsumerState<_RuleSheet> {
               const SizedBox(height: MmSpace.s3),
             ],
             if (_kind == RuleKind.delivery) ...[
-              MmTextField(label: 'Ville (par défaut si vide)', controller: _city, showLabelAbove: true),
+              DropdownButtonFormField<String?>(
+                initialValue: _city,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Ville'),
+                items: [
+                  const DropdownMenuItem<String?>(child: Text('Toutes les autres villes (frais par défaut)')),
+                  for (final c in ref.watch(citiesProvider).value ?? const <String>[])
+                    DropdownMenuItem<String?>(value: c, child: Text(c)),
+                ],
+                onChanged: (v) => setState(() => _city = v),
+              ),
+              const SizedBox(height: MmSpace.s2),
+              Text(
+                'Les frais d’une ville priment sur les frais par défaut, qui s’appliquent aussi à « Autre localité ».',
+                style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+              ),
               const SizedBox(height: MmSpace.s3),
             ],
             MmButton(label: 'Ajouter la règle', loading: _saving, onPressed: _saving ? null : _save),

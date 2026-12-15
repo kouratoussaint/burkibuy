@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
@@ -10,6 +11,8 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
+import '../../orders/presentation/checkout_page.dart';
+import '../../orders/presentation/my_orders_section.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/data/quote_repository.dart';
 import '../../pricing/presentation/quote_widgets.dart';
@@ -117,8 +120,7 @@ class _CartViewState extends ConsumerState<CartView> {
               child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
             ),
           },
-          const SizedBox(height: MmSpace.s4),
-          Text('Le suivi de vos commandes arrive avec le tunnel de commande.', style: muted),
+          if (widget.title != null) ...[const SizedBox(height: MmSpace.s4), const MyOrdersSection()],
         ],
       ),
     );
@@ -238,10 +240,11 @@ class _CartSummary extends StatelessWidget {
         if (!cart.complete) Text('Certaines lignes ne peuvent pas être chiffrées : voir le motif.', style: muted),
         Text('Livraison calculée à la commande.', style: muted),
         const SizedBox(height: MmSpace.s3),
-        // Lot 6.4 (tunnel de commande, place_order idempotent) : bouton inactif d'ici là.
-        const MmButton(label: 'Commander', icon: Icons.arrow_forward, onPressed: null),
-        const SizedBox(height: MmSpace.s2),
-        Text('La validation de commande arrive au prochain lot (tunnel de commande).', style: muted),
+        MmButton(
+          label: 'Commander',
+          icon: Icons.arrow_forward,
+          onPressed: cart.complete ? () => context.push(CheckoutPage.route) : null,
+        ),
       ],
     );
   }
