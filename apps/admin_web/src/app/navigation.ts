@@ -24,6 +24,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/fichiers', label: 'Fichiers de production', anyOf: ['production.files'], milestone: 'J8' },
   { path: '/notifications', label: 'Notifications', anyOf: ['notifications.manage'] },
   { path: '/parametres', label: 'Paramètres', anyOf: ['settings.manage'], milestone: 'J7' },
+  { path: '/donnees-test', label: 'Données de test', anyOf: ['settings.manage'] },
 ]
 
 /** Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20). */
