@@ -3,6 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(26);
 
+-- La séquence ne suit pas les transactions : numérotation repartie de 1 pour ce fichier.
+alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'manager@test.bf'),
   ('00000000-0000-0000-0000-0000000000c1', 'awa@test.bf'),

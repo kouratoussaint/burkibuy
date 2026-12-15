@@ -1,0 +1,459 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_text_field.dart';
+import '../../../design_system/components/mm_tile.dart';
+import '../../../design_system/components/mm_toast.dart';
+import '../../../design_system/tokens.g.dart';
+import '../../catalog/data/catalog_repository.dart';
+import '../../pricing/data/pricing_repository.dart' show fcfa;
+import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
+import '../data/orders_repository.dart';
+import 'checkout_page.dart';
+
+final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
+  (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
+);
+
+String _date(DateTime d, {bool time = false}) {
+  final l = d.toLocal();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final day = '${two(l.day)}/${two(l.month)}/${l.year}';
+  return time ? '$day à ${two(l.hour)} h ${two(l.minute)}' : day;
+}
+
+/// Suivi d'une commande (lot 6.5) : frise, historique, articles, remise, totaux ;
+/// annulation et demande de modification quand le serveur les permet (M6 en réglage).
+class OrderDetailPage extends ConsumerStatefulWidget {
+  const OrderDetailPage({super.key, required this.orderId});
+
+  static const route = '/commandes/:id';
+  static String routeFor(String id) => '/commandes/$id';
+
+  final String orderId;
+
+  @override
+  ConsumerState<OrderDetailPage> createState() => _OrderDetailPageState();
+}
+
+class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action, String done) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      ref
+        ..invalidate(orderDetailProvider(widget.orderId))
+        ..invalidate(myOrdersProvider);
+      if (mounted) MmToast.show(context, done, kind: MmBannerKind.success);
+    } on CatalogFailure catch (e) {
+      ref.invalidate(orderDetailProvider(widget.orderId));
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel(OrderDetail o) async {
+    // Résultat : null = garder la commande ; sinon le motif (vide si aucun).
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _CancelDialog(number: o.number),
+    );
+    if (reason == null) return;
+    await _run(
+      () => ref.read(ordersRepositoryProvider).cancel(o.id, reason: reason.isEmpty ? null : reason),
+      'Commande annulée.',
+    );
+  }
+
+  Future<void> _requestChange(OrderDetail o) async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => _ChangeRequestSheet(order: o),
+    );
+    if (sent ?? false) {
+      ref
+        ..invalidate(orderDetailProvider(widget.orderId))
+        ..invalidate(myOrdersProvider);
+      if (mounted) MmToast.show(context, 'Demande envoyée à l’atelier.', kind: MmBannerKind.success);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(orderDetailProvider(widget.orderId));
+    final o = detail.value;
+    return Scaffold(
+      appBar: AppBar(title: Text(o?.number ?? 'Commande')),
+      bottomNavigationBar: o == null || (!o.canCancel && !o.canRequestChange)
+          ? null
+          : MmActionBar(
+              children: [
+                if (o.canRequestChange)
+                  MmButton(
+                    label: 'Demander une modification',
+                    icon: Icons.edit_outlined,
+                    variant: MmButtonVariant.secondary,
+                    onPressed: _busy ? null : () => _requestChange(o),
+                  ),
+                if (o.canCancel) ...[
+                  const SizedBox(height: MmSpace.s2),
+                  MmButton(
+                    label: 'Annuler la commande',
+                    variant: MmButtonVariant.text,
+                    onPressed: _busy ? null : () => _cancel(o),
+                  ),
+                ],
+              ],
+            ),
+      body: switch (detail) {
+        AsyncError(:final error) when o == null => Padding(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          child: MmBanner(
+            kind: MmBannerKind.error,
+            message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+          ),
+        ),
+        _ when o != null => RefreshIndicator(
+          color: MmColors.primary,
+          onRefresh: () => ref.refresh(orderDetailProvider(widget.orderId).future),
+          child: _OrderView(order: o, busy: _busy, run: _run),
+        ),
+        _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+      },
+    );
+  }
+}
+
+class _OrderView extends ConsumerWidget {
+  const _OrderView({required this.order, required this.busy, required this.run});
+
+  final OrderDetail order;
+  final bool busy;
+  final Future<void> Function(Future<void> Function() action, String done) run;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
+    final o = order;
+    final step = orderStepIndex(o.status);
+    final steps = orderSteps(o.fulfillment);
+    Widget row(String label, String value, {TextStyle? style}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style),
+        ],
+      ),
+    );
+    final address = o.address;
+    return ListView(
+      padding: const EdgeInsets.all(MmSizes.pageGutter),
+      children: [
+        MmTile(
+          highlighted: true,
+          children: [
+            Text(orderStatusLabel(o.status), style: text.titleLarge),
+            Text('Passée le ${_date(o.createdAt, time: true)}', style: muted),
+            const SizedBox(height: MmSpace.s3),
+            if (step == null)
+              const MmBanner(kind: MmBannerKind.warning, message: 'Cette commande est annulée.')
+            else
+              for (var i = 0; i < steps.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Icon(
+                        i <= step ? Icons.check_circle : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: i <= step ? MmColors.primary : MmColors.inkMuted,
+                        semanticLabel: i <= step ? 'Étape atteinte' : 'Étape à venir',
+                      ),
+                      const SizedBox(width: MmSpace.s2),
+                      Text(
+                        steps[i],
+                        style: i == step ? text.bodyLarge?.copyWith(fontWeight: FontWeight.w700) : text.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+        const SizedBox(height: MmSpace.s3),
+        if (o.changeRequests.isNotEmpty) ...[
+          MmTile(
+            title: 'Demandes de modification',
+            icon: Icons.edit_note,
+            children: [
+              for (final r in o.changeRequests) ...[
+                Text(changeRequestStatusLabel(r.status), style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(r.message),
+                if (r.proposedVersionNo != null)
+                  Text(
+                    'Version ${r.proposedVersionNo} proposée'
+                    '${r.priceDeltaFcfa == null ? '' : ' · écart de prix : ${_delta(r.priceDeltaFcfa!)}'}',
+                    style: muted,
+                  ),
+                if (r.decisionNote != null) Text('Réponse : ${r.decisionNote}', style: muted),
+                Text(_date(r.createdAt, time: true), style: muted),
+                if (r.status == 'pending')
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => run(
+                              () => ref.read(ordersRepositoryProvider).withdrawChangeRequest(r.id),
+                              'Demande retirée.',
+                            ),
+                      child: const Text('Retirer la demande'),
+                    ),
+                  ),
+                const SizedBox(height: MmSpace.s2),
+              ],
+            ],
+          ),
+          const SizedBox(height: MmSpace.s3),
+        ],
+        MmTile(
+          title: 'Articles',
+          icon: Icons.checkroom_outlined,
+          children: [
+            for (final i in o.items) ...[
+              row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
+              Text(
+                '${i.productName}'
+                '${i.isCreation ? ' · ma création${i.versionNo == null ? '' : ', version ${i.versionNo}'}' : ' · modèle'}',
+                style: muted,
+              ),
+              Text(i.lines.join(' · '), style: text.bodyMedium),
+              const SizedBox(height: MmSpace.s2),
+            ],
+          ],
+        ),
+        const SizedBox(height: MmSpace.s3),
+        MmTile(
+          title: o.fulfillment.label,
+          icon: o.fulfillment == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.storefront_outlined,
+          children: [
+            if (address != null) ...[
+              Text('${address['label'] ?? ''} · ${address['city'] ?? ''}'.trim(), style: text.bodyMedium),
+              Text(
+                [address['district'], address['sector'], address['landmark']].whereType<String>().join(' · '),
+                style: muted,
+              ),
+            ] else
+              Text(o.pickupPlace ?? 'Lieu de retrait communiqué par l’atelier.', style: text.bodyMedium),
+            Text('Contact : ${o.contactPhone}', style: muted),
+            if (o.note != null) Text('Note : ${o.note}', style: muted),
+          ],
+        ),
+        const SizedBox(height: MmSpace.s3),
+        MmTile(
+          title: 'Montant',
+          icon: Icons.receipt_long_outlined,
+          children: [
+            if (o.isSamplePricing) ...[
+              const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            row('Articles', fcfa(o.itemsTotalFcfa)),
+            if (o.fulfillment == Fulfillment.delivery) row('Livraison', fcfa(o.deliveryFeeFcfa)),
+            const Divider(height: MmSpace.s4),
+            row('Total', fcfa(o.totalFcfa), style: text.titleMedium),
+            Text('Paiement à la réception.', style: muted),
+          ],
+        ),
+        const SizedBox(height: MmSpace.s3),
+        MmTile(
+          title: 'Historique',
+          icon: Icons.history,
+          children: [
+            for (final e in o.events.reversed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(e.comment ?? orderStatusLabel(e.toStatus), style: text.bodyMedium),
+                    Text(_date(e.at, time: true), style: muted),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static String _delta(int v) => v == 0 ? 'aucun' : (v > 0 ? '+${fcfa(v)}' : '−${fcfa(-v)}');
+}
+
+/// Demande de modification : message, article concerné, proposition de la dernière version.
+class _ChangeRequestSheet extends ConsumerStatefulWidget {
+  const _ChangeRequestSheet({required this.order});
+
+  final OrderDetail order;
+
+  @override
+  ConsumerState<_ChangeRequestSheet> createState() => _ChangeRequestSheetState();
+}
+
+class _ChangeRequestSheetState extends ConsumerState<_ChangeRequestSheet> {
+  final _message = TextEditingController();
+  late String? _itemId = widget.order.items.length == 1 ? widget.order.items.single.id : null;
+  bool _propose = false;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _message.dispose();
+    super.dispose();
+  }
+
+  OrderItemDetail? get _item => widget.order.items.where((i) => i.id == _itemId).firstOrNull;
+
+  Future<void> _send() async {
+    if (_message.text.trim().length < 3) {
+      setState(() => _error = 'Décrivez la modification souhaitée.');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(ordersRepositoryProvider)
+          .requestChange(
+            widget.order.id,
+            message: _message.text.trim(),
+            orderItemId: _itemId,
+            proposeLatestVersion: _propose && _item?.newerVersionNo != null,
+          );
+      if (mounted) Navigator.pop(context, true);
+    } on CatalogFailure catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
+    final newer = _item?.newerVersionNo;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        MmSizes.pageGutter,
+        0,
+        MmSizes.pageGutter,
+        MediaQuery.viewInsetsOf(context).bottom + MmSpace.s4,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Demander une modification', style: text.titleLarge),
+            Text('L’atelier vous répond avant de poursuivre la commande.', style: muted),
+            const SizedBox(height: MmSpace.s3),
+            if (_error != null) ...[
+              MmBanner(kind: MmBannerKind.error, message: _error!),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            if (widget.order.items.length > 1) ...[
+              DropdownButtonFormField<String?>(
+                initialValue: _itemId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Article concerné'),
+                items: [
+                  const DropdownMenuItem<String?>(child: Text('Toute la commande')),
+                  for (final i in widget.order.items) DropdownMenuItem<String?>(value: i.id, child: Text(i.title)),
+                ],
+                onChanged: (v) => setState(() {
+                  _itemId = v;
+                  _propose = false;
+                }),
+              ),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            MmTextField(
+              label: 'Modification souhaitée',
+              hint: 'Ex. écrire le prénom plus grand',
+              controller: _message,
+              maxLines: 4,
+            ),
+            if (newer != null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Proposer ma version $newer'),
+                subtitle: const Text('La dernière version enregistrée de la création, chiffrée par MON MOOD.'),
+                value: _propose,
+                onChanged: (v) => setState(() => _propose = v),
+              )
+            else if (_item?.isCreation ?? false)
+              Text(
+                'Pour proposer une nouvelle version, modifiez la création dans Mes créations puis enregistrez une version.',
+                style: muted,
+              ),
+            const SizedBox(height: MmSpace.s3),
+            MmButton(label: 'Envoyer la demande', loading: _sending, onPressed: _sending ? null : _send),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CancelDialog extends StatefulWidget {
+  const _CancelDialog({required this.number});
+
+  final String number;
+
+  @override
+  State<_CancelDialog> createState() => _CancelDialogState();
+}
+
+class _CancelDialogState extends State<_CancelDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Annuler la commande ${widget.number} ?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('L’atelier ne la fabriquera pas. Cette action est définitive.'),
+        const SizedBox(height: MmSpace.s3),
+        MmTextField(label: 'Motif (facultatif)', controller: _reason),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Garder la commande')),
+      TextButton(
+        onPressed: () => Navigator.pop(context, _reason.text.trim()),
+        child: const Text('Annuler la commande'),
+      ),
+    ],
+  );
+}

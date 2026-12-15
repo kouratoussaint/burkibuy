@@ -50,6 +50,188 @@ class CheckoutSettings {
   List<Fulfillment> get modes => [if (deliveryEnabled) Fulfillment.delivery, if (pickupEnabled) Fulfillment.pickup];
 }
 
+/// Étapes de la frise client (rapport de phase 1 §7.5), selon le mode de remise.
+List<String> orderSteps(Fulfillment f) => [
+  'Reçue',
+  'Vérification',
+  'En confection',
+  'Prête',
+  if (f == Fulfillment.delivery) 'Livrée' else 'Retirée',
+];
+
+/// Étape atteinte (index dans [orderSteps]) ; null pour une commande annulée.
+int? orderStepIndex(String status) => switch (status) {
+  'received' => 0,
+  'technical_check' || 'human_review' || 'correction_requested' => 1,
+  'approved' || 'production_preparation' || 'in_production' || 'quality_control' => 2,
+  'ready' || 'ready_for_pickup' || 'out_for_delivery' || 'delivery_failed' || 'returned' => 3,
+  'delivered' || 'collected' || 'closed' => 4,
+  _ => null,
+};
+
+String changeRequestStatusLabel(String status) => switch (status) {
+  'pending' => 'En attente de réponse de l’atelier',
+  'accepted' => 'Acceptée',
+  'rejected' => 'Refusée',
+  'withdrawn' => 'Retirée',
+  _ => status,
+};
+
+class OrderItemDetail {
+  const OrderItemDetail({
+    required this.id,
+    required this.title,
+    required this.productName,
+    required this.quantity,
+    required this.totalFcfa,
+    required this.lines,
+    this.techniques = const {},
+    this.versionNo,
+    this.newerVersionNo,
+    this.isCreation = false,
+  });
+
+  factory OrderItemDetail.fromJson(Map<String, dynamic> j) => OrderItemDetail(
+    id: j['id'] as String,
+    title: j['title'] as String,
+    productName: j['product_name'] as String? ?? '',
+    quantity: (j['quantity'] as num).toInt(),
+    totalFcfa: (j['total_fcfa'] as num).toInt(),
+    techniques: Map<String, String>.from(j['techniques'] as Map? ?? const {}),
+    isCreation: j['creation_version_id'] != null,
+    versionNo: (j['version_no'] as num?)?.toInt(),
+    newerVersionNo: (j['newer_version_no'] as num?)?.toInt(),
+    lines: [
+      for (final l in (j['lines'] as List? ?? const []).cast<Map<String, dynamic>>())
+        '${[l['size'], l['color_name']].whereType<String>().where((x) => x.isNotEmpty).join(' · ')} × ${l['quantity']}',
+    ],
+  );
+
+  final String id;
+  final String title;
+  final String productName;
+  final int quantity;
+  final int totalFcfa;
+  final List<String> lines;
+  final Map<String, String> techniques;
+  final bool isCreation;
+  final int? versionNo;
+
+  /// Dernière version enregistrée de la création, si elle est plus récente que celle commandée.
+  final int? newerVersionNo;
+}
+
+typedef OrderEvent = ({String toStatus, String? comment, DateTime at});
+
+class ChangeRequestView {
+  const ChangeRequestView({
+    required this.id,
+    required this.message,
+    required this.status,
+    required this.createdAt,
+    this.priceDeltaFcfa,
+    this.proposedVersionNo,
+    this.decisionNote,
+  });
+
+  factory ChangeRequestView.fromJson(Map<String, dynamic> j) => ChangeRequestView(
+    id: j['id'] as String,
+    message: j['message'] as String,
+    status: j['status'] as String,
+    createdAt: DateTime.parse(j['created_at'] as String),
+    priceDeltaFcfa: (j['price_delta_fcfa'] as num?)?.toInt(),
+    proposedVersionNo: (j['proposed_version_no'] as num?)?.toInt(),
+    decisionNote: j['decision_note'] as String?,
+  );
+
+  final String id;
+  final String message;
+  final String status;
+  final DateTime createdAt;
+  final int? priceDeltaFcfa;
+  final int? proposedVersionNo;
+  final String? decisionNote;
+}
+
+/// Suivi complet d'une commande (RPC get_order) ; les actions permises viennent du serveur.
+class OrderDetail {
+  const OrderDetail({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.fulfillment,
+    required this.contactPhone,
+    required this.itemsTotalFcfa,
+    required this.deliveryFeeFcfa,
+    required this.totalFcfa,
+    required this.createdAt,
+    required this.items,
+    required this.events,
+    required this.changeRequests,
+    this.address,
+    this.note,
+    this.pickupPlace,
+    this.isSamplePricing = false,
+    this.canCancel = false,
+    this.canRequestChange = false,
+  });
+
+  factory OrderDetail.fromJson(Map<String, dynamic> j) {
+    final place = j['pickup_place'];
+    return OrderDetail(
+      id: j['id'] as String,
+      number: j['number'] as String,
+      status: j['status'] as String,
+      fulfillment: j['fulfillment'] == 'pickup' ? Fulfillment.pickup : Fulfillment.delivery,
+      address: j['address'] == null ? null : Map<String, dynamic>.from(j['address'] as Map),
+      contactPhone: j['contact_phone'] as String,
+      note: j['note'] as String?,
+      itemsTotalFcfa: (j['items_total_fcfa'] as num).toInt(),
+      deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num).toInt(),
+      totalFcfa: (j['total_fcfa'] as num).toInt(),
+      isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
+      createdAt: DateTime.parse(j['created_at'] as String),
+      pickupPlace: place is String && place.trim().isNotEmpty ? place : null,
+      canCancel: j['can_cancel'] as bool? ?? false,
+      canRequestChange: j['can_request_change'] as bool? ?? false,
+      items: [
+        for (final i in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>()) OrderItemDetail.fromJson(i),
+      ],
+      events: [
+        for (final e in (j['events'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (
+            toStatus: e['to_status'] as String,
+            comment: e['comment'] as String?,
+            at: DateTime.parse(e['created_at'] as String),
+          ),
+      ],
+      changeRequests: [
+        for (final r in (j['change_requests'] as List? ?? const []).cast<Map<String, dynamic>>())
+          ChangeRequestView.fromJson(r),
+      ],
+    );
+  }
+
+  final String id;
+  final String number;
+  final String status;
+  final Fulfillment fulfillment;
+  final Map<String, dynamic>? address;
+  final String contactPhone;
+  final String? note;
+  final int itemsTotalFcfa;
+  final int deliveryFeeFcfa;
+  final int totalFcfa;
+  final bool isSamplePricing;
+  final DateTime createdAt;
+  final String? pickupPlace;
+  final bool canCancel;
+  final bool canRequestChange;
+  final List<OrderItemDetail> items;
+  final List<OrderEvent> events;
+  final List<ChangeRequestView> changeRequests;
+}
+
 typedef PlacedOrder = ({String id, String number, int totalFcfa, bool replayed});
 
 class OrderSummary {
@@ -154,4 +336,31 @@ class OrdersRepository {
         .limit(50);
     return [for (final r in rows) OrderSummary.fromJson(r)];
   });
+
+  Future<OrderDetail> detail(String id) => _guard(
+    () async => OrderDetail.fromJson(await _client.rpc<Map<String, dynamic>>('get_order', params: {'p_order_id': id})),
+  );
+
+  Future<void> cancel(String id, {String? reason}) =>
+      _guard(() async => _client.rpc<dynamic>('cancel_order', params: {'p_order_id': id, 'p_reason': reason}));
+
+  Future<void> requestChange(
+    String orderId, {
+    required String message,
+    String? orderItemId,
+    bool proposeLatestVersion = false,
+  }) => _guard(
+    () async => _client.rpc<dynamic>(
+      'request_order_change',
+      params: {
+        'p_order_id': orderId,
+        'p_message': message,
+        'p_order_item_id': orderItemId,
+        'p_propose_latest_version': proposeLatestVersion,
+      },
+    ),
+  );
+
+  Future<void> withdrawChangeRequest(String id) =>
+      _guard(() async => _client.rpc<dynamic>('withdraw_change_request', params: {'p_id': id}));
 }
