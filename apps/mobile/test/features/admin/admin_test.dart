@@ -30,10 +30,11 @@ void main() {
       expect(visibleAdminModules({'users.manage'}).single.label, 'Utilisateurs & Rôles');
     });
     test('mêmes 14 modules que l\'admin Web', () => expect(adminModules, hasLength(14)));
-    test('modules disponibles au jalon 4 : Catalogue, Personnalisation, Utilisateurs & Rôles', () {
+    test('modules disponibles au jalon 6 : Catalogue, Personnalisation, Tarification, Utilisateurs & Rôles', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Catalogue',
         'Personnalisation',
+        'Tarification',
         'Utilisateurs & Rôles',
       ]);
     });
