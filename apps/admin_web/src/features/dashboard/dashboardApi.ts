@@ -86,3 +86,63 @@ export const DEFINITIONS: readonly (readonly [string, string])[] = [
   ['Clients acheteurs', 'clients ayant passé au moins une commande non annulée sur la période.'],
   ['Stock en alerte', 'variantes dont le disponible (physique moins réservé) est au seuil ou en dessous.'],
 ]
+
+const reportSchema = z.array(
+  z.object({
+    number: z.string(),
+    day: z.string(),
+    customer: z.string(),
+    status: z.string(),
+    fulfillment: z.enum(['delivery', 'pickup']),
+    total_fcfa: z.number(),
+    ordered_fcfa: z.number(),
+    paid_fcfa: z.number(),
+    balance_fcfa: z.number(),
+  }),
+)
+export type OrdersReport = z.infer<typeof reportSchema>
+
+/** Rapport « commandé / encaissé » par commande (lot 8.6, stats.finance). */
+export async function getOrdersReport(from: string, to: string): Promise<OrdersReport> {
+  const { data, error } = await supabase.rpc('admin_orders_report', { p_from: from, p_to: to })
+  if (error) throw new Error(toFrench(error))
+  return reportSchema.parse(data)
+}
+
+/**
+ * CSV pour Excel en français : séparateur « ; », BOM UTF-8, montants entiers sans séparateur de milliers,
+ * ligne de totaux en fin de fichier.
+ */
+export function reportToCsv(rows: OrdersReport, statusLabel: (s: string) => string): string {
+  const cell = (v: string | number) => {
+    const s = String(v)
+    return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const sum = (k: 'ordered_fcfa' | 'paid_fcfa' | 'balance_fcfa') => rows.reduce((a, r) => a + r[k], 0)
+  const lines = [
+    [
+      'Commande',
+      'Date',
+      'Client',
+      'Statut',
+      'Mode',
+      'Total (FCFA)',
+      'Commandé (FCFA)',
+      'Encaissé (FCFA)',
+      'Reste à payer (FCFA)',
+    ],
+    ...rows.map((r) => [
+      r.number,
+      `${r.day.slice(8, 10)}/${r.day.slice(5, 7)}/${r.day.slice(0, 4)}`,
+      r.customer,
+      statusLabel(r.status),
+      r.fulfillment === 'delivery' ? 'Livraison' : 'Retrait',
+      r.total_fcfa,
+      r.ordered_fcfa,
+      r.paid_fcfa,
+      r.balance_fcfa,
+    ]),
+    ['Total', '', '', '', '', '', sum('ordered_fcfa'), sum('paid_fcfa'), sum('balance_fcfa')],
+  ]
+  return '﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n') + '\r\n'
+}

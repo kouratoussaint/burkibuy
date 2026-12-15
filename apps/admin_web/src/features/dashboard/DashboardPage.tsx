@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
-import { fcfa } from '../orders/ordersApi'
-import { DEFINITIONS, dm, getDashboard, iso, type Dashboard } from './dashboardApi'
+import { fcfa, type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
+import { DEFINITIONS, dm, getDashboard, getOrdersReport, iso, reportToCsv, type Dashboard } from './dashboardApi'
 
 const PERIODS = {
   today: 'Aujourd’hui',
@@ -94,6 +94,7 @@ export function DashboardPage() {
           {data.error.message}
         </p>
       )}
+      {data.data?.can_finance && <ExportButton from={from} to={to} />}
       {data.isPending && <p>Chargement…</p>}
       {data.data && <Body d={data.data} />}
     </section>
@@ -270,6 +271,45 @@ function DayBars({ d }: { d: Dashboard }) {
           </tbody>
         </table>
       </details>
+    </div>
+  )
+}
+
+/** Export CSV du rapport « commandé / encaissé » de la période (lot 8.6). */
+function ExportButton({ from, to }: { from: string; to: string }) {
+  const exportCsv = useMutation({
+    mutationFn: async () => {
+      const rows = await getOrdersReport(from, to)
+      const csv = reportToCsv(rows, (s) => STATUS_LABELS[s as OrderStatus] ?? s)
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `monmood-commandes-${from}-au-${to}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      return rows.length
+    },
+  })
+  return (
+    <div className="mm-row">
+      <button
+        type="button"
+        className="mm-button mm-button--ghost"
+        disabled={exportCsv.isPending}
+        onClick={() => exportCsv.mutate()}
+      >
+        Exporter les commandes (CSV)
+      </button>
+      {exportCsv.data !== undefined && (
+        <span className="mm-muted" role="status">
+          {exportCsv.data} commande{exportCsv.data > 1 ? 's' : ''} exportée{exportCsv.data > 1 ? 's' : ''}.
+        </span>
+      )}
+      {exportCsv.error && (
+        <span className="mm-banner mm-banner--error" role="alert">
+          {exportCsv.error.message}
+        </span>
+      )}
     </div>
   )
 }

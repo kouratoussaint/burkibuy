@@ -2,14 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Dashboard } from './dashboardApi'
+import { reportToCsv, type Dashboard } from './dashboardApi'
 import { DashboardPage } from './DashboardPage'
 
 const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ getDashboard: vi.fn() }))
+const api = vi.hoisted(() => ({ getDashboard: vi.fn(), getOrdersReport: vi.fn() }))
 vi.mock('./dashboardApi', async (orig) => ({ ...(await orig<typeof import('./dashboardApi')>()), ...api }))
 
 const days = ['09', '10', '11', '12', '13', '14', '15'].map((d) => ({
@@ -108,5 +108,50 @@ describe('Tableau de bord (lot 8.5)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dates choisies' }))
     fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-12-01' } })
     await waitFor(() => expect(api.getDashboard.mock.lastCall![0]).toBe('2026-12-01'))
+  })
+
+  it('export CSV : commandé, encaissé, reste à payer et totaux', () => {
+    const csv = reportToCsv(
+      [
+        {
+          number: 'MM-000001',
+          day: '2026-12-15',
+          customer: 'Awa; Zongo',
+          status: 'closed',
+          fulfillment: 'delivery',
+          total_fcfa: 11000,
+          ordered_fcfa: 11000,
+          paid_fcfa: 11000,
+          balance_fcfa: 0,
+        },
+        {
+          number: 'MM-000002',
+          day: '2026-12-15',
+          customer: '+22670000002',
+          status: 'cancelled',
+          fulfillment: 'pickup',
+          total_fcfa: 5000,
+          ordered_fcfa: 0,
+          paid_fcfa: 0,
+          balance_fcfa: 0,
+        },
+      ],
+      (s) => (s === 'closed' ? 'Clôturée' : 'Annulée'),
+    )
+    const lines = csv.replace('\uFEFF', '').trim().split('\r\n')
+    expect(csv.startsWith('\uFEFF')).toBe(true)
+    expect(lines[0]).toBe(
+      'Commande;Date;Client;Statut;Mode;Total (FCFA);Commandé (FCFA);Encaissé (FCFA);Reste à payer (FCFA)',
+    )
+    expect(lines[1]).toBe('MM-000001;15/12/2026;"Awa; Zongo";Clôturée;Livraison;11000;11000;11000;0')
+    expect(lines[3]).toBe('Total;;;;;;11000;11000;0')
+  })
+
+  it('bouton d’export réservé aux indicateurs financiers', async () => {
+    permissions.add('orders.read')
+    api.getDashboard.mockResolvedValue({ ...full, can_finance: false, finance: null })
+    renderPage()
+    await screen.findByText('Sur la période')
+    expect(screen.queryByRole('button', { name: 'Exporter les commandes (CSV)' })).toBeNull()
   })
 })
