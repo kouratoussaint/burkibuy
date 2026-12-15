@@ -11,7 +11,17 @@
 - Fond clair : logo affiché directement.
 - Fond sombre : le « m » et « Mon » (bleu nuit) deviennent illisibles ; le logo est posé sur une tuile blanche.
 
+## Icônes (15/12/2026, à la demande du porteur de projet)
+
+- `symbole.png` : le symbole seul (cercle orange, « m », point vert) **extrait** du logo officiel, pixels copiés tels
+  quels (le texte « Mon Mood. » serait illisible à la taille d'une icône). Aucune retouche ni recoloration.
+- Icône Android : classique (carré blanc, mipmap-*/ic_launcher.png) et adaptative Android 8+ (fond blanc,
+  premier plan ic_launcher_foreground.png) ; `icone-512.png` pour la fiche Google Play ; favicon et icône iPhone de
+  l'admin Web (`apps/admin_web/public`).
+- Tout est produit par `python3 scripts/brand/generate_icons.py` : quand une nouvelle version du logo est reçue,
+  remplacer `logo-officiel.png` (et ses copies) puis relancer le script.
+
 ## À fournir plus tard
 
-- Symbole seul (cercle orange, « m », point vert) en carré : nécessaire pour l'icône de l'application Android ; non déduit du logo sans accord.
+- Nouvelle version du logo (demandée le 15/12/2026, fichier non reçu).
 - Éventuellement, une version claire pour fond sombre.
