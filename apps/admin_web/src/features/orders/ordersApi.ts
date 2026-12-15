@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
+import { paymentSchema } from '../payments/paymentsApi'
 
 /**
  * Module Commandes de l'administration (lot 6.7). Toutes les actions passent par des RPC :
@@ -29,7 +30,12 @@ export const STATUS_LABELS = {
 export type OrderStatus = keyof typeof STATUS_LABELS
 const statusSchema = z.enum(Object.keys(STATUS_LABELS) as [OrderStatus, ...OrderStatus[]])
 
-export const CHANGE_LABELS = { pending: 'En attente', accepted: 'Acceptée', rejected: 'Refusée', withdrawn: 'Retirée' } as const
+export const CHANGE_LABELS = {
+  pending: 'En attente',
+  accepted: 'Acceptée',
+  rejected: 'Refusée',
+  withdrawn: 'Retirée',
+} as const
 
 export const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`
 
@@ -57,7 +63,11 @@ export type OrderRow = z.infer<typeof rowSchema>
 const listSchema = z.object({ items: z.array(rowSchema), counts: z.record(z.string(), z.number()) })
 
 export async function listOrders(status: OrderStatus | null, search: string) {
-  const { data, error } = await supabase.rpc('admin_list_orders', { p_status: status, p_search: search || null, p_limit: 100 })
+  const { data, error } = await supabase.rpc('admin_list_orders', {
+    p_status: status,
+    p_search: search || null,
+    p_limit: 100,
+  })
   if (error) throw new Error(toFrench(error))
   return listSchema.parse(data)
 }
@@ -86,7 +96,9 @@ const detailSchema = z.object({
       techniques: z.record(z.string(), z.string()),
       creation_version_id: z.string().nullable(),
       version_no: z.number().nullable(),
-      lines: z.array(z.object({ size: z.string().nullable(), color_name: z.string().nullable(), quantity: z.number() })),
+      lines: z.array(
+        z.object({ size: z.string().nullable(), color_name: z.string().nullable(), quantity: z.number() }),
+      ),
     }),
   ),
   events: z.array(z.object({ to_status: statusSchema, comment: z.string().nullable(), created_at: z.string() })),
@@ -101,10 +113,17 @@ const detailSchema = z.object({
       created_at: z.string(),
     }),
   ),
-  customer: z.object({ name: z.string().nullable(), whatsapp: z.string().nullable(), email: z.string().nullable() }).nullable(),
+  customer: z
+    .object({ name: z.string().nullable(), whatsapp: z.string().nullable(), email: z.string().nullable() })
+    .nullable(),
   notes: z.array(z.object({ id: z.uuid(), body: z.string(), created_at: z.string(), author: z.string().nullable() })),
-  transitions: z.array(z.object({ to_status: statusSchema, requires_comment: z.boolean(), blocked_reason: z.string().nullable() })),
+  transitions: z.array(
+    z.object({ to_status: statusSchema, requires_comment: z.boolean(), blocked_reason: z.string().nullable() }),
+  ),
   can_decide_changes: z.boolean(),
+  paid_fcfa: z.number().default(0),
+  balance_fcfa: z.number().optional(),
+  payments: z.array(paymentSchema).default([]),
 })
 export type OrderDetail = z.infer<typeof detailSchema>
 
@@ -115,7 +134,12 @@ export async function getOrder(id: string): Promise<OrderDetail> {
 }
 
 export async function transitionOrder(id: string, from: OrderStatus, to: OrderStatus, comment: string | null) {
-  const { error } = await supabase.rpc('transition_order', { p_order_id: id, p_from: from, p_to: to, p_comment: comment })
+  const { error } = await supabase.rpc('transition_order', {
+    p_order_id: id,
+    p_from: from,
+    p_to: to,
+    p_comment: comment,
+  })
   if (error) throw new Error(toFrench(error))
 }
 

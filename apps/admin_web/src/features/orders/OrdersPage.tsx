@@ -1,3 +1,4 @@
+import { PaymentsSection } from '../payments/PaymentsSection'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -25,7 +26,11 @@ export function OrdersPage() {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const orders = useQuery({ queryKey: ['orders', status, query], queryFn: () => listOrders(status, query), enabled: allowed })
+  const orders = useQuery({
+    queryKey: ['orders', status, query],
+    queryFn: () => listOrders(status, query),
+    enabled: allowed,
+  })
 
   if (!allowed) {
     return (
@@ -48,8 +53,19 @@ export function OrdersPage() {
           setQuery(search.trim())
         }}
       >
-        <input className="mm-input" aria-label="Rechercher" placeholder="Numéro, client ou téléphone" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="mm-input" aria-label="Statut" value={status ?? ''} onChange={(e) => setStatus((e.target.value || null) as OrderStatus | null)}>
+        <input
+          className="mm-input"
+          aria-label="Rechercher"
+          placeholder="Numéro, client ou téléphone"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          className="mm-input"
+          aria-label="Statut"
+          value={status ?? ''}
+          onChange={(e) => setStatus((e.target.value || null) as OrderStatus | null)}
+        >
           <option value="">Toutes ({total})</option>
           {(Object.keys(STATUS_LABELS) as OrderStatus[]).map((s) => (
             <option key={s} value={s}>
@@ -79,9 +95,15 @@ export function OrdersPage() {
           </thead>
           <tbody>
             {(orders.data?.items ?? []).map((o) => (
-              <tr key={o.id} aria-selected={o.id === selected} onClick={() => setSelected(o.id)} style={{ cursor: 'pointer' }}>
+              <tr
+                key={o.id}
+                aria-selected={o.id === selected}
+                onClick={() => setSelected(o.id)}
+                style={{ cursor: 'pointer' }}
+              >
                 <td>
-                  {o.number} {o.pending_change && <span className="mm-badge mm-badge--warning">Demande en attente</span>}
+                  {o.number}{' '}
+                  {o.pending_change && <span className="mm-badge mm-badge--warning">Demande en attente</span>}
                 </td>
                 <td>{o.customer_name ?? 'Client sans nom'}</td>
                 <td>{date(o.created_at)}</td>
@@ -89,7 +111,8 @@ export function OrdersPage() {
                   <span className="mm-badge">{STATUS_LABELS[o.status]}</span>
                 </td>
                 <td>
-                  {fcfa(o.total_fcfa)} {o.is_sample_pricing && <span className="mm-badge mm-badge--error">Tarifs fictifs</span>}
+                  {fcfa(o.total_fcfa)}{' '}
+                  {o.is_sample_pricing && <span className="mm-badge mm-badge--error">Tarifs fictifs</span>}
                 </td>
               </tr>
             ))}
@@ -119,7 +142,8 @@ function OrderPanel(props: { id: string }) {
     await queryClient.invalidateQueries({ queryKey: ['orders'] })
   }
   const transition = useMutation({
-    mutationFn: (v: { o: OrderDetail; to: OrderStatus }) => transitionOrder(v.o.id, v.o.status, v.to, reason.trim() || null),
+    mutationFn: (v: { o: OrderDetail; to: OrderStatus }) =>
+      transitionOrder(v.o.id, v.o.status, v.to, reason.trim() || null),
     onSuccess: (_, v) => refresh(`Commande : ${STATUS_LABELS[v.to]}.`),
   })
   const decide = useMutation({
@@ -173,7 +197,8 @@ function OrderPanel(props: { id: string }) {
         {o.items.map((i) => (
           <li key={i.id}>
             <strong>{i.title}</strong> ({i.product_name}
-            {i.creation_version_id ? `, création v${i.version_no ?? '?'}` : ', modèle'}) — {i.lines.map((l) => `${[l.size, l.color_name].filter(Boolean).join(' · ')} × ${l.quantity}`).join(', ')} —{' '}
+            {i.creation_version_id ? `, création v${i.version_no ?? '?'}` : ', modèle'}) —{' '}
+            {i.lines.map((l) => `${[l.size, l.color_name].filter(Boolean).join(' · ')} × ${l.quantity}`).join(', ')} —{' '}
             {fcfa(i.total_fcfa)}
           </li>
         ))}
@@ -187,6 +212,14 @@ function OrderPanel(props: { id: string }) {
       <p>
         <strong>Total : {fcfa(o.total_fcfa)}</strong> · paiement à la réception
       </p>
+      <PaymentsSection
+        orderId={o.id}
+        status={o.status}
+        payments={o.payments}
+        paid={o.paid_fcfa}
+        balance={o.balance_fcfa ?? Math.max(o.total_fcfa - o.paid_fcfa, 0)}
+        onChanged={() => void queryClient.invalidateQueries({ queryKey: ['order', o.id] })}
+      />
       <label className="mm-field">
         <span>Motif (correction, annulation, refus)</span>
         <input className="mm-input" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -198,14 +231,25 @@ function OrderPanel(props: { id: string }) {
             {o.change_requests.map((r) => (
               <li key={r.id}>
                 <span className="mm-badge">{CHANGE_LABELS[r.status]}</span> {r.message}
-                {r.proposed_version_no !== null && ` — version ${r.proposed_version_no} proposée, écart ${fcfa(r.price_delta_fcfa ?? 0)}`}
+                {r.proposed_version_no !== null &&
+                  ` — version ${r.proposed_version_no} proposée, écart ${fcfa(r.price_delta_fcfa ?? 0)}`}
                 {r.decision_note && ` — réponse : ${r.decision_note}`}
                 {r.status === 'pending' && o.can_decide_changes && (
                   <span className="mm-row">
-                    <button type="button" className="mm-button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, accept: true })}>
+                    <button
+                      type="button"
+                      className="mm-button"
+                      disabled={decide.isPending}
+                      onClick={() => decide.mutate({ id: r.id, accept: true })}
+                    >
                       Accepter
                     </button>
-                    <button type="button" className="mm-button mm-button--secondary" disabled={decide.isPending || !reason.trim()} onClick={() => decide.mutate({ id: r.id, accept: false })}>
+                    <button
+                      type="button"
+                      className="mm-button mm-button--secondary"
+                      disabled={decide.isPending || !reason.trim()}
+                      onClick={() => decide.mutate({ id: r.id, accept: false })}
+                    >
                       Refuser (motif requis)
                     </button>
                   </span>
@@ -231,18 +275,35 @@ function OrderPanel(props: { id: string }) {
           ))}
         </div>
       )}
-      {o.transitions.some((t) => t.blocked_reason) && <p className="mm-muted">{o.transitions.find((t) => t.blocked_reason)?.blocked_reason}</p>}
+      {o.transitions.some((t) => t.blocked_reason) && (
+        <p className="mm-muted">{o.transitions.find((t) => t.blocked_reason)?.blocked_reason}</p>
+      )}
       <h3>Notes internes</h3>
       <ul>
         {o.notes.map((n) => (
           <li key={n.id}>
-            {n.body} <small className="mm-muted">— {n.author ?? 'Équipe'}, {date(n.created_at)}</small>
+            {n.body}{' '}
+            <small className="mm-muted">
+              — {n.author ?? 'Équipe'}, {date(n.created_at)}
+            </small>
           </li>
         ))}
       </ul>
       <div className="mm-row">
-        <input className="mm-input" aria-label="Nouvelle note" placeholder="Note non visible du client" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-        <button type="button" className="mm-button mm-button--secondary" disabled={!note.trim() || saveNote.isPending} onClick={() => saveNote.mutate()}>
+        <input
+          className="mm-input"
+          aria-label="Nouvelle note"
+          placeholder="Note non visible du client"
+          maxLength={1000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <button
+          type="button"
+          className="mm-button mm-button--secondary"
+          disabled={!note.trim() || saveNote.isPending}
+          onClick={() => saveNote.mutate()}
+        >
           Ajouter la note
         </button>
       </div>
@@ -250,7 +311,10 @@ function OrderPanel(props: { id: string }) {
       <ul>
         {[...o.events].reverse().map((e, i) => (
           <li key={i}>
-            {e.comment ?? STATUS_LABELS[e.to_status]} <small className="mm-muted">— {STATUS_LABELS[e.to_status]}, {date(e.created_at)}</small>
+            {e.comment ?? STATUS_LABELS[e.to_status]}{' '}
+            <small className="mm-muted">
+              — {STATUS_LABELS[e.to_status]}, {date(e.created_at)}
+            </small>
           </li>
         ))}
       </ul>

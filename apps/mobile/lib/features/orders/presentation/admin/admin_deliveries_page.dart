@@ -11,6 +11,7 @@ import '../../../catalog/data/catalog_repository.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/admin_orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
+import '../payments_widgets.dart';
 import 'admin_orders_page.dart';
 
 final deliveriesProvider = FutureProvider.autoDispose.family<List<DeliveryRow>, bool>(
@@ -182,7 +183,9 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                           ],
                         ),
                         Text(
-                          'À encaisser : ${fcfa(d.totalFcfa)}',
+                          d.balanceFcfa < d.totalFcfa
+                              ? 'Reste à encaisser : ${fcfa(d.balanceFcfa)} sur ${fcfa(d.totalFcfa)}'
+                              : 'À encaisser : ${fcfa(d.totalFcfa)}',
                           style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
@@ -200,6 +203,34 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                               OutlinedButton(
                                 onPressed: _busy ? null : () => _transition(d, t.to),
                                 child: Text(deliveryActionLabel(t.to)),
+                              ),
+                            if (perms.contains('payments.record') && d.balanceFcfa > 0)
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: MmColors.primary,
+                                  foregroundColor: MmColors.onPrimary,
+                                ),
+                                icon: const Icon(Icons.add_card),
+                                label: const Text('Encaisser'),
+                                onPressed: _busy
+                                    ? null
+                                    : () async {
+                                        final receipt = await showRecordPaymentSheet(
+                                          context,
+                                          orderId: d.id,
+                                          orderNumber: d.number,
+                                          balanceFcfa: d.balanceFcfa,
+                                        );
+                                        if (receipt == null) return;
+                                        ref.invalidate(deliveriesProvider);
+                                        if (context.mounted) {
+                                          MmToast.show(
+                                            context,
+                                            'Encaissement enregistré : reçu $receipt.',
+                                            kind: MmBannerKind.success,
+                                          );
+                                        }
+                                      },
                               ),
                             if (manager)
                               TextButton.icon(

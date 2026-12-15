@@ -139,6 +139,7 @@ class DeliveryRow {
     required this.totalFcfa,
     required this.articles,
     required this.transitions,
+    this.balanceFcfa = 0,
     this.address,
     this.deliveryDate,
     this.courierId,
@@ -153,6 +154,7 @@ class DeliveryRow {
     contactPhone: j['contact_phone'] as String,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
     articles: (j['articles'] as num? ?? 0).toInt(),
+    balanceFcfa: (j['balance_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
     address: j['address'] == null ? null : Map<String, dynamic>.from(j['address'] as Map),
     deliveryDate: j['delivery_date'] == null ? null : DateTime.parse(j['delivery_date'] as String),
     courierId: j['courier_id'] as String?,
@@ -170,6 +172,9 @@ class DeliveryRow {
   final String status;
   final String contactPhone;
   final int totalFcfa;
+
+  /// Reste à payer (lot 8.3).
+  final int balanceFcfa;
   final int articles;
   final Map<String, dynamic>? address;
   final DateTime? deliveryDate;

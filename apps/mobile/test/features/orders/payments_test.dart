@@ -1,0 +1,153 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/design_system/components/mm_toast.dart';
+import 'package:monmood/features/orders/data/orders_repository.dart';
+import 'package:monmood/features/orders/data/payments_repository.dart';
+import 'package:monmood/features/orders/presentation/admin/admin_payments_page.dart';
+import 'package:monmood/features/orders/presentation/payments_widgets.dart';
+
+class _Repo extends Mock implements PaymentsRepository {}
+
+OrderDetail _order({List<Map<String, dynamic>> payments = const [], int paid = 0}) => OrderDetail.fromJson({
+  'id': 'o1',
+  'number': 'MM-000001',
+  'status': 'collected',
+  'fulfillment': 'pickup',
+  'contact_phone': '+22670000001',
+  'items_total_fcfa': 10000,
+  'delivery_fee_fcfa': 0,
+  'total_fcfa': 10000,
+  'created_at': '2026-12-15T09:30:00Z',
+  'paid_fcfa': paid,
+  'balance_fcfa': 10000 - paid,
+  'payments': payments,
+  'items': const [],
+  'events': const [],
+  'change_requests': const [],
+});
+
+final _receipt = {
+  'id': 'p1',
+  'receipt_number': 'REC-000001',
+  'amount_fcfa': 4000,
+  'method': 'mobile_money',
+  'reference': 'OM-123',
+  'received_at': '2026-12-15T10:00:00Z',
+  'voided': false,
+  'received_by': 'Fatou K.',
+};
+
+void main() {
+  late _Repo repo;
+  setUpAll(() => registerFallbackValue(PaymentMethod.cash));
+  setUp(() {
+    repo = _Repo();
+    when(
+      () => repo.record(
+        any(),
+        amountFcfa: any(named: 'amountFcfa'),
+        method: any(named: 'method'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+        reference: any(named: 'reference'),
+        note: any(named: 'note'),
+      ),
+    ).thenAnswer((_) async => 'REC-000002');
+    when(() => repo.voidPayment(any(), any())).thenAnswer((_) async {});
+  });
+  tearDown(MmToast.hide);
+
+  Future<void> pump(WidgetTester tester, Widget child, Set<String> perms) async {
+    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          paymentsRepositoryProvider.overrideWithValue(repo),
+          myPermissionsProvider.overrideWith((ref) async => perms),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('client : reçus, payé, reste à payer, sans action', (tester) async {
+    await pump(tester, PaymentsTile(order: _order(payments: [_receipt], paid: 4000)), const {});
+    expect(find.textContaining('REC-000001'), findsOneWidget);
+    expect(find.textContaining('OM-123'), findsOneWidget);
+    expect(find.textContaining('Fatou'), findsNothing, reason: 'nom de l’équipe masqué au client');
+    expect(find.text('Encaisser'), findsNothing);
+    expect(find.text('Annuler'), findsNothing);
+  });
+
+  testWidgets('caissier : encaisser le reste (mobile money, référence)', (tester) async {
+    var changed = 0;
+    await pump(
+      tester,
+      PaymentsTile(
+        order: _order(payments: [_receipt], paid: 4000),
+        staff: true,
+        onChanged: () => changed++,
+      ),
+      {'payments.record'},
+    );
+    expect(find.text('Annuler'), findsNothing, reason: 'payments.void requis');
+    await tester.tap(find.text('Encaisser'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('payment-amount'))).controller!.text, '6000');
+    await tester.tap(find.text('Mobile money'));
+    await tester.enterText(find.widgetWithText(TextField, 'Référence de la transaction (facultatif)'), 'OM-456');
+    await tester.tap(find.text('Enregistrer l’encaissement'));
+    await tester.pumpAndSettle();
+    verify(
+      () => repo.record(
+        'o1',
+        amountFcfa: 6000,
+        method: PaymentMethod.mobileMoney,
+        idempotencyKey: any(named: 'idempotencyKey'),
+        reference: 'OM-456',
+        note: null,
+      ),
+    ).called(1);
+    expect(changed, 1);
+    expect(find.textContaining('reçu REC-000002'), findsOneWidget);
+  });
+
+  testWidgets('responsable : annulation avec motif', (tester) async {
+    await pump(tester, PaymentsTile(order: _order(payments: [_receipt], paid: 4000), staff: true), {
+      'payments.record',
+      'payments.void',
+    });
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Erreur de montant');
+    await tester.pump();
+    await tester.tap(find.text('Annuler l’encaissement'));
+    await tester.pumpAndSettle();
+    verify(() => repo.voidPayment('p1', 'Erreur de montant')).called(1);
+  });
+
+  testWidgets('journal de caisse : total et répartition', (tester) async {
+    when(() => repo.journal(any(), any())).thenAnswer(
+      (_) async => (
+        items: [
+          JournalEntry.fromJson({..._receipt, 'order_id': 'o1', 'order_number': 'MM-000001'}),
+        ],
+        totalFcfa: 4000,
+        byMethod: {PaymentMethod.mobileMoney: 4000},
+        canVoid: false,
+      ),
+    );
+    await pump(tester, const SizedBox(height: 1600, child: AdminPaymentsPage()), {'payments.record'});
+    expect(find.byKey(const ValueKey('journal-total')), findsOneWidget);
+    expect(find.textContaining('Mobile money : 4'), findsOneWidget);
+    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('Annuler'), findsNothing);
+  });
+}

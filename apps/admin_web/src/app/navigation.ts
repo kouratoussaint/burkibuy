@@ -18,7 +18,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/tarification', label: 'Tarification', anyOf: ['pricing.read', 'pricing.manage'] },
   { path: '/clients', label: 'Clients', anyOf: ['customers.read'], milestone: 'J7' },
   { path: '/livraisons', label: 'Livraisons', anyOf: ['deliveries.manage', 'orders.manage'] },
-  { path: '/paiements', label: 'Paiements', anyOf: ['payments.record'], milestone: 'J8' },
+  { path: '/paiements', label: 'Paiements', anyOf: ['payments.record', 'payments.void'] },
   { path: '/utilisateurs', label: 'Utilisateurs & Rôles', anyOf: ['users.manage'] },
   { path: '/statistiques', label: 'Statistiques & Rapports', anyOf: ['stats.read'], milestone: 'J7' },
   { path: '/fichiers', label: 'Fichiers de production', anyOf: ['production.files'], milestone: 'J8' },
@@ -34,7 +34,10 @@ export const PERSONALIZATION_PATHS: readonly string[] = ['/personnalisation']
  * Menu filtré selon les permissions renvoyées par le serveur. Les modules pas encore livrés et, tant que la
  * personnalisation est en pause, ceux qui la concernent ne sont pas affichés (boutique d'abord, D20).
  */
-export function visibleNavItems(permissions: ReadonlySet<string>, options: { personalization?: boolean } = {}): NavItem[] {
+export function visibleNavItems(
+  permissions: ReadonlySet<string>,
+  options: { personalization?: boolean } = {},
+): NavItem[] {
   return NAV_ITEMS.filter(
     (item) =>
       !item.milestone &&

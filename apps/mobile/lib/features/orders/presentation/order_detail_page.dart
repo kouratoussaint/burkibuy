@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'payments_widgets.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
@@ -349,6 +350,7 @@ class _OrderView extends ConsumerWidget {
             Text('Paiement à la réception.', style: muted),
           ],
         ),
+        if (o.payments.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), PaymentsTile(order: o)],
         const SizedBox(height: MmSpace.s3),
         MmTile(
           title: 'Historique',

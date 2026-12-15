@@ -33,6 +33,15 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
   de ses propres livraisons, pas les confier à un autre.
 - Une livraison confiée n'est menée que par son livreur ou par un responsable. Le client voit la date prévue.
 
+## Règles du lot 8.3
+
+- Un encaissement est saisi par un rôle qui a `payments.record` (aujourd'hui : responsable et caissier, selon les rôles validés ; les livreurs n'ont pas cette permission). L'annulation demande `payments.void` (responsable) et un motif, conservé.
+- Moyens proposés : espèces, mobile money, autre (avec référence facultative). **Hypothèse à confirmer par la boutique.**
+- Un encaissement ne peut pas dépasser le reste à payer ; plusieurs encaissements partiels sont possibles. La saisie est idempotente (clé envoyée par l'appareil) : un double appui ne crée pas deux reçus.
+- Chaque encaissement reçoit un numéro de reçu `REC-000001` ; le client reçoit une notification « Paiement reçu » et voit ses reçus et le reste à payer dans le suivi.
+- Une commande livrée ou retirée passe automatiquement à « Clôturée » quand elle est entièrement payée ; l'annulation d'un encaissement rouvre une commande clôturée.
+- Les encaissements ne sont jamais supprimés (annulation tracée, journal d'audit).
+
 ## Avancement
 
 | Lot | État |
@@ -40,3 +49,4 @@ production (tâches, paquet, contrôle qualité) reste en pause avec la personna
 | Données de test | Fait (15/12/2026, demandé) : 20 T-shirts de démonstration sur staging et écran « Données de test » (voir rapport du jalon 7) |
 | 8.1 | Fait (15/12/2026) : écran Paramètres Android et Web ; RPC `admin_get_settings` / `admin_update_settings` avec contrôles ; frais de livraison par ville sans grille ; migration `20261215300000_parametres.sql`, 15 tests pgTAP |
 | 8.2 | Fait (15/12/2026) : module Livraisons Android et Web (mes livraisons / toutes), livreur et date prévue, départ, livrée avec note, échec avec motif et nouvelle date, retour ; appel et WhatsApp du client ; date prévue dans le suivi client ; migration `20261215320000_livraisons.sql`, 21 tests pgTAP |
+| 8.3 | Fait (15/12/2026) : encaissement à la réception (fiche commande Android et Web, bouton « Encaisser » dans les livraisons), reçus numérotés, reste à payer côté client, annulation avec motif, clôture automatique une fois payée, journal « Paiements » (période, total, répartition par moyen) ; migration `20261215340000_encaissements.sql`, 20 tests pgTAP |
