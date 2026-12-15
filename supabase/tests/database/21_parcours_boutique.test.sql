@@ -1,7 +1,7 @@
 -- Lot 7.4 : parcours simplifié d'une commande de la boutique, stock (S2, S3) et messages.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email) values
@@ -54,16 +54,15 @@ select is((select title from public.notifications where template_code = 'order.a
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select throws_ok($$select public.transition_order(id, 'approved', 'production_preparation') from o$$, '22023',
-  'Stock insuffisant pour préparer la commande : 1 article(s) TB-M en stock, 2 nécessaire(s). Enregistrez d''abord la réception dans Stock.',
-  'Préparation impossible sans les articles en stock');
-select public.stock_receive('30000000-0000-0000-0000-000000000001', 1);
 select is((select public.transition_order(id, 'approved', 'production_preparation') from o),
-  'production_preparation'::public.order_status, 'En préparation');
+  'production_preparation'::public.order_status, 'En préparation, même sans tout le stock (décision du 15/12)');
 reset role;
 
 select is((select (on_hand, reserved)::text from public.stock_levels where variant_id = '30000000-0000-0000-0000-000000000001'),
-  '(0,0)', 'S2 : les pièces sortent du stock à la préparation');
+  '(0,0)', 'La pièce en stock sort, la pièce manquante est libérée');
+select is((select body from public.notifications where template_code = 'team.stock.prepared_short'),
+  'La commande MM-000001 est en préparation alors que le stock enregistré ne la couvre pas : T-shirt Burkina · Noir · M (manque 1). Pensez à mettre le stock à jour.',
+  'L''équipe stock est alertée');
 select is((select title from public.notifications where template_code = 'order.in_production'), 'En préparation',
   'Client prévenu de la préparation');
 
@@ -110,14 +109,38 @@ select is((select count(*)::int from public.notifications where template_code = 
   'Aucune alerte quand le stock couvre la commande');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is((select public.transition_order(id, 'approved', 'cancelled', 'Client injoignable') from o2),
-  'cancelled'::public.order_status, 'Annulée par la boutique');
+select public.transition_order(id, 'approved', 'production_preparation') from o2;
 reset role;
 select is((select (on_hand, reserved)::text from public.stock_levels where variant_id = '30000000-0000-0000-0000-000000000001'),
-  '(3,0)', 'Annulation : réservation libérée');
-select is((select count(*)::int from o2, private.order_reserved(o2.id)), 0, 'Plus rien de réservé pour la commande annulée');
+  '(2,0)', 'Seconde commande préparée : une pièce sortie');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select is((select public.transition_order(id, 'production_preparation', 'cancelled', 'Client injoignable') from o2),
+  'cancelled'::public.order_status, 'Annulée par la boutique après préparation');
+reset role;
+select is((select (on_hand, reserved)::text from public.stock_levels where variant_id = '30000000-0000-0000-0000-000000000001'),
+  '(3,0)', 'Annulation après préparation : la pièce est réintégrée automatiquement (décision du 15/12)');
+select is((select note from public.stock_movements m join o2 on m.order_id = o2.id where kind = 'receipt'),
+  'Réintégration : commande MM-000002 annulée', 'Réintégration journalisée avec la commande');
+select is((select count(*)::int from o2, private.order_consumed(o2.id)), 0, 'Plus rien à réintégrer');
 select is((select comment from public.order_events e join o2 on e.order_id = o2.id where to_status = 'cancelled'),
   'Annulée par la boutique : Client injoignable', 'Motif d''annulation conservé');
+
+-- Annulation d'une commande confirmée (pas encore préparée) : réservation libérée.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select public.add_to_cart('20000000-0000-0000-0000-000000000001',
+  '[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":1}]');
+create temp table o3 on commit drop as
+select (public.place_order(gen_random_uuid(), 'pickup') ->> 'id')::uuid as id;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select public.transition_order(id, 'received', 'approved') from o3;
+select public.transition_order(id, 'approved', 'cancelled', 'Doublon') from o3;
+reset role;
+select is((select (on_hand, reserved)::text from public.stock_levels where variant_id = '30000000-0000-0000-0000-000000000001'),
+  '(3,0)', 'Annulation avant préparation : réservation libérée, stock inchangé');
 
 -- Une création personnalisée garde son parcours.
 select ok((select count(*) from public.order_status_transitions
