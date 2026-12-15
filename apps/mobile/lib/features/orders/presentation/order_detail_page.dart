@@ -118,16 +118,28 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     final o = detail.value;
     final whatsapp = ref.watch(supportWhatsappProvider).value;
     return Scaffold(
-      appBar: AppBar(title: Text(o?.number ?? 'Commande')),
+      backgroundColor: MmColors.surfaceMuted,
+      appBar: AppBar(title: Text(o == null ? 'Commande' : 'Commande ${o.number}')),
       bottomNavigationBar: o == null || (whatsapp == null && !o.canCancel && !o.canRequestChange)
           ? null
           : MmActionBar(
               children: [
                 if (whatsapp != null) ...[
-                  MmButton(
-                    label: 'Contacter la boutique',
-                    icon: Icons.chat_outlined,
-                    variant: MmButtonVariant.secondary,
+                  // Design A : bouton vert WhatsApp (texte #111827 sur vert, D2).
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: MmColors.success,
+                      foregroundColor: MmColors.onSuccess,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontFamily: MmFonts.heading,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    icon: const Icon(Icons.chat_outlined),
+                    label: const Text('Contacter la boutique'),
                     onPressed: () => _contact(whatsapp, o.number),
                   ),
                   if (o.canRequestChange) const SizedBox(height: MmSpace.s2),
@@ -196,33 +208,29 @@ class _OrderView extends ConsumerWidget {
       padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
         MmTile(
-          highlighted: true,
           children: [
-            Text(orderStatusLabel(o.status), style: text.titleLarge),
-            Text('Passée le ${_date(o.createdAt, time: true)}', style: muted),
-            const SizedBox(height: MmSpace.s3),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: step == null ? MmColors.border : MmColors.iconTint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    orderStatusLabel(o.status),
+                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: MmSpace.s2),
+                Expanded(child: Text('passée le ${_date(o.createdAt)}', style: muted)),
+              ],
+            ),
+            if (orderStatusHint(o.status, o.fulfillment) case final hint?) Text(hint, style: text.bodyMedium),
             if (step == null)
               const MmBanner(kind: MmBannerKind.warning, message: 'Cette commande est annulée.')
             else
-              for (var i = 0; i < steps.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    children: [
-                      Icon(
-                        i <= step ? Icons.check_circle : Icons.radio_button_unchecked,
-                        size: 20,
-                        color: i <= step ? MmColors.primary : MmColors.inkMuted,
-                        semanticLabel: i <= step ? 'Étape atteinte' : 'Étape à venir',
-                      ),
-                      const SizedBox(width: MmSpace.s2),
-                      Text(
-                        steps[i],
-                        style: i == step ? text.bodyLarge?.copyWith(fontWeight: FontWeight.w700) : text.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
+              OrderProgress(steps: steps, current: step),
           ],
         ),
         const SizedBox(height: MmSpace.s3),
@@ -625,6 +633,98 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Phrase d'explication du statut pour le client (parcours de la boutique, lot 7.4).
+String? orderStatusHint(String status, Fulfillment f) => switch (status) {
+  'received' => 'La boutique va confirmer votre commande.',
+  'approved' => 'La boutique a confirmé votre commande et réservé vos articles.',
+  'production_preparation' => 'La boutique prépare vos articles. Vous serez prévenu dès qu’ils sont prêts.',
+  'ready_for_pickup' => 'Votre commande vous attend à la boutique.',
+  'out_for_delivery' => 'Votre commande est en route.',
+  'delivered' || 'collected' || 'closed' => 'Merci pour votre achat ! Vous pouvez donner votre avis sur vos articles.',
+  _ => null,
+};
+
+/// Frise horizontale du design A : étapes passées en vert, étape en cours en orange, à venir en gris.
+class OrderProgress extends StatelessWidget {
+  const OrderProgress({super.key, required this.steps, required this.current});
+
+  final List<String> steps;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          Expanded(
+            child: Semantics(
+              label:
+                  '${steps[i]} : ${i < current
+                      ? 'étape passée'
+                      : i == current
+                      ? 'étape en cours'
+                      : 'étape à venir'}',
+              excludeSemantics: true,
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 30,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                height: 3,
+                                color: i == 0
+                                    ? Colors.transparent
+                                    : (i <= current ? MmColors.success : MmColors.border),
+                              ),
+                            ),
+                            Expanded(
+                              child: Container(
+                                height: 3,
+                                color: i == steps.length - 1
+                                    ? Colors.transparent
+                                    : (i < current ? MmColors.success : MmColors.border),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          width: i == current ? 28 : 24,
+                          height: i == current ? 28 : 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < current ? MmColors.success : (i == current ? MmColors.primary : MmColors.border),
+                            border: i == current ? Border.all(color: MmColors.iconTint, width: 4) : null,
+                          ),
+                          child: i < current ? const Icon(Icons.check, size: 16, color: MmColors.ink) : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    steps[i],
+                    textAlign: TextAlign.center,
+                    style: text.labelSmall?.copyWith(
+                      color: i <= current ? MmColors.ink : MmColors.inkMuted,
+                      fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

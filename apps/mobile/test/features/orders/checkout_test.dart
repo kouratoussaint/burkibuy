@@ -6,6 +6,7 @@ import 'package:monmood/features/cart/data/cart_repository.dart';
 import 'package:monmood/features/cart/presentation/cart_page.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/orders/data/orders_repository.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart' show PillButton;
 import 'package:monmood/features/orders/presentation/checkout_page.dart';
 import 'package:monmood/features/orders/presentation/my_orders_section.dart';
 import 'package:monmood/features/profile/data/profile_repository.dart';
@@ -86,8 +87,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder validate() =>
-      find.byWidgetPredicate((w) => w is Text && _plain(w.data ?? '').startsWith('Valider la commande'));
+  Finder validate() => find.text('Confirmer la commande');
+  String total(WidgetTester tester) => _plain(tester.widget<Text>(find.byKey(const ValueKey('checkout-total'))).data!);
 
   testWidgets('livraison : adresse par défaut, frais de la ville, total, commande confirmée', (tester) async {
     when(
@@ -100,12 +101,12 @@ void main() {
       ),
     ).thenAnswer((_) async => (id: 'o1', number: 'MM-000001', totalFcfa: 8812, replayed: false));
     await pump(tester, const CheckoutPage());
-    expect(_plain(tester.widget<Text>(validate()).data!), 'Valider la commande · 8 812 FCFA');
+    expect(total(tester), '8 812 FCFA');
     expect(find.text('Livraison · Bobo-Dioulasso'), findsOneWidget);
 
     await tester.tap(find.text('Bureau · Ouagadougou'));
     await tester.pumpAndSettle();
-    expect(_plain(tester.widget<Text>(validate()).data!), 'Valider la commande · 7 312 FCFA');
+    expect(total(tester), '7 312 FCFA');
 
     await tester.enterText(find.byType(TextField).last, 'Après 17 h');
     await tester.tap(validate());
@@ -142,7 +143,7 @@ void main() {
     await tester.tap(find.text('Retrait à la boutique'));
     await tester.pumpAndSettle();
     expect(find.text('Lieu de retrait communiqué par la boutique.'), findsOneWidget);
-    expect(_plain(tester.widget<Text>(validate()).data!), 'Valider la commande · 6 312 FCFA');
+    expect(total(tester), '6 312 FCFA');
     await tester.tap(validate());
     await tester.pumpAndSettle();
     expect(find.text('Pas de connexion internet.'), findsOneWidget);
@@ -166,7 +167,8 @@ void main() {
         .thenThrow(const CatalogFailure('Livraison indisponible pour « Bobo-Dioulasso ».'));
     await pump(tester, const CheckoutPage());
     expect(find.textContaining('Livraison indisponible'), findsOneWidget);
-    expect(find.text('Valider la commande'), findsOneWidget);
+    expect(find.text('Confirmer la commande'), findsOneWidget);
+    expect(tester.widget<PillButton>(find.byType(PillButton)).onPressed, isNull);
   });
 
   testWidgets('mes commandes : numéro, statut client, total', (tester) async {

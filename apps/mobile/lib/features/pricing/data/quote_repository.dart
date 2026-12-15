@@ -21,6 +21,7 @@ class Quote {
     this.zones = const [],
     this.quoteId,
     this.expiresAt,
+    this.promoSavingsFcfa = 0,
   });
 
   factory Quote.fromJson(Map<String, dynamic> j) {
@@ -43,6 +44,7 @@ class Quote {
       ],
       quoteId: j['quote_id'] as String?,
       expiresAt: j['expires_at'] == null ? null : DateTime.parse(j['expires_at'] as String),
+      promoSavingsFcfa: i('promo_savings_fcfa'),
     );
   }
 
@@ -63,6 +65,9 @@ class Quote {
   final List<({String zoneCode, String techniqueCode})> zones;
   final String? quoteId;
   final DateTime? expiresAt;
+
+  /// Économie due aux promotions de la boutique (lot 7.1).
+  final int promoSavingsFcfa;
 }
 
 class QuoteRepository {
