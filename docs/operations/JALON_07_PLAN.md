@@ -60,6 +60,7 @@ réglage `features.personalization` (faux par défaut).
 | --- | --- |
 | Icône | Fait (15/12/2026) : symbole du logo officiel extrait sans retouche, fond blanc ; icône Android classique et adaptative, Google Play 512 px, favicon admin Web (`scripts/brand/generate_icons.py`) |
 | 7.1 | Fait (15/12/2026) : prix de l'article et prix propre par variante, promotion (prix barré, dates), `private.variant_price` ; devis, panier et commande des articles de la boutique **sans grille** (la grille ne sert plus qu'aux frais de livraison et aux articles personnalisés) ; saisie dans l'admin Android et Web ; fiche article : prix, ancien prix barré, réduction, quantité, « Ajouter au panier » et « Commander » ; personnalisation masquée (onglet Créer, Mes créations, collections) par `features.personalization` ; 22 tests pgTAP |
+| 7.2 | Fait (15/12/2026) : accueil façon AliExpress (Promotions, Nouveautés, Meilleures ventes sur 90 jours, Tous nos articles), cartes avec prix, ancien prix barré et pastille de réduction, Boutique avec tri (pertinence, nouveautés, prix croissant ou décroissant) et filtre « En promotion », articles sans prix masqués ; RPC publique `shop_best_sellers` (totaux par article, commandes annulées exclues) ; 5 tests pgTAP |
 
 **Livraison** : tant qu'aucune grille n'est publiée avec des frais de livraison, seul le retrait est possible. Pour
 livrer, publier une grille (Tarification) contenant au moins une règle « Livraison » ; ses autres règles ne

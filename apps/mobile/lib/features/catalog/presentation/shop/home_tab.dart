@@ -20,16 +20,21 @@ import 'shop_widgets.dart';
 /// « Nos collections » (modèles prédéfinis, lot 4.6) apparaît dès qu'une collection est
 /// publiée ; « Nos produits » présente le catalogue publié.
 class HomeTab extends ConsumerWidget {
-  const HomeTab({super.key, required this.onOpenShop, required this.onCreate});
+  const HomeTab({super.key, required this.onOpenShop, required this.onCreate, this.onOpenShopFilter});
 
   /// Ouvre la Boutique, filtrée sur une catégorie (null = toutes).
   final ValueChanged<String?> onOpenShop;
   final VoidCallback onCreate;
 
+  /// Ouvre la Boutique avec un filtre ou un tri (promotions, nouveautés).
+  final ValueChanged<ShopFilter>? onOpenShopFilter;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(shopCatalogProvider);
-    final text = Theme.of(context).textTheme;
+    final personalization = personalizationEnabled(ref);
+    final bestIds = ref.watch(bestSellersProvider).value ?? const <String>[];
+    void openFilter(ShopFilter f) => onOpenShopFilter == null ? onOpenShop(null) : onOpenShopFilter!(f);
 
     return RefreshIndicator(
       color: MmColors.primary,
@@ -39,7 +44,7 @@ class HomeTab extends ConsumerWidget {
         children: [
           const Row(children: [MmLogo(height: 44), Spacer(), NotificationBell()]),
           const SizedBox(height: MmSpace.s3),
-          _Hero(onCreate: onCreate),
+          _Hero(onCreate: onCreate, label: personalization ? 'Créer mon Mood' : 'Découvrir la boutique'),
           const SizedBox(height: MmSpace.s4),
           ...switch (catalog) {
             AsyncData(:final value) => [
@@ -49,26 +54,7 @@ class HomeTab extends ConsumerWidget {
                 const SizedBox(height: MmSpace.s4),
               ],
               if (personalizationEnabled(ref)) const HomeCollectionsSection(),
-              _SectionHeader(title: 'Nos produits', onSeeAll: () => onOpenShop(null)),
-              const SizedBox(height: MmSpace.s2),
-              if (value.products.isEmpty)
-                Text('Le catalogue arrive bientôt.', style: text.bodyMedium)
-              else
-                SizedBox(
-                  height: 224,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: value.products.take(10).length,
-                    separatorBuilder: (_, _) => const SizedBox(width: MmSpace.s3),
-                    itemBuilder: (_, i) {
-                      final p = value.products[i];
-                      return SizedBox(
-                        width: 160,
-                        child: ProductCard(product: p, onTap: () => context.push(ProductPage.routeFor(p.id))),
-                      );
-                    },
-                  ),
-                ),
+              ..._sections(context, value, personalization, bestIds, openFilter),
             ],
             AsyncError(:final error) => [
               MmBanner(
@@ -87,12 +73,98 @@ class HomeTab extends ConsumerWidget {
       ),
     );
   }
+
+  /// Sections façon AliExpress (lot 7.2) : promotions, nouveautés, meilleures ventes, tous les articles.
+  List<Widget> _sections(
+    BuildContext context,
+    ShopCatalog catalog,
+    bool personalization,
+    List<String> bestIds,
+    ValueChanged<ShopFilter> openFilter,
+  ) {
+    final now = DateTime.now();
+    final text = Theme.of(context).textTheme;
+    final all = const ShopFilter().apply(catalog, now: now, forSaleOnly: !personalization);
+    if (all.isEmpty) return [Text('Le catalogue arrive bientôt.', style: text.bodyMedium)];
+    final promos = all.where((p) => p.onPromo(now)).take(10).toList();
+    final newest = const ShopFilter(sort: ShopSort.newest).apply(catalog, now: now, forSaleOnly: !personalization);
+    final byId = {for (final p in all) p.id: p};
+    final best = [for (final id in bestIds) ?byId[id]].take(10).toList();
+    void open(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
+    return [
+      if (promos.isNotEmpty) ...[
+        _SectionHeader(title: 'Promotions', onSeeAll: () => openFilter(const ShopFilter(promoOnly: true))),
+        const SizedBox(height: MmSpace.s2),
+        _ProductStrip(key: const ValueKey('strip-promos'), products: promos, onOpen: open),
+        const SizedBox(height: MmSpace.s4),
+      ],
+      _SectionHeader(
+        title: 'Nouveautés',
+        onSeeAll: () => openFilter(const ShopFilter(sort: ShopSort.newest)),
+      ),
+      const SizedBox(height: MmSpace.s2),
+      _ProductStrip(key: const ValueKey('strip-newest'), products: newest.take(10).toList(), onOpen: open),
+      const SizedBox(height: MmSpace.s4),
+      if (best.isNotEmpty) ...[
+        const _SectionHeader(title: 'Meilleures ventes'),
+        const SizedBox(height: MmSpace.s2),
+        _ProductStrip(key: const ValueKey('strip-best'), products: best, onOpen: open),
+        const SizedBox(height: MmSpace.s4),
+      ],
+      _SectionHeader(title: 'Tous nos articles', onSeeAll: () => openFilter(const ShopFilter())),
+      const SizedBox(height: MmSpace.s2),
+      GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: MmSpace.s3,
+          crossAxisSpacing: MmSpace.s3,
+          childAspectRatio: 0.66,
+        ),
+        itemCount: all.take(20).length,
+        itemBuilder: (_, i) => ProductCard(product: all[i], onTap: () => open(all[i])),
+      ),
+      if (all.length > 20) ...[
+        const SizedBox(height: MmSpace.s3),
+        MmButton(
+          label: 'Voir toute la boutique',
+          variant: MmButtonVariant.secondary,
+          onPressed: () => openFilter(const ShopFilter()),
+        ),
+      ],
+    ];
+  }
+}
+
+/// Rangée horizontale de cartes.
+class _ProductStrip extends StatelessWidget {
+  const _ProductStrip({super.key, required this.products, required this.onOpen});
+
+  final List<ShopProduct> products;
+  final ValueChanged<ShopProduct> onOpen;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 250,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: products.length,
+      separatorBuilder: (_, _) => const SizedBox(width: MmSpace.s3),
+      itemBuilder: (_, i) => SizedBox(
+        width: 160,
+        child: ProductCard(product: products[i], onTap: () => onOpen(products[i])),
+      ),
+    ),
+  );
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.onCreate});
+  const _Hero({required this.onCreate, required this.label});
 
   final VoidCallback onCreate;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +191,7 @@ class _Hero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: MmSpace.s3),
-        MmButton(label: 'Créer mon Mood', icon: Icons.arrow_forward, onPressed: onCreate),
+        MmButton(label: label, icon: Icons.arrow_forward, onPressed: onCreate),
       ],
     );
   }
@@ -171,21 +243,22 @@ class _CategoryShortcuts extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.onSeeAll});
+  const _SectionHeader({required this.title, this.onSeeAll});
 
   final String title;
-  final VoidCallback onSeeAll;
+  final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-        TextButton(
-          onPressed: onSeeAll,
-          style: TextButton.styleFrom(foregroundColor: MmColors.ink),
-          child: const Text('Voir tout'),
-        ),
+        if (onSeeAll != null)
+          TextButton(
+            onPressed: onSeeAll,
+            style: TextButton.styleFrom(foregroundColor: MmColors.ink),
+            child: const Text('Voir tout'),
+          ),
       ],
     );
   }

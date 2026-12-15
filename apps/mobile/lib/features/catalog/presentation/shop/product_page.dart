@@ -230,6 +230,27 @@ class _ProductPageState extends ConsumerState<ProductPage> {
             const SizedBox(height: MmSpace.s2),
             Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
           ],
+          if (forSale) ...[
+            const SizedBox(height: MmSpace.s3),
+            Wrap(
+              spacing: MmSpace.s3,
+              runSpacing: MmSpace.s1,
+              children: [
+                for (final (icon, label) in const [
+                  (Icons.payments_outlined, 'Paiement à la réception'),
+                  (Icons.local_shipping_outlined, 'Livraison ou retrait'),
+                ])
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 16, color: MmColors.inkMuted),
+                      const SizedBox(width: 4),
+                      Text(label, style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+                    ],
+                  ),
+              ],
+            ),
+          ],
           if (widget.templateId != null) ...[
             const SizedBox(height: MmSpace.s4),
             if (template == null)
