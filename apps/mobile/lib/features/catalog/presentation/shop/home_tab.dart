@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../notifications/presentation/notifications_page.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_logo.dart';
-import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../personalization/presentation/collections_page.dart';
 import '../../data/catalog_repository.dart';
@@ -36,17 +36,7 @@ class HomeTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSpace.s2, MmSizes.pageGutter, MmSpace.s6),
         children: [
-          Row(
-            children: [
-              const MmLogo(height: 44),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Notifications',
-                icon: const Icon(Icons.notifications_none, color: MmColors.ink),
-                onPressed: () => MmToast.show(context, 'Les notifications arrivent avec les commandes (jalon 6).'),
-              ),
-            ],
-          ),
+          const Row(children: [MmLogo(height: 44), Spacer(), NotificationBell()]),
           const SizedBox(height: MmSpace.s3),
           _Hero(onCreate: onCreate),
           const SizedBox(height: MmSpace.s4),

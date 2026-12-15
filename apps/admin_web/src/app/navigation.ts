@@ -21,7 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/utilisateurs', label: 'Utilisateurs & Rôles', anyOf: ['users.manage'] },
   { path: '/statistiques', label: 'Statistiques & Rapports', anyOf: ['stats.read'], milestone: 'J7' },
   { path: '/fichiers', label: 'Fichiers de production', anyOf: ['production.files'], milestone: 'J8' },
-  { path: '/notifications', label: 'Notifications', anyOf: ['notifications.manage'], milestone: 'J6' },
+  { path: '/notifications', label: 'Notifications', anyOf: ['notifications.manage'] },
   { path: '/parametres', label: 'Paramètres', anyOf: ['settings.manage'], milestone: 'J7' },
 ]
 

@@ -11,7 +11,7 @@ coupure ne crée aucun doublon.
 | 6.3 | Panier : création ou modèle « Commander » (D12), variante, quantité, répartition par tailles | M3 |
 | 6.4 | Tunnel de commande, `place_order` idempotent, adresse, livraison ou retrait | A8, M8 |
 | 6.5 | Suivi client, demandes de modification | M6 |
-| 6.6 | Notifications in-app et push (Firebase, T5) | M10, M11 |
+| 6.6 | Notifications in-app et push (Firebase, T5) | M10 (tout), M11 (+22667402044) |
 
 ## Questions métier en attente : traitées comme des réglages, sans valeur supposée
 
@@ -38,6 +38,7 @@ coupure ne crée aucun doublon.
 | 6.3 | Fait (15/12/2026) : `cart_items` / `cart_item_lines` (écriture par RPC seulement), `add_to_cart` (dernière version enregistrée d'une création, ou modèle D12), `update_cart_item` (tailles M3, technique M1), `get_cart` (devis recalculé ligne par ligne, motif si non chiffrable) ; Android : « Ajouter au panier » dans l'aperçu, « Commander » d'un modèle, écran Panier (onglet Commandes), bouton de commande inactif jusqu'au lot 6.4 ; 20 tests pgTAP |
 | 6.4 | Fait (15/12/2026) : `orders`, `order_items`, `order_item_lines`, `order_events` (lecture : client ou orders.read ; écriture par RPC), `place_order` (une transaction : devis recalculés et enregistrés, instantanés, statut « reçue » journalisé, panier vidé ; clé d'idempotence avec verrou ; total affiché vérifié), `delivery_quote`, numéro `MM-000001` ; création commandée non supprimable ; Android : tunnel Commander (mode, adresse, note, récapitulatif, confirmation), « Mes commandes » ; frais par ville choisis dans la liste des villes (Web et Android) ; 26 tests pgTAP |
 | 6.5 | Fait (15/12/2026) : `get_order` (suivi complet, actions permises calculées par le serveur), `cancel_order` (M6 en réglage, rejouable), `change_requests` + `request_order_change` (message, et proposition de la dernière version de la création chiffrée avec l'écart de prix) + `withdraw_change_request` ; Android : écran de suivi (frise, demandes, articles, remise, montant, historique), annulation avec motif, demande de modification ; 26 tests pgTAP |
+| 6.6 | Fait (15/12/2026) : notifications in-app (modèles modifiables, événements de commande, alertes d'équipe, Realtime), écran Notifications ADM-14 et cloche, administration des canaux et modèles (Android et Web), file d'envoi des canaux push / WhatsApp / SMS / e-mail (M10 « tout ») en attente de leurs fournisseurs, jetons d'appareil prêts, bouton « Contacter l'atelier » WhatsApp (M11) ; 27 tests pgTAP. Détail : `docs/architecture/NOTIFICATIONS.md` |
 
 ## Calcul du devis (provisoire, à valider par l'atelier)
 

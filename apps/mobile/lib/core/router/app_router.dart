@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/notifications/presentation/admin_notifications_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/checkout_page.dart';
 import '../../features/cart/presentation/cart_page.dart';
@@ -144,6 +146,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: CreditsPage.route, builder: (_, _) => const CreditsPage()),
       GoRoute(path: CartPage.route, builder: (_, _) => const CartPage()),
       GoRoute(path: CheckoutPage.route, builder: (_, _) => const CheckoutPage()),
+      GoRoute(path: NotificationsPage.route, builder: (_, _) => const NotificationsPage()),
+      GoRoute(path: AdminNotificationsPage.route, builder: (_, _) => const AdminNotificationsPage()),
       GoRoute(
         path: OrderDetailPage.route,
         builder: (_, state) => OrderDetailPage(orderId: state.pathParameters['id']!),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -10,12 +11,29 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
+import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
 
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
 );
+
+/// Numéro WhatsApp de l'atelier (M11, réglage public `support.whatsapp_e164`).
+final supportWhatsappProvider = FutureProvider.autoDispose<String?>(
+  (ref) => ref.watch(notificationsRepositoryProvider).supportWhatsapp(),
+);
+
+/// Ouverture d'un lien externe (remplaçable dans les tests).
+final externalLinkLauncherProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
+
+/// Lien WhatsApp vers l'atelier avec un message prérempli citant la commande.
+Uri whatsappLink(String e164, String orderNumber) => Uri.https('wa.me', '/${e164.replaceAll('+', '')}', {
+  'text': 'Bonjour MON MOOD., je vous contacte au sujet de ma commande $orderNumber.',
+});
 
 String _date(DateTime d, {bool time = false}) {
   final l = d.toLocal();
@@ -70,6 +88,13 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     );
   }
 
+  Future<void> _contact(String e164, String number) async {
+    final opened = await ref.read(externalLinkLauncherProvider)(whatsappLink(e164, number));
+    if (!opened && mounted) {
+      MmToast.show(context, 'WhatsApp n’a pas pu s’ouvrir. Numéro de l’atelier : $e164', kind: MmBannerKind.warning);
+    }
+  }
+
   Future<void> _requestChange(OrderDetail o) async {
     final sent = await showModalBottomSheet<bool>(
       context: context,
@@ -90,12 +115,22 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
   Widget build(BuildContext context) {
     final detail = ref.watch(orderDetailProvider(widget.orderId));
     final o = detail.value;
+    final whatsapp = ref.watch(supportWhatsappProvider).value;
     return Scaffold(
       appBar: AppBar(title: Text(o?.number ?? 'Commande')),
-      bottomNavigationBar: o == null || (!o.canCancel && !o.canRequestChange)
+      bottomNavigationBar: o == null || (whatsapp == null && !o.canCancel && !o.canRequestChange)
           ? null
           : MmActionBar(
               children: [
+                if (whatsapp != null) ...[
+                  MmButton(
+                    label: 'Contacter l’atelier',
+                    icon: Icons.chat_outlined,
+                    variant: MmButtonVariant.secondary,
+                    onPressed: () => _contact(whatsapp, o.number),
+                  ),
+                  if (o.canRequestChange) const SizedBox(height: MmSpace.s2),
+                ],
                 if (o.canRequestChange)
                   MmButton(
                     label: 'Demander une modification',
