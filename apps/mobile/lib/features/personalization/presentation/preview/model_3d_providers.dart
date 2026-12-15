@@ -32,6 +32,7 @@ final productModel3dProvider = FutureProvider.autoDispose.family<Model3d?, Strin
       url: ref.read(product3dRepositoryProvider).publicUrl(row.storagePath!),
       fileName: row.fileName ?? '',
       layout: row.layout,
+      credit: row.credit,
     );
   } on Object {
     return null;

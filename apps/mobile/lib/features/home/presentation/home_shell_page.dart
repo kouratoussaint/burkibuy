@@ -15,6 +15,7 @@ import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_tab.dart';
 import '../../personalization/presentation/creations_providers.dart';
 import '../../personalization/presentation/my_creations_page.dart';
+import '../../profile/presentation/credits_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
@@ -253,6 +254,7 @@ class _ProfileTab extends ConsumerWidget {
               onTap: () => context.push(MyCreationsPage.route),
             ),
             _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
+            _MenuRow(icon: Icons.info_outline, label: 'Crédits', onTap: () => context.push(CreditsPage.route)),
             if (isStaff)
               _MenuRow(
                 icon: Icons.admin_panel_settings_outlined,

@@ -22,6 +22,9 @@ class GlbReport {
   /// Disposition des faces décrite par le fichier (extras « monmood »), sinon null.
   Map<String, dynamic>? layout;
 
+  /// Crédit lu dans le fichier (titre, auteur, licence, source ; convention Sketchfab), sinon null.
+  Map<String, String>? credit;
+
   bool get ok => errors.isEmpty;
 }
 
@@ -144,6 +147,17 @@ GlbReport inspectGlb(Uint8List bytes) {
   if (bytes.length > 2 * 1024 * 1024) report.warnings.add('Plus de 2 Mo : chargement plus long sur réseau mobile.');
 
   final asset = gltf['asset'] as Map<String, dynamic>?;
+  final assetExtras = asset?['extras'];
+  if (assetExtras is Map<String, dynamic>) {
+    final credit = {
+      for (final k in const ['title', 'author', 'license', 'source'])
+        if (assetExtras[k] is String && (assetExtras[k] as String).trim().isNotEmpty)
+          k: (assetExtras[k] as String).trim().length > 300
+              ? (assetExtras[k] as String).trim().substring(0, 300)
+              : (assetExtras[k] as String).trim(),
+    };
+    if (credit.isNotEmpty) report.credit = credit;
+  }
   final raw =
       (asset?['extras'] as Map<String, dynamic>?)?['monmood'] ?? (gltf['extras'] as Map<String, dynamic>?)?['monmood'];
   if (raw != null) {

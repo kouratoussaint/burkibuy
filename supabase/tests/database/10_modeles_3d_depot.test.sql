@@ -1,7 +1,7 @@
 -- Lot 5.5 : dépôt d'un vrai modèle 3D (GLB) par l'admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'manager@test.bf'),
@@ -53,13 +53,18 @@ select lives_ok($$insert into public.product_3d_models (product_id, model_key, s
     storage_path = excluded.storage_path, file_name = excluded.file_name, file_size = excluded.file_size,
     layout = excluded.layout$$,
   'Modèle de l''atelier associé (upsert PostgREST, disposition décrite par le fichier)');
+select lives_ok($$update public.product_3d_models set credit =
+  '{"title":"T Shirt","author":"funlab117 (https://sketchfab.com/funlab117)","license":"CC-BY-4.0"}'$$,
+  'Crédit du fichier enregistré');
+select throws_ok($$update public.product_3d_models set credit = '{"auteur":"x"}'$$, '23514', null,
+  'Crédit : champs connus seulement');
 select throws_ok($$update public.product_3d_models set file_name = null$$, '23514', null,
   'Nom et taille vont avec le fichier');
-select lives_ok($$insert into public.product_3d_models (product_id, model_key, storage_path, file_name, file_size, layout) values
-  ('20000000-0000-0000-0000-000000000001', 'tshirt', null, null, null, null)
+select lives_ok($$insert into public.product_3d_models (product_id, model_key, storage_path, file_name, file_size, layout, credit) values
+  ('20000000-0000-0000-0000-000000000001', 'tshirt', null, null, null, null, null)
   on conflict (product_id) do update set product_id = excluded.product_id, model_key = excluded.model_key,
     storage_path = excluded.storage_path, file_name = excluded.file_name, file_size = excluded.file_size,
-    layout = excluded.layout$$,
+    layout = excluded.layout, credit = excluded.credit$$,
   'Retour au modèle provisoire');
 -- Comme l'API Storage : suppression directe permise avec ce réglage (pile Supabase réelle) ; RLS toujours appliquée.
 select set_config('storage.allow_delete_query', 'true', true);

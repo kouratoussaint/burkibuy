@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inspectGlb, layoutError } from './glb'
+import { creditLine, inspectGlb, layoutError } from './glb'
 import { makeGlb, validGltf } from './glbFixture'
 
 const layout = {
@@ -60,6 +60,19 @@ describe('contrôle d’un fichier GLB (lot 5.5)', () => {
     expect(inspectGlb(makeGlb(validGltf(1000, layout))).layout).toEqual(layout)
     const bad = { ...layout, faces: { front: { ...layout.faces.front, uv: [0, 0, 1.2, 1] } } }
     expect(inspectGlb(makeGlb(validGltf(1000, bad))).errors.join()).toMatch(/uv/)
+  })
+
+  it('crédit lu dans le fichier (convention Sketchfab), même libellé qu’Android', () => {
+    const g = validGltf()
+    ;(g.asset as Record<string, unknown>).extras = {
+      author: 'funlab117 (https://sketchfab.com/funlab117)',
+      license: 'CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
+      title: 'T Shirt',
+    }
+    const r = inspectGlb(makeGlb(g))
+    expect(r.credit).toEqual({ author: 'funlab117 (https://sketchfab.com/funlab117)', license: 'CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)', title: 'T Shirt' })
+    expect(creditLine(r.credit!)).toBe('« T Shirt » — funlab117 — licence CC-BY-4.0')
+    expect(inspectGlb(makeGlb(validGltf())).credit).toBeNull()
   })
 
   it('mêmes règles que la base pour la disposition', () => {

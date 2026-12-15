@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { inspectGlb, type GlbReport } from './glb'
+import { creditLine, inspectGlb, type GlbReport } from './glb'
 import {
   getProductModel3d,
   megabytes,
@@ -40,6 +40,7 @@ export function Model3dSection({ productId }: { productId: string }) {
         key: kind as Model3dKey,
         file: file!,
         layout: report?.layout ?? null,
+        credit: report?.credit ?? null,
         previousPath: current.data?.storagePath,
       }),
     onSuccess: () => {
@@ -100,6 +101,7 @@ export function Model3dSection({ productId }: { productId: string }) {
         <p className="mm-muted">
           Type : {nameOf(data.key)} · faces {data.layoutFromFile ? 'décrites par le fichier' : `disposées comme le modèle « ${nameOf(data.key)} »`}.
           Choisir un modèle provisoire ou « Aucun » supprime ce fichier.
+          {data.credit && <> Crédit affiché au client : {creditLine(data.credit)}.</>}
         </p>
       )}
       {error && (
@@ -160,6 +162,11 @@ export function Model3dSection({ productId }: { productId: string }) {
                   ))}
                 </select>
               </label>
+              {report.credit && (
+                <p className="mm-muted">
+                  Crédit trouvé dans le fichier (affiché au client) : {creditLine(report.credit)}. Vérifiez que la licence permet l'usage commercial.
+                </p>
+              )}
               {!report.layout && (
                 <p className="mm-muted">Le fichier ne décrit pas ses faces : elles seront disposées comme celles du modèle provisoire de ce type.</p>
               )}

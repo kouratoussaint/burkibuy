@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
-import type { ModelLayout } from './glb'
+import type { Credit, ModelLayout } from './glb'
 
 /**
  * Modèle 3D de l'aperçu client (ADR-004). Lot 5.4 : modèles PROVISOIRES embarqués dans l'application
@@ -28,6 +28,7 @@ export type ProductModel3d = {
   layoutFromFile: boolean
   /** Disposition des faces décrite par le fichier déposé. */
   layout: ModelLayout | null
+  credit: Credit | null
 }
 
 const rowSchema = z.object({
@@ -36,6 +37,7 @@ const rowSchema = z.object({
   file_name: z.string().nullable(),
   file_size: z.number().nullable(),
   layout: z.unknown().nullable(),
+  credit: z.record(z.string(), z.string()).nullable().optional(),
 })
 
 function fail(error: { code?: string; message: string } | null): asserts error is null {
@@ -46,7 +48,7 @@ function fail(error: { code?: string; message: string } | null): asserts error i
 export async function getProductModel3d(productId: string): Promise<ProductModel3d | null> {
   const { data, error } = await supabase
     .from('product_3d_models')
-    .select('model_key, storage_path, file_name, file_size, layout')
+    .select('model_key, storage_path, file_name, file_size, layout, credit')
     .eq('product_id', productId)
     .maybeSingle()
   fail(error)
@@ -61,6 +63,7 @@ export async function getProductModel3d(productId: string): Promise<ProductModel
     fileSize: row.file_size,
     layoutFromFile: row.layout !== null,
     layout: (row.layout as ModelLayout | null) ?? null,
+    credit: (row.credit as Credit | null | undefined) ?? null,
   }
 }
 
@@ -81,6 +84,7 @@ export async function setProductModel3d(productId: string, key: Model3dKey | nul
           file_name: null,
           file_size: null,
           layout: null,
+          credit: null,
         })
   fail(error)
   await removeFile(previousPath)
@@ -95,6 +99,7 @@ export async function uploadProductModel3d(input: {
   key: Model3dKey
   file: File
   layout: ModelLayout | null
+  credit?: Credit | null
   previousPath?: string | null
 }) {
   const path = `${input.productId}/${crypto.randomUUID()}.glb`
@@ -109,6 +114,7 @@ export async function uploadProductModel3d(input: {
     file_name: input.file.name.slice(0, 120),
     file_size: input.file.size,
     layout: input.layout,
+    credit: input.credit ?? null,
   })
   if (error) {
     await removeFile(path)
