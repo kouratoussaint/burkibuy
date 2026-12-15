@@ -112,7 +112,7 @@ class _AdminPricingPageState extends ConsumerState<AdminPricingPage> {
                 kind: MmBannerKind.warning,
                 message:
                     'La grille active (v${active!.versionNo}) contient des tarifs fictifs : à remplacer par les tarifs '
-                    'de l\'atelier avant toute vente.',
+                    'de la boutique avant toute vente.',
               ),
               const SizedBox(height: MmSpace.s3),
             ],

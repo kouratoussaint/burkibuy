@@ -139,9 +139,9 @@ void main() {
       return (id: 'o1', number: 'MM-000002', totalFcfa: 6312, replayed: true);
     });
     await pump(tester, const CheckoutPage());
-    await tester.tap(find.text('Retrait à l’atelier'));
+    await tester.tap(find.text('Retrait à la boutique'));
     await tester.pumpAndSettle();
-    expect(find.text('Lieu de retrait communiqué par l’atelier.'), findsOneWidget);
+    expect(find.text('Lieu de retrait communiqué par la boutique.'), findsOneWidget);
     expect(_plain(tester.widget<Text>(validate()).data!), 'Valider la commande · 6 312 FCFA');
     await tester.tap(validate());
     await tester.pumpAndSettle();

@@ -60,7 +60,7 @@ export function PricingPage() {
       {active?.is_sample && (
         <p className="mm-banner mm-banner--warning" role="alert">
           La grille active (v{active.version_no}) contient des <strong>tarifs fictifs</strong> : à remplacer par les tarifs de
-          l'atelier avant toute vente.
+          la boutique avant toute vente.
         </p>
       )}
       {!active && !sets.isPending && (

@@ -192,7 +192,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                       label: const Text('Écrire sur WhatsApp'),
                       onPressed: () => ref.read(externalLinkLauncherProvider)(
                         Uri.https('wa.me', '/${o.contactPhone.replaceAll('+', '')}', {
-                          'text': 'Bonjour, ici l’atelier MON MOOD. au sujet de votre commande ${o.number}.',
+                          'text': 'Bonjour, ici la boutique MON MOOD. au sujet de votre commande ${o.number}.',
                         }),
                       ),
                     ),
@@ -262,7 +262,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                     Text('${a['label'] ?? ''} · ${a['city'] ?? ''}', style: text.bodyMedium),
                     Text([a['district'], a['sector'], a['landmark']].whereType<String>().join(' · '), style: muted),
                   ] else
-                    Text(o.pickupPlace ?? 'Retrait à l’atelier', style: text.bodyMedium),
+                    Text(o.pickupPlace ?? 'Retrait à la boutique', style: text.bodyMedium),
                   if (o.note != null) Text('Note du client : ${o.note}', style: muted),
                 ],
               ),

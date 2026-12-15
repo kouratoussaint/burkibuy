@@ -181,7 +181,7 @@ function OrderPanel(props: { id: string }) {
       <p>
         {o.fulfillment === 'delivery'
           ? `Livraison : ${[o.address?.label, o.address?.city, o.address?.district, o.address?.landmark].filter(Boolean).join(' · ')} (${fcfa(o.delivery_fee_fcfa)})`
-          : `Retrait : ${o.pickup_place ?? 'à l’atelier'}`}
+          : `Retrait : ${o.pickup_place ?? 'à la boutique'}`}
         {o.note && ` · Note du client : ${o.note}`}
       </p>
       <p>

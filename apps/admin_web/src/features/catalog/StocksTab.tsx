@@ -62,7 +62,7 @@ export function StocksTab() {
       </div>
       <p className="mm-muted">
         Disponible = en stock − réservé. Un disponible négatif indique des commandes acceptées en attente d'articles
-        (règle S3) : l'atelier doit réapprovisionner.
+        (règle S3) : la boutique doit réapprovisionner.
       </p>
       {stock.isError && (
         <p role="alert" className="mm-banner mm-banner--error">
