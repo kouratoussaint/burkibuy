@@ -227,6 +227,19 @@ class _OrderView extends ConsumerWidget {
               ],
             ),
             if (orderStatusHint(o.status, o.fulfillment) case final hint?) Text(hint, style: text.bodyMedium),
+            if (o.fulfillment == Fulfillment.delivery &&
+                o.deliveryDate != null &&
+                const {'approved', 'production_preparation', 'out_for_delivery', 'delivery_failed'}.contains(o.status))
+              Row(
+                children: [
+                  const Icon(Icons.event_outlined, size: 18, color: MmColors.ink),
+                  const SizedBox(width: MmSpace.s2),
+                  Text(
+                    'Livraison prévue le ${_date(o.deliveryDate!)}',
+                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             if (step == null)
               const MmBanner(kind: MmBannerKind.warning, message: 'Cette commande est annulée.')
             else

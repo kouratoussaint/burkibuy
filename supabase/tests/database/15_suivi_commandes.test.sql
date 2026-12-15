@@ -55,7 +55,7 @@ select (public.place_order(gen_random_uuid(), 'pickup') ->> 'id')::uuid as id;
 select is((select public.get_order(id) - 'items' - 'events' - 'change_requests' - 'created_at' - 'id' from o),
   '{"number":"MM-000001","status":"received","fulfillment":"pickup","address":null,"contact_phone":"+22670000001",
     "note":null,"items_total_fcfa":6312,"delivery_fee_fcfa":0,"total_fcfa":6312,"is_sample_pricing":true,
-    "pickup_place":null,"can_cancel":true,"can_request_change":true}'::jsonb,
+    "pickup_place":null,"delivery_date":null,"can_cancel":true,"can_request_change":true}'::jsonb,
   'Suivi : commande, totaux et actions permises (M6 provisoire)');
 select is((select public.get_order(id) -> 'items' -> 0 -> 'lines' from o),
   '[{"size":"M","color_name":"Noir","quantity":1}]'::jsonb, 'Suivi : variantes figées');
