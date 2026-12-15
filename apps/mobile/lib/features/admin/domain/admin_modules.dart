@@ -29,7 +29,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/statistiques', 'Statistiques & Rapports', ['stats.read'], milestone: 'J7'),
   AdminModule('/admin/fichiers', 'Fichiers de production', ['production.files'], milestone: 'J8'),
   AdminModule('/admin/notifications', 'Notifications', ['notifications.manage']),
-  AdminModule('/admin/parametres', 'Paramètres', ['settings.manage'], milestone: 'J7'),
+  AdminModule('/admin/parametres', 'Paramètres', ['settings.manage']),
   AdminModule('/admin/donnees-test', 'Données de test', ['settings.manage']),
 ];
 
