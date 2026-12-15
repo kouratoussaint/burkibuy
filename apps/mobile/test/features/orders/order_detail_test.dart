@@ -160,7 +160,7 @@ void main() {
         ],
       ),
     );
-    expect(find.text('En attente de réponse de l’atelier'), findsOneWidget);
+    expect(find.text('En attente de réponse de la boutique'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (w) => w is Text && (w.data ?? '').replaceAll(' ', ' ') == 'Version 2 proposée · écart de prix : −3 312 FCFA',
@@ -178,13 +178,13 @@ void main() {
     expect(find.text('Cette commande est annulée.'), findsOneWidget);
     expect(find.text('Annuler la commande'), findsNothing);
     expect(find.text('Demander une modification'), findsNothing);
-    expect(find.text('Contacter l’atelier'), findsOneWidget);
+    expect(find.text('Contacter la boutique'), findsOneWidget);
   });
 
-  testWidgets('« Contacter l’atelier » ouvre WhatsApp au numéro M11 avec la commande citée', (tester) async {
+  testWidgets('« Contacter la boutique » ouvre WhatsApp au numéro M11 avec la commande citée', (tester) async {
     opened.clear();
     await pump(tester, _json());
-    await tester.tap(find.text('Contacter l’atelier'));
+    await tester.tap(find.text('Contacter la boutique'));
     await tester.pumpAndSettle();
     expect(opened.single.host, 'wa.me');
     expect(opened.single.path, '/22667402044');

@@ -173,7 +173,7 @@ select is((select public.transition_order(id, 'received', 'cancelled', 'Rupture 
 reset role;
 select is((select body from public.notifications where template_code = 'order.cancelled'),
   'La commande MM-000001 a été annulée.', 'Client prévenu de l''annulation');
-select is((select comment from public.order_events order by id desc limit 1), 'Annulée par l''atelier : Rupture de tissu',
+select is((select comment from public.order_events order by id desc limit 1), 'Annulée par la boutique : Rupture de tissu',
   'Motif visible du client');
 
 select * from finish();

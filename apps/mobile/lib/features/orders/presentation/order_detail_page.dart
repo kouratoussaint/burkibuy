@@ -92,7 +92,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
   Future<void> _contact(String e164, String number) async {
     final opened = await ref.read(externalLinkLauncherProvider)(whatsappLink(e164, number));
     if (!opened && mounted) {
-      MmToast.show(context, 'WhatsApp n’a pas pu s’ouvrir. Numéro de l’atelier : $e164', kind: MmBannerKind.warning);
+      MmToast.show(context, 'WhatsApp n’a pas pu s’ouvrir. Numéro de la boutique : $e164', kind: MmBannerKind.warning);
     }
   }
 
@@ -108,7 +108,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       ref
         ..invalidate(orderDetailProvider(widget.orderId))
         ..invalidate(myOrdersProvider);
-      if (mounted) MmToast.show(context, 'Demande envoyée à l’atelier.', kind: MmBannerKind.success);
+      if (mounted) MmToast.show(context, 'Demande envoyée à la boutique.', kind: MmBannerKind.success);
     }
   }
 
@@ -125,7 +125,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
               children: [
                 if (whatsapp != null) ...[
                   MmButton(
-                    label: 'Contacter l’atelier',
+                    label: 'Contacter la boutique',
                     icon: Icons.chat_outlined,
                     variant: MmButtonVariant.secondary,
                     onPressed: () => _contact(whatsapp, o.number),
@@ -281,7 +281,7 @@ class _OrderView extends ConsumerWidget {
                 ),
                 if (review.comment != null) Text('« ${review.comment} »', style: muted),
                 if (review.hiddenReason != null)
-                  MmBanner(kind: MmBannerKind.info, message: 'Avis masqué par l’atelier : ${review.hiddenReason}'),
+                  MmBanner(kind: MmBannerKind.info, message: 'Avis masqué par la boutique : ${review.hiddenReason}'),
               ] else if (i.canReview)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -307,7 +307,7 @@ class _OrderView extends ConsumerWidget {
                 style: muted,
               ),
             ] else
-              Text(o.pickupPlace ?? 'Lieu de retrait communiqué par l’atelier.', style: text.bodyMedium),
+              Text(o.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.', style: text.bodyMedium),
             Text('Contact : ${o.contactPhone}', style: muted),
             if (o.note != null) Text('Note : ${o.note}', style: muted),
           ],
@@ -439,7 +439,7 @@ class _ChangeRequestSheetState extends ConsumerState<_ChangeRequestSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Demander une modification', style: text.titleLarge),
-            Text('L’atelier vous répond avant de poursuivre la commande.', style: muted),
+            Text('La boutique vous répond avant de poursuivre la commande.', style: muted),
             const SizedBox(height: MmSpace.s3),
             if (_error != null) ...[
               MmBanner(kind: MmBannerKind.error, message: _error!),
@@ -514,7 +514,7 @@ class _CancelDialogState extends State<_CancelDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('L’atelier ne la fabriquera pas. Cette action est définitive.'),
+        const Text('La boutique ne la traitera pas. Cette action est définitive.'),
         const SizedBox(height: MmSpace.s3),
         MmTextField(label: 'Motif (facultatif)', controller: _reason),
       ],

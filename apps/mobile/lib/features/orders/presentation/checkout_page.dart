@@ -170,7 +170,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                           activeColor: MmColors.primary,
                           title: Text(m.label),
                           subtitle: m == Fulfillment.pickup
-                              ? Text(settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par l’atelier.')
+                              ? Text(settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.')
                               : const Text('Frais selon la ville'),
                         ),
                     ],
@@ -219,7 +219,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             ],
             const SizedBox(height: MmSpace.s3),
             MmTile(
-              title: 'Note pour l’atelier',
+              title: 'Note pour la boutique',
               icon: Icons.edit_note,
               children: [
                 MmTextField(label: 'Note (facultatif)', hint: 'Ex. livrer après 17 h', controller: _note, maxLines: 2),
@@ -248,13 +248,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   else
                     _row(text, 'Livraison', null)
                 else if (mode == Fulfillment.pickup)
-                  _row(text, 'Retrait à l’atelier', 0),
+                  _row(text, 'Retrait à la boutique', 0),
                 const Divider(height: MmSpace.s4),
                 _row(text, 'Total', total, style: text.titleMedium),
                 const SizedBox(height: MmSpace.s2),
                 Text(
                   'Le prix est recalculé par MON MOOD. à la validation. Votre commande sera vérifiée par '
-                  'l’atelier avant la fabrication. Paiement à la réception.',
+                  'la boutique avant la fabrication. Paiement à la réception.',
                   style: muted,
                 ),
               ],
@@ -303,7 +303,7 @@ class _Confirmation extends StatelessWidget {
               Text('Total : ${fcfa(order.totalFcfa)}', textAlign: TextAlign.center, style: text.titleMedium),
               const SizedBox(height: MmSpace.s3),
               const Text(
-                'L’atelier vérifie votre création avant de la fabriquer. Vous retrouvez la commande dans '
+                'La boutique vérifie votre création avant de la fabriquer. Vous retrouvez la commande dans '
                 'l’onglet Commandes.',
                 textAlign: TextAlign.center,
               ),

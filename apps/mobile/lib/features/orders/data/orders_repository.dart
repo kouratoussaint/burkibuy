@@ -4,7 +4,7 @@ import '../../catalog/data/catalog_repository.dart';
 
 enum Fulfillment {
   delivery('delivery', 'Livraison'),
-  pickup('pickup', 'Retrait à l’atelier');
+  pickup('pickup', 'Retrait à la boutique');
 
   const Fulfillment(this.code, this.label);
 
@@ -70,7 +70,7 @@ int? orderStepIndex(String status) => switch (status) {
 };
 
 String changeRequestStatusLabel(String status) => switch (status) {
-  'pending' => 'En attente de réponse de l’atelier',
+  'pending' => 'En attente de réponse de la boutique',
   'accepted' => 'Acceptée',
   'rejected' => 'Refusée',
   'withdrawn' => 'Retirée',

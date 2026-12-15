@@ -25,18 +25,15 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
+  // Textes adaptés à la boutique (D20 ; demandé le 15/12/2026).
   static const _slides = [
-    _Slide(
-      'Personnalisez\nvos articles',
-      'Tee-shirts, polos, sweats, mugs, coques, sacs et bien plus.',
-      Icons.checkroom,
-    ),
+    _Slide('Découvrez\nnos créations', 'T-shirts et accessoires MON MOOD., en photos réelles.', Icons.checkroom),
     _Slide(
       'Commandez en\ntoute simplicité',
-      'Créez, commandez et recevez vos articles chez vous.',
+      'Ajoutez au panier, choisissez la livraison ou le retrait, payez à la réception.',
       Icons.shopping_cart_outlined,
     ),
-    _Slide('Exprimez\nvotre style', 'Un design unique, à votre image.', Icons.auto_awesome),
+    _Slide('Exprimez\nvotre style', 'Nouveautés, meilleures ventes et promotions de la boutique.', Icons.auto_awesome),
   ];
 
   final _controller = PageController();
