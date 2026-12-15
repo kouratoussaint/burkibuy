@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../cart/presentation/cart_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -79,7 +80,6 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   Widget build(BuildContext context) {
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
-    const pending = {3: ('Commandes', 'Les commandes et leur suivi arrivent au jalon 6.')};
     final body = switch (_tab) {
       0 => HomeTab(
         onOpenShop: (categoryId) {
@@ -98,8 +98,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      4 => const _ProfileTab(),
-      _ => _Pending(title: pending[_tab]!.$1, message: pending[_tab]!.$2),
+      3 => const CartView(title: 'Commandes'),
+      _ => const _ProfileTab(),
     };
 
     return PopScope(
@@ -151,33 +151,6 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Pending extends StatelessWidget {
-  const _Pending({required this.title, required this.message});
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.all(MmSpace.s6),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, textAlign: TextAlign.center, style: text.headlineMedium),
-          const SizedBox(height: MmSpace.s3),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: MmColors.inkMuted),
-          ),
-        ],
       ),
     );
   }

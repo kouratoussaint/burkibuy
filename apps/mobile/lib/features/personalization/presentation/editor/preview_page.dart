@@ -33,6 +33,7 @@ class PreviewPage extends ConsumerStatefulWidget {
     this.supportName,
     this.creationId,
     this.beforeQuote,
+    this.onAddToCart,
   });
 
   final DesignEditorController controller;
@@ -40,6 +41,7 @@ class PreviewPage extends ConsumerStatefulWidget {
   /// Création synchronisée (absente pour un modèle en cours d'édition) : affiche son prix estimé.
   final String? creationId;
   final Future<void> Function()? beforeQuote;
+  final Future<void> Function(int quantity)? onAddToCart;
 
   /// Couleur de la variante (« #1E3A8A ») ; absente : gris clair neutre.
   final String? supportHex;
@@ -128,6 +130,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
               variantId: widget.controller.editor.document.variantId,
               creationId: creationId,
               beforeQuote: widget.beforeQuote,
+              onAdd: widget.onAddToCart,
             ),
           ],
         ],

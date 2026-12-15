@@ -58,14 +58,24 @@ void main() {
     late _Repo repo;
     setUp(() => repo = _Repo());
 
-    Future<void> pump(WidgetTester tester, {Future<void> Function()? before}) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      Future<void> Function()? before,
+      Future<void> Function(int quantity)? onAdd,
+    }) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [quoteRepositoryProvider.overrideWithValue(repo)],
           child: MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: CreationPriceTile(productId: 'p', variantId: 'v', creationId: 'c', beforeQuote: before),
+                child: CreationPriceTile(
+                  productId: 'p',
+                  variantId: 'v',
+                  creationId: 'c',
+                  beforeQuote: before,
+                  onAdd: onAdd,
+                ),
               ),
             ),
           ),
@@ -106,6 +116,23 @@ void main() {
       await pump(tester);
       expect(find.text(msg), findsOneWidget);
       expect(find.text('Réessayer'), findsOneWidget);
+    });
+
+    testWidgets('« Ajouter au panier » avec la quantité choisie', (tester) async {
+      when(
+        () => repo.compute(
+          productId: any(named: 'productId'),
+          lines: any(named: 'lines'),
+          creationId: any(named: 'creationId'),
+        ),
+      ).thenAnswer((_) async => Quote.fromJson(_json));
+      final added = <int>[];
+      await pump(tester, onAdd: (q) async => added.add(q));
+      await tester.tap(find.byTooltip('Augmenter la quantité'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajouter au panier'));
+      await tester.pumpAndSettle();
+      expect(added, [2]);
     });
   });
 }

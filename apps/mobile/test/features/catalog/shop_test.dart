@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/design_system/theme.dart';
+import 'package:monmood/features/cart/data/cart_repository.dart';
+import 'package:monmood/features/cart/presentation/cart_page.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/catalog/data/shop_repository.dart';
 import 'package:monmood/features/catalog/domain/shop_models.dart';
@@ -19,6 +21,8 @@ import '../personalization/templates_fakes.dart';
 import 'shop_test_data.dart';
 
 class _MockShop extends Mock implements ShopRepository {}
+
+class _MockCart extends Mock implements CartRepository {}
 
 ShopCatalog _catalog({bool fromCache = false}) => ShopCatalog.fromJson(shopCatalogJson, fromCache: fromCache);
 
@@ -89,9 +93,18 @@ void main() {
 
   group('Écrans boutique', () {
     late _MockShop repo;
+    late _MockCart cart;
 
     setUp(() {
       repo = _MockShop();
+      cart = _MockCart();
+      when(
+        () => cart.addTemplate(
+          productId: any(named: 'productId'),
+          templateVersionId: any(named: 'templateVersionId'),
+          lines: any(named: 'lines'),
+        ),
+      ).thenAnswer((_) async {});
       when(repo.cachedCatalog).thenAnswer((_) async => null);
       when(repo.fetchCatalog).thenAnswer((_) async => _catalog());
       when(repo.cachedFavorites).thenAnswer((_) async => <String>{});
@@ -115,12 +128,14 @@ void main() {
                 ProductPage(productId: s.pathParameters['id']!, templateId: s.uri.queryParameters['modele']),
           ),
           GoRoute(path: '/creer/:productId', builder: (_, s) => Text('Atelier ${s.uri.query}')),
+          GoRoute(path: CartPage.route, builder: (_, _) => const Text('Écran panier')),
         ],
       );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             shopRepositoryProvider.overrideWithValue(repo),
+            cartRepositoryProvider.overrideWithValue(cart),
             catalogImageLoaderProvider.overrideWithValue(
               (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
             ),
@@ -196,13 +211,25 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Taille M'));
       await tester.pump();
-      await tester.tap(find.text('Commander'));
-      await tester.pump();
-      expect(find.textContaining('jalon 6'), findsOneWidget);
       await tester.tap(find.text('Personnaliser'));
       await tester.pumpAndSettle();
       expect(find.textContaining('modele=t1'), findsOneWidget);
       expect(find.textContaining('variante=v1'), findsOneWidget);
+    });
+
+    testWidgets('D12 : « Commander » ajoute le modèle tel quel au panier (lot 6.3)', (tester) async {
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts', templateId: 't1'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.bySemanticsLabel('Taille M'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Taille M'));
+      await tester.pump();
+      await tester.tap(find.text('Commander'));
+      await tester.pumpAndSettle();
+      verify(
+        () => cart.addTemplate(productId: 'p-ts', templateVersionId: 'tv-t1', lines: [(variantId: 'v1', quantity: 1)]),
+      ).called(1);
+      expect(find.text('Écran panier'), findsOneWidget);
     });
 
     testWidgets('D12 : modèle non personnalisable → « Commander » seul', (tester) async {

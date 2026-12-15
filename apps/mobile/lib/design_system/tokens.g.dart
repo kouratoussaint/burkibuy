@@ -6,55 +6,38 @@ import 'package:flutter/widgets.dart';
 abstract final class MmColors {
   /// Orange, actions principales
   static const Color primary = Color(0xFFFF7A00);
-
   /// Texte sur orange (décision D2, contraste 6,79:1)
   static const Color onPrimary = Color(0xFF111827);
-
   /// Noir profond, texte principal
   static const Color ink = Color(0xFF111827);
-
   /// Texte secondaire
   static const Color inkMuted = Color(0xFF4B5563);
-
   /// Blanc cassé, fond principal
   static const Color background = Color(0xFFF9FAFB);
-
   /// Cartes et champs
   static const Color surface = Color(0xFFFFFFFF);
-
   /// Tuile blanche : fond des sections posées sur le fond de page (règle UI-01)
   static const Color tile = Color(0xFFFFFFFF);
-
   /// Gris clair, surfaces et bordures
   static const Color border = Color(0xFFE5E7EB);
-
   /// Fond des champs à l'intérieur d'une tuile blanche (règle UI-01)
   static const Color fieldOnTile = Color(0xFFF9FAFB);
-
   /// Pastille orange clair derrière l'icône d'en-tête d'une tuile
   static const Color iconTint = Color(0xFFFFE7D1);
-
   /// Vert de validation
   static const Color success = Color(0xFF10B981);
-
   /// Texte sur vert (décision D2, contraste 6,99:1)
   static const Color onSuccess = Color(0xFF111827);
-
   /// Erreur
   static const Color error = Color(0xFFEF4444);
-
   /// Alerte
   static const Color warning = Color(0xFFF59E0B);
-
   /// Information
   static const Color info = Color(0xFF3B82F6);
-
   /// Accent
   static const Color accent = Color(0xFF8B5CF6);
-
   /// Désactivé
   static const Color disabled = Color(0xFF9CA3AF);
-
   /// Barre latérale de l'admin Web
   static const Color navDark = Color(0xFF111827);
 }
@@ -110,13 +93,10 @@ abstract final class MmShadows {
 abstract final class MmMotion {
   /// Micro-interactions 100–150 ms
   static const Duration micro = Duration(milliseconds: 120);
-
   /// Retours 150–200 ms
   static const Duration feedback = Duration(milliseconds: 180);
-
   /// Transitions d'écran 180–250 ms
   static const Duration transition = Duration(milliseconds: 220);
-
   /// Confirmations 250–350 ms
   static const Duration success = Duration(milliseconds: 300);
 }

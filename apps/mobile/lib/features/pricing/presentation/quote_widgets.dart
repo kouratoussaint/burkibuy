@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
@@ -15,9 +16,12 @@ const sampleTariffMessage = 'Tarifs fictifs (grille d’essai) : ce prix sert au
 
 /// Détail d'un devis serveur : l'application affiche, le serveur calcule.
 class QuoteBreakdown extends StatelessWidget {
-  const QuoteBreakdown({super.key, required this.quote});
+  const QuoteBreakdown({super.key, required this.quote, this.showSample = true});
 
   final Quote quote;
+
+  /// Avertissement « tarifs fictifs » (le panier l'affiche une seule fois, sous le total).
+  final bool showSample;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class QuoteBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (q.isSample) ...[
+        if (q.isSample && showSample) ...[
           const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
           const SizedBox(height: MmSpace.s3),
         ],
@@ -98,6 +102,7 @@ class CreationPriceTile extends ConsumerStatefulWidget {
     required this.variantId,
     required this.creationId,
     this.beforeQuote,
+    this.onAdd,
   });
 
   final String productId;
@@ -107,6 +112,9 @@ class CreationPriceTile extends ConsumerStatefulWidget {
   /// Envoie la création au serveur avant le calcul (sauvegarde automatique).
   final Future<void> Function()? beforeQuote;
 
+  /// « Ajouter au panier » avec la quantité choisie (enregistre une version de la création).
+  final Future<void> Function(int quantity)? onAdd;
+
   @override
   ConsumerState<CreationPriceTile> createState() => _CreationPriceTileState();
 }
@@ -114,6 +122,16 @@ class CreationPriceTile extends ConsumerStatefulWidget {
 class _CreationPriceTileState extends ConsumerState<CreationPriceTile> {
   int _quantity = 1;
   Future<Quote>? _quote;
+  bool _adding = false;
+
+  Future<void> _add() async {
+    setState(() => _adding = true);
+    try {
+      await widget.onAdd!(_quantity);
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
 
   @override
   void initState() {
@@ -173,6 +191,15 @@ class _CreationPriceTileState extends ConsumerState<CreationPriceTile> {
             return QuoteBreakdown(quote: snap.data!);
           },
         ),
+        if (widget.onAdd != null) ...[
+          const SizedBox(height: MmSpace.s3),
+          MmButton(
+            label: 'Ajouter au panier',
+            icon: Icons.shopping_bag_outlined,
+            loading: _adding,
+            onPressed: _adding ? null : _add,
+          ),
+        ],
         const SizedBox(height: MmSpace.s2),
         Text(
           'Prix calculé par MON MOOD. selon la grille tarifaire en vigueur.',

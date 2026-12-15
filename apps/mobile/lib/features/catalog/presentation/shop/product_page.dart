@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../cart/presentation/cart_page.dart';
+import '../../data/catalog_repository.dart' show CatalogFailure;
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
@@ -106,9 +110,22 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     }
 
     // D12 : un modèle se commande aussi tel quel. La commande arrive au jalon 6.
-    void order() {
-      if (chosenVariant() == null) return;
-      MmToast.show(context, 'La commande arrive au jalon 6 : vous pourrez commander ce modèle tel quel.');
+    // D12 « Commander » : le modèle tel quel, dans la variante choisie, ajouté au panier (lot 6.3).
+    Future<void> order() async {
+      final v = chosenVariant();
+      final version = template?.current;
+      if (v == null || version == null) return;
+      try {
+        await ref
+            .read(cartRepositoryProvider)
+            .addTemplate(productId: product.id, templateVersionId: version.id, lines: [(variantId: v.id, quantity: 1)]);
+        ref.invalidate(cartProvider);
+        if (!context.mounted) return;
+        MmToast.show(context, 'Ajouté au panier.', kind: MmBannerKind.success);
+        unawaited(context.push(CartPage.route));
+      } on CatalogFailure catch (e) {
+        if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+      }
     }
 
     return Scaffold(

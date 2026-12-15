@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 
+import '../../../cart/presentation/cart_page.dart';
+import '../../../catalog/data/catalog_repository.dart' show CatalogFailure;
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
@@ -485,6 +487,40 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
     }
   }
 
+  /// « Ajouter au panier » (aperçu, lot 6.3) : enregistre une version puis l'ajoute avec la
+  /// variante de la création ; le serveur valide et chiffre la ligne.
+  Future<void> _addToCart(int quantity) async {
+    final session = _session;
+    final controller = _controller;
+    if (session == null || controller == null) return;
+    final doc = controller.editor.document;
+    try {
+      await session.saveVersion();
+      await ref
+          .read(cartRepositoryProvider)
+          .addCreation(
+            productId: doc.productId,
+            creationId: session.id,
+            lines: [(variantId: doc.variantId, quantity: quantity)],
+          );
+      ref.invalidate(cartProvider);
+      if (!mounted) return;
+      MmToast.show(context, 'Ajouté au panier.', kind: MmBannerKind.success);
+      unawaited(context.push(CartPage.route));
+    } on CreationOffline {
+      if (mounted) {
+        MmToast.show(context, 'Pas de connexion : réessayez une fois connecté.', kind: MmBannerKind.warning);
+      }
+    } on CreationRejected catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } on CatalogFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } on StateError {
+      _conflictShown = false;
+      _onSession();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final setup = ref.watch(editorSetupProvider(widget.target));
@@ -642,6 +678,7 @@ class _DesignEditorPageState extends ConsumerState<DesignEditorPage> {
           supportName: variant?.colorName,
           creationId: _session?.id,
           beforeQuote: _session?.flush,
+          onAddToCart: _session == null ? null : _addToCart,
         ),
       ),
     );
