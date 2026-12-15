@@ -72,6 +72,16 @@ class ShopRepository {
   }
 
   /// Meilleures ventes (lot 7.2) : identifiants d'articles, du plus vendu au moins vendu.
+  /// Ventes par article (pièces des commandes non annulées), seulement à partir de 10 (Q2, jalon 10).
+  Future<Map<String, int>> salesCounts() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('product_sales_counts');
+      return {for (final r in rows.cast<Map<String, dynamic>>()) r['product_id'] as String: (r['sold'] as num).toInt()};
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
   Future<List<String>> bestSellers() async {
     try {
       final rows = await _client.rpc<List<dynamic>>('shop_best_sellers', params: {'p_days': 90, 'p_limit': 20});

@@ -1,0 +1,401 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens.g.dart';
+
+/// Composants du système de design v2 (lot 10.1, maquettes validées D27/D30).
+///
+/// Règles : un prix n'est jamais tronqué ; les hauteurs se calculent avec la taille de texte du téléphone, pour
+/// qu'une grille garde des cartes alignées même en caractères agrandis.
+
+/// 4000 → « 4 000 » (espace fine insécable), sans devise.
+String mmAmount(num amount) {
+  final s = amount.round().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0 && s[i - 1] != '-') b.write(' ');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+/// Hauteur d'une ligne de texte de [size] px, à la taille de texte du téléphone.
+double mmLineHeight(BuildContext context, double size, {double height = 1.3}) =>
+    MediaQuery.textScalerOf(context).scale(size) * height;
+
+enum MmPriceSize {
+  /// Carte article (16 px).
+  card(16, 11),
+
+  /// Petite carte des ventes flash (14 px).
+  small(14, 11),
+
+  /// Fiche article (28 px).
+  hero(28, 15);
+
+  const MmPriceSize(this.amount, this.currency);
+  final double amount;
+  final double currency;
+}
+
+/// Prix v2 : « 4 000 FCFA » (montant en gras, devise plus petite) ; dessous, l'ancien prix barré et la remise.
+/// La seconde ligne est réservée même sans promotion, pour aligner les cartes. Le montant réduit sa taille plutôt
+/// que d'être coupé.
+class MmPrice extends StatelessWidget {
+  const MmPrice({
+    super.key,
+    required this.current,
+    this.regular,
+    this.fromPrefix = false,
+    this.size = MmPriceSize.card,
+    this.reserveSecondLine = true,
+    this.inline = false,
+  });
+
+  final int current;
+
+  /// Prix habituel ; une promotion s'affiche quand il est supérieur à [current].
+  final int? regular;
+
+  /// « Dès » quand le prix dépend de la variante.
+  final bool fromPrefix;
+  final MmPriceSize size;
+  final bool reserveSecondLine;
+
+  /// Ancien prix et remise sur la même ligne (fiche article).
+  final bool inline;
+
+  bool get onPromo => regular != null && regular! > current;
+  int get discountPercent => onPromo ? (((regular! - current) / regular!) * 100).round() : 0;
+
+  /// Hauteur totale (deux lignes), pour réserver la place dans une carte.
+  static double extent(BuildContext context, {MmPriceSize size = MmPriceSize.card}) =>
+      mmLineHeight(context, size.amount, height: 1.2) + mmLineHeight(context, 12);
+
+  @override
+  Widget build(BuildContext context) {
+    final promoColor = onPromo ? MmColors.discount : MmColors.ink;
+    final main = SizedBox(
+      height: mmLineHeight(context, size.amount, height: 1.2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text.rich(
+          TextSpan(
+            style: TextStyle(fontSize: size.amount, height: 1.2),
+            children: [
+              if (fromPrefix)
+                TextSpan(
+                  text: 'Dès ',
+                  style: TextStyle(fontSize: size.currency, fontWeight: FontWeight.w500, color: MmColors.inkMuted),
+                ),
+              TextSpan(
+                text: mmAmount(current),
+                style: TextStyle(
+                  fontFamily: size == MmPriceSize.hero ? MmFonts.heading : null,
+                  fontSize: size.amount,
+                  fontWeight: FontWeight.w700,
+                  color: size == MmPriceSize.hero ? promoColor : MmColors.ink,
+                  height: 1.2,
+                ),
+              ),
+              TextSpan(
+                text: ' FCFA',
+                style: TextStyle(fontSize: size.currency, fontWeight: FontWeight.w700, color: MmColors.ink),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          semanticsLabel: '${fromPrefix ? 'À partir de ' : ''}${mmAmount(current)} francs CFA',
+        ),
+      ),
+    );
+    final second = onPromo
+        ? Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '${mmAmount(regular!)} FCFA',
+                  style: const TextStyle(color: MmColors.inkMuted, decoration: TextDecoration.lineThrough),
+                ),
+                TextSpan(
+                  text: '  −$discountPercent %',
+                  style: const TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            style: const TextStyle(fontSize: 12, height: 1.3),
+            maxLines: 1,
+            overflow: TextOverflow.fade,
+            softWrap: false,
+            semanticsLabel: 'Au lieu de ${mmAmount(regular!)} francs CFA, moins $discountPercent pour cent',
+          )
+        : null;
+    if (inline) {
+      return Wrap(spacing: MmSpace.s2, crossAxisAlignment: WrapCrossAlignment.center, children: [main, ?second]);
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        main,
+        // Hauteur fixe : une carte avec ou sans promotion garde la même hauteur.
+        if (second != null || reserveSecondLine)
+          SizedBox(
+            height: mmLineHeight(context, 12),
+            child: second == null
+                ? null
+                : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: second),
+          ),
+      ],
+    );
+  }
+}
+
+/// « ★ 4,6 · 120 vendus » ; vide (mais de même hauteur) quand il n'y a ni note ni ventes affichables.
+class MmRatingLine extends StatelessWidget {
+  const MmRatingLine({super.key, this.average, this.sold, this.reserve = true});
+
+  final double? average;
+
+  /// Ventes, affichées à partir de 10 (Q2 du plan du jalon 10).
+  final int? sold;
+  final bool reserve;
+
+  static double extent(BuildContext context) => mmLineHeight(context, 12);
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = <InlineSpan>[];
+    if (average != null) {
+      parts
+        ..add(
+          const WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(Icons.star_rounded, size: 14, color: MmColors.rating),
+          ),
+        )
+        ..add(
+          TextSpan(
+            text: ' ${average!.toStringAsFixed(1).replaceAll('.', ',')}',
+            style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
+          ),
+        );
+    }
+    if (sold != null && sold! >= 10) {
+      parts.add(TextSpan(text: '${parts.isEmpty ? '' : ' · '}${mmAmount(sold!)} vendus'));
+    }
+    if (parts.isEmpty) return reserve ? SizedBox(height: extent(context)) : const SizedBox.shrink();
+    final line = Text.rich(
+      TextSpan(children: parts),
+      style: const TextStyle(fontSize: 12, height: 1.3, color: MmColors.inkMuted),
+      maxLines: 1,
+      overflow: TextOverflow.fade,
+      softWrap: false,
+    );
+    final fitted = FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: line);
+    return reserve ? SizedBox(height: extent(context), child: fitted) : fitted;
+  }
+}
+
+enum MmPillKind {
+  ok(Color(0xFFD1FAE5), Color(0xFF065F46)),
+  warn(Color(0xFFFEF3C7), Color(0xFF92400E)),
+  bad(Color(0xFFFEE2E2), Color(0xFF991B1B)),
+  info(Color(0xFFDBEAFE), Color(0xFF1E40AF)),
+  mute(Color(0xFFF3F4F6), Color(0xFF374151)),
+  orange(MmColors.iconTint, Color(0xFF9A3412));
+
+  const MmPillKind(this.background, this.foreground);
+  final Color background;
+  final Color foreground;
+}
+
+/// Pastille de statut v2 : point de couleur + libellé, toujours accompagnée de texte (jamais la couleur seule).
+class MmStatusPill extends StatelessWidget {
+  const MmStatusPill({super.key, required this.label, this.kind = MmPillKind.mute});
+
+  final String label;
+  final MmPillKind kind;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(color: kind.background, borderRadius: BorderRadius.circular(999)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: kind.foreground, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kind.foreground),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Bloc de chargement (squelette) qui respire doucement ; remplace les indicateurs tournants dans les listes.
+class MmSkeleton extends StatefulWidget {
+  const MmSkeleton({super.key, this.width, this.height = 12, this.radius = 6});
+
+  final double? width;
+  final double height;
+  final double radius;
+
+  @override
+  State<MmSkeleton> createState() => _MmSkeletonState();
+}
+
+class _MmSkeletonState extends State<MmSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    Widget box(double t) => Container(
+      width: widget.width,
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: Color.lerp(const Color(0xFFEEF0F3), const Color(0xFFF7F8FA), t),
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+    );
+    if (reduce) return box(0);
+    return Semantics(
+      label: 'Chargement',
+      child: AnimatedBuilder(animation: _c, builder: (_, _) => box(_c.value)),
+    );
+  }
+}
+
+/// État vide ou d'erreur v2 : pastille, titre, explication, action facultative.
+class MmEmptyState extends StatelessWidget {
+  const MmEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s6, vertical: MmSpace.s8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(color: MmColors.iconTint, shape: BoxShape.circle),
+            child: Icon(icon, size: 30, color: MmColors.ink),
+          ),
+          const SizedBox(height: MmSpace.s3),
+          Text(
+            title,
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            textAlign: TextAlign.center,
+          ),
+          if (message != null) ...[
+            const SizedBox(height: MmSpace.s1),
+            Text(
+              message!,
+              style: text.bodyMedium?.copyWith(color: MmColors.inkMuted),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: MmSpace.s4),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: MmColors.primary,
+                foregroundColor: MmColors.onPrimary,
+                minimumSize: const Size(0, 44),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: onAction,
+              child: Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Section blanche v2 : titre en Poppins, lien « Tout voir › » facultatif.
+class MmSection extends StatelessWidget {
+  const MmSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.actionLabel,
+    this.onAction,
+    this.padding = const EdgeInsets.fromLTRB(14, 12, 14, 14),
+    this.margin = const EdgeInsets.fromLTRB(10, 8, 10, 0),
+  });
+
+  final Widget title;
+  final Widget child;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: margin,
+      padding: padding,
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: DefaultTextStyle.merge(
+                  style: text.titleMedium?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600),
+                  child: title,
+                ),
+              ),
+              if (actionLabel != null)
+                TextButton(
+                  onPressed: onAction,
+                  style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted, minimumSize: const Size(44, 44)),
+                  child: Text('$actionLabel ›', style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+            ],
+          ),
+          const SizedBox(height: MmSpace.s2),
+          child,
+        ],
+      ),
+    );
+  }
+}

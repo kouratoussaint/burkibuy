@@ -95,6 +95,15 @@ class ShopSearchFocusNotifier extends Notifier<int> {
 final shopSearchFocusProvider = NotifierProvider<ShopSearchFocusNotifier, int>(ShopSearchFocusNotifier.new);
 
 /// Meilleures ventes (90 jours) ; liste vide hors connexion ou en cas d'erreur.
+/// Ventes affichées sur les cartes (« 120 vendus ») ; vide hors connexion ou en cas d'erreur.
+final salesCountsProvider = FutureProvider<Map<String, int>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).salesCounts();
+  } catch (_) {
+    return const <String, int>{};
+  }
+});
+
 final bestSellersProvider = FutureProvider.autoDispose<List<String>>((ref) async {
   try {
     return await ref.watch(shopRepositoryProvider).bestSellers();

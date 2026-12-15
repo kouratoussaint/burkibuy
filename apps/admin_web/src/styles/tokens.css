@@ -19,6 +19,10 @@
   --mm-color-accent: #8B5CF6;
   --mm-color-disabled: #9CA3AF;
   --mm-color-nav-dark: #111827;
+  --mm-color-discount: #C2410C;
+  --mm-color-success-ink: #047857;
+  --mm-color-rating: #F59E0B;
+  --mm-color-scrim: #111827;
   --mm-font-heading: 'Poppins', system-ui, sans-serif;
   --mm-font-body: 'Inter', system-ui, sans-serif;
   --mm-font-size-display: 28px;
