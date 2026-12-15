@@ -8,6 +8,8 @@ import '../../../../core/features.dart';
 import '../../../cart/presentation/cart_page.dart';
 import '../../../orders/presentation/checkout_page.dart';
 import '../../../pricing/presentation/quote_widgets.dart' show QuantityStepper;
+import '../../../reviews/presentation/product_reviews_section.dart';
+import '../../../reviews/presentation/review_widgets.dart';
 import '../../data/catalog_repository.dart' show CatalogFailure;
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
@@ -226,6 +228,10 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               large: true,
             ),
           ],
+          if (ref.watch(ratingSummariesProvider).value?[product.id] case final rating?) ...[
+            const SizedBox(height: MmSpace.s1),
+            RatingBadge(summary: rating, large: true),
+          ],
           if (product.description != null && product.description!.isNotEmpty) ...[
             const SizedBox(height: MmSpace.s2),
             Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted)),
@@ -333,6 +339,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               ],
             ],
           ),
+          if (template == null) ...[const SizedBox(height: MmSpace.s4), ProductReviewsSection(productId: product.id)],
         ],
       ),
       bottomNavigationBar: MmActionBar(

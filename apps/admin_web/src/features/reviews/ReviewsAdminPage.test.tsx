@@ -1,0 +1,76 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ReviewsAdminPage } from './ReviewsAdminPage'
+import { stars } from './reviewsApi'
+
+const permissions = new Set<string>()
+vi.mock('../../app/session-context', () => ({
+  useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
+}))
+const api = vi.hoisted(() => ({ listReviews: vi.fn(), setReviewVisibility: vi.fn() }))
+vi.mock('./reviewsApi', async (orig) => ({ ...(await orig<typeof import('./reviewsApi')>()), ...api }))
+
+const review = {
+  id: 'r1',
+  rating: 4,
+  comment: 'Bonne qualité',
+  status: 'visible' as const,
+  hidden_reason: null,
+  created_at: '2026-12-15T10:00:00Z',
+  product_id: 'p1',
+  product_name: 'T-shirt Burkina',
+  author: 'Awa Z.',
+  order_number: 'MM-2026-000001',
+}
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <ReviewsAdminPage />
+    </QueryClientProvider>,
+  )
+}
+
+describe('Avis clients (lot 7.3)', () => {
+  beforeEach(() => {
+    permissions.clear()
+    vi.clearAllMocks()
+    api.listReviews.mockResolvedValue([review])
+    api.setReviewVisibility.mockResolvedValue(undefined)
+  })
+
+  it('étoiles lisibles', () => expect(stars(4)).toBe('★★★★☆'))
+
+  it('sans catalog.manage : aucune donnée chargée', () => {
+    renderPage()
+    expect(screen.getByRole('status')).toHaveTextContent('Gérer le catalogue')
+    expect(api.listReviews).not.toHaveBeenCalled()
+  })
+
+  it('masquer demande un motif, envoyé au serveur', async () => {
+    permissions.add('catalog.manage')
+    renderPage()
+    expect(await screen.findByText('Bonne qualité')).toBeInTheDocument()
+    expect(screen.getByText(/Awa Z\. · commande MM-2026-000001/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer' }))
+    const confirm = screen.getByRole('button', { name: 'Confirmer le masquage' })
+    expect(confirm).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/Motif/), { target: { value: 'Propos hors sujet' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledWith('r1', false, 'Propos hors sujet'))
+    expect(await screen.findByText('Avis masqué.')).toBeInTheDocument()
+  })
+
+  it('un avis masqué peut être remis en ligne ; filtre par statut', async () => {
+    permissions.add('catalog.manage')
+    api.listReviews.mockResolvedValue([{ ...review, status: 'hidden', hidden_reason: 'Doublon' }])
+    renderPage()
+    expect(await screen.findByText('Masqué : Doublon')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remettre en ligne' }))
+    await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledWith('r1', true, undefined))
+    fireEvent.click(screen.getByRole('button', { name: 'Masqués' }))
+    await waitFor(() => expect(api.listReviews).toHaveBeenCalledWith('hidden'))
+  })
+})

@@ -19,7 +19,8 @@ describe('Menu de l’admin filtré par permissions', () => {
     expect(labels).not.toContain('Production')
   })
 
-  it('reprend les 14 entrées de la maquette du tableau de bord Web', () => {
-    expect(NAV_ITEMS).toHaveLength(14)
+  it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » (lot 7.3)', () => {
+    expect(NAV_ITEMS).toHaveLength(15)
+    expect(visibleNavItems(new Set(['catalog.manage'])).map((i) => i.label)).toContain('Avis clients')
   })
 })

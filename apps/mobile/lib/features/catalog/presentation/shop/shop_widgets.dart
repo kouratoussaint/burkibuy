@@ -8,6 +8,7 @@ import '../../../../design_system/tokens.g.dart';
 import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
+import '../../../reviews/presentation/review_widgets.dart';
 import 'shop_providers.dart';
 
 /// Chargement des images réseau (remplaçable dans les tests, sans accès disque).
@@ -100,7 +101,7 @@ class FavoriteButton extends ConsumerWidget {
 }
 
 /// Carte produit de la grille Boutique (maquette planche 01 : photo, cœur, nom).
-class ProductCard extends StatelessWidget {
+class ProductCard extends ConsumerWidget {
   const ProductCard({super.key, required this.product, required this.onTap, this.showPrice = true});
 
   final ShopProduct product;
@@ -110,10 +111,11 @@ class ProductCard extends StatelessWidget {
   final bool showPrice;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final colors = product.colors;
     final price = showPrice ? product.fromPrice(DateTime.now()) : null;
+    final rating = ref.watch(ratingSummariesProvider).value?[product.id];
     return Semantics(
       button: true,
       label: product.name,
@@ -177,6 +179,7 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   ShopPriceText(price: price, fromPrefix: product.hasVariablePrice, compact: true),
                 ],
+                if (rating != null) RatingBadge(summary: rating),
                 const SizedBox(height: 4),
                 Row(
                   children: [
