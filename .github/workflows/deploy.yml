@@ -57,6 +57,14 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Vérifications de sécurité sur la base distante
+        run: node scripts/deploy/verify-database.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
 
   admin-web:
     # Après les migrations si elles sont demandées ; seul si la cible est admin-web.

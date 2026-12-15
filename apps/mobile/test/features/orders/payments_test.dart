@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Annuler'), findsNothing);
   });
 
-  testWidgets('caissier : encaisser le reste (mobile money, référence)', (tester) async {
+  testWidgets('caissier : encaisser le reste (Orange Money, référence)', (tester) async {
     var changed = 0;
     await pump(
       tester,
@@ -101,7 +101,9 @@ void main() {
     await tester.tap(find.text('Encaisser'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byKey(const ValueKey('payment-amount'))).controller!.text, '6000');
-    await tester.tap(find.text('Mobile money'));
+    expect(find.text('Mobile money'), findsNothing, reason: 'remplacé par Orange Money et Moov Money');
+    expect(find.text('Moov Money'), findsOneWidget);
+    await tester.tap(find.text('Orange Money'));
     await tester.enterText(find.widgetWithText(TextField, 'Référence de la transaction (facultatif)'), 'OM-456');
     await tester.tap(find.text('Enregistrer l’encaissement'));
     await tester.pumpAndSettle();
@@ -109,7 +111,7 @@ void main() {
       () => repo.record(
         'o1',
         amountFcfa: 6000,
-        method: PaymentMethod.mobileMoney,
+        method: PaymentMethod.orangeMoney,
         idempotencyKey: any(named: 'idempotencyKey'),
         reference: 'OM-456',
         note: null,

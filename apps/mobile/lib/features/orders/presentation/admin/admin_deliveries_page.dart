@@ -167,21 +167,24 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                             ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
                             style: text.bodyMedium,
                           ),
-                        Row(
-                          children: [
-                            Expanded(child: Text(d.contactPhone, style: text.bodyMedium)),
-                            IconButton(
-                              tooltip: 'Appeler',
-                              icon: const Icon(Icons.call_outlined),
-                              onPressed: () => _open(Uri(scheme: 'tel', path: d.contactPhone)),
-                            ),
-                            IconButton(
-                              tooltip: 'WhatsApp',
-                              icon: const Icon(Icons.chat_outlined),
-                              onPressed: () => _open(Uri.https('wa.me', '/${d.contactPhone.replaceAll('+', '')}')),
-                            ),
-                          ],
-                        ),
+                        if (d.contactPhone == null)
+                          Text('Compte supprimé : aucun contact.', style: text.bodyMedium)
+                        else
+                          Row(
+                            children: [
+                              Expanded(child: Text(d.contactPhone!, style: text.bodyMedium)),
+                              IconButton(
+                                tooltip: 'Appeler',
+                                icon: const Icon(Icons.call_outlined),
+                                onPressed: () => _open(Uri(scheme: 'tel', path: d.contactPhone)),
+                              ),
+                              IconButton(
+                                tooltip: 'WhatsApp',
+                                icon: const Icon(Icons.chat_outlined),
+                                onPressed: () => _open(Uri.https('wa.me', '/${d.contactPhone!.replaceAll('+', '')}')),
+                              ),
+                            ],
+                          ),
                         Text(
                           d.balanceFcfa < d.totalFcfa
                               ? 'Reste à encaisser : ${fcfa(d.balanceFcfa)} sur ${fcfa(d.totalFcfa)}'

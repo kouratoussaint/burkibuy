@@ -48,20 +48,19 @@ select public.set_order_delivery(id, '00000000-0000-0000-0000-0000000000d1', cur
 reset role;
 select is((select (on_hand, reserved)::text from public.stock_levels), '(3,0)', 'Stock sorti à la préparation');
 
--- 3. Ali part, livre et encaisse ? Non : il n'a pas payments.record (rôles validés).
+-- 3. Ali part, livre et encaisse un acompte à la livraison (décision P2 du 15/12/2026).
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 select public.transition_order(id, 'production_preparation', 'out_for_delivery') from o;
 select is((select public.transition_order(id, 'out_for_delivery', 'delivered', 'Remis en main propre') from o),
   'delivered'::public.order_status, 'Livrée par Ali');
-select throws_ok($$select public.record_payment(id, 11000, 'cash', gen_random_uuid()) from o$$, '42501', null,
-  'Livreur : encaissement réservé au caissier et au responsable');
+select is((select public.record_payment(id, 6000, 'orange_money', gen_random_uuid(), 'OM-1') ->> 'receipt_number' from o),
+  'REC-000001', 'Livreur : acompte encaissé à la livraison');
 reset role;
 
--- 4. Le caissier encaisse en deux fois : la commande se clôture au solde.
+-- 4. Le caissier encaisse le reste : la commande se clôture au solde.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select public.record_payment(id, 6000, 'mobile_money', gen_random_uuid(), 'OM-1') from o;
 select is((select status from public.orders), 'delivered'::public.order_status, 'Acompte : la commande reste livrée');
 create temp table d1 on commit drop as select public.admin_dashboard() as r;
 select is((select (r -> 'finance' ->> 'ordered_fcfa', r -> 'finance' ->> 'cashed_fcfa', r -> 'finance' ->> 'handed_over_unpaid_fcfa')::text from d1),

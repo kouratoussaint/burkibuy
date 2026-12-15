@@ -2,7 +2,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { fcfa } from '../orders/ordersApi'
-import { METHOD_LABELS, type Payment, type PaymentMethod, recordPayment, voidPayment, when } from './paymentsApi'
+import {
+  METHOD_LABELS,
+  type Payment,
+  type PaymentMethod,
+  recordPayment,
+  SELECTABLE_METHODS,
+  voidPayment,
+  when,
+} from './paymentsApi'
 
 /** Paiements d'une commande dans la fiche de l'admin : reçus, reste à payer, encaisser, annuler. */
 export function PaymentsSection(props: {
@@ -127,9 +135,9 @@ export function PaymentsSection(props: {
                   value={method}
                   onChange={(e) => setMethod(e.target.value as PaymentMethod)}
                 >
-                  {Object.entries(METHOD_LABELS).map(([k, l]) => (
+                  {SELECTABLE_METHODS.map((k) => (
                     <option key={k} value={k}>
-                      {l}
+                      {METHOD_LABELS[k]}
                     </option>
                   ))}
                 </select>

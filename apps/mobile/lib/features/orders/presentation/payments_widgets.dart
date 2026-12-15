@@ -130,7 +130,7 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
             Wrap(
               spacing: MmSpace.s2,
               children: [
-                for (final m in PaymentMethod.values)
+                for (final m in PaymentMethod.selectable)
                   ChoiceChip(
                     label: Text(m.label),
                     selected: _method == m,

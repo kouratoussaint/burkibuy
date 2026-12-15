@@ -96,7 +96,8 @@ export function DeliveriesPage() {
               {d.number} <small className="mm-muted">— {STATUS_LABELS[d.status as OrderStatus] ?? d.status}</small>
             </h2>
             <p>
-              {d.customer_name ?? 'Client'} · {d.articles} article{d.articles > 1 ? 's' : ''} · {d.contact_phone}
+              {d.customer_name ?? 'Client'} · {d.articles} article{d.articles > 1 ? 's' : ''} ·{' '}
+              {d.contact_phone ?? 'compte supprimé'}
             </p>
             <p>{[a.city, a.district, a.sector, a.landmark].filter(Boolean).join(' · ')}</p>
             <p>

@@ -147,12 +147,20 @@ class OrderItemDetail {
 /// Moyen de paiement à la réception (lot 8.3).
 enum PaymentMethod {
   cash('cash', 'Espèces'),
-  mobileMoney('mobile_money', 'Mobile money'),
-  other('other', 'Autre');
+  orangeMoney('orange_money', 'Orange Money'),
+  moovMoney('moov_money', 'Moov Money'),
+  other('other', 'Autre'),
+
+  /// Encaissements saisis avant le détail Orange Money / Moov Money (décision P1 du 15/12/2026) : lisibles, plus
+  /// proposés à la saisie.
+  mobileMoney('mobile_money', 'Mobile money');
 
   const PaymentMethod(this.code, this.label);
   final String code;
   final String label;
+
+  /// Moyens proposés à la saisie d'un encaissement.
+  static const selectable = [cash, orangeMoney, moovMoney, other];
 
   static PaymentMethod of(String code) => values.firstWhere((m) => m.code == code, orElse: () => other);
 }
@@ -280,7 +288,7 @@ class OrderDetail {
       status: j['status'] as String,
       fulfillment: j['fulfillment'] == 'pickup' ? Fulfillment.pickup : Fulfillment.delivery,
       address: j['address'] == null ? null : Map<String, dynamic>.from(j['address'] as Map),
-      contactPhone: j['contact_phone'] as String,
+      contactPhone: j['contact_phone'] as String?,
       note: j['note'] as String?,
       itemsTotalFcfa: (j['items_total_fcfa'] as num).toInt(),
       deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num).toInt(),
@@ -327,7 +335,9 @@ class OrderDetail {
   final int? balanceFcfa;
   final List<PaymentView> payments;
   final Map<String, dynamic>? address;
-  final String contactPhone;
+
+  /// Contact de la commande ; vide si le compte du client a été supprimé (lot 9.2).
+  final String? contactPhone;
   final String? note;
   final int itemsTotalFcfa;
   final int deliveryFeeFcfa;
