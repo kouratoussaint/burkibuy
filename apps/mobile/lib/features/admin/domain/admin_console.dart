@@ -52,13 +52,40 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
   return LandOnTab(tabs.first);
 }
 
-/// Groupes du menu « Plus » (maquette ADM-M-Plus).
+/// Tuile « Stock » du menu Plus : ouvre la section Stocks du catalogue.
+const consoleStockRoute = '/admin/catalogue?section=stock';
+
+/// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026).
 const consoleMenuGroups = <(String, List<String>)>[
   ('Ventes', ['/admin/captures', '/admin/paiements', '/admin/retours', '/admin/clients', '/admin/tableau-de-bord']),
-  ('Catalogue', ['/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation']),
+  (
+    'Catalogue',
+    [consoleStockRoute, '/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation'],
+  ),
   ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/faq', '/admin/notifications']),
-  ('Administration', ['/admin/utilisateurs', '/admin/parametres', '/admin/paiement-mobile', '/admin/donnees-test']),
+  ('Administration', ['/admin/utilisateurs', '/admin/paiement-mobile', '/admin/parametres', '/admin/donnees-test']),
 ];
+
+/// Libellé court de chaque tuile du menu « Plus ».
+const consoleTileLabels = <String, String>{
+  '/admin/captures': 'Captures',
+  '/admin/paiements': 'Paiements',
+  '/admin/retours': 'Retours',
+  '/admin/clients': 'Clients',
+  '/admin/tableau-de-bord': 'Statistiques',
+  consoleStockRoute: 'Stock',
+  '/admin/avis': 'Avis',
+  '/admin/guides-tailles': 'Guides des tailles',
+  '/admin/tarification': 'Tarification',
+  '/admin/personnalisation': 'Personnalisation',
+  '/admin/accueil-boutique': 'Bannières',
+  '/admin/faq': 'Questions fréquentes',
+  '/admin/notifications': 'Notifications',
+  '/admin/utilisateurs': 'Équipe et rôles',
+  '/admin/paiement-mobile': 'Paiement mobile',
+  '/admin/parametres': 'Paramètres',
+  '/admin/donnees-test': 'Données de test',
+};
 
 /// Description courte de chaque entrée du menu « Plus ».
 const consoleMenuHints = <String, String>{
@@ -78,11 +105,15 @@ const consoleMenuHints = <String, String>{
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/parametres': 'Livraison, numéros, boutique',
   '/admin/donnees-test': 'Articles de test',
+  consoleStockRoute: 'Quantités, seuils, alertes',
 };
 
 /// Menu « Plus » filtré : seulement les modules livrés que le rôle ouvre ; groupes vides retirés.
 List<(String, List<AdminModule>)> consoleMenuFor(Set<String> permissions, {bool personalization = false}) {
   final visible = {for (final m in visibleAdminModules(permissions, personalization: personalization)) m.route: m};
+  if (permissions.contains('stock.read')) {
+    visible[consoleStockRoute] = const AdminModule(consoleStockRoute, 'Stock', ['stock.read']);
+  }
   return [
     for (final (title, routes) in consoleMenuGroups)
       if (routes.any(visible.containsKey)) (title, [for (final r in routes) ?visible[r]]),

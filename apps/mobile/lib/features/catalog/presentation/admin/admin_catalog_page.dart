@@ -17,13 +17,19 @@ import '../../../../core/supabase/providers.dart';
 import 'admin_product_editor_page.dart';
 import 'admin_stock_list.dart';
 import 'catalog_admin_providers.dart';
+import '../../../pricing/data/pricing_repository.dart' show fcfa;
 
 /// Catalogue du module admin Android (lot 3.2). Motifs des maquettes ADM-06 et ADM-08 :
-/// bouton « + » orange dans la barre, filtres en pastilles, tuiles avec vignette et chevron.
+/// bouton « Article » / « Catégorie » flottant, filtres en pastilles, catégories en tuiles (console v3).
 class AdminCatalogPage extends ConsumerStatefulWidget {
-  const AdminCatalogPage({super.key});
+  const AdminCatalogPage({super.key, this.openStock = false});
 
   static const route = '/admin/catalogue';
+
+  /// Ouvre directement la section Stocks (tuile « Stock » du menu Plus).
+  static const stockRoute = '/admin/catalogue?section=stock';
+
+  final bool openStock;
 
   @override
   ConsumerState<AdminCatalogPage> createState() => _AdminCatalogPageState();
@@ -32,7 +38,7 @@ class AdminCatalogPage extends ConsumerStatefulWidget {
 enum _Section { products, categories, stock }
 
 class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
-  _Section? _section;
+  late _Section? _section = widget.openStock ? _Section.stock : null;
 
   @override
   Widget build(BuildContext context) {
@@ -49,23 +55,19 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
     const labels = {_Section.products: 'Produits', _Section.categories: 'Catégories', _Section.stock: 'Stocks'};
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Catalogue', style: text.titleLarge),
-        actions: [
-          if (section == _Section.products || section == _Section.categories)
-            Padding(
-              padding: const EdgeInsets.only(right: MmSpace.s3),
-              child: IconButton.filled(
-                tooltip: section == _Section.categories ? 'Ajouter une catégorie' : 'Ajouter un produit',
-                style: IconButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
-                icon: const Icon(Icons.add),
-                onPressed: () => section == _Section.categories
-                    ? showCategorySheet(context, ref, null)
-                    : context.push(AdminProductEditorPage.routeFor(null)),
-              ),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: Text('Catalogue', style: text.titleLarge)),
+      floatingActionButton: section == _Section.products || section == _Section.categories
+          ? FloatingActionButton.extended(
+              tooltip: section == _Section.categories ? 'Ajouter une catégorie' : 'Ajouter un produit',
+              backgroundColor: MmColors.primary,
+              foregroundColor: MmColors.onPrimary,
+              icon: const Icon(Icons.add),
+              label: Text(section == _Section.categories ? 'Catégorie' : 'Article'),
+              onPressed: () => section == _Section.categories
+                  ? showCategorySheet(context, ref, null)
+                  : context.push(AdminProductEditorPage.routeFor(null)),
+            )
+          : null,
       body: section == null
           ? const Padding(
               padding: EdgeInsets.all(MmSizes.pageGutter),
@@ -190,7 +192,7 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
               const MmTile(
                 title: 'Aucun produit',
                 icon: Icons.inventory_2_outlined,
-                children: [Text('Appuyez sur « + » pour ajouter votre premier produit.')],
+                children: [Text('Appuyez sur « Article » pour ajouter votre premier produit.')],
               ),
             ],
             AsyncData(:final value) => [
@@ -253,17 +255,59 @@ class _ProductTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(product.name, style: text.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(
+                        product.name,
+                        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         [
                           product.categoryName ?? 'Sans catégorie',
                           '${product.variantCount} variante${product.variantCount > 1 ? 's' : ''}',
                         ].join(' · '),
-                        style: text.bodySmall,
+                        style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
                       ),
+                      const SizedBox(height: 4),
+                      if (product.priceFcfa != null)
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: fcfa(product.promoFcfa ?? product.priceFcfa!),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: product.promoFcfa != null ? MmColors.discount : MmColors.ink,
+                                ),
+                              ),
+                              if (product.promoFcfa != null)
+                                TextSpan(
+                                  text: '  ${fcfa(product.priceFcfa!)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: MmColors.inkMuted,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        )
+                      else
+                        Text('Prix à renseigner', style: text.bodySmall?.copyWith(color: MmColors.warning)),
                       const SizedBox(height: 6),
-                      StatusBadge(status: product.status),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatusBadge(status: product.status),
+                          if (product.stock case final st?)
+                            MmStatusPill(
+                              label: st <= 0 ? 'Rupture' : (st <= 3 ? 'Stock bas · $st' : 'Stock $st'),
+                              kind: st <= 0 ? MmPillKind.bad : (st <= 3 ? MmPillKind.warn : MmPillKind.ok),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -338,6 +382,7 @@ class _CategoriesList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(adminCategoriesProvider);
+    final products = ref.watch(adminProductsProvider((search: '', status: null))).value ?? const <ProductSummary>[];
     return RefreshIndicator(
       color: MmColors.primary,
       onRefresh: () => ref.refresh(adminCategoriesProvider.future),
@@ -354,28 +399,46 @@ class _CategoriesList extends ConsumerWidget {
               const MmTile(
                 title: 'Aucune catégorie',
                 icon: Icons.category_outlined,
-                children: [Text('Appuyez sur « + » pour créer une catégorie (ex. T-shirts, Mugs).')],
+                children: [Text('Appuyez sur « Catégorie » pour créer une catégorie (ex. T-shirts, Casquettes).')],
               ),
             ],
             AsyncData(:final value) => [
-              for (final c in value) ...[
-                MmTile(
-                  title: c.name,
-                  icon: Icons.category_outlined,
-                  trailing: StatusBadge(status: c.status),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text('/${c.slug} · ordre ${c.position}', style: Theme.of(context).textTheme.bodySmall),
-                        ),
-                        TextButton(onPressed: () => showCategorySheet(context, ref, c), child: const Text('Modifier')),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.05,
+                children: [
+                  for (final c in value)
+                    _CategoryCard(
+                      category: c,
+                      products: [
+                        for (final p in products)
+                          if (p.categoryId == c.id) p,
                       ],
+                      onTap: () => showCategorySheet(context, ref, c),
                     ),
-                  ],
-                ),
-                const SizedBox(height: MmSpace.s3),
-              ],
+                  Material(
+                    color: MmColors.iconTint,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => showCategorySheet(context, ref, null),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_circle_outline, size: 32, color: MmColors.primary),
+                          SizedBox(height: 6),
+                          Text('Catégorie', style: TextStyle(fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 80),
             ],
             AsyncError(:final error) => [
               MmBanner(
@@ -386,6 +449,73 @@ class _CategoriesList extends ConsumerWidget {
             _ => [const MmListSkeleton()],
           },
         ],
+      ),
+    );
+  }
+}
+
+/// Tuile de catégorie : photo du premier article, nombre d'articles, statut.
+class _CategoryCard extends ConsumerWidget {
+  const _CategoryCard({required this.category, required this.products, required this.onTap});
+
+  final CatalogCategory category;
+  final List<ProductSummary> products;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final thumb = products.map((p) => p.thumbPath).nonNulls.firstOrNull;
+    final repo = ref.read(catalogRepositoryProvider);
+    return Material(
+      color: MmColors.tile,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('category-${category.id}'),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (thumb != null)
+                    Image.network(
+                      repo.publicUrl(thumb),
+                      fit: BoxFit.cover,
+                      cacheWidth: 360,
+                      errorBuilder: (_, _, _) => const ColoredBox(color: MmColors.iconTint),
+                    )
+                  else
+                    const ColoredBox(
+                      color: MmColors.iconTint,
+                      child: Icon(Icons.category_outlined, size: 36, color: MmColors.primary),
+                    ),
+                  Positioned(top: 6, right: 6, child: StatusBadge(status: category.status)),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    '${products.length} article${products.length > 1 ? 's' : ''}',
+                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

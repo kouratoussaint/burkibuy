@@ -181,9 +181,12 @@ void main() {
       final approve = tester.widget<MmButton>(find.widgetWithText(MmButton, 'Confirmer la commande'));
       expect(approve.onPressed, isNull);
       expect(find.text('Validation après revue humaine (module de revue, jalon 7).'), findsOneWidget);
-      await tester.tap(find.text('Écrire sur WhatsApp'));
+      await tester.tap(find.byTooltip('Écrire sur WhatsApp'));
       await tester.pumpAndSettle();
       expect(opened.single.path, '/22670000001');
+      await tester.tap(find.byTooltip('Appeler'));
+      await tester.pumpAndSettle();
+      expect(opened.last.scheme, 'tel');
     });
 
     testWidgets('correction demandée avec motif', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/features/admin/data/console_repository.dart';
 import 'package:monmood/features/admin/domain/admin_console.dart';
 import 'package:monmood/features/admin/presentation/admin_console_page.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
@@ -61,6 +62,9 @@ void main() {
       expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
       expect(all.expand((g) => g.$2).map((m) => m.label), isNot(contains('Personnalisation')));
       expect(consoleMenuFor({'zones.manage'}, personalization: true).single.$2.single.label, 'Personnalisation');
+      // Tuile « Stock » : ouvre la section Stocks du catalogue pour qui lit le stock.
+      expect(consoleMenuFor({'stock.read'}).single.$2.single.route, consoleStockRoute);
+      expect(consoleTileLabels[consoleStockRoute], 'Stock');
     });
   });
 
@@ -90,6 +94,10 @@ void main() {
             myPermissionsProvider.overrideWith((ref) async => perms),
             currentUserEmailProvider.overrideWithValue('equipe@monmood.bf'),
             profileProvider.overrideWith((ref) => Future.error('hors ligne')),
+            consoleHeaderProvider.overrideWith(
+              (ref) async => (name: 'Awa Ouédraogo', roles: ['Administrateur'], returnsOpen: 2),
+            ),
+            consoleOverviewProvider.overrideWith((ref) async => ConsoleOverview.fromJson(const {'proofs': 3})),
           ],
           child: MaterialApp.router(routerConfig: router),
         ),
@@ -103,7 +111,9 @@ void main() {
       expect(find.text('ADMINISTRATION'), findsOneWidget);
       expect(find.text('VENTES'), findsNothing);
       expect(find.text('equipe@monmood.bf'), findsOneWidget);
-      await tester.tap(find.text('Utilisateurs & Rôles'));
+      expect(find.text('Awa Ouédraogo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('role-Administrateur')), findsOneWidget);
+      await tester.tap(find.text('Équipe et rôles'));
       await tester.pumpAndSettle();
       expect(find.text('Écran utilisateurs'), findsOneWidget);
     });
@@ -115,6 +125,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('VENTES'), findsOneWidget);
       expect(find.text('Paiements'), findsOneWidget);
+      // Pastille du nombre de captures à vérifier sur la tuile.
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('menu-/admin/captures')), matching: find.text('3')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('« Retour à la boutique »', (tester) async {

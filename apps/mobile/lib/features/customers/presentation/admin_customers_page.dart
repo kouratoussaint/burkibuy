@@ -7,12 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
-import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/customers_repository.dart';
 import 'admin_customer_page.dart';
+import '../../orders/presentation/admin/console_v3_widgets.dart' show InitialsAvatar, KpiCard;
 
 final customersRepositoryProvider = Provider<CustomersRepository>(
   (ref) => CustomersRepository(ref.watch(supabaseClientProvider)),
@@ -134,12 +134,14 @@ class _CustomersListState extends ConsumerState<_CustomersList> {
                 _debounce = Timer(const Duration(milliseconds: 400), () => _load(append: false));
               },
             ),
+            const SizedBox(height: MmSpace.s3),
+            const _CustomerKpis(),
             const SizedBox(height: MmSpace.s2),
             Text('$_total client${_total > 1 ? 's' : ''} · tri : ${_sort.label.toLowerCase()}', style: muted),
             const SizedBox(height: MmSpace.s3),
             if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
             if (!_loading && _error == null && _rows.isEmpty)
-              const MmTile(children: [Text('Aucun client ne correspond.')]),
+              const MmEmptyState(icon: Icons.people_outline, title: 'Aucun client ne correspond.'),
             for (final c in _rows) ...[_CustomerTile(c), const SizedBox(height: MmSpace.s2)],
             if (_loading)
               const Padding(
@@ -161,6 +163,38 @@ class _CustomersListState extends ConsumerState<_CustomersList> {
   }
 }
 
+final _customerKpisProvider = FutureProvider.autoDispose((ref) => ref.watch(customersRepositoryProvider).kpis());
+
+/// Chiffres clés en tête de liste (console v3).
+class _CustomerKpis extends ConsumerWidget {
+  const _CustomerKpis();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final k = ref.watch(_customerKpisProvider).value;
+    Widget kpi(String label, int? v, IconData icon, Color color) => Expanded(
+      child: KpiCard(
+        label: label,
+        icon: icon,
+        color: color,
+        child: Text(
+          v == null ? '—' : '$v',
+          style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w800, fontSize: 20),
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        kpi('Clients', k?.total, Icons.people_outline, const Color(0xFF1D4ED8)),
+        const SizedBox(width: 8),
+        kpi('Nouveaux (7 j)', k?.new7d, Icons.person_add_alt, const Color(0xFF047857)),
+        const SizedBox(width: 8),
+        kpi('Fidèles', k?.loyal, Icons.favorite_outline, MmColors.primary),
+      ],
+    );
+  }
+}
+
 class _CustomerTile extends StatelessWidget {
   const _CustomerTile(this.c);
 
@@ -171,33 +205,65 @@ class _CustomerTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final s = c.stats;
-    return InkWell(
-      borderRadius: BorderRadius.circular(MmRadius.tile),
-      onTap: () => context.push(AdminCustomerPage.routeFor(c.id)),
-      child: MmTile(
-        children: [
-          Row(
+    return Material(
+      color: MmColors.tile,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.push(AdminCustomerPage.routeFor(c.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
             children: [
+              InitialsAvatar(name: c.displayName),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(c.displayName, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            c.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (c.suspended) ...[const SizedBox(width: 6), const SuspendedBadge()],
+                      ],
+                    ),
+                    Text(
+                      [
+                        if (c.whatsapp != null) c.whatsapp!,
+                        if (c.name != null && c.email != null) c.email!,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                    Text(
+                      s.ordersCount == 0
+                          ? 'Aucune commande · inscrit le ${shortDate(c.createdAt)}'
+                          : 'Dernière commande le ${shortDate(s.lastOrderAt!)}'
+                                '${s.balanceFcfa > 0 ? ' · reste ${fcfa(s.balanceFcfa)}' : ''}',
+                      style: muted,
+                    ),
+                  ],
+                ),
               ),
-              if (c.suspended) const SuspendedBadge(),
+              if (s.ordersCount > 0)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(fcfa(s.orderedFcfa), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text('${s.ordersCount} commande${s.ordersCount > 1 ? 's' : ''}', style: muted),
+                  ],
+                ),
             ],
           ),
-          Text(
-            [if (c.whatsapp != null) c.whatsapp!, if (c.name != null && c.email != null) c.email!].join(' · '),
-            style: muted,
-          ),
-          const SizedBox(height: MmSpace.s1),
-          Text(
-            s.ordersCount == 0
-                ? 'Aucune commande · inscrit le ${shortDate(c.createdAt)}'
-                : '${s.ordersCount} commande${s.ordersCount > 1 ? 's' : ''} · ${fcfa(s.orderedFcfa)} commandés'
-                      '${s.balanceFcfa > 0 ? ' · reste ${fcfa(s.balanceFcfa)}' : ''}'
-                      ' · dernière le ${shortDate(s.lastOrderAt!)}',
-            style: text.bodySmall,
-          ),
-        ],
+        ),
       ),
     );
   }

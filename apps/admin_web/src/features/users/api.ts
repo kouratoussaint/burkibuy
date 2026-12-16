@@ -35,7 +35,7 @@ export async function listUsers(params: { search: string; staffOnly: boolean; pa
 }
 
 export async function listRoles(): Promise<Role[]> {
-  const { data, error } = await supabase.from('roles').select('code, name, description').order('name')
+  const { data, error } = await supabase.from('roles').select('code, name, description').eq('active', true).order('name')
   if (error) throw new Error(toFrench(error))
   return z.array(roleSchema).parse(data ?? [])
 }

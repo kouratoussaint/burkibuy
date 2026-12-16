@@ -8,9 +8,9 @@ import '../../../../design_system/components/mm_text_field.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../catalog/data/catalog_repository.dart';
-import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/admin_orders_repository.dart';
 import 'admin_order_page.dart';
+import 'console_v3_widgets.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/components/mm_v2.dart';
 
@@ -127,6 +127,31 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
               onSubmitted: (v) => setState(() => _query = v.trim()),
             ),
             const SizedBox(height: MmSpace.s3),
+            Row(
+              children: [
+                OrderCounter(
+                  label: 'À confirmer',
+                  value: counts['received'] ?? 0,
+                  icon: Icons.mark_email_unread_outlined,
+                  color: MmColors.primary,
+                ),
+                const SizedBox(width: 8),
+                OrderCounter(
+                  label: 'Captures',
+                  value: orders.value?.items.where((o) => o.proofPending).length ?? 0,
+                  icon: Icons.receipt_long_outlined,
+                  color: const Color(0xFF1D4ED8),
+                ),
+                const SizedBox(width: 8),
+                OrderCounter(
+                  label: 'À préparer',
+                  value: (counts['approved'] ?? 0) + (counts['production_preparation'] ?? 0),
+                  icon: Icons.inventory_2_outlined,
+                  color: const Color(0xFF047857),
+                ),
+              ],
+            ),
+            const SizedBox(height: MmSpace.s3),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -161,7 +186,15 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                   if (perms.contains('orders.manage') && value.items.any((o) => o.status == 'received'))
                     Padding(
                       padding: const EdgeInsets.only(bottom: MmSpace.s2),
-                      child: Text('Glissez une commande reçue vers la droite pour la confirmer.', style: muted),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.swipe_right_alt, size: 18, color: MmColors.inkMuted),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text('Glissez une commande reçue vers la droite pour la confirmer.', style: muted),
+                          ),
+                        ],
+                      ),
                     ),
                   for (final o in value.items) ...[
                     _SwipeToConfirm(
@@ -193,34 +226,10 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                           await context.push(AdminOrderPage.routeFor(o.id));
                           ref.invalidate(adminOrdersProvider);
                         },
-                        child: MmTile(
-                          title: o.number,
-                          trailing: StaffStatusBadge(status: o.status),
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(child: Text(o.customerName ?? 'Client sans nom', style: text.bodyMedium)),
-                                Text(fcfa(o.totalFcfa), style: text.titleMedium),
-                              ],
-                            ),
-                            Text(
-                              '${_date(o.createdAt)} · ${o.articles} article${o.articles > 1 ? 's' : ''} · '
-                              '${o.fulfillment.label}${o.isSamplePricing ? ' · tarifs fictifs' : ''}',
-                              style: muted,
-                            ),
-                            if (o.pendingChange)
-                              Padding(
-                                padding: const EdgeInsets.only(top: MmSpace.s1),
-                                child: Text(
-                                  'Demande de modification en attente',
-                                  style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                          ],
-                        ),
+                        child: OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
                       ),
                     ),
-                    const SizedBox(height: MmSpace.s3),
+                    const SizedBox(height: MmSpace.s2),
                   ],
                 ],
               ),

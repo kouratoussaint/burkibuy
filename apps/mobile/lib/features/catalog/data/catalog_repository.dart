@@ -74,6 +74,10 @@ class ProductSummary {
     this.categoryName,
     this.thumbPath,
     this.variantCount = 0,
+    this.priceFcfa,
+    this.promoFcfa,
+    this.stock,
+    this.categoryId,
   });
 
   factory ProductSummary.fromJson(Map<String, dynamic> j) {
@@ -87,7 +91,38 @@ class ProductSummary {
       categoryName: (j['categories'] as Map<String, dynamic>?)?['name'] as String?,
       thumbPath: media.isEmpty ? null : media.first['path'] as String,
       variantCount: variants.isEmpty ? 0 : (variants.first['count'] as num).toInt(),
+      priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
+      promoFcfa: _activePromo(j),
+      stock: _available(j['stock'] as List<dynamic>?),
+      categoryId: j['category_id'] as String?,
     );
+  }
+
+  static int? _activePromo(Map<String, dynamic> j) {
+    final promo = (j['promo_price_fcfa'] as num?)?.toInt();
+    if (promo == null) return null;
+    final now = DateTime.now();
+    final from = DateTime.tryParse(j['promo_starts_at'] as String? ?? '');
+    final to = DateTime.tryParse(j['promo_ends_at'] as String? ?? '');
+    if (from != null && now.isBefore(from)) return null;
+    if (to != null && now.isAfter(to)) return null;
+    return promo;
+  }
+
+  /// Disponible (en main − réservé) sur toutes les variantes ; null si le stock n'est pas lisible.
+  static int? _available(List<dynamic>? rows) {
+    if (rows == null) return null;
+    var total = 0;
+    var seen = false;
+    for (final r in rows.cast<Map<String, dynamic>>()) {
+      final l = r['stock_levels'];
+      final m = l is List ? (l.isEmpty ? null : l.first) : l;
+      if (m is Map<String, dynamic>) {
+        seen = true;
+        total += (m['on_hand'] as num).toInt() - (m['reserved'] as num).toInt();
+      }
+    }
+    return seen ? total : null;
   }
 
   final String id;
@@ -97,6 +132,12 @@ class ProductSummary {
   final String? categoryName;
   final String? thumbPath;
   final int variantCount;
+
+  /// Prix de l'article, prix promo en cours (l'ancien prix s'affiche barré), stock disponible (console v3).
+  final int? priceFcfa;
+  final int? promoFcfa;
+  final int? stock;
+  final String? categoryId;
 }
 
 class ProductDetail {
@@ -317,7 +358,11 @@ class CatalogRepository {
   Future<List<ProductSummary>> listProducts({String search = '', PublicationStatus? status}) => _guard(() async {
     var query = _client
         .from('products')
-        .select('id, slug, name, status, categories(name), product_media(path, position), product_variants(count)');
+        .select(
+          'id, slug, name, status, category_id, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, '
+          'categories(name), product_media(path, position), product_variants(count), '
+          'stock:product_variants(stock_levels(on_hand, reserved))',
+        );
     if (status != null) query = query.eq('status', status.name);
     if (search.trim().isNotEmpty) {
       query = query.textSearch('search', search.trim(), type: TextSearchType.websearch, config: 'french');
