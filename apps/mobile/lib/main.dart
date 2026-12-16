@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
+import 'core/errors/error_reporter.dart';
 import 'core/push/push_service.dart';
 import 'core/storage/secure_session_storage.dart';
 
@@ -21,7 +24,9 @@ Future<void> main() async {
     authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
 
-  await initFirebase();
+  // Firebase démarre en parallèle : l'accueil s'affiche sans l'attendre (lot 10.9).
+  unawaited(initFirebase());
+  ErrorReporter.install(Supabase.instance.client);
 
   runApp(const ProviderScope(child: MonMoodApp()));
 }
