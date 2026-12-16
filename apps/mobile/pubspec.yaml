@@ -78,6 +78,8 @@ flutter:
 
   assets:
     - assets/brand/
+    # Logos officiels Orange Money et Moov Money fournis par la boutique (16/12/2026), réduits sans retouche.
+    - assets/payments/
     # Modèles 3D provisoires (lot 5.4) et leur description, générés par scripts/models3d.
     - assets/models_3d/
     # Textes juridiques (lot 9.3), générés depuis docs/legal par scripts/generate-legal.mjs.

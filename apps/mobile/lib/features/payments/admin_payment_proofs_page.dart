@@ -7,7 +7,7 @@ import '../../design_system/components/mm_toast.dart';
 import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
 import 'mobile_money.dart';
-import 'mobile_money_widgets.dart' show mobileMoneyColor;
+import 'payment_logos.dart';
 
 /// Lien signé d'une capture (remplaçable dans les tests).
 final proofImageUrlProvider = FutureProvider.autoDispose.family<String?, String>((ref, path) async {
@@ -199,12 +199,8 @@ class AdminPaymentProofsPage extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(color: mobileMoneyColor(p.method), shape: BoxShape.circle),
-                            ),
-                            const SizedBox(width: 8),
+                            MobileMoneyLogo(code: p.method, size: 32),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 '${p.number} · ${p.customer}',

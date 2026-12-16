@@ -14,6 +14,7 @@ import '../../data/shop_repository.dart';
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
+import '../../../payments/payment_logos.dart';
 
 /// Blocs de la fiche article v2 (lot 10.4, maquette V2-Article).
 
@@ -338,6 +339,14 @@ class PurchaseProtectionRows extends StatelessWidget {
         icon: Icons.payments_outlined,
         title: 'Paiement à la réception ou par Orange Money / Moov Money',
         subtitle: 'Espèces à la livraison, ou paiement mobile avec capture de la transaction',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            MobileMoneyLogo(code: 'orange_money', size: 28),
+            MobileMoneyLogo(code: 'moov_money', size: 28),
+          ],
+        ),
       ),
       InkWell(
         onTap: () => context.push(LegalPage.routeFor(LegalIds.terms)),

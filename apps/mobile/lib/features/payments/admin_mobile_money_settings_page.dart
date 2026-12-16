@@ -7,6 +7,7 @@ import '../../design_system/components/mm_toast.dart';
 import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
 import 'mobile_money.dart';
+import 'payment_logos.dart';
 
 /// Console · Paramètres du paiement mobile (lot 10.5, maquette ADM-M-Paiement-mobile) : activation, numéro
 /// marchand, titulaire et code à composer pour Orange Money et Moov Money.
@@ -123,6 +124,7 @@ class _State extends ConsumerState<AdminMobileMoneySettingsPage> {
                     SwitchListTile(
                       key: ValueKey('enable-$code'),
                       contentPadding: EdgeInsets.zero,
+                      secondary: MobileMoneyLogo(code: code, size: 44, full: true),
                       title: Text(
                         code == 'orange_money' ? 'Orange Money' : 'Moov Money',
                         style: const TextStyle(fontWeight: FontWeight.w700),
