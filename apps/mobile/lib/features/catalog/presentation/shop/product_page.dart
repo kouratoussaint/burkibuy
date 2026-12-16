@@ -642,6 +642,7 @@ class FavoritesPage extends ConsumerWidget {
             )
           : CustomScrollView(
               slivers: [
+                SliverToBoxAdapter(child: PriceAlertsSwitch(productIds: [for (final p in products) p.id])),
                 SliverPadding(
                   padding: const EdgeInsets.all(MmSizes.pageGutter),
                   sliver: ProductGrid(products: products, onOpen: (p) => context.push(ProductPage.routeFor(p.id))),

@@ -42,16 +42,18 @@ void main() {
         'Clients',
         'Livraisons',
         'Captures de paiement',
+        'Retours',
         'Paiements',
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
         'Paiement mobile',
+        'Questions fréquentes',
         'Données de test',
       ]);
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
     });
-    test('20 modules (16 de l\'admin Web + 4 du jalon 10)', () => expect(adminModules, hasLength(20)));
+    test('22 modules (16 de l\'admin Web + 6 du jalon 10)', () => expect(adminModules, hasLength(22)));
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
@@ -65,11 +67,13 @@ void main() {
         'Clients',
         'Livraisons',
         'Captures de paiement',
+        'Retours',
         'Paiements',
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
         'Paiement mobile',
+        'Questions fréquentes',
         'Données de test',
       ]);
     });

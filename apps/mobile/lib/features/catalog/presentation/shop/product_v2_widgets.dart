@@ -430,3 +430,58 @@ class SimilarProductsStrip extends StatelessWidget {
     );
   }
 }
+
+/// Favoris : alerte de baisse de prix pour tous les favoris (lot 10.7). Une alerte retient le prix du moment ;
+/// la boutique prévient quand il baisse.
+class PriceAlertsSwitch extends ConsumerStatefulWidget {
+  const PriceAlertsSwitch({super.key, required this.productIds});
+
+  final List<String> productIds;
+
+  @override
+  ConsumerState<PriceAlertsSwitch> createState() => _PriceAlertsSwitchState();
+}
+
+class _PriceAlertsSwitchState extends ConsumerState<PriceAlertsSwitch> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final alerts = ref.watch(myAlertsProvider).value ?? const <String>{};
+    final on =
+        widget.productIds.isNotEmpty &&
+        widget.productIds.every((id) => alerts.contains(ShopRepository.alertKey(id, 'price')));
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+      child: SwitchListTile(
+        key: const ValueKey('price-alerts'),
+        secondary: const Icon(Icons.trending_down, color: MmColors.discount),
+        title: const Text('Alerte de baisse de prix', style: TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: const Text('Être prévenu quand un favori baisse de prix'),
+        value: on,
+        activeTrackColor: MmColors.primary,
+        onChanged: _busy
+            ? null
+            : (v) async {
+                setState(() => _busy = true);
+                final repo = ref.read(shopRepositoryProvider);
+                try {
+                  for (final id in widget.productIds) {
+                    final has = alerts.contains(ShopRepository.alertKey(id, 'price'));
+                    if (v && !has) await repo.addAlert(id, 'price');
+                    if (!v && has) await repo.removeAlert(id, 'price');
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    MmToast.show(context, mmErrorMessage(e, 'Action impossible.'), kind: MmBannerKind.error);
+                  }
+                } finally {
+                  ref.invalidate(myAlertsProvider);
+                  if (mounted) setState(() => _busy = false);
+                }
+              },
+      ),
+    );
+  }
+}
