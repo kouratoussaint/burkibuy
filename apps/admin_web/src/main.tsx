@@ -6,11 +6,12 @@ import '@fontsource/poppins/600.css'
 import '@fontsource/poppins/700.css'
 import './styles/tokens.css'
 import './styles/global.css'
+import './styles/console.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { AdminLayout } from './app/AdminLayout'
 import { HomeRedirect } from './app/HomeRedirect'
 import { NAV_ITEMS } from './app/navigation'
@@ -24,7 +25,8 @@ import { ReviewsAdminPage } from './features/reviews/ReviewsAdminPage'
 import { TestDataPage } from './features/testdata/TestDataPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { DeliveriesPage } from './features/deliveries/DeliveriesPage'
-import { PaymentsPage } from './features/payments/PaymentsPage'
+import { PaymentsHub } from './features/payments/PaymentsHub'
+import { StockPage } from './features/catalog/StockPage'
 import { CustomersPage } from './features/customers/CustomersPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { LegalPage } from './features/legal/LegalPage'
@@ -33,7 +35,6 @@ import { OrdersPage } from './features/orders/OrdersPage'
 import { PricingPage } from './features/pricing/PricingPage'
 import { UsersPage } from './features/users/UsersPage'
 import { BannersPage } from './features/v2/BannersPage'
-import { CapturesPage } from './features/v2/CapturesPage'
 import { ReturnsPage } from './features/v2/ReturnsPage'
 import { isConfigured } from './lib/supabase'
 
@@ -63,10 +64,12 @@ const router = createBrowserRouter(
         { path: 'donnees-test', element: <TestDataPage /> },
         { path: 'parametres', element: <SettingsPage /> },
         { path: 'livraisons', element: <DeliveriesPage /> },
-        { path: 'paiements', element: <PaymentsPage /> },
+        { path: 'paiements', element: <PaymentsHub /> },
+        { path: 'stock', element: <StockPage /> },
         { path: 'clients', element: <CustomersPage /> },
         { path: 'tableau-de-bord', element: <DashboardPage /> },
-        { path: 'captures', element: <CapturesPage /> },
+        // Ancienne adresse (lot 10.8) : les captures sont l'onglet par défaut de Paiements.
+        { path: 'captures', element: <Navigate to="/paiements" replace /> },
         { path: 'retours', element: <ReturnsPage /> },
         { path: 'accueil-boutique', element: <BannersPage /> },
         { index: true, element: <HomeRedirect /> },

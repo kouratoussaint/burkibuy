@@ -27,9 +27,10 @@ export function OrdersPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('orders.read')
 
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
   const [params] = useSearchParams()
+  // Recherche globale (Ctrl K) : /commandes?q=…
+  const [search, setSearch] = useState(() => params.get('q') ?? '')
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
   const [status, setStatus] = useState<OrderStatus | null>(() => {
     const s = params.get('statut')
     return s && s in STATUS_LABELS ? (s as OrderStatus) : null
