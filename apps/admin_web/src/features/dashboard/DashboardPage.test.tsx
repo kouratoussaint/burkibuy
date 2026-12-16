@@ -176,6 +176,6 @@ describe('Tableau de bord v3', () => {
     api.getDashboard.mockResolvedValue({ ...full, can_finance: false, finance: null })
     renderPage()
     await screen.findByText(/^Sur la période/)
-    expect(screen.queryByRole('button', { name: 'Exporter les commandes (CSV)' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Exporter le rapport/ })).toBeNull()
   })
 })

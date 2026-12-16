@@ -9,10 +9,13 @@ import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../catalog/data/catalog_repository.dart';
 import '../../data/admin_orders_repository.dart';
+import '../../data/orders_repository.dart' show Fulfillment, orderStatusLabel;
 import 'admin_order_page.dart';
 import 'console_v3_widgets.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/components/mm_v2.dart';
+import '../../../exports/export_document.dart';
+import '../../../exports/export_widgets.dart';
 
 final adminOrdersRepositoryProvider = Provider<AdminOrdersRepository>(
   (ref) => AdminOrdersRepository(ref.watch(supabaseClientProvider)),
@@ -111,7 +114,39 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     final counts = orders.value?.counts ?? const <String, int>{};
     final total = counts.values.fold(0, (a, b) => a + b);
     return Scaffold(
-      appBar: AppBar(title: const Text('Commandes')),
+      appBar: AppBar(
+        title: const Text('Commandes'),
+        actions: [
+          ExportAction<AdminOrderRow>(
+            load: () async {
+              final l = await ref.read(adminOrdersProvider(filter).future);
+              return ExportSpec(
+                title: 'Commandes',
+                filename: exportName('commandes'),
+                totals: true,
+                rows: l.items,
+                columns: [
+                  ExportColumn('Commande', (o) => o.number, width: 13),
+                  ExportColumn('Date', (o) => _d(o.createdAt), width: 11),
+                  ExportColumn('Client', (o) => o.customerName ?? '', width: 22),
+                  ExportColumn(
+                    'Remise',
+                    (o) => o.fulfillment == Fulfillment.delivery
+                        ? 'Livraison${o.city != null ? ' · ${o.city}' : ''}'
+                        : 'Retrait',
+                    width: 20,
+                  ),
+                  ExportColumn('Étape', (o) => orderStatusLabel(o.status), width: 16),
+                  ExportColumn('Articles', (o) => o.articles, width: 9),
+                  ExportColumn('Total (FCFA)', (o) => o.totalFcfa, money: true),
+                  ExportColumn('Payé (FCFA)', (o) => o.paidFcfa, money: true),
+                  ExportColumn('Reste (FCFA)', (o) => (o.totalFcfa - o.paidFcfa).clamp(0, o.totalFcfa), money: true),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () => ref.refresh(adminOrdersProvider(filter).future),
@@ -286,3 +321,6 @@ class _SwipeToConfirm extends StatelessWidget {
     );
   }
 }
+
+String _d(DateTime? d) =>
+    d == null ? '' : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

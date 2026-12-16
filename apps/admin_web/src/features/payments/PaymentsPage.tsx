@@ -1,3 +1,6 @@
+import { ReceiptButton } from './ReceiptButton'
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -50,6 +53,30 @@ export function PaymentsPage() {
           <span>Au</span>
           <input className="mm-input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         </label>
+        <span className="mm-spacer" />
+        {j && j.items.length > 0 && (
+          <ExportMenu
+            load={() => ({
+              title: 'Journal des encaissements',
+              subtitle:
+                from === to
+                  ? `le ${from.split('-').reverse().join('/')}`
+                  : `du ${from.split('-').reverse().join('/')} au ${to.split('-').reverse().join('/')}`,
+              filename: exportName(`encaissements-${from}-au-${to}`),
+              totals: true,
+              rows: j.items.filter((p) => !p.voided),
+              columns: [
+                { header: 'Reçu', value: (p) => p.receipt_number, width: 14 },
+                { header: 'Date', value: (p) => when(p.received_at), width: 18 },
+                { header: 'Commande', value: (p) => p.order_number, width: 14 },
+                { header: 'Moyen', value: (p) => METHOD_LABELS[p.method] ?? p.method, width: 16 },
+                { header: 'Référence', value: (p) => p.reference ?? '', width: 18 },
+                { header: 'Encaissé par', value: (p) => p.received_by ?? '', width: 18 },
+                { header: 'Montant (FCFA)', value: (p) => p.amount_fcfa, money: true, width: 16 },
+              ],
+            })}
+          />
+        )}
       </div>
       {(journal.error ?? cancel.error) && (
         <p className="mm-banner mm-banner--error" role="alert">
@@ -83,6 +110,7 @@ export function PaymentsPage() {
               .join(' · ')}
             {p.voided && ` · annulé : ${p.void_reason ?? ''}`}
           </p>
+          <ReceiptButton paymentId={p.id} receipt={p.receipt_number} />
           {j.can_void &&
             !p.voided &&
             (voiding === p.id ? (

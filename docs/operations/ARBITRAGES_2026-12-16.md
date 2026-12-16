@@ -56,3 +56,10 @@ Consigne : « si y a une décision à prendre prends la meilleure ; si nécessai
 
 Non repris des maquettes (pas de données serveur pour les alimenter, rien inventé) : tuiles de catégories avec nombre d'articles, « Activité de l'équipe », référence de transaction à la validation d'une capture, impression groupée des bons de préparation.
 
+## Exports et reçus PDF (16/12/2026, demande : « integre les export en Excel et en PDF tout ce qui est exportable »)
+
+| # | Sujet | Décision | Modifiable |
+| --- | --- | --- | --- |
+| D65 | Exports | Excel (.xlsx, montants en nombres, en-tête figé) et PDF (logo, numéros de page, ligne de total) pour : commandes (onglet affiché), journal des encaissements, clients (toutes les pages), stock, articles, livraisons et rapport commandé / encaissé du tableau de bord (CSV gardé). Console Web : téléchargement ; console Android : feuille de partage du téléphone. Choix du formulaire : Web et Android | — |
+| D66 | Reçu PDF | Chaque encaissement a un « Reçu PDF » (A5) : côté client (suivi de commande) et côté équipe (fiche commande, journal ; Web et Android). Contenu par `get_receipt` (client de la commande ou équipe) : logo, nom et WhatsApp de la boutique (choix du formulaire ; RCCM, IFU et adresse non fournis, absents), numéro, date, client, commande, moyen, référence, montant reçu, articles, total, payé et reste à la date du reçu ; « ANNULÉ » sur un encaissement annulé. Intégré sans maquette (choix du formulaire) | — |
+

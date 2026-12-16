@@ -13,6 +13,7 @@ import '../../personalization/data/imports_repository.dart' show newAssetId;
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/orders_repository.dart';
 import '../data/payments_repository.dart';
+import '../../exports/export_widgets.dart';
 
 final paymentsRepositoryProvider = Provider<PaymentsRepository>(
   (ref) => PaymentsRepository(ref.watch(supabaseClientProvider)),
@@ -242,7 +243,13 @@ class PaymentsTile extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (canVoid && !p.voided) TextButton(onPressed: () => voidPayment(p), child: const Text('Annuler')),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ReceiptPdfButton(paymentId: p.id, receiptNumber: p.receiptNumber),
+                  if (canVoid && !p.voided) TextButton(onPressed: () => voidPayment(p), child: const Text('Annuler')),
+                ],
+              ),
             ],
           ),
         const Divider(height: MmSpace.s4),

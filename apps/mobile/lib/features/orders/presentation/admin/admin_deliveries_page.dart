@@ -15,6 +15,8 @@ import '../payments_widgets.dart';
 import 'admin_orders_page.dart';
 import '../../../admin/data/console_repository.dart';
 import '../../../../design_system/components/mm_v2.dart';
+import '../../../exports/export_document.dart';
+import '../../../exports/export_widgets.dart';
 
 final deliveriesProvider = FutureProvider.autoDispose.family<List<DeliveryRow>, bool>(
   (ref, all) => ref.watch(adminOrdersRepositoryProvider).deliveries(all: all),
@@ -136,7 +138,38 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
     final all = _all && manager;
     final list = ref.watch(deliveriesProvider(all));
     return Scaffold(
-      appBar: AppBar(title: const Text('Livraisons')),
+      appBar: AppBar(
+        title: const Text('Livraisons'),
+        actions: [
+          ExportAction<DeliveryRow>(
+            load: () async => ExportSpec(
+              title: 'Livraisons',
+              filename: exportName('livraisons'),
+              totals: true,
+              rows: await ref.read(deliveriesProvider(all).future),
+              columns: [
+                ExportColumn('Commande', (d) => d.number, width: 13),
+                ExportColumn('Date prévue', (d) => _d(d.deliveryDate), width: 12),
+                ExportColumn('Livreur', (d) => d.courierName ?? 'À confier', width: 18),
+                ExportColumn('Client', (d) => d.customerName ?? '', width: 20),
+                ExportColumn('Téléphone', (d) => d.contactPhone ?? '', width: 15),
+                ExportColumn(
+                  'Adresse',
+                  (d) => [
+                    'city',
+                    'district',
+                    'landmark',
+                  ].map((k) => d.address?[k]).whereType<String>().where((v) => v.isNotEmpty).join(' · '),
+                  width: 34,
+                ),
+                ExportColumn('Articles', (d) => d.articles, width: 9),
+                ExportColumn('Montant (FCFA)', (d) => d.totalFcfa, money: true),
+                ExportColumn('Reste (FCFA)', (d) => d.balanceFcfa, money: true),
+              ],
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () => ref.refresh(deliveriesProvider(all).future),
@@ -483,3 +516,6 @@ class _RouteSheetState extends State<_RouteSheet> {
     ),
   );
 }
+
+String _d(DateTime? d) =>
+    d == null ? '' : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

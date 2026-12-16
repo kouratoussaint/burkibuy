@@ -1,3 +1,5 @@
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
 import { Avatar } from '../../ui/ui'
 import { Icon } from '../../ui/Icon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -13,6 +15,7 @@ import {
   PAGE_SIZE,
   setCustomerStatus,
   SORT_LABELS,
+  type CustomerRow,
 } from './customersApi'
 
 const statusLabel = (s: string) => STATUS_LABELS[s as OrderStatus] ?? s
@@ -46,6 +49,44 @@ export function CustomersPage() {
     <section className={`mm-stack${selected ? ' v3-split' : ''}`}>
       <header className="mm-page-header">
         <h1>Clients</h1>
+        <ExportMenu
+          load={async () => {
+            const rows: CustomerRow[] = []
+            for (let pg = 0; pg < 40; pg++) {
+              const part = await listCustomers(query, sort, pg)
+              rows.push(...part.items)
+              if (rows.length >= part.total || part.items.length === 0) break
+            }
+            return {
+              title: 'Clients',
+              subtitle: query ? `recherche « ${query} »` : `${rows.length} clients`,
+              filename: exportName('clients'),
+              totals: true,
+              rows,
+              columns: [
+                { header: 'Client', value: (c) => c.name ?? c.email ?? '', width: 24 },
+                { header: 'WhatsApp', value: (c) => c.whatsapp ?? '', width: 16 },
+                { header: 'E-mail', value: (c) => c.email ?? '', width: 26 },
+                {
+                  header: 'Client depuis',
+                  value: (c) =>
+                    ((iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : ''))(c.created_at),
+                  width: 13,
+                },
+                { header: 'Commandes', value: (c) => c.orders_count, width: 11 },
+                { header: 'Commandé (FCFA)', value: (c) => c.ordered_fcfa, money: true, width: 16 },
+                { header: 'Encaissé (FCFA)', value: (c) => c.paid_fcfa, money: true, width: 16 },
+                { header: 'Reste (FCFA)', value: (c) => c.balance_fcfa, money: true, width: 14 },
+                {
+                  header: 'Dernière commande',
+                  value: (c) =>
+                    ((iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : ''))(c.last_order_at),
+                  width: 16,
+                },
+              ],
+            }
+          }}
+        />
       </header>
       <form
         className="mm-row"

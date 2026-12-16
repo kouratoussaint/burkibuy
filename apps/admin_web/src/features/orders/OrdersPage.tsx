@@ -1,3 +1,5 @@
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -197,6 +199,42 @@ export function OrdersPage() {
           <button type="submit" className="v3-btn v3-btn--sm">
             Rechercher
           </button>
+          <ExportMenu
+            load={() => ({
+              title: 'Commandes',
+              subtitle: [ORDER_TABS.find((t) => t.id === tab)?.label, query && `recherche « ${query} »`]
+                .filter(Boolean)
+                .join(' · '),
+              filename: exportName('commandes'),
+              totals: true,
+              rows,
+              columns: [
+                { header: 'Commande', value: (o) => o.number, width: 13 },
+                {
+                  header: 'Date',
+                  value: (o) =>
+                    new Date(o.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+                  width: 16,
+                },
+                { header: 'Client', value: (o) => o.customer_name ?? '', width: 22 },
+                {
+                  header: 'Remise',
+                  value: (o) => (o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : 'Retrait'),
+                  width: 20,
+                },
+                { header: 'Étape', value: (o) => STATUS_LABELS[o.status], width: 16 },
+                { header: 'Articles', value: (o) => o.articles, width: 9 },
+                { header: 'Total (FCFA)', value: (o) => o.total_fcfa, money: true, width: 14 },
+                { header: 'Payé (FCFA)', value: (o) => o.paid_fcfa, money: true, width: 14 },
+                {
+                  header: 'Reste (FCFA)',
+                  value: (o) => Math.max(o.total_fcfa - o.paid_fcfa, 0),
+                  money: true,
+                  width: 14,
+                },
+              ],
+            })}
+          />
           {query && (
             <Chip
               active

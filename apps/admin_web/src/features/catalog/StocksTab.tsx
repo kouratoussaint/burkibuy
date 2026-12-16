@@ -1,3 +1,5 @@
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -100,6 +102,25 @@ export function StocksTab() {
           Épuisés
         </Chip>
         <span className="v3-grow" />
+        <ExportMenu
+          load={() => ({
+            title: 'Stock',
+            subtitle: search ? `recherche « ${search} »` : `${rows.length} variantes`,
+            filename: exportName('stock'),
+            rows: shown.flatMap((g) => g.variants),
+            columns: [
+              { header: 'Article', value: (r) => r.product_name, width: 26 },
+              { header: 'Couleur', value: (r) => r.color_name ?? '', width: 12 },
+              { header: 'Taille', value: (r) => r.size ?? '', width: 8 },
+              { header: 'SKU', value: (r) => r.sku, width: 18 },
+              { header: 'En stock', value: (r) => r.on_hand, width: 10 },
+              { header: 'Réservé', value: (r) => r.reserved, width: 10 },
+              { header: 'Disponible', value: (r) => r.available, width: 11 },
+              { header: 'Seuil', value: (r) => r.reorder_threshold, width: 8 },
+              { header: 'État', value: (r) => ALERT_LABELS[r.alert], width: 20 },
+            ],
+          })}
+        />
         <label className="v3-input v3-input--sm v3-search-inline">
           <Icon name="search" />
           <input

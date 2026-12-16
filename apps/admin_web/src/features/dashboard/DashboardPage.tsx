@@ -1,4 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '../../app/session-context'
@@ -421,42 +423,44 @@ function DayBars({ d }: { d: Dashboard }) {
   )
 }
 
-/** Export CSV du rapport « commandé / encaissé » de la période (lot 8.6). */
+/** Export du rapport « commandé / encaissé » de la période (lot 8.6) : Excel, PDF ou CSV. */
 function ExportButton({ from, to }: { from: string; to: string }) {
-  const exportCsv = useMutation({
-    mutationFn: async () => {
-      const rows = await getOrdersReport(from, to)
-      const csv = reportToCsv(rows, (s) => STATUS_LABELS[s as OrderStatus] ?? s)
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `monmood-commandes-${from}-au-${to}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
-      return rows.length
-    },
-  })
+  const label = (s: string) => STATUS_LABELS[s as OrderStatus] ?? s
+  const period = from === to ? `le ${dm(from)}` : `du ${dm(from)} au ${dm(to)}`
   return (
-    <>
-      <button
-        type="button"
-        className="v3-btn v3-btn--sm"
-        disabled={exportCsv.isPending}
-        onClick={() => exportCsv.mutate()}
-      >
-        <Icon name="doc" size={16} />
-        Exporter les commandes (CSV)
-      </button>
-      {exportCsv.data !== undefined && (
-        <span className="v3-hint" role="status">
-          {exportCsv.data} commande{exportCsv.data > 1 ? 's' : ''} exportée{exportCsv.data > 1 ? 's' : ''}.
-        </span>
-      )}
-      {exportCsv.error && (
-        <span className="mm-banner mm-banner--error" role="alert">
-          {exportCsv.error.message}
-        </span>
-      )}
-    </>
+    <ExportMenu
+      label="Exporter le rapport"
+      load={async () => ({
+        title: 'Rapport commandé / encaissé',
+        subtitle: period,
+        filename: exportName(`rapport-${from}-au-${to}`),
+        totals: true,
+        rows: await getOrdersReport(from, to),
+        columns: [
+          { header: 'Commande', value: (r) => r.number, width: 13 },
+          { header: 'Date', value: (r) => r.day.split('-').reverse().join('/'), width: 11 },
+          { header: 'Client', value: (r) => r.customer, width: 22 },
+          { header: 'Statut', value: (r) => label(r.status), width: 16 },
+          { header: 'Mode', value: (r) => (r.fulfillment === 'delivery' ? 'Livraison' : 'Retrait'), width: 10 },
+          { header: 'Commandé (FCFA)', value: (r) => r.ordered_fcfa, money: true, width: 16 },
+          { header: 'Encaissé (FCFA)', value: (r) => r.paid_fcfa, money: true, width: 16 },
+          { header: 'Reste (FCFA)', value: (r) => r.balance_fcfa, money: true, width: 14 },
+        ],
+      })}
+      extra={[
+        {
+          label: 'CSV',
+          run: async () => {
+            const csv = reportToCsv(await getOrdersReport(from, to), label)
+            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `monmood-commandes-${from}-au-${to}.csv`
+            a.click()
+            URL.revokeObjectURL(url)
+          },
+        },
+      ]}
+    />
   )
 }
