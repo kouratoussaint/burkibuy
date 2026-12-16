@@ -8,6 +8,7 @@ import '../../../design_system/tokens.g.dart';
 import '../data/notifications_repository.dart';
 import 'admin_notifications_page.dart';
 import '../../../design_system/components/mm_v2.dart';
+import 'notification_preferences_page.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.watch(supabaseClientProvider)),
@@ -46,7 +47,7 @@ class NotificationBell extends ConsumerWidget {
   }
 }
 
-/// Liste des notifications (maquette ADM-14) : onglets Toutes / Commandes / Système, groupes par jour,
+/// Centre de notifications (v2, lot 10.2) : Toutes / Commandes / Promotions / Compte, groupes par jour,
 /// point orange tant qu'une notification n'est pas lue ; un appui ouvre l'écran concerné.
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key, this.now});
@@ -74,7 +75,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     final notifications = ref.watch(notificationsProvider);
     final all = notifications.value ?? const <AppNotification>[];
-    final list = _category == null ? all : all.where((n) => n.category == _category).toList();
+    // « Compte » regroupe les messages du compte et ceux du système.
+    bool inCategory(AppNotification n) =>
+        _category == null || n.category == _category || (_category == 'account' && n.category == 'system');
+    final list = all.where(inCategory).toList();
     final now = (widget.now ?? DateTime.now)();
     final unread = all.where((n) => n.unread).length;
 
@@ -87,6 +91,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
+          IconButton(
+            tooltip: 'Préférences de notification',
+            icon: const Icon(Icons.tune, color: MmColors.ink),
+            onPressed: () => context.push(NotificationPreferencesPage.route),
+          ),
           if (perms.contains('notifications.manage'))
             IconButton(
               tooltip: 'Canaux et modèles',
@@ -108,7 +117,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             Wrap(
               spacing: MmSpace.s2,
               children: [
-                for (final (code, label) in const [(null, 'Toutes'), ('orders', 'Commandes'), ('system', 'Système')])
+                for (final (code, label) in const [
+                  (null, 'Toutes'),
+                  ('orders', 'Commandes'),
+                  ('promotions', 'Promotions'),
+                  ('account', 'Compte'),
+                ])
                   ChoiceChip(
                     label: Text(label),
                     selected: _category == code,

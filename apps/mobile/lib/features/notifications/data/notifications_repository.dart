@@ -146,4 +146,52 @@ class NotificationsRepository {
     final v = r?['value'];
     return v is String && v.isNotEmpty ? v : null;
   });
+
+  /// Préférences de l'utilisateur (catégories, push, WhatsApp).
+  Future<NotificationPreferences> preferences() => _guard(
+    () async => NotificationPreferences.fromJson(
+      Map<String, dynamic>.from(await _client.rpc<Map<String, dynamic>>('get_my_notification_preferences')),
+    ),
+  );
+
+  Future<NotificationPreferences> setPreferences(Map<String, bool> changes) => _guard(
+    () async => NotificationPreferences.fromJson(
+      Map<String, dynamic>.from(
+        await _client.rpc<Map<String, dynamic>>('set_my_notification_preferences', params: {'p_prefs': changes}),
+      ),
+    ),
+  );
+}
+
+/// Préférences de notification (lot 10.2).
+class NotificationPreferences {
+  const NotificationPreferences({
+    this.orders = true,
+    this.promotions = true,
+    this.account = true,
+    this.push = true,
+    this.whatsapp = false,
+  });
+
+  factory NotificationPreferences.fromJson(Map<String, dynamic> j) => NotificationPreferences(
+    orders: j['orders'] as bool? ?? true,
+    promotions: j['promotions'] as bool? ?? true,
+    account: j['account'] as bool? ?? true,
+    push: j['push'] as bool? ?? true,
+    whatsapp: j['whatsapp'] as bool? ?? false,
+  );
+
+  final bool orders;
+  final bool promotions;
+  final bool account;
+  final bool push;
+  final bool whatsapp;
+
+  bool operator [](String key) => switch (key) {
+    'orders' => orders,
+    'promotions' => promotions,
+    'account' => account,
+    'push' => push,
+    _ => whatsapp,
+  };
 }

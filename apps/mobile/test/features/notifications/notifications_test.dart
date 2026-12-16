@@ -7,6 +7,7 @@ import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/features/notifications/data/notifications_repository.dart';
 import 'package:monmood/features/notifications/presentation/admin_notifications_page.dart';
+import 'package:monmood/features/notifications/presentation/notification_preferences_page.dart';
 import 'package:monmood/features/notifications/presentation/notifications_page.dart';
 
 class _Repo extends Mock implements NotificationsRepository {}
@@ -93,7 +94,7 @@ void main() {
     expect(find.text('Il y a 12 min'), findsOneWidget);
     expect(find.byTooltip('Canaux et modèles'), findsNothing, reason: 'sans notifications.manage');
 
-    await tester.tap(find.text('Système'));
+    await tester.tap(find.text('Compte'));
     await tester.pumpAndSettle();
     expect(find.text('Titre a'), findsNothing);
     expect(find.text('Titre c'), findsOneWidget);
@@ -184,5 +185,32 @@ void main() {
         ),
       ).called(1);
     });
+  });
+
+  testWidgets('préférences : couper le push, erreur annulée', (tester) async {
+    final r = _Repo();
+    when(r.preferences).thenAnswer((_) async => const NotificationPreferences());
+    when(() => r.setPreferences({'push': false})).thenAnswer((_) async => const NotificationPreferences(push: false));
+    when(() => r.setPreferences({'promotions': false})).thenThrow(Exception('réseau'));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [notificationsRepositoryProvider.overrideWithValue(r)],
+        child: const MaterialApp(home: NotificationPreferencesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('pref-push'))).value, isTrue);
+    await tester.tap(find.byKey(const ValueKey('pref-push')));
+    await tester.pumpAndSettle();
+    verify(() => r.setPreferences({'push': false})).called(1);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('pref-push'))).value, isFalse);
+    await tester.tap(find.byKey(const ValueKey('pref-promotions')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(const ValueKey('pref-promotions'))).value,
+      isTrue,
+      reason: 'retour à l\'état enregistré',
+    );
+    MmToast.hide();
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,6 +18,9 @@ import '../../reviews/presentation/review_widgets.dart';
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
 import '../../../design_system/components/mm_v2.dart';
+import '../../cart/presentation/cart_page.dart';
+import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
+import 'order_tracking_widgets.dart';
 
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
@@ -193,7 +197,6 @@ class _OrderView extends ConsumerWidget {
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final o = order;
     final step = orderStepIndex(o.status);
-    final steps = orderSteps(o.fulfillment);
     Widget row(String label, String value, {TextStyle? style}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -207,6 +210,7 @@ class _OrderView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
+        if (o.estimatedDeliveryAt != null) ...[OrderEtaBanner(order: o), const SizedBox(height: MmSpace.s3)],
         MmTile(
           children: [
             Row(
@@ -227,25 +231,14 @@ class _OrderView extends ConsumerWidget {
               ],
             ),
             if (orderStatusHint(o.status, o.fulfillment) case final hint?) Text(hint, style: text.bodyMedium),
-            if (o.fulfillment == Fulfillment.delivery &&
-                o.deliveryDate != null &&
-                const {'approved', 'production_preparation', 'out_for_delivery', 'delivery_failed'}.contains(o.status))
-              Row(
-                children: [
-                  const Icon(Icons.event_outlined, size: 18, color: MmColors.ink),
-                  const SizedBox(width: MmSpace.s2),
-                  Text(
-                    'Livraison prévue le ${_date(o.deliveryDate!)}',
-                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            if (step == null)
-              const MmBanner(kind: MmBannerKind.warning, message: 'Cette commande est annulée.')
-            else
-              OrderProgress(steps: steps, current: step),
+            const SizedBox(height: MmSpace.s2),
+            OrderTimeline(order: o),
           ],
         ),
+        if (o.courier case final c?) ...[
+          const SizedBox(height: MmSpace.s3),
+          CourierCard(firstName: c.firstName, phone: c.phone),
+        ],
         const SizedBox(height: MmSpace.s3),
         if (o.changeRequests.isNotEmpty) ...[
           MmTile(
@@ -287,9 +280,32 @@ class _OrderView extends ConsumerWidget {
           icon: Icons.checkroom_outlined,
           children: [
             for (final i in o.items) ...[
-              row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
-              Text('${i.productName}${i.originLabel}', style: muted),
-              Text(i.lines.join(' · '), style: text.bodyMedium),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox.square(
+                      dimension: 56,
+                      child: ColoredBox(
+                        color: MmColors.surfaceMuted,
+                        child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: MmSpace.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
+                        Text('${i.productName}${i.originLabel}', style: muted),
+                        Text(i.lines.join(' · '), style: text.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               if (i.review case final review?) ...[
                 const SizedBox(height: MmSpace.s1),
                 Row(
@@ -350,6 +366,22 @@ class _OrderView extends ConsumerWidget {
           ],
         ),
         if (o.payments.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), PaymentsTile(order: o)],
+        if (const {'delivered', 'collected', 'closed', 'cancelled'}.contains(o.status) &&
+            o.items.any((i) => i.productId != null)) ...[
+          const SizedBox(height: MmSpace.s3),
+          OutlinedButton.icon(
+            key: const ValueKey('reorder'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: const StadiumBorder(),
+              foregroundColor: MmColors.ink,
+              side: const BorderSide(color: MmColors.primary, width: 1.5),
+            ),
+            icon: const Icon(Icons.replay),
+            label: const Text('Racheter', style: TextStyle(fontWeight: FontWeight.w700)),
+            onPressed: busy ? null : () => _reorder(context, ref),
+          ),
+        ],
         const SizedBox(height: MmSpace.s3),
         MmTile(
           title: 'Historique',
@@ -370,6 +402,29 @@ class _OrderView extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _reorder(BuildContext context, WidgetRef ref) async {
+    try {
+      final r = await ref.read(ordersRepositoryProvider).reorder(order.id);
+      ref.invalidate(cartProvider);
+      if (!context.mounted) return;
+      if (r.added == 0) {
+        MmToast.show(context, 'Ces articles ne sont plus disponibles.', kind: MmBannerKind.warning);
+        return;
+      }
+      MmToast.show(
+        context,
+        r.skipped == 0
+            ? 'Articles ajoutés au panier.'
+            : '${r.added} article${r.added > 1 ? 's' : ''} ajouté${r.added > 1 ? 's' : ''} ; '
+                  '${r.skipped} indisponible${r.skipped > 1 ? 's' : ''}.',
+        kind: MmBannerKind.success,
+      );
+      context.push(CartPage.route);
+    } on CatalogFailure catch (e) {
+      if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    }
   }
 
   Future<void> _review(BuildContext context, WidgetRef ref, OrderItemDetail item) async {

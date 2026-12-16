@@ -26,6 +26,7 @@ import '../../features/cart/presentation/cart_page.dart';
 import '../../features/pricing/presentation/admin_pricing_page.dart';
 import '../../features/profile/presentation/credits_page.dart';
 import '../../features/admin/presentation/admin_console_page.dart';
+import '../../features/notifications/presentation/notification_preferences_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/onboarding_page.dart';
@@ -196,6 +197,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AdminOrderPage(orderId: state.pathParameters['id']!),
       ),
       GoRoute(path: AdminNotificationsPage.route, builder: (_, _) => const AdminNotificationsPage()),
+      GoRoute(path: NotificationPreferencesPage.route, builder: (_, _) => const NotificationPreferencesPage()),
       GoRoute(
         path: OrderDetailPage.route,
         builder: (_, state) => OrderDetailPage(orderId: state.pathParameters['id']!),
