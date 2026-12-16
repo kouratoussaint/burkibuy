@@ -1,28 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
-import { fcfa, fetchPendingProofs, METHOD_NAMES, type PendingProof, proofUrl, reviewProof } from './v2Api'
-import { PaymentLogo } from '../../components/PaymentLogo'
+import { fetchPendingProofs, METHOD_NAMES, type PendingProof, proofUrl, reviewProof } from './v2Api'
+import { Icon } from '../../ui/Icon'
+import { Avatar, Card, Kbd, PayMethod } from '../../ui/ui'
+import { money, shortWhen } from '../../ui/format'
 
-/** Captures de paiement à vérifier (lot 10.8, maquette ADM-Paiements) : valider au montant constaté ou refuser. */
+/**
+ * Poste de vérification des captures (maquette W3-Paiements) : la file à gauche, la capture en grand au centre, le
+ * contrôle à droite. V valide au montant lu (encaissement et reçu), R ouvre le refus (motif envoyé au client) ;
+ * la capture suivante s'ouvre seule.
+ */
 export function CapturesPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('payments.record')
   const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const proofs = useQuery({ queryKey: ['proofs'], queryFn: fetchPendingProofs, enabled: allowed })
+  const list = proofs.data ?? []
+  const current = list.find((p) => p.id === selectedId) ?? list[0]
   const review = useMutation({
     mutationFn: (v: { proof: PendingProof; accept: boolean; amount?: number; reason?: string }) =>
       reviewProof(v.proof.id, v.accept, v.amount, v.reason),
-    onSuccess: (r, v) => {
+    onSuccess: async (r, v) => {
       setMessage(
         v.accept
-          ? `Paiement enregistré : reçu ${String(r.receipt_number ?? '')}.`
-          : 'Capture refusée ; le client est prévenu.',
+          ? `${v.proof.number} : paiement enregistré, reçu ${String(r.receipt_number ?? '')}.`
+          : `${v.proof.number} : capture refusée ; le client est prévenu.`,
       )
-      return queryClient.invalidateQueries({ queryKey: ['proofs'] })
+      // La suivante s'ouvre seule : on garde la position dans la file.
+      const i = list.findIndex((p) => p.id === v.proof.id)
+      setSelectedId(list[i + 1]?.id ?? list[i - 1]?.id ?? null)
+      await queryClient.invalidateQueries({ queryKey: ['proofs'] })
+      await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
     },
   })
+
   if (!allowed) {
     return (
       <p className="mm-banner mm-banner--info" role="status">
@@ -31,13 +46,7 @@ export function CapturesPage() {
     )
   }
   return (
-    <section className="mm-stack">
-      <header className="mm-page-header">
-        <h1>Captures à vérifier</h1>
-      </header>
-      <p className="mm-muted">
-        Vérifiez chaque transaction sur le relevé Orange Money ou Moov Money avant de la valider.
-      </p>
+    <div className="v3-page">
       {message && (
         <p className="mm-banner mm-banner--success" role="status">
           {message}
@@ -48,82 +57,217 @@ export function CapturesPage() {
           {(proofs.error ?? review.error)?.message}
         </p>
       )}
-      {proofs.data?.length === 0 && <p className="mm-muted">Aucune capture à vérifier.</p>}
-      <div className="mm-media-grid">
-        {proofs.data?.map((p) => (
-          <ProofCard
-            key={p.id}
-            proof={p}
-            title={`${p.number} · ${p.customer}`}
-            detail={`reste ${fcfa(p.balance_fcfa)}`}
+      {proofs.isPending && <p>Chargement…</p>}
+      {proofs.data && list.length === 0 && (
+        <Card>
+          <p className="v3-done">
+            <Icon name="check" size={20} stroke={2.5} />
+            Aucune capture à vérifier. Les nouvelles arrivent ici et dans le compteur du menu.
+          </p>
+        </Card>
+      )}
+      {current && (
+        <div className="v3-station">
+          <ul className="v3-station__queue" aria-label="Captures à vérifier">
+            {list.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={`v3-qitem${p.id === current.id ? ' is-on' : ''}`}
+                  aria-current={p.id === current.id ? 'true' : undefined}
+                  onClick={() => setSelectedId(p.id)}
+                >
+                  <PayMethod method={p.method} size={36} />
+                  <span className="v3-grow">
+                    <b>{p.number}</b>
+                    <small>{p.customer}</small>
+                  </span>
+                  <span className="v3-qitem__amt">
+                    <b>{money(p.amount_fcfa)}</b>
+                    <small>{shortWhen(p.created_at)}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Viewer key={`v-${current.id}`} proof={current} />
+          <Check
+            key={current.id}
+            proof={current}
             busy={review.isPending}
-            onReview={(accept, amount, reason) => review.mutate({ proof: p, accept, amount, reason })}
+            onReview={(accept, amount, reason) => review.mutate({ proof: current, accept, amount, reason })}
           />
-        ))}
-      </div>
-    </section>
+        </div>
+      )}
+    </div>
   )
 }
 
-/** Capture à vérifier : image, montant constaté, valider ou refuser (écran Captures et fiche commande). */
-export function ProofCard(props: {
-  proof: Pick<PendingProof, 'id' | 'method' | 'amount_fcfa' | 'image_path'>
-  title: string
-  detail?: string
+/** La capture en grand, sur fond sombre ; zoom et rotation pour lire un relevé de travers. */
+function Viewer({ proof }: { proof: PendingProof }) {
+  const url = useQuery({
+    queryKey: ['proof-url', proof.image_path],
+    queryFn: () => proofUrl(proof.image_path ?? ''),
+    enabled: !!proof.image_path,
+  })
+  const [zoom, setZoom] = useState(false)
+  const [turn, setTurn] = useState(0)
+  return (
+    <div className="v3-station__viewer">
+      {url.data ? (
+        <img
+          src={url.data}
+          alt={`Capture ${METHOD_NAMES[proof.method]} de ${proof.customer}`}
+          className={zoom ? 'is-zoom' : ''}
+          style={{ transform: `rotate(${turn}deg)${zoom ? ' scale(1.6)' : ''}` }}
+        />
+      ) : (
+        <p className="v3-station__noimg">{proof.image_path ? 'Chargement de la capture…' : 'Capture indisponible.'}</p>
+      )}
+      <div className="v3-station__tools">
+        <button type="button" className="v3-darkbtn" onClick={() => setZoom((z) => !z)} aria-pressed={zoom}>
+          <Icon name="zoom" label={zoom ? 'Taille normale' : 'Agrandir'} />
+        </button>
+        <button type="button" className="v3-darkbtn" onClick={() => setTurn((t) => (t + 90) % 360)}>
+          <Icon name="ret" label="Tourner" />
+        </button>
+        {url.data && (
+          <a className="v3-darkbtn" href={url.data} target="_blank" rel="noreferrer">
+            <Icon name="chev" label="Ouvrir dans un nouvel onglet" />
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Contrôle : reste attendu, montant lu, valider (V) ou refuser avec un motif (R). */
+function Check({
+  proof,
+  busy,
+  onReview,
+}: {
+  proof: PendingProof
   busy: boolean
   onReview: (accept: boolean, amount?: number, reason?: string) => void
 }) {
-  const { proof: p } = props
-  const [amount, setAmount] = useState(String(p.amount_fcfa))
+  const [amount, setAmount] = useState(String(proof.amount_fcfa))
+  const [refusing, setRefusing] = useState(false)
   const [reason, setReason] = useState('')
-  const url = useQuery({
-    queryKey: ['proof-url', p.image_path],
-    queryFn: () => proofUrl(p.image_path ?? ''),
-    enabled: !!p.image_path,
+  const reasonRef = useRef<HTMLInputElement>(null)
+  const value = Number(amount.replace(/\D/g, ''))
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (el?.closest('input, textarea, select, [role="dialog"]') || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key.toLowerCase() === 'v' && !busy && value > 0 && !refusing) {
+        e.preventDefault()
+        onReview(true, value)
+      } else if (e.key.toLowerCase() === 'r' && !refusing) {
+        e.preventDefault()
+        setRefusing(true)
+        setTimeout(() => reasonRef.current?.focus(), 0)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   })
+
   return (
-    <article className="mm-card mm-stack" aria-label={`Capture ${props.title}`}>
-      <strong>{props.title}</strong>
-      <span className="mm-muted">
-        <PaymentLogo method={p.method} />
-        {METHOD_NAMES[p.method]} · déclaré {fcfa(p.amount_fcfa)}
-        {props.detail && ` · ${props.detail}`}
-      </span>
-      {url.data ? (
-        <a href={url.data} target="_blank" rel="noreferrer">
-          <img
-            src={url.data}
-            alt="Capture de la transaction"
-            style={{ maxWidth: '100%', maxHeight: 320, objectFit: 'contain' }}
-          />
-        </a>
+    <aside className="v3-station__check" aria-label={`Vérifier ${proof.number}`}>
+      <Card>
+        <div className="v3-person">
+          <Avatar name={proof.customer} size={40} />
+          <span className="v3-grow">
+            <b>{proof.number}</b>
+            <small>{proof.customer}</small>
+          </span>
+          <Link to={`/commandes/${proof.order_id}`} className="v3-link">
+            Commande
+          </Link>
+        </div>
+        <div className="v3-row v3-row--2">
+          <div className="v3-mini">
+            <small>Déclaré</small>
+            <b>{money(proof.amount_fcfa)}</b>
+          </div>
+          <div className="v3-mini v3-mini--amber">
+            <small>Reste attendu</small>
+            <b>{money(proof.balance_fcfa)}</b>
+          </div>
+        </div>
+      </Card>
+      <Card>
+        <label className="v3-field">
+          Montant lu sur la capture (FCFA)
+          <span className="v3-input">
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            {value > 0 && value === proof.balance_fcfa && (
+              <span className="v3-ok">
+                <Icon name="check" size={14} stroke={3} />
+                Solde exact
+              </span>
+            )}
+          </span>
+        </label>
+        {value > proof.balance_fcfa && proof.balance_fcfa > 0 && (
+          <p className="v3-hint">Plus que le reste attendu : vérifiez le relevé avant de valider.</p>
+        )}
+      </Card>
+      {refusing ? (
+        <Card>
+          <label className="v3-field">
+            Motif du refus (envoyé au client)
+            <span className="v3-input v3-input--sm">
+              <input
+                ref={reasonRef}
+                value={reason}
+                placeholder="ex. montant illisible"
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </span>
+          </label>
+          <div className="v3-row v3-row--2 v3-mt">
+            <button
+              type="button"
+              className="v3-btn v3-btn--dark"
+              disabled={busy || !reason.trim()}
+              onClick={() => onReview(false, undefined, reason.trim())}
+            >
+              Refuser la capture
+            </button>
+            <button type="button" className="v3-btn" onClick={() => setRefusing(false)}>
+              Annuler
+            </button>
+          </div>
+        </Card>
       ) : (
-        <div className="mm-thumb mm-thumb--empty" />
+        <>
+          <button
+            type="button"
+            className="v3-btn v3-btn--primary v3-btn--block"
+            disabled={busy || !(value > 0)}
+            onClick={() => onReview(true, value)}
+          >
+            <Icon name="check" size={18} stroke={2.5} />
+            Valider et envoyer le reçu <Kbd>V</Kbd>
+          </button>
+          <button
+            type="button"
+            className="v3-btn v3-btn--block v3-btn--outline"
+            disabled={busy}
+            onClick={() => setRefusing(true)}
+          >
+            <Icon name="x" size={16} />
+            Refuser avec un motif <Kbd>R</Kbd>
+          </button>
+        </>
       )}
-      <label className="mm-field">
-        Montant constaté (FCFA)
-        <input className="mm-input" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </label>
-      <button
-        type="button"
-        className="mm-button"
-        disabled={props.busy}
-        onClick={() => props.onReview(true, Number(amount.replace(/\D/g, '')))}
-      >
-        Valider et émettre le reçu
-      </button>
-      <label className="mm-field">
-        Motif du refus
-        <input className="mm-input" value={reason} onChange={(e) => setReason(e.target.value)} />
-      </label>
-      <button
-        type="button"
-        className="mm-button mm-button--danger"
-        disabled={props.busy || reason.trim() === ''}
-        onClick={() => props.onReview(false, undefined, reason.trim())}
-      >
-        Refuser
-      </button>
-    </article>
+      <p className="v3-hint">
+        Comparez avec le relevé {METHOD_NAMES[proof.method]} avant de valider. La capture reste privée (client et équipe
+        autorisée).
+      </p>
+    </aside>
   )
 }
