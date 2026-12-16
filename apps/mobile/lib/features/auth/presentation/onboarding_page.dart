@@ -41,7 +41,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Future<void> _finish() async {
     (await SharedPreferences.getInstance()).setBool(onboardingSeenKey, true);
-    if (mounted) context.go(Routes.signUp);
+    if (mounted) context.go(Routes.home);
   }
 
   @override

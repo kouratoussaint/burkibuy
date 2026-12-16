@@ -21,15 +21,46 @@ class AuthFailure implements Exception {
 }
 
 /// Accès à Supabase Auth. Toute règle de sécurité reste appliquée côté serveur.
+///
+/// Sans compte (16/12/2026) : l'application ouvre une session invitée (connexion anonyme). Créer un compte
+/// depuis cette session garde le même identifiant (commandes conservées) : l'e-mail est relié, puis le mot de
+/// passe est posé une fois l'e-mail confirmé. Se connecter à un compte existant reprend les commandes de
+/// l'invité grâce à un jeton à usage unique.
 class AuthRepository {
-  AuthRepository(this._auth);
+  AuthRepository(this._auth, [this._rpc]);
 
   final GoTrueClient _auth;
+
+  /// Appel des fonctions serveur (reprise des commandes d'invité) ; absent dans certains tests.
+  final Future<dynamic> Function(String fn, [Map<String, dynamic>? params])? _rpc;
+
+  /// Mot de passe choisi pendant la création du compte d'un invité, gardé en mémoire seulement jusqu'à la
+  /// confirmation de l'e-mail (jamais enregistré sur le téléphone).
+  String? _pendingPassword;
 
   Session? get currentSession => _auth.currentSession;
   Stream<AuthState> get changes => _auth.onAuthStateChange;
 
+  /// Session invitée (connexion anonyme).
+  bool get isGuest => _auth.currentUser?.isAnonymous ?? false;
+
+  /// Création du compte en attente de confirmation de l'e-mail.
+  bool get linkPending => _pendingPassword != null;
+
+  Future<void> signInAsGuest() => _guard(() async {
+    await _auth.signInAnonymously();
+  });
+
   Future<void> signUp({required String email, required String password}) => _guard(() async {
+    if (isGuest) {
+      // Invité : on relie l'e-mail à la session existante pour garder ses commandes.
+      _pendingPassword = password;
+      await _auth.updateUser(
+        UserAttributes(email: email.trim(), data: {'terms_version': Env.termsVersion, 'mm_linking': true}),
+        emailRedirectTo: Env.authRedirect,
+      );
+      return;
+    }
     await _auth.signUp(
       email: email.trim(),
       password: password,
@@ -38,11 +69,43 @@ class AuthRepository {
     );
   });
 
+  /// Après la confirmation de l'e-mail d'un invité : pose le mot de passe choisi. Renvoie false si le compte
+  /// vient d'être confirmé mais que le mot de passe n'est plus connu (application relancée) : il faut alors le
+  /// redemander.
+  Future<bool?> completeGuestLink() async {
+    final user = _auth.currentUser;
+    if (user == null || user.isAnonymous || user.email == null) return null;
+    final pending = _pendingPassword;
+    final wasLinking = pending != null || (user.userMetadata?['mm_linking'] == true);
+    if (!wasLinking) return null;
+    if (pending == null) return false;
+    _pendingPassword = null;
+    await _guard(() async => _auth.updateUser(UserAttributes(password: pending, data: {'mm_linking': null})));
+    return true;
+  }
+
   Future<void> signIn({required String email, required String password}) => _guard(() async {
+    String? handoff;
+    if (isGuest && _rpc != null) {
+      try {
+        handoff = await _rpc('guest_handoff') as String?;
+      } catch (_) {
+        // Sans jeton, la connexion se fait quand même ; les commandes restent retrouvables par numéro.
+      }
+    }
     await _auth.signInWithPassword(email: email.trim(), password: password);
+    if (handoff != null) {
+      try {
+        await _rpc!('claim_guest', {'p_token': handoff});
+      } catch (_) {}
+    }
   });
 
   Future<void> resendVerification(String email) => _guard(() async {
+    if (isGuest) {
+      await _auth.resend(type: OtpType.emailChange, email: email.trim(), emailRedirectTo: Env.authRedirect);
+      return;
+    }
     await _auth.resend(type: OtpType.signup, email: email.trim(), emailRedirectTo: Env.authRedirect);
   });
 

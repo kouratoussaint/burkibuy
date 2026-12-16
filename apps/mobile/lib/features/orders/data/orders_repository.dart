@@ -391,19 +391,32 @@ class OrderSummary {
     required this.createdAt,
     required this.articles,
     this.isSamplePricing = false,
+    this.thumbs = const [],
+    this.paidFcfa = 0,
+    this.proofPending = false,
+    this.reviewed = false,
+    this.city,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> j) => OrderSummary(
+    thumbs: [for (final t in (j['thumbs'] as List? ?? const [])) t as String],
+    paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
+    proofPending: j['proof_pending'] as bool? ?? false,
+    reviewed: j['reviewed'] as bool? ?? false,
+    city: j['city'] as String?,
     id: j['id'] as String,
     number: j['number'] as String,
     status: j['status'] as String,
     fulfillment: j['fulfillment'] == 'pickup' ? Fulfillment.pickup : Fulfillment.delivery,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
     createdAt: DateTime.parse(j['created_at'] as String),
-    articles: [
-      for (final i in (j['order_items'] as List? ?? const []).cast<Map<String, dynamic>>())
-        (i['quantity'] as num).toInt(),
-    ].fold(0, (a, b) => a + b),
+    articles: switch (j['articles']) {
+      final num n => n.toInt(),
+      _ => [
+        for (final i in (j['order_items'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (i['quantity'] as num).toInt(),
+      ].fold(0, (a, b) => a + b),
+    },
     isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
   );
 
@@ -415,6 +428,15 @@ class OrderSummary {
   final DateTime createdAt;
   final int articles;
   final bool isSamplePricing;
+  final List<String> thumbs;
+  final int paidFcfa;
+  final bool proofPending;
+
+  /// Tous les articles ont déjà un avis.
+  final bool reviewed;
+  final String? city;
+
+  int get balanceFcfa => status == 'cancelled' ? 0 : (totalFcfa - paidFcfa).clamp(0, totalFcfa);
 }
 
 /// Tunnel de commande (lot 6.4). Le serveur recalcule tout ; la clé d'idempotence rend le rejeu sûr.
@@ -473,15 +495,9 @@ class OrdersRepository {
   });
 
   Future<List<OrderSummary>> myOrders() => _guard(() async {
-    final uid = _client.auth.currentUser?.id;
-    if (uid == null) return const <OrderSummary>[];
-    final rows = await _client
-        .from('orders')
-        .select('id, number, status, fulfillment, total_fcfa, created_at, is_sample_pricing, order_items(quantity)')
-        .eq('owner_id', uid)
-        .order('created_at', ascending: false)
-        .limit(50);
-    return [for (final r in rows) OrderSummary.fromJson(r)];
+    if (_client.auth.currentUser == null) return const <OrderSummary>[];
+    final rows = await _client.rpc<List<dynamic>>('my_orders', params: {'p_limit': 50});
+    return [for (final r in rows.cast<Map<String, dynamic>>()) OrderSummary.fromJson(r)];
   });
 
   Future<OrderDetail> detail(String id) => _guard(

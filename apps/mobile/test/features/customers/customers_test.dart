@@ -38,6 +38,22 @@ Map<String, dynamic> _detail({String status = 'active', bool canManage = true}) 
   'is_staff': false,
   'reviews_count': 1,
   'can_manage': canManage,
+  'insights': {
+    'avg_basket_fcfa': 5000,
+    'preferred_payment': 'orange_money',
+    'sizes': ['L', 'M'],
+    'top_category': 'T-shirts',
+    'loyal': true,
+  },
+  'reviews': [
+    {
+      'rating': 4,
+      'comment': 'Très bien',
+      'product_name': 'T-shirt Faso Queen',
+      'created_at': '2026-12-14T10:00:00Z',
+      'status': 'visible',
+    },
+  ],
   'stats': {
     'orders_count': 2,
     'cancelled_count': 1,
@@ -157,6 +173,11 @@ void main() {
     expect(find.text('Awa Zongo'), findsOneWidget);
     expect(find.textContaining('dont 1 annulée'), findsOneWidget);
     expect(find.textContaining('Gounghin'), findsOneWidget);
+    expect(find.text('Fidèle'), findsOneWidget);
+    expect(find.text('Orange Money'), findsOneWidget, reason: 'paiement préféré');
+    expect(find.text('L, M'), findsOneWidget, reason: 'tailles achetées');
+    expect(find.text('T-shirts'), findsOneWidget);
+    expect(find.textContaining('Très bien'), findsOneWidget);
     expect(find.textContaining('MM-000002 · 5'), findsOneWidget);
     expect(find.textContaining('reste 6'), findsOneWidget);
     await tester.tap(find.text('WhatsApp'));

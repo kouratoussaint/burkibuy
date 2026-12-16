@@ -71,7 +71,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         child: AuthScaffold(
           title: 'Créer un compte',
           subtitle: 'Commencez votre expérience créative avec Mon Mood.',
-          onBack: () => context.go(Routes.signIn),
+          onBack: () => context.go(ref.read(isGuestProvider) ? Routes.home : Routes.signIn),
           children: [
             MmTextField(
               label: 'Adresse e-mail',

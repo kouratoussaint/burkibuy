@@ -7,14 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
-import '../../../../design_system/components/mm_text_field.dart';
-import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../data/catalog_repository.dart';
+import 'admin_catalog_page.dart' show ProductThumb;
 import 'catalog_admin_providers.dart';
+import '../../../../core/supabase/providers.dart';
 
-/// Section « Stocks » du catalogue admin Android (lot 3.4, règles S1 à S5).
+/// Section « Stocks » du catalogue admin Android (lot 3.4, règles S1 à S5), groupée par article (maquette ADM4-Stock).
 class AdminStockList extends ConsumerStatefulWidget {
   const AdminStockList({super.key, required this.canManage});
 
@@ -29,7 +29,8 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
   final _search = TextEditingController();
   Timer? _debounce;
   String _query = '';
-  bool _alertOnly = false;
+  _StockFilterKind _kind = _StockFilterKind.all;
+  final _expanded = <String>{};
 
   @override
   void dispose() {
@@ -38,64 +39,124 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
     super.dispose();
   }
 
-  StockFilter get _filter => (search: _query, alertOnly: _alertOnly);
+  StockFilter get _filter => (search: _query, alertOnly: false);
 
   @override
   Widget build(BuildContext context) {
     final stock = ref.watch(stockOverviewProvider(_filter));
-    final text = Theme.of(context).textTheme;
+    final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
+    // Vignettes : seulement si le rôle lit le catalogue (le stock seul ne charge pas les articles).
+    final thumbs = perms.contains('catalog.manage')
+        ? {
+            for (final p
+                in ref.watch(adminProductsProvider((search: '', status: null))).value ?? const <ProductSummary>[])
+              p.id: p.thumbPath,
+          }
+        : const <String, String?>{};
+    final rows = stock.value ?? const <StockRow>[];
+    final groups = <String, List<StockRow>>{};
+    for (final r in rows) {
+      (groups[r.productId] ??= []).add(r);
+    }
+    bool isOut(StockRow r) => r.alert == StockAlert.out || r.alert == StockAlert.shortage;
+    int count(_StockFilterKind k) => groups.values.where((g) => k.matches(g)).length;
+    final visible = groups.entries.where((e) => _kind.matches(e.value)).toList();
+
     return RefreshIndicator(
       color: MmColors.primary,
       onRefresh: () => ref.refresh(stockOverviewProvider(_filter).future),
       child: ListView(
-        padding: const EdgeInsets.all(MmSizes.pageGutter),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
         children: [
-          MmTile(
+          Row(
             children: [
-              MmTextField(
-                label: 'Rechercher dans le stock',
-                hint: 'Produit ou SKU…',
-                icon: Icons.search,
-                controller: _search,
-                onChanged: (v) {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('À réapprovisionner uniquement'),
-                value: _alertOnly,
-                activeTrackColor: MmColors.success,
-                onChanged: (v) => setState(() => _alertOnly = v),
-              ),
-            ],
-          ),
-          const SizedBox(height: MmSpace.s2),
-          Text(
-            'Disponible = en stock − réservé. Négatif : commandes acceptées en attente d\'articles.',
-            style: text.bodySmall,
-          ),
-          const SizedBox(height: MmSpace.s3),
-          ...switch (stock) {
-            AsyncData(:final value) when value.isEmpty => [
-              MmTile(
-                title: _alertOnly ? 'Aucune alerte' : 'Aucune variante',
-                icon: Icons.inventory_outlined,
-                children: [
-                  Text(
-                    _alertOnly
-                        ? 'Tout le stock est au-dessus des seuils.'
-                        : 'Créez des variantes dans la fiche produit.',
+              for (final (v, l, c) in [
+                ('${groups.length}', 'Articles', MmColors.ink),
+                ('${rows.fold<int>(0, (n, r) => n + (r.onHand > 0 ? r.onHand : 0))}', 'Pièces', MmColors.ink),
+                ('${rows.where(isOut).length}', 'Ruptures', MmColors.error),
+                ('${rows.where((r) => r.alert == StockAlert.reorder).length}', 'Stock bas', const Color(0xFF92400E)),
+              ]) ...[
+                if (l != 'Articles') const SizedBox(width: 6),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(12)),
+                    child: Column(
+                      children: [
+                        Text(
+                          v,
+                          style: TextStyle(
+                            fontFamily: MmFonts.heading,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            color: c,
+                          ),
+                        ),
+                        Text(l, style: const TextStyle(fontSize: 11, color: MmColors.inkMuted)),
+                      ],
+                    ),
                   ),
-                ],
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _search,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Article ou SKU…',
+              isDense: true,
+            ),
+            onChanged: (v) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
+            },
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final k in _StockFilterKind.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text('${k.label} ${count(k)}'),
+                      selected: _kind == k,
+                      showCheckmark: false,
+                      selectedColor: MmColors.ink,
+                      labelStyle: TextStyle(
+                        color: _kind == k ? Colors.white : MmColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (_) => setState(() => _kind = k),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          ...switch (stock) {
+            AsyncData() when visible.isEmpty => [
+              MmEmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: rows.isEmpty ? 'Aucune variante' : 'Rien dans ce filtre',
+                message: rows.isEmpty ? 'Créez des variantes dans la fiche de l\'article.' : null,
               ),
             ],
-            AsyncData(:final value) => [
-              for (final r in value) ...[
-                _StockTile(row: r, onTap: () => _openActions(r)),
-                const SizedBox(height: MmSpace.s3),
-              ],
+            AsyncData() => [
+              for (final e in visible)
+                _ProductStock(
+                  key: ValueKey('stock-${e.key}'),
+                  variants: e.value,
+                  thumbPath: thumbs[e.key],
+                  expanded: _expanded.contains(e.key),
+                  canManage: widget.canManage,
+                  onToggle: () =>
+                      setState(() => _expanded.contains(e.key) ? _expanded.remove(e.key) : _expanded.add(e.key)),
+                  onOpenVariant: _openActions,
+                ),
             ],
             AsyncError(:final error) => [
               MmBanner(
@@ -125,94 +186,436 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
   }
 }
 
-Color _alertColor(StockAlert a) => switch (a) {
-  StockAlert.shortage => const Color(0xFFFEE2E2),
-  StockAlert.out => MmColors.border,
-  StockAlert.reorder => const Color(0xFFFEF3C7),
-  StockAlert.ok => const Color(0xFFD1FAE5),
-};
+enum _StockFilterKind {
+  all('Tous'),
+  out('Ruptures'),
+  low('Stock bas'),
+  ok('OK');
 
-class _StockTile extends StatelessWidget {
-  const _StockTile({required this.row, required this.onTap});
+  const _StockFilterKind(this.label);
+  final String label;
 
-  final StockRow row;
-  final VoidCallback onTap;
+  bool matches(List<StockRow> g) => switch (this) {
+    all => true,
+    out => g.any((r) => r.alert == StockAlert.out || r.alert == StockAlert.shortage),
+    low => g.any((r) => r.alert == StockAlert.reorder),
+    ok => g.every((r) => r.alert == StockAlert.ok),
+  };
+}
+
+/// Changement en attente sur une variante : entrée (+n, journal « Réception ») ou quantité fixée (inventaire).
+typedef _Pending = ({bool add, int qty});
+
+/// Carte d'un article : en-tête (vignette, variantes, pièces disponibles, alertes) ; dépliée, réglage de toutes
+/// les variantes d'un coup (ajouter ou fixer) et réglage de chacune, enregistrés en une seule opération.
+class _ProductStock extends ConsumerStatefulWidget {
+  const _ProductStock({
+    super.key,
+    required this.variants,
+    required this.thumbPath,
+    required this.expanded,
+    required this.canManage,
+    required this.onToggle,
+    required this.onOpenVariant,
+  });
+
+  final List<StockRow> variants;
+  final String? thumbPath;
+  final bool expanded;
+  final bool canManage;
+  final VoidCallback onToggle;
+  final ValueChanged<StockRow> onOpenVariant;
+
+  @override
+  ConsumerState<_ProductStock> createState() => _ProductStockState();
+}
+
+class _ProductStockState extends ConsumerState<_ProductStock> {
+  final _pending = <String, _Pending>{};
+  final _bulk = TextEditingController();
+  bool _bulkAdd = true;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _bulk.dispose();
+    super.dispose();
+  }
+
+  int _shown(StockRow r) => switch (_pending[r.variantId]) {
+    (add: true, :final qty) => r.onHand + qty,
+    (add: false, :final qty) => qty,
+    null => r.onHand,
+  };
+
+  void _step(StockRow r, int delta) {
+    final next = _shown(r) + delta;
+    if (next < 0) return;
+    setState(() {
+      final p = _pending[r.variantId];
+      if (p != null && p.add) {
+        final q = p.qty + delta;
+        q == 0 ? _pending.remove(r.variantId) : _pending[r.variantId] = (add: true, qty: q);
+      } else {
+        next == r.onHand ? _pending.remove(r.variantId) : _pending[r.variantId] = (add: false, qty: next);
+      }
+    });
+  }
+
+  void _applyBulk() {
+    final n = int.tryParse(_bulk.text.trim());
+    if (n == null || n < 0 || (_bulkAdd && n == 0)) {
+      MmToast.show(context, 'Indiquez une quantité.', kind: MmBannerKind.error);
+      return;
+    }
+    setState(() {
+      for (final r in widget.variants) {
+        if (!_bulkAdd && n == r.onHand) {
+          _pending.remove(r.variantId);
+        } else {
+          _pending[r.variantId] = (add: _bulkAdd, qty: n);
+        }
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(stockRepositoryProvider).applyMany([
+        for (final e in _pending.entries) (variantId: e.key, add: e.value.add, quantity: e.value.qty),
+      ]);
+      _pending.clear();
+      _bulk.clear();
+      ref.invalidate(stockOverviewProvider);
+      if (mounted) MmToast.show(context, 'Stock mis à jour', kind: MmBannerKind.success);
+    } on CatalogFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    Widget figure(String label, int value, {bool strong = false}) => Expanded(
+    final v = widget.variants;
+    final first = v.first;
+    final available = v.fold<int>(0, (n, r) => n + r.available);
+    final outs = v.where((r) => r.alert == StockAlert.out || r.alert == StockAlert.shortage).length;
+    final lows = v.where((r) => r.alert == StockAlert.reorder).length;
+    final repo = ref.read(catalogRepositoryProvider);
+    const muted = TextStyle(fontSize: 12, color: MmColors.inkMuted);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '$value',
-            style: TextStyle(
-              fontSize: strong ? 20 : 16,
-              fontWeight: strong ? FontWeight.w700 : FontWeight.w600,
-              color: value < 0 ? MmColors.error : MmColors.ink,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(label, style: text.bodySmall),
-        ],
-      ),
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(MmRadius.tile),
-        boxShadow: MmShadows.light,
-        border: row.alert == StockAlert.shortage ? Border.all(color: MmColors.error.withValues(alpha: 0.5)) : null,
-      ),
-      child: Material(
-        color: MmColors.tile,
-        borderRadius: BorderRadius.circular(MmRadius.tile),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(MmRadius.tile),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(MmSpace.s3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: widget.onToggle,
+            child: Row(
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                ProductThumb(url: widget.thumbPath == null ? null : repo.publicUrl(widget.thumbPath!), size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        first.productName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                      ),
+                      Text.rich(
+                        TextSpan(
+                          style: muted,
+                          children: [
+                            TextSpan(text: '${v.length} variante${v.length > 1 ? 's' : ''} · '),
+                            TextSpan(
+                              text: '$available pièce${available.abs() > 1 ? 's' : ''}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: available < 0 ? MmColors.error : MmColors.ink,
+                              ),
+                            ),
+                            const TextSpan(text: ' disponibles'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
                         children: [
-                          Text(row.productName, style: text.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          Text(
-                            [if (row.variantLabel.isNotEmpty) row.variantLabel, row.sku].join(' · '),
-                            style: text.bodySmall,
-                          ),
+                          if (outs > 0) MmStatusPill(label: 'Rupture : $outs', kind: MmPillKind.bad),
+                          if (lows > 0) MmStatusPill(label: 'Stock bas : $lows', kind: MmPillKind.warn),
+                          if (outs == 0 && lows == 0) const MmStatusPill(label: 'OK', kind: MmPillKind.ok),
+                          if (v.any((r) => r.alert == StockAlert.shortage))
+                            const MmStatusPill(label: 'Articles à commander', kind: MmPillKind.bad),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: MmSpace.s2),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: _alertColor(row.alert),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(row.alert.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: MmSpace.s3),
-                Row(
-                  children: [
-                    figure('En stock', row.onHand),
-                    figure('Réservé', row.reserved),
-                    figure('Disponible', row.available, strong: true),
-                    figure('Seuil', row.threshold),
-                  ],
+                AnimatedRotation(
+                  turns: widget.expanded ? .5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(color: MmColors.background, shape: BoxShape.circle),
+                    child: Icon(
+                      Icons.expand_more,
+                      semanticLabel: widget.expanded ? 'Replier les variantes' : 'Voir les variantes',
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+          if (widget.expanded) ...[
+            if (widget.canManage && v.length > 1) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFED7AA)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('Toutes les variantes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment(value: true, label: Text('Ajouter')),
+                            ButtonSegment(value: false, label: Text('Fixer à')),
+                          ],
+                          selected: {_bulkAdd},
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            selectedBackgroundColor: MmColors.ink,
+                            selectedForegroundColor: Colors.white,
+                          ),
+                          onSelectionChanged: (s) => setState(() => _bulkAdd = s.first),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            key: ValueKey('bulk-${first.productId}'),
+                            controller: _bulk,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(5),
+                            ],
+                            decoration: const InputDecoration(isDense: true, hintText: 'Qté'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _bulkAdd
+                                ? 'Ajoute la quantité à chaque variante (réception).'
+                                : 'Chaque variante passe à cette quantité (inventaire).',
+                            style: muted,
+                          ),
+                        ),
+                        FilledButton(
+                          key: ValueKey('bulk-apply-${first.productId}'),
+                          onPressed: _applyBulk,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: MmColors.primary,
+                            foregroundColor: MmColors.ink,
+                          ),
+                          child: const Text('Appliquer'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 6),
+            for (final r in v)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: MmColors.background)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 44),
+                      height: 30,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: MmColors.background, borderRadius: BorderRadius.circular(8)),
+                      child: Text(r.size ?? '—', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => widget.onOpenVariant(r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (r.colorHex != null) ...[
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: _hex(r.colorHex!),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: MmColors.border),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    r.variantLabel.isEmpty ? r.sku : r.variantLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              'réservé ${r.reserved} · dispo ${r.available}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: r.available < 0 ? MmColors.error : MmColors.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (widget.canManage)
+                      _Stepper(
+                        key: ValueKey('step-${r.variantId}'),
+                        value: _shown(r),
+                        changed: _pending.containsKey(r.variantId),
+                        alert: r.alert,
+                        onMinus: () => _step(r, -1),
+                        onPlus: () => _step(r, 1),
+                      )
+                    else
+                      Text('${r.onHand}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    IconButton(
+                      tooltip: 'Historique et seuil',
+                      onPressed: () => widget.onOpenVariant(r),
+                      icon: const Icon(Icons.more_vert, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+            if (_pending.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _saving ? null : () => setState(_pending.clear),
+                      child: const Text('Annuler'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: ValueKey('stock-save-${first.productId}'),
+                      onPressed: _saving ? null : _save,
+                      style: FilledButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.ink),
+                      icon: const Icon(Icons.check),
+                      label: Text('Enregistrer (${_pending.length})'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  static Color _hex(String h) {
+    final v = int.tryParse(h.replaceFirst('#', ''), radix: 16);
+    return v == null ? MmColors.border : Color(0xFF000000 | v);
+  }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    super.key,
+    required this.value,
+    required this.changed,
+    required this.alert,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final int value;
+  final bool changed;
+  final StockAlert alert;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = changed
+        ? MmColors.primary
+        : switch (alert) {
+            StockAlert.out || StockAlert.shortage => MmColors.error,
+            StockAlert.reorder => const Color(0xFF92400E),
+            StockAlert.ok => MmColors.ink,
+          };
+    return Container(
+      height: 38,
+      decoration: BoxDecoration(
+        border: Border.all(color: changed ? MmColors.primary : const Color(0xFFD1D5DB)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: onMinus,
+            child: const SizedBox(
+              width: 34,
+              height: 38,
+              child: Icon(Icons.remove, size: 16, semanticLabel: 'Retirer un'),
+            ),
+          ),
+          SizedBox(
+            width: 34,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w700, color: color),
+            ),
+          ),
+          InkWell(
+            onTap: onPlus,
+            child: const SizedBox(width: 34, height: 38, child: Icon(Icons.add, size: 16, semanticLabel: 'Ajouter un')),
+          ),
+        ],
       ),
     );
   }

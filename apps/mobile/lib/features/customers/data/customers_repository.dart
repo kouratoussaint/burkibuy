@@ -40,9 +40,11 @@ class CustomerRow {
     this.name,
     this.email,
     this.whatsapp,
+    this.isGuest = false,
   });
 
   factory CustomerRow.fromJson(Map<String, dynamic> j) => CustomerRow(
+    isGuest: j['is_guest'] as bool? ?? false,
     id: j['id'] as String,
     name: j['name'] as String?,
     email: j['email'] as String?,
@@ -53,6 +55,9 @@ class CustomerRow {
   );
 
   final String id;
+
+  /// Client ayant commandé sans compte (session invitée).
+  final bool isGuest;
   final String? name;
   final String? email;
   final String? whatsapp;
@@ -80,7 +85,19 @@ typedef CustomerOrder = ({
   int paidFcfa,
   int articles,
   DateTime createdAt,
+  List<String> thumbs,
 });
+
+/// Profil calculé sur les commandes non annulées (fiche client v4) : rien n'est saisi ni supposé.
+typedef CustomerInsights = ({
+  int? avgBasketFcfa,
+  String? preferredPayment,
+  List<String> sizes,
+  String? topCategory,
+  bool loyal,
+});
+
+typedef CustomerReview = ({int rating, String? comment, String productName, DateTime createdAt, bool hidden});
 
 class CustomerDetail {
   const CustomerDetail({
@@ -91,6 +108,10 @@ class CustomerDetail {
     required this.addresses,
     required this.orders,
     required this.canManage,
+    this.isGuest = false,
+    this.lastSeenAt,
+    this.insights = (avgBasketFcfa: null, preferredPayment: null, sizes: const [], topCategory: null, loyal: false),
+    this.reviews = const [],
   });
 
   factory CustomerDetail.fromJson(Map<String, dynamic> j) => CustomerDetail(
@@ -99,6 +120,28 @@ class CustomerDetail {
     profileCompleted: j['profile_completed'] as bool? ?? false,
     reviewsCount: (j['reviews_count'] as num? ?? 0).toInt(),
     canManage: j['can_manage'] as bool? ?? false,
+    isGuest: j['is_guest'] as bool? ?? false,
+    lastSeenAt: DateTime.tryParse(j['last_seen_at'] as String? ?? '')?.toLocal(),
+    insights: switch (j['insights']) {
+      final Map<String, dynamic> i => (
+        avgBasketFcfa: (i['avg_basket_fcfa'] as num?)?.toInt(),
+        preferredPayment: i['preferred_payment'] as String?,
+        sizes: [for (final s in (i['sizes'] as List? ?? const [])) s as String],
+        topCategory: i['top_category'] as String?,
+        loyal: i['loyal'] as bool? ?? false,
+      ),
+      _ => (avgBasketFcfa: null, preferredPayment: null, sizes: const <String>[], topCategory: null, loyal: false),
+    },
+    reviews: [
+      for (final r in (j['reviews'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (
+          rating: (r['rating'] as num).toInt(),
+          comment: r['comment'] as String?,
+          productName: r['product_name'] as String,
+          createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
+          hidden: r['status'] == 'hidden',
+        ),
+    ],
     addresses: [
       for (final a in (j['addresses'] as List? ?? const []).cast<Map<String, dynamic>>())
         (
@@ -121,6 +164,7 @@ class CustomerDetail {
           paidFcfa: (o['paid_fcfa'] as num? ?? 0).toInt(),
           articles: (o['articles'] as num? ?? 0).toInt(),
           createdAt: DateTime.parse(o['created_at'] as String).toLocal(),
+          thumbs: [for (final t in (o['thumbs'] as List? ?? const [])) t as String],
         ),
     ],
   );
@@ -132,6 +176,10 @@ class CustomerDetail {
   final List<CustomerAddress> addresses;
   final List<CustomerOrder> orders;
   final bool canManage;
+  final bool isGuest;
+  final DateTime? lastSeenAt;
+  final CustomerInsights insights;
+  final List<CustomerReview> reviews;
 }
 
 enum CustomerSort {

@@ -33,8 +33,19 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     await Future<void>.delayed(widget.minDuration);
     final seen = (await prefs).getBool(onboardingSeenKey) ?? false;
     if (!mounted) return;
-    final signedIn = ref.read(authRepositoryProvider).currentSession != null;
-    context.go(signedIn ? Routes.home : (seen ? Routes.signIn : Routes.onboarding));
+    final auth = ref.read(authRepositoryProvider);
+    if (auth.currentSession == null) {
+      // Sans compte : session invitée pour visiter, remplir le panier et commander (16/12/2026).
+      try {
+        await auth.signInAsGuest();
+      } catch (_) {
+        // Hors connexion ou service indisponible : l'écran de connexion explique et permet de réessayer.
+        if (mounted) context.go(Routes.signIn);
+        return;
+      }
+    }
+    if (!mounted) return;
+    context.go(seen ? Routes.home : Routes.onboarding);
   }
 
   @override

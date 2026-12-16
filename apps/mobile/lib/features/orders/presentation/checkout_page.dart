@@ -19,6 +19,8 @@ import '../../profile/presentation/address_form_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/orders_repository.dart';
 import '../../payments/mobile_money_widgets.dart';
+import '../../auth/presentation/guest_widgets.dart' show GuestAccountOffer;
+import '../../profile/domain/phone.dart';
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(
   (ref) => OrdersRepository(ref.watch(supabaseClientProvider)),
@@ -48,6 +50,11 @@ class CheckoutPage extends ConsumerStatefulWidget {
 class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final String _key = newAssetId();
   final _note = TextEditingController();
+  // Sans compte ou profil incomplet : coordonnées et adresse saisies ici (maquette V4-Invite-Commande).
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _city = TextEditingController();
+  final _spot = TextEditingController();
   Fulfillment? _mode;
   String? _addressId;
   bool _placing = false;
@@ -57,7 +64,56 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   @override
   void dispose() {
     _note.dispose();
+    _name.dispose();
+    _phone.dispose();
+    _city.dispose();
+    _spot.dispose();
     super.dispose();
+  }
+
+  /// « Prénom Nom » : le premier mot est le prénom, le reste le nom.
+  static (String, String)? splitName(String input) {
+    final words = input.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.length < 2) return null;
+    return (words.first, words.skip(1).join(' '));
+  }
+
+  static bool needsContact(Profile? p) => p == null || p.firstName == null || p.lastName == null || p.whatsapp == null;
+
+  Future<void> _submit({required int expectedTotal, required bool withContact, required bool withAddress}) async {
+    setState(() {
+      _placing = true;
+      _error = null;
+    });
+    try {
+      final profiles = withContact || withAddress ? ref.read(profileRepositoryProvider) : null;
+      if (profiles != null && withContact) {
+        final (first, last) = splitName(_name.text)!;
+        await profiles.updateProfile(firstName: first, lastName: last, whatsapp: toE164(dialCodes.first, _phone.text));
+        ref.invalidate(profileProvider);
+      }
+      if (profiles != null && withAddress) {
+        final text = _spot.text.trim();
+        final comma = text.indexOf(',');
+        _addressId = await profiles.saveAddress(
+          Address(
+            label: 'Livraison',
+            city: _city.text.trim(),
+            district: comma < 0 ? text : text.substring(0, comma).trim(),
+            landmark: comma < 0 ? null : text.substring(comma + 1).trim(),
+          ),
+          makeDefault: true,
+        );
+        ref.invalidate(addressesProvider);
+      }
+    } on ProfileFailure catch (e) {
+      setState(() {
+        _error = e.message;
+        _placing = false;
+      });
+      return;
+    }
+    await _place(expectedTotal: expectedTotal);
   }
 
   Future<void> _place({required int expectedTotal}) async {
@@ -100,10 +156,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final modes = settings.value?.modes ?? const <Fulfillment>[];
     final mode = _mode ?? (modes.isEmpty ? null : modes.first);
     final list = addresses.value ?? const <Address>[];
-    final address =
+    final profileState = ref.watch(profileProvider);
+    final withContact = profileState.hasValue && needsContact(profileState.value);
+    final contactOk =
+        !withContact || (splitName(_name.text) != null && validateLocalNumber(_phone.text, dialCodes.first) == null);
+    final withAddress = mode == Fulfillment.delivery && !addresses.isLoading && list.isEmpty;
+    final saved =
         list.where((a) => a.id == _addressId).firstOrNull ??
         list.where((a) => a.isDefault).firstOrNull ??
         list.firstOrNull;
+    final address = withAddress
+        ? (_city.text.trim().isEmpty ? null : Address(label: 'Livraison', city: _city.text.trim()))
+        : saved;
     final fee = mode == Fulfillment.delivery && address != null ? ref.watch(deliveryFeeProvider(address.city)) : null;
     final c = cart.value;
     final feeValue = mode == Fulfillment.pickup ? 0 : (fee?.hasError ?? true ? null : fee?.value);
@@ -114,12 +178,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         mode != null &&
         total != null &&
         (mode == Fulfillment.pickup || address != null) &&
+        (!withAddress || _spot.text.trim().isNotEmpty) &&
+        contactOk &&
         !_placing;
 
     void confirm() {
       _mode = mode;
-      _addressId = mode == Fulfillment.delivery ? address?.id : null;
-      _place(expectedTotal: total!);
+      _addressId = mode == Fulfillment.delivery && !withAddress ? address?.id : null;
+      _submit(expectedTotal: total!, withContact: withContact, withAddress: withAddress);
     }
 
     // Design A (D21) : sections blanches sur fond gris, mode de remise en deux cartes, total à payer à la
@@ -182,6 +248,61 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 kind: MmBannerKind.warning,
                 message: 'Certaines lignes du panier ne peuvent pas être chiffrées : corrigez-les avant de commander.',
               ),
+            if (ref.watch(isGuestProvider)) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFFE7F8F1), borderRadius: BorderRadius.circular(12)),
+                child: const Row(
+                  children: [
+                    Icon(Icons.check_circle, color: MmColors.successInk),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Pas besoin de compte\n',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            TextSpan(
+                              text: 'Vos coordonnées servent seulement à livrer et suivre la commande.',
+                              style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            if (withContact) ...[
+              MmTile(
+                title: 'Vos coordonnées',
+                icon: Icons.person_outline,
+                children: [
+                  MmTextField(
+                    key: const ValueKey('checkout-name'),
+                    label: 'Prénom et nom',
+                    hint: 'Awa Zongo',
+                    controller: _name,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: MmSpace.s2),
+                  MmTextField(
+                    key: const ValueKey('checkout-phone'),
+                    label: 'Numéro WhatsApp (+226)',
+                    hint: '70 12 34 56',
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  Text('Pour la livraison et pour retrouver votre commande', style: muted),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s3),
+            ],
             MmTile(
               title: 'Mode de remise',
               icon: Icons.local_shipping_outlined,
@@ -216,7 +337,23 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 icon: Icons.place_outlined,
                 children: [
                   if (addresses.isLoading) const LinearProgressIndicator(color: MmColors.primary),
-                  if (!addresses.isLoading && list.isEmpty) Text('Ajoutez une adresse pour être livré.', style: muted),
+                  if (withAddress) ...[
+                    MmTextField(
+                      key: const ValueKey('checkout-city'),
+                      label: 'Ville',
+                      hint: 'Ouagadougou',
+                      controller: _city,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: MmSpace.s2),
+                    MmTextField(
+                      key: const ValueKey('checkout-place'),
+                      label: 'Quartier et repère',
+                      hint: 'Gounghin, près de la pharmacie du marché',
+                      controller: _spot,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
                   RadioGroup<String>(
                     groupValue: address?.id,
                     onChanged: (v) => setState(() => _addressId = v),
@@ -234,17 +371,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       ],
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.add),
-                      label: const Text('Nouvelle adresse'),
-                      onPressed: () async {
-                        await context.push(AddressFormPage.route);
-                        ref.invalidate(addressesProvider);
-                      },
+                  if (!withAddress)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.add),
+                        label: const Text('Nouvelle adresse'),
+                        onPressed: () async {
+                          await context.push(AddressFormPage.route);
+                          ref.invalidate(addressesProvider);
+                        },
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],
@@ -304,6 +442,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   'avant de la préparer. Paiement à la réception.',
                   style: muted,
                 ),
+                if (ref.watch(isGuestProvider))
+                  Text('En commandant, vous acceptez les conditions de vente de MON MOOD.', style: muted),
               ],
             ),
           ],
@@ -355,6 +495,8 @@ class _Confirmation extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: MmSpace.s3),
+          const GuestAccountOffer(),
           const SizedBox(height: MmSpace.s3),
           MobileMoneyPayment(orderId: order.id, amountFcfa: order.totalFcfa, orderNumber: order.number),
           const SizedBox(height: MmSpace.s3),

@@ -35,6 +35,9 @@ create table if not exists auth.users (
   raw_user_meta_data  jsonb not null default '{}'::jsonb,
   raw_app_meta_data   jsonb not null default '{}'::jsonb,
   email_confirmed_at  timestamptz,
+  last_sign_in_at     timestamptz,
+  -- Comptes invités (connexion anonyme Supabase), comme sur le service hébergé.
+  is_anonymous        boolean not null default false,
   created_at          timestamptz not null default now()
 );
 

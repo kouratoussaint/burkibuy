@@ -13,6 +13,7 @@ import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
 import '../../../reviews/presentation/review_widgets.dart';
 import 'shop_providers.dart';
+import '../../../auth/presentation/guest_widgets.dart' show requireAccount;
 
 /// Chargement des images réseau (remplaçable dans les tests, sans accès disque).
 typedef CatalogImageLoader = Widget Function(
@@ -89,6 +90,7 @@ class FavoriteButton extends ConsumerWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () async {
+              if (!await requireAccount(context, ref, 'Créez un compte pour garder vos favoris.')) return;
               try {
                 await ref.read(favoritesProvider.notifier).toggle(product.id);
               } on CatalogFailure catch (e) {

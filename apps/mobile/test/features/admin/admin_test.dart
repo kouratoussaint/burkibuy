@@ -106,6 +106,8 @@ void main() {
     setUp(() {
       repo = _MockRepo();
       when(() => repo.listRoles()).thenAnswer((_) async => [const AdminRole(code: 'caissier', name: 'Caissier')]);
+      when(() => repo.teamOverview())
+          .thenAnswer((_) async => (roles: {'caissier': 2}, staff: 3, clients: 214, guests: 4, suspended: 1));
     });
 
     Future<void> pump(WidgetTester tester) async {
@@ -125,13 +127,19 @@ void main() {
           search: any(named: 'search'),
           staffOnly: any(named: 'staffOnly'),
           page: any(named: 'page'),
+          filter: any(named: 'filter'),
         ),
       ).thenAnswer((_) async => [AdminUser.fromJson(_row(status: 'suspended', total: 1))]);
       await pump(tester);
       expect(find.text('Awa Zongo'), findsOneWidget);
-      expect(find.text('Caissier'), findsOneWidget);
+      expect(find.descendant(of: find.byType(RolePill), matching: find.text('Caissier')), findsOneWidget);
       expect(find.text('Suspendu'), findsOneWidget);
       expect(find.text('Charger plus'), findsNothing);
+      expect(find.text('Équipe 3'), findsOneWidget);
+      expect(find.text('Clients 214'), findsOneWidget);
+      await tester.tap(find.text('Suspendus 1'));
+      await tester.pumpAndSettle();
+      verify(() => repo.listUsers(search: '', staffOnly: false, page: 0, filter: 'suspended')).called(1);
     });
 
     testWidgets('propose « Charger plus » quand il reste des comptes', (tester) async {
@@ -140,6 +148,7 @@ void main() {
           search: any(named: 'search'),
           staffOnly: any(named: 'staffOnly'),
           page: any(named: 'page'),
+          filter: any(named: 'filter'),
         ),
       ).thenAnswer((_) async => [AdminUser.fromJson(_row(total: 40))]);
       await pump(tester);
@@ -152,6 +161,7 @@ void main() {
           search: any(named: 'search'),
           staffOnly: any(named: 'staffOnly'),
           page: any(named: 'page'),
+          filter: any(named: 'filter'),
         ),
       ).thenThrow(const AdminFailure('Vous n\'avez pas la permission d\'effectuer cette action.'));
       await pump(tester);
@@ -164,6 +174,7 @@ void main() {
           search: any(named: 'search'),
           staffOnly: any(named: 'staffOnly'),
           page: any(named: 'page'),
+          filter: any(named: 'filter'),
         ),
       ).thenAnswer((_) async => []);
       await pump(tester);
@@ -173,8 +184,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'awa');
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-      verify(() => repo.listUsers(search: 'awa', staffOnly: true, page: 0)).called(1);
-      verifyNever(() => repo.listUsers(search: 'aw', staffOnly: true, page: 0));
+      verify(() => repo.listUsers(search: 'awa', staffOnly: true, page: 0, filter: null)).called(1);
+      verifyNever(() => repo.listUsers(search: 'aw', staffOnly: true, page: 0, filter: null));
     });
   });
 }

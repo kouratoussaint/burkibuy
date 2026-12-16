@@ -55,6 +55,8 @@ import '../../features/profile/presentation/address_form_page.dart';
 import '../../features/profile/presentation/addresses_page.dart';
 import '../../features/profile/presentation/complete_profile_page.dart';
 import '../supabase/providers.dart';
+import '../../features/auth/presentation/guest_widgets.dart' show FindOrderPage;
+import '../../features/auth/data/auth_repository.dart';
 
 abstract final class Routes {
   static const splash = '/';
@@ -73,13 +75,25 @@ abstract final class Routes {
 
   /// Écrans accessibles sans session.
   static const public = {splash, onboarding, signUp, verifyEmail, signIn, forgotPassword};
+
+  /// Retrouver une commande passée sans compte (numéro + WhatsApp).
+  static const findOrder = '/retrouver-commande';
 }
 
 /// Prévient le routeur à chaque changement de session (connexion, déconnexion,
 /// lien de réinitialisation ouvert depuis l'e-mail).
 class SessionListenable extends ChangeNotifier {
-  SessionListenable(Stream<AuthState> changes) {
+  SessionListenable(Stream<AuthState> changes, {AuthRepository? repo}) {
     _sub = changes.listen((state) {
+      // Invité devenu compte (e-mail confirmé) : pose du mot de passe choisi, ou nouvel écran pour le choisir.
+      if (repo != null && state.event != AuthChangeEvent.signedOut) {
+        repo.completeGuestLink().then((done) {
+          if (done == false) {
+            recovering = true;
+            notifyListeners();
+          }
+        }, onError: (_) {});
+      }
       switch (state.event) {
         case AuthChangeEvent.passwordRecovery:
           recovering = true;
@@ -103,7 +117,8 @@ class SessionListenable extends ChangeNotifier {
 }
 
 final sessionListenableProvider = Provider<SessionListenable>((ref) {
-  final listenable = SessionListenable(ref.watch(authRepositoryProvider).changes);
+  final repo = ref.watch(authRepositoryProvider);
+  final listenable = SessionListenable(repo.changes, repo: repo);
   ref.onDispose(listenable.dispose);
   return listenable;
 });
@@ -122,8 +137,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc == Routes.splash) return null; // le splash décide seul après vérification
       // Textes juridiques : lisibles avec ou sans compte (inscription, Google Play).
       if (loc.startsWith(LegalIndexPage.route)) return null;
-      if (!signedIn && !Routes.public.contains(loc)) return Routes.signIn;
-      if (signedIn && Routes.public.contains(loc)) return Routes.home;
+      // Sans session : le splash ouvre une session invitée (commande sans compte).
+      if (!signedIn && !Routes.public.contains(loc)) return Routes.splash;
+      // Un invité peut ouvrir la connexion et l'inscription ; un compte connecté non.
+      if (signedIn && !repo.isGuest && Routes.public.contains(loc) && loc != Routes.onboarding) return Routes.home;
       return null;
     },
     routes: [
@@ -142,6 +159,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.resetPassword, builder: (_, _) => const ResetPasswordPage()),
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
       GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfilePage()),
+      GoRoute(path: Routes.findOrder, builder: (_, _) => const FindOrderPage()),
       GoRoute(path: Routes.addresses, builder: (_, _) => const AddressesPage()),
       GoRoute(path: LegalIndexPage.route, builder: (_, _) => const LegalIndexPage()),
       GoRoute(

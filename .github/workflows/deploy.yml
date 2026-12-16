@@ -65,6 +65,11 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      - name: Réglages Auth (commande sans compte)
+        run: node scripts/deploy/auth-setup.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       - name: Fonction push-sender (notifications push)
         run: supabase functions deploy push-sender --no-verify-jwt --use-api --remote="$SUPABASE_PROJECT_REF" --yes
         env:

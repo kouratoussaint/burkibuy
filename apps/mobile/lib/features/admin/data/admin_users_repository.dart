@@ -11,6 +11,8 @@ class AdminUser {
     required this.active,
     required this.roles,
     required this.totalCount,
+    this.lastSignInAt,
+    this.isGuest = false,
   });
 
   factory AdminUser.fromJson(Map<String, dynamic> json) => AdminUser(
@@ -26,6 +28,8 @@ class AdminUser {
     },
     roles: List<String>.from(json['roles'] as List<dynamic>? ?? const []),
     totalCount: (json['total_count'] as num?)?.toInt() ?? 0,
+    lastSignInAt: DateTime.tryParse(json['last_sign_in_at'] as String? ?? '')?.toLocal(),
+    isGuest: json['is_anonymous'] as bool? ?? false,
   );
 
   final String id;
@@ -36,12 +40,16 @@ class AdminUser {
   final bool active;
   final List<String> roles;
   final int totalCount;
+  final DateTime? lastSignInAt;
+  final bool isGuest;
 
   String get displayName {
     final name = [firstName, lastName].whereType<String>().where((s) => s.isNotEmpty).join(' ');
     return name.isNotEmpty ? name : (email ?? '—');
   }
 }
+
+typedef TeamOverview = ({Map<String, int> roles, int staff, int clients, int guests, int suspended});
 
 class AdminRole {
   const AdminRole({required this.code, required this.name, this.description});
@@ -83,19 +91,38 @@ class AdminUsersRepository {
   final SupabaseClient _client;
   static const pageSize = 25;
 
-  Future<List<AdminUser>> listUsers({required String search, required bool staffOnly, required int page}) =>
-      _guard(() async {
-        final rows = await _client.rpc<List<dynamic>>(
-          'admin_list_users',
-          params: {
-            'p_search': search.isEmpty ? null : search,
-            'p_staff_only': staffOnly,
-            'p_limit': pageSize,
-            'p_offset': page * pageSize,
-          },
-        );
-        return rows.map((r) => AdminUser.fromJson(Map<String, dynamic>.from(r as Map))).toList();
-      });
+  /// [filter] : null (tous), 'clients' ou 'suspended' ; [staffOnly] : équipe seulement.
+  Future<List<AdminUser>> listUsers({
+    required String search,
+    required bool staffOnly,
+    required int page,
+    String? filter,
+  }) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'admin_list_users',
+      params: {
+        'p_search': search.isEmpty ? null : search,
+        'p_staff_only': staffOnly,
+        'p_limit': pageSize,
+        'p_offset': page * pageSize,
+        'p_filter': filter,
+      },
+    );
+    return rows.map((r) => AdminUser.fromJson(Map<String, dynamic>.from(r as Map))).toList();
+  });
+
+  /// Compteurs de l'écran Équipe et rôles : par code de rôle, équipe, clients, invités, suspendus.
+  Future<TeamOverview> teamOverview() => _guard(() async {
+    final j = await _client.rpc<Map<String, dynamic>>('admin_team_overview');
+    int n(String k) => (j[k] as num? ?? 0).toInt();
+    return (
+      roles: {for (final e in ((j['roles'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()},
+      staff: n('staff'),
+      clients: n('clients'),
+      guests: n('guests'),
+      suspended: n('suspended'),
+    );
+  });
 
   Future<List<AdminRole>> listRoles() => _guard(() async {
     final rows = await _client.from('roles').select('code, name, description').eq('active', true).order('name');

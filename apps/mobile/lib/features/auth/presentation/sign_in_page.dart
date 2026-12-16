@@ -112,6 +112,15 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 ),
               ],
             ),
+            // Sans compte : retour à la boutique (commande possible sans compte, 16/12/2026).
+            if (ref.watch(isGuestProvider)) ...[
+              const SizedBox(height: MmSpace.s2),
+              TextButton(
+                key: const ValueKey('continue-as-guest'),
+                onPressed: () => context.go(Routes.home),
+                child: const Text('Continuer sans compte'),
+              ),
+            ],
           ],
         ),
       ),
