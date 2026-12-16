@@ -32,11 +32,29 @@ export function OrdersPage() {
     return s && s in STATUS_LABELS ? (s as OrderStatus) : null
   })
   const [selected, setSelected] = useState<string | null>(params.get('commande'))
+  const [bulk, setBulk] = useState<string | null>(null)
+  const queryClient = useQueryClient()
   const orders = useQuery({
     queryKey: ['orders', status, query],
     queryFn: () => listOrders(status, query),
     enabled: allowed,
   })
+
+  const received = (orders.data?.items ?? []).filter((o) => o.status === 'received')
+  const confirmAll = async () => {
+    setBulk('Confirmation en cours…')
+    let done = 0
+    for (const o of received) {
+      try {
+        await transitionOrder(o.id, 'received', 'approved', null)
+        done++
+      } catch {
+        // commande déjà traitée par un autre membre de l'équipe : ignorée
+      }
+    }
+    setBulk(`${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}.`)
+    await queryClient.invalidateQueries({ queryKey: ['orders'] })
+  }
 
   if (!allowed) {
     return (
@@ -51,7 +69,18 @@ export function OrdersPage() {
     <section className="mm-stack">
       <header className="mm-page-header">
         <h1>Commandes</h1>
+        {permissions.has('orders.manage') && received.length > 0 && (
+          <button type="button" className="mm-button" onClick={() => void confirmAll()}>
+            Confirmer les {received.length} commande{received.length > 1 ? 's' : ''} reçue
+            {received.length > 1 ? 's' : ''}
+          </button>
+        )}
       </header>
+      {bulk && (
+        <p className="mm-banner mm-banner--success" role="status">
+          {bulk}
+        </p>
+      )}
       <form
         className="mm-row"
         onSubmit={(e) => {
