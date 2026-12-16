@@ -1,3 +1,4 @@
+import { ReceiptButton } from './ReceiptButton'
 import { PaymentLogo } from '../../components/PaymentLogo'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -84,7 +85,8 @@ export function PaymentsSection(props: {
                 — <PaymentLogo method={p.method} size={18} />
                 {[METHOD_LABELS[p.method], p.reference, when(p.received_at), p.received_by].filter(Boolean).join(' · ')}
                 {p.voided && ` · annulé : ${p.void_reason ?? ''}`}
-              </small>
+              </small>{' '}
+              <ReceiptButton paymentId={p.id} receipt={p.receipt_number} />
               {canVoid &&
                 !p.voided &&
                 (voiding === p.id ? (

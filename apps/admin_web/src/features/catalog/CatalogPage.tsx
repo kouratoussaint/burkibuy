@@ -1,3 +1,5 @@
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -98,6 +100,7 @@ function useDebounced(value: string, ms = 350) {
 }
 
 function ProductsTab() {
+  const canStockExport = useSession().permissions.has('stock.read')
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   // Recherche globale (Ctrl K) : /catalogue?q=…
@@ -158,6 +161,33 @@ function ProductsTab() {
           <option value="archived">Archivés</option>
         </select>
         <span className="mm-spacer" />
+        <ExportMenu
+          load={async () => {
+            const all: ProductRow[] = []
+            for (let pg = 0; pg < 40; pg++) {
+              const part = await listProducts({ search, status: statusFilter, page: pg })
+              all.push(...part.rows)
+              if (all.length >= part.total || part.rows.length === 0) break
+            }
+            const stockMap = canStockExport ? await stockByProduct() : null
+            return {
+              title: 'Articles',
+              subtitle: `${all.length} articles`,
+              filename: exportName('articles'),
+              rows: all,
+              columns: [
+                { header: 'Article', value: (p) => p.name, width: 30 },
+                { header: 'Catégorie', value: (p) => p.categories?.name ?? '', width: 16 },
+                { header: 'Statut', value: (p) => STATUS_LABELS[p.status], width: 12 },
+                { header: 'Variantes', value: (p) => p.product_variants[0]?.count ?? 0, width: 10 },
+                ...(stockMap
+                  ? [{ header: 'Disponible', value: (p: ProductRow) => stockMap.get(p.id)?.available ?? 0, width: 11 }]
+                  : []),
+                { header: 'Modifié le', value: (p) => new Date(p.updated_at).toLocaleDateString('fr-FR'), width: 12 },
+              ],
+            }
+          }}
+        />
         <button type="button" className="mm-button" onClick={() => void navigate('/catalogue/produits/nouveau')}>
           + Ajouter un produit
         </button>

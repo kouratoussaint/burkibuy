@@ -1,3 +1,5 @@
+import { ExportMenu } from '../../ui/ExportMenu'
+import { exportName } from '../../lib/exporter'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -58,6 +60,39 @@ export function DeliveriesPage() {
     <section className="mm-stack">
       <header className="mm-page-header">
         <h1>Livraisons</h1>
+        {list.data && list.data.length > 0 && (
+          <ExportMenu
+            load={() => ({
+              title: 'Livraisons',
+              subtitle: `${list.data?.length ?? 0} livraisons`,
+              filename: exportName('livraisons'),
+              totals: true,
+              rows: list.data ?? [],
+              columns: [
+                { header: 'Commande', value: (d) => d.number, width: 13 },
+                {
+                  header: 'Date prévue',
+                  value: (d) => (d.delivery_date ? d.delivery_date.split('-').reverse().join('/') : ''),
+                  width: 12,
+                },
+                { header: 'Livreur', value: (d) => d.courier_name ?? 'À confier', width: 18 },
+                { header: 'Client', value: (d) => d.customer_name ?? '', width: 20 },
+                { header: 'Téléphone', value: (d) => d.contact_phone ?? '', width: 15 },
+                {
+                  header: 'Adresse',
+                  value: (d) =>
+                    ['city', 'district', 'landmark']
+                      .map((k) => d.address?.[k])
+                      .filter((v) => typeof v === 'string' && v)
+                      .join(' · '),
+                  width: 34,
+                },
+                { header: 'Articles', value: (d) => d.articles, width: 9 },
+                { header: 'Montant (FCFA)', value: (d) => d.total_fcfa, money: true, width: 14 },
+              ],
+            })}
+          />
+        )}
       </header>
       {manager && (
         <div className="mm-row" role="group" aria-label="Livraisons affichées">
