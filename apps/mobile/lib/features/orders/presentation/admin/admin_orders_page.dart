@@ -11,6 +11,8 @@ import '../../../catalog/data/catalog_repository.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/admin_orders_repository.dart';
 import 'admin_order_page.dart';
+import '../../../../design_system/components/mm_toast.dart';
+import '../../../../design_system/components/mm_v2.dart';
 
 final adminOrdersRepositoryProvider = Provider<AdminOrdersRepository>(
   (ref) => AdminOrdersRepository(ref.watch(supabaseClientProvider)),
@@ -156,38 +158,66 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
               AsyncData(:final value) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (perms.contains('orders.manage') && value.items.any((o) => o.status == 'received'))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: MmSpace.s2),
+                      child: Text('Glissez une commande reçue vers la droite pour la confirmer.', style: muted),
+                    ),
                   for (final o in value.items) ...[
-                    InkWell(
-                      key: ValueKey('admin-order-${o.id}'),
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () async {
-                        await context.push(AdminOrderPage.routeFor(o.id));
+                    _SwipeToConfirm(
+                      enabled: perms.contains('orders.manage') && o.status == 'received',
+                      onConfirm: () async {
+                        try {
+                          await ref
+                              .read(adminOrdersRepositoryProvider)
+                              .transition(o.id, from: 'received', to: 'approved');
+                          if (context.mounted) {
+                            MmToast.show(context, 'Commande ${o.number} confirmée.', kind: MmBannerKind.success);
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            MmToast.show(
+                              context,
+                              mmErrorMessage(e, 'Confirmation impossible.'),
+                              kind: MmBannerKind.error,
+                            );
+                          }
+                        }
                         ref.invalidate(adminOrdersProvider);
                       },
-                      child: MmTile(
-                        title: o.number,
-                        trailing: StaffStatusBadge(status: o.status),
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(o.customerName ?? 'Client sans nom', style: text.bodyMedium)),
-                              Text(fcfa(o.totalFcfa), style: text.titleMedium),
-                            ],
-                          ),
-                          Text(
-                            '${_date(o.createdAt)} · ${o.articles} article${o.articles > 1 ? 's' : ''} · '
-                            '${o.fulfillment.label}${o.isSamplePricing ? ' · tarifs fictifs' : ''}',
-                            style: muted,
-                          ),
-                          if (o.pendingChange)
-                            Padding(
-                              padding: const EdgeInsets.only(top: MmSpace.s1),
-                              child: Text(
-                                'Demande de modification en attente',
-                                style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w700),
-                              ),
+                      key: ValueKey('swipe-${o.id}'),
+                      child: InkWell(
+                        key: ValueKey('admin-order-${o.id}'),
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () async {
+                          await context.push(AdminOrderPage.routeFor(o.id));
+                          ref.invalidate(adminOrdersProvider);
+                        },
+                        child: MmTile(
+                          title: o.number,
+                          trailing: StaffStatusBadge(status: o.status),
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(o.customerName ?? 'Client sans nom', style: text.bodyMedium)),
+                                Text(fcfa(o.totalFcfa), style: text.titleMedium),
+                              ],
                             ),
-                        ],
+                            Text(
+                              '${_date(o.createdAt)} · ${o.articles} article${o.articles > 1 ? 's' : ''} · '
+                              '${o.fulfillment.label}${o.isSamplePricing ? ' · tarifs fictifs' : ''}',
+                              style: muted,
+                            ),
+                            if (o.pendingChange)
+                              Padding(
+                                padding: const EdgeInsets.only(top: MmSpace.s1),
+                                child: Text(
+                                  'Demande de modification en attente',
+                                  style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: MmSpace.s3),
@@ -209,5 +239,41 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     final l = d.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
+  }
+}
+
+/// Glisser vers la droite pour confirmer une commande reçue (lot 10.6) ; la ligne reste en place et la liste se
+/// recharge.
+class _SwipeToConfirm extends StatelessWidget {
+  const _SwipeToConfirm({super.key, required this.enabled, required this.onConfirm, required this.child});
+
+  final bool enabled;
+  final Future<void> Function() onConfirm;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return Dismissible(
+      key: key!,
+      direction: DismissDirection.startToEnd,
+      confirmDismiss: (_) async {
+        await onConfirm();
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(color: MmColors.success, borderRadius: BorderRadius.circular(16)),
+        child: const Row(
+          children: [
+            Icon(Icons.check, color: MmColors.ink),
+            SizedBox(width: 8),
+            Text('Confirmer', style: TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+      child: child,
+    );
   }
 }

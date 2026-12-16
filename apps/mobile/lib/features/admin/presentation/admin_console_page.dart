@@ -8,7 +8,8 @@ import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/presentation/admin/admin_catalog_page.dart';
-import '../../dashboard/presentation/admin_dashboard_page.dart';
+import '../data/console_repository.dart';
+import 'console_home_page.dart';
 import '../../orders/presentation/admin/admin_deliveries_page.dart';
 import '../../orders/presentation/admin/admin_orders_page.dart';
 import '../../profile/presentation/profile_providers.dart';
@@ -48,7 +49,7 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
   }
 
   Widget _body(ConsoleTab tab) => switch (tab) {
-    ConsoleTab.home => const AdminDashboardPage(),
+    ConsoleTab.home => const ConsoleHomePage(),
     ConsoleTab.orders => const AdminOrdersPage(),
     ConsoleTab.deliveries => const AdminDeliveriesPage(),
     ConsoleTab.products => const AdminCatalogPage(),
@@ -116,7 +117,7 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
             bottomNavigationBar: tabs.length < 2
                 ? null
                 : MmBottomNav(
-                    items: [for (final t in tabs) _navItem(t)],
+                    items: [for (final t in tabs) _withBadge(_navItem(t), _badgeFor(t))],
                     selectedIndex: tabs.indexOf(current),
                     onSelected: (i) => setState(() => _tab = tabs[i]),
                   ),
@@ -125,6 +126,21 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
       },
     );
   }
+
+  /// Pastilles : commandes à confirmer, livraisons (les siennes, sinon sans livreur), captures (menu Plus).
+  int _badgeFor(ConsoleTab t) {
+    final o = ref.watch(consoleOverviewProvider).value;
+    if (o == null) return 0;
+    return switch (t) {
+      ConsoleTab.orders => o.count('to_confirm') ?? 0,
+      ConsoleTab.deliveries => o.count('my_deliveries') ?? o.count('unassigned') ?? 0,
+      ConsoleTab.more => o.count('proofs') ?? 0,
+      _ => 0,
+    };
+  }
+
+  static MmNavItem _withBadge(MmNavItem i, int badge) =>
+      (icon: i.icon, selected: i.selected, label: i.label, badge: badge);
 
   MmNavItem _navItem(ConsoleTab t) => switch (t) {
     ConsoleTab.home => (icon: Icons.insights_outlined, selected: Icons.insights, label: t.label, badge: 0),
@@ -142,6 +158,7 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
 
 const _menuIcons = <String, IconData>{
   '/admin/captures': Icons.receipt_long_outlined,
+  '/admin/tableau-de-bord': Icons.insights_outlined,
   '/admin/paiements': Icons.account_balance_wallet_outlined,
   '/admin/paiement-mobile': Icons.phone_android,
   '/admin/clients': Icons.people_outline,

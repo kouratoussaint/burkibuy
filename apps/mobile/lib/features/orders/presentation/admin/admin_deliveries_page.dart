@@ -13,6 +13,8 @@ import '../../data/admin_orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
 import '../payments_widgets.dart';
 import 'admin_orders_page.dart';
+import '../../../admin/data/console_repository.dart';
+import '../../../../design_system/components/mm_v2.dart';
 
 final deliveriesProvider = FutureProvider.autoDispose.family<List<DeliveryRow>, bool>(
   (ref, all) => ref.watch(adminOrdersRepositoryProvider).deliveries(all: all),
@@ -92,6 +94,25 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
     );
   }
 
+  /// Tournée (Q4) : le livreur range ses livraisons dans l'ordre de passage ; l'ordre est gardé sur le serveur.
+  Future<void> _orderRoute(List<DeliveryRow> rows) async {
+    final ids = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => _RouteSheet(rows: rows),
+    );
+    if (ids == null || !mounted) return;
+    try {
+      await ref.read(consoleRepositoryProvider).setRouteOrder(ids);
+      ref.invalidate(deliveriesProvider);
+      if (mounted) MmToast.show(context, 'Tournée enregistrée.', kind: MmBannerKind.success);
+    } catch (e) {
+      if (mounted) MmToast.show(context, mmErrorMessage(e, 'Enregistrement impossible.'), kind: MmBannerKind.error);
+    }
+  }
+
   Future<void> _open(Uri uri) async {
     final ok = await ref.read(externalLinkLauncherProvider)(uri);
     if (!ok && mounted) MmToast.show(context, 'Impossible d’ouvrir l’application.', kind: MmBannerKind.warning);
@@ -142,6 +163,16 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
               AsyncData(:final value) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (!all && value.length > 1)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const ValueKey('route-order'),
+                        icon: const Icon(Icons.route_outlined),
+                        label: const Text('Ordonner ma tournée'),
+                        onPressed: () => _orderRoute(value),
+                      ),
+                    ),
                   for (final d in value) ...[
                     MmTile(
                       key: ValueKey('delivery-${d.id}'),
@@ -383,4 +414,72 @@ class _AssignSheetState extends ConsumerState<_AssignSheet> {
       ),
     );
   }
+}
+
+class _RouteSheet extends StatefulWidget {
+  const _RouteSheet({required this.rows});
+
+  final List<DeliveryRow> rows;
+
+  @override
+  State<_RouteSheet> createState() => _RouteSheetState();
+}
+
+class _RouteSheetState extends State<_RouteSheet> {
+  late final _rows = [...widget.rows];
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * .7,
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Faites glisser les livraisons dans l\'ordre de passage.',
+              style: TextStyle(color: MmColors.inkMuted),
+            ),
+          ),
+          Expanded(
+            child: ReorderableListView(
+              onReorderItem: (from, to) => setState(() => _rows.insert(to, _rows.removeAt(from))),
+              children: [
+                for (var i = 0; i < _rows.length; i++)
+                  ListTile(
+                    key: ValueKey(_rows[i].id),
+                    leading: CircleAvatar(
+                      backgroundColor: MmColors.iconTint,
+                      child: Text(
+                        '${i + 1}',
+                        style: const TextStyle(color: MmColors.ink, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    title: Text('${_rows[i].number} · ${_rows[i].customerName ?? 'Client'}'),
+                    subtitle: Text(
+                      [_rows[i].address?['district'], _rows[i].address?['city']].whereType<String>().join(', '),
+                    ),
+                    trailing: const Icon(Icons.drag_handle),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton(
+              key: const ValueKey('route-save'),
+              style: FilledButton.styleFrom(
+                backgroundColor: MmColors.primary,
+                foregroundColor: MmColors.onPrimary,
+                minimumSize: const Size.fromHeight(48),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => Navigator.pop(context, [for (final r in _rows) r.id]),
+              child: const Text('Enregistrer la tournée', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
