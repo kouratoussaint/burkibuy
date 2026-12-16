@@ -13,6 +13,7 @@ import '../orders/data/orders_repository.dart';
 import '../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 import '../payments/mobile_money_widgets.dart' show proofPickerProvider, PickedProof;
 import 'returns.dart';
+import '../payments/payment_logos.dart';
 
 /// Centre d'aide (lot 10.7) : questions fréquentes (réglables), contact WhatsApp, conditions.
 class HelpCenterPage extends ConsumerWidget {
@@ -92,6 +93,16 @@ class HelpCenterPage extends ConsumerWidget {
                     leading: _IconBubble(icon: icon),
                     title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(subtitle),
+                    trailing: title == 'Paiement'
+                        ? const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 6,
+                            children: [
+                              MobileMoneyLogo(code: 'orange_money', size: 26),
+                              MobileMoneyLogo(code: 'moov_money', size: 26),
+                            ],
+                          )
+                        : null,
                   ),
                 const Divider(height: 1),
                 ListTile(

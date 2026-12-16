@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { fcfa, fetchPendingProofs, METHOD_NAMES, type PendingProof, proofUrl, reviewProof } from './v2Api'
+import { PaymentLogo } from '../../components/PaymentLogo'
 
 /** Captures de paiement à vérifier (lot 10.8, maquette ADM-Paiements) : valider au montant constaté ou refuser. */
 export function CapturesPage() {
@@ -81,6 +82,7 @@ function ProofCard(props: {
         {p.number} · {p.customer}
       </strong>
       <span className="mm-muted">
+        <PaymentLogo method={p.method} />
         {METHOD_NAMES[p.method]} · déclaré {fcfa(p.amount_fcfa)} · reste {fcfa(p.balance_fcfa)}
       </span>
       {url.data ? (

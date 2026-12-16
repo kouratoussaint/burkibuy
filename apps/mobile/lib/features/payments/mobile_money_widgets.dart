@@ -9,6 +9,7 @@ import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
 import '../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 import 'mobile_money.dart';
+import 'payment_logos.dart';
 
 /// Paiement mobile par capture, côté client (lot 10.5, maquette V2-Confirmation).
 
@@ -114,16 +115,7 @@ class _MethodCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-                child: Icon(
-                  Icons.account_balance_wallet,
-                  size: 18,
-                  color: method.code == 'orange_money' ? MmColors.ink : Colors.white,
-                ),
-              ),
+              MobileMoneyLogo(code: method.code, size: 44, full: true),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -351,6 +343,8 @@ class PaymentProofsList extends ConsumerWidget {
           for (final p in proofs)
             Row(
               children: [
+                MobileMoneyLogo(code: p.method, size: 28),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

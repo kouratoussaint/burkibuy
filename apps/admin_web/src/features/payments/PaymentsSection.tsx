@@ -1,3 +1,4 @@
+import { PaymentLogo } from '../../components/PaymentLogo'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -80,7 +81,7 @@ export function PaymentsSection(props: {
                 Reçu {p.receipt_number} · {fcfa(p.amount_fcfa)}
               </span>{' '}
               <small className="mm-muted">
-                —{' '}
+                — <PaymentLogo method={p.method} size={18} />
                 {[METHOD_LABELS[p.method], p.reference, when(p.received_at), p.received_by].filter(Boolean).join(' · ')}
                 {p.voided && ` · annulé : ${p.void_reason ?? ''}`}
               </small>

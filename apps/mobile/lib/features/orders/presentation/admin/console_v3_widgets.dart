@@ -7,6 +7,7 @@ import '../../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/orders_repository.dart';
 import 'admin_orders_page.dart' show StaffStatusBadge, staffStatusColor;
+import '../../../payments/payment_logos.dart';
 
 /// Composants de la console v3 (maquettes validées le 16/12/2026).
 
@@ -312,7 +313,7 @@ class OrderCounter extends StatelessWidget {
   );
 }
 
-/// Pastille du mode de paiement : OM (Orange Money), MV (Moov Money), MM, ES (espèces).
+/// Pastille du mode de paiement : logo officiel pour Orange Money et Moov Money ; MM, ES (espèces), AU sinon.
 class PayMethodBadge extends StatelessWidget {
   const PayMethodBadge({super.key, required this.method});
 
@@ -320,9 +321,13 @@ class PayMethodBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (method == 'orange_money' || method == 'moov_money') {
+      return Tooltip(
+        message: method == 'orange_money' ? 'Orange Money' : 'Moov Money',
+        child: MobileMoneyLogo(code: method!, size: 24),
+      );
+    }
     final (label, bg, fg, tip) = switch (method) {
-      'orange_money' => ('OM', const Color(0xFFFF7900), Colors.white, 'Orange Money'),
-      'moov_money' => ('MV', const Color(0xFF0066B3), Colors.white, 'Moov Money'),
       'mobile_money' => ('MM', const Color(0xFF6B7280), Colors.white, 'Mobile money'),
       'cash' => ('ES', const Color(0xFFE7F8F1), const Color(0xFF047857), 'Espèces'),
       'other' => ('AU', MmColors.surfaceMuted, MmColors.ink, 'Autre moyen'),

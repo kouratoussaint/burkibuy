@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { fcfa } from '../orders/ordersApi'
 import { getJournal, METHOD_LABELS, type PaymentMethod, voidPayment, when } from './paymentsApi'
+import { PaymentLogo } from '../../components/PaymentLogo'
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -76,6 +77,7 @@ export function PaymentsPage() {
             — commande {p.order_number}
           </p>
           <p className="mm-muted">
+            <PaymentLogo method={p.method} size={20} />
             {[METHOD_LABELS[p.method], p.reference, when(p.received_at), p.received_by, p.note]
               .filter(Boolean)
               .join(' · ')}
