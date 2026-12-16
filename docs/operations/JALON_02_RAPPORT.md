@@ -74,3 +74,8 @@ Aucune clé `service_role` ni secrète dans les applications.
 ## Suite
 
 Jalon 3 — Catalogue et stock : lot 3.1 (base du catalogue) démarré le 13/12/2026.
+
+> **Mise à jour 2026-12-16 — console servie dans un sous-dossier.** Si l'adresse de la console n'est pas la racine du
+> site (ex. `https://exemple.com/admin/`), le build doit connaître ce chemin, sinon la page reste blanche (fichiers
+> `/assets/…` introuvables). Renseigner la variable d'environnement GitHub `ADMIN_WEB_BASE_PATH` (ex. `/admin/`) ou
+> l'option `base_path` du workflow `deploy`. Vide : racine `/`. Le routeur et les logos de paiement suivent ce chemin.

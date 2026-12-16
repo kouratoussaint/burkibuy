@@ -41,41 +41,44 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
 })
 
-const router = createBrowserRouter([
-  { path: '/connexion', element: <LoginPage /> },
-  // Pages publiques, sans connexion (lot 9.3) : adresses à donner à Google Play.
-  { path: '/cgu', element: <LegalPage id="cgu" /> },
-  { path: '/confidentialite', element: <LegalPage id="confidentialite" /> },
-  { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
-  {
-    path: '/',
-    element: <AdminLayout />,
-    children: [
-      { path: 'utilisateurs', element: <UsersPage /> },
-      { path: 'catalogue', element: <CatalogPage /> },
-      { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
-      { path: 'personnalisation', element: <PersonalizationPage /> },
-      { path: 'commandes', element: <OrdersPage /> },
-      { path: 'tarification', element: <PricingPage /> },
-      { path: 'notifications', element: <NotificationsAdminPage /> },
-      { path: 'avis', element: <ReviewsAdminPage /> },
-      { path: 'donnees-test', element: <TestDataPage /> },
-      { path: 'parametres', element: <SettingsPage /> },
-      { path: 'livraisons', element: <DeliveriesPage /> },
-      { path: 'paiements', element: <PaymentsPage /> },
-      { path: 'clients', element: <CustomersPage /> },
-      { path: 'tableau-de-bord', element: <DashboardPage /> },
-      { path: 'captures', element: <CapturesPage /> },
-      { path: 'retours', element: <ReturnsPage /> },
-      { path: 'accueil-boutique', element: <BannersPage /> },
-      { index: true, element: <HomeRedirect /> },
-      ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({
-        path: i.path.slice(1),
-        element: <PendingPage />,
-      })),
-    ],
-  },
-])
+const router = createBrowserRouter(
+  [
+    { path: '/connexion', element: <LoginPage /> },
+    // Pages publiques, sans connexion (lot 9.3) : adresses à donner à Google Play.
+    { path: '/cgu', element: <LegalPage id="cgu" /> },
+    { path: '/confidentialite', element: <LegalPage id="confidentialite" /> },
+    { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
+    {
+      path: '/',
+      element: <AdminLayout />,
+      children: [
+        { path: 'utilisateurs', element: <UsersPage /> },
+        { path: 'catalogue', element: <CatalogPage /> },
+        { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
+        { path: 'personnalisation', element: <PersonalizationPage /> },
+        { path: 'commandes', element: <OrdersPage /> },
+        { path: 'tarification', element: <PricingPage /> },
+        { path: 'notifications', element: <NotificationsAdminPage /> },
+        { path: 'avis', element: <ReviewsAdminPage /> },
+        { path: 'donnees-test', element: <TestDataPage /> },
+        { path: 'parametres', element: <SettingsPage /> },
+        { path: 'livraisons', element: <DeliveriesPage /> },
+        { path: 'paiements', element: <PaymentsPage /> },
+        { path: 'clients', element: <CustomersPage /> },
+        { path: 'tableau-de-bord', element: <DashboardPage /> },
+        { path: 'captures', element: <CapturesPage /> },
+        { path: 'retours', element: <ReturnsPage /> },
+        { path: 'accueil-boutique', element: <BannersPage /> },
+        { index: true, element: <HomeRedirect /> },
+        ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({
+          path: i.path.slice(1),
+          element: <PendingPage />,
+        })),
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
+)
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Élément #root introuvable')
