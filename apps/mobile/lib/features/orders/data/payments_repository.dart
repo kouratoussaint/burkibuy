@@ -63,6 +63,10 @@ class PaymentsRepository {
     return r['receipt_number'] as String;
   });
 
+  /// Contenu d'un reçu (RPC get_receipt : le client de la commande ou l'équipe).
+  Future<Map<String, dynamic>> receipt(String paymentId) =>
+      _guard(() => _client.rpc<Map<String, dynamic>>('get_receipt', params: {'p_payment_id': paymentId}));
+
   Future<void> voidPayment(String id, String reason) =>
       _guard(() async => _client.rpc<dynamic>('void_payment', params: {'p_payment_id': id, 'p_reason': reason}));
 

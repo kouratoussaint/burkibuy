@@ -15,6 +15,8 @@ import 'admin_order_page.dart';
 import 'console_v3_widgets.dart';
 import '../../../admin/data/console_repository.dart' show consoleOverviewProvider;
 import '../../../../design_system/components/mm_v2.dart';
+import '../../../exports/export_document.dart';
+import '../../../exports/export_widgets.dart';
 
 enum JournalPeriod {
   today('Aujourd’hui', 0),
@@ -69,7 +71,31 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
     }
     final journal = ref.watch(journalProvider(_period));
     return Scaffold(
-      appBar: AppBar(title: const Text('Paiements')),
+      appBar: AppBar(
+        title: const Text('Paiements'),
+        actions: [
+          ExportAction<JournalEntry>(
+            load: () async {
+              final j = await ref.read(journalProvider(_period).future);
+              return ExportSpec(
+                title: 'Journal des encaissements',
+                filename: exportName('encaissements'),
+                totals: true,
+                rows: j.items.where((e) => !e.payment.voided).toList(),
+                columns: [
+                  ExportColumn('Reçu', (e) => e.payment.receiptNumber, width: 14),
+                  ExportColumn('Date', (e) => _d(e.payment.receivedAt), width: 11),
+                  ExportColumn('Commande', (e) => e.orderNumber, width: 13),
+                  ExportColumn('Moyen', (e) => e.payment.method.label, width: 15),
+                  ExportColumn('Référence', (e) => e.payment.reference ?? '', width: 18),
+                  ExportColumn('Encaissé par', (e) => e.payment.receivedBy ?? '', width: 18),
+                  ExportColumn('Montant (FCFA)', (e) => e.payment.amountFcfa, money: true, width: 16),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         children: [
@@ -291,3 +317,6 @@ class _ReasonDialogState extends State<_ReasonDialog> {
     ],
   );
 }
+
+String _d(DateTime? d) =>
+    d == null ? '' : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

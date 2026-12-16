@@ -84,6 +84,8 @@ void main() {
     expect(find.textContaining('Fatou'), findsNothing, reason: 'nom de l’équipe masqué au client');
     expect(find.text('Encaisser'), findsNothing);
     expect(find.text('Annuler'), findsNothing);
+    // Reçu PDF téléchargeable par le client (16/12/2026).
+    expect(find.byKey(const ValueKey('receipt-pdf-REC-000001')), findsOneWidget);
   });
 
   testWidgets('caissier : encaisser le reste (Orange Money, référence)', (tester) async {

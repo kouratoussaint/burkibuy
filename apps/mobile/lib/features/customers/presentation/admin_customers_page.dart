@@ -12,6 +12,8 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/customers_repository.dart';
 import 'admin_customer_page.dart';
+import '../../exports/export_document.dart';
+import '../../exports/export_widgets.dart';
 import '../../orders/presentation/admin/console_v3_widgets.dart' show InitialsAvatar, KpiCard;
 
 final customersRepositoryProvider = Provider<CustomersRepository>(
@@ -103,6 +105,34 @@ class _CustomersListState extends ConsumerState<_CustomersList> {
       appBar: AppBar(
         title: const Text('Clients'),
         actions: [
+          ExportAction<CustomerRow>(
+            load: () async {
+              final repo = ref.read(customersRepositoryProvider);
+              final rows = <CustomerRow>[];
+              for (var page = 0; page < 40; page++) {
+                final r = await repo.list(search: _search.text, sort: _sort, page: page);
+                rows.addAll(r.items);
+                if (rows.length >= r.total || r.items.isEmpty) break;
+              }
+              return ExportSpec(
+                title: 'Clients',
+                filename: exportName('clients'),
+                totals: true,
+                rows: rows,
+                columns: [
+                  ExportColumn('Client', (c) => c.name ?? c.email ?? (c.isGuest ? 'Invité' : ''), width: 24),
+                  ExportColumn('WhatsApp', (c) => c.whatsapp ?? '', width: 16),
+                  ExportColumn('E-mail', (c) => c.email ?? '', width: 26),
+                  ExportColumn('Client depuis', (c) => _d(c.createdAt), width: 13),
+                  ExportColumn('Commandes', (c) => c.stats.ordersCount, width: 11),
+                  ExportColumn('Commandé (FCFA)', (c) => c.stats.orderedFcfa, money: true, width: 16),
+                  ExportColumn('Encaissé (FCFA)', (c) => c.stats.paidFcfa, money: true, width: 16),
+                  ExportColumn('Reste (FCFA)', (c) => c.stats.balanceFcfa, money: true),
+                  ExportColumn('Dernière commande', (c) => _d(c.stats.lastOrderAt), width: 16),
+                ],
+              );
+            },
+          ),
           PopupMenuButton<CustomerSort>(
             key: const ValueKey('customers-sort'),
             icon: const Icon(Icons.sort),
@@ -289,3 +319,6 @@ class SuspendedBadge extends StatelessWidget {
     ),
   );
 }
+
+String _d(DateTime? d) =>
+    d == null ? '' : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

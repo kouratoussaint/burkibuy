@@ -17,6 +17,8 @@ import '../../../../core/supabase/providers.dart';
 import 'admin_product_editor_page.dart';
 import 'admin_stock_list.dart';
 import 'catalog_admin_providers.dart';
+import '../../../exports/export_document.dart';
+import '../../../exports/export_widgets.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 
 /// Catalogue du module admin Android (lot 3.2). Motifs des maquettes ADM-06 et ADM-08 :
@@ -55,7 +57,47 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
     const labels = {_Section.products: 'Produits', _Section.categories: 'Catégories', _Section.stock: 'Stocks'};
 
     return Scaffold(
-      appBar: AppBar(title: Text('Catalogue', style: text.titleLarge)),
+      appBar: AppBar(
+        title: Text('Catalogue', style: text.titleLarge),
+        actions: [
+          if (section == _Section.products)
+            ExportAction<ProductSummary>(
+              load: () async => ExportSpec(
+                title: 'Articles',
+                filename: exportName('articles'),
+                rows: await ref.read(adminProductsProvider((search: '', status: null)).future),
+                columns: [
+                  ExportColumn('Article', (p) => p.name, width: 30),
+                  ExportColumn('Catégorie', (p) => p.categoryName ?? '', width: 16),
+                  ExportColumn('Statut', (p) => p.status.label, width: 12),
+                  ExportColumn('Variantes', (p) => p.variantCount, width: 10),
+                  ExportColumn('Prix (FCFA)', (p) => p.priceFcfa, money: true),
+                  ExportColumn('Promotion (FCFA)', (p) => p.promoFcfa, money: true, width: 16),
+                  ExportColumn('Stock', (p) => p.stock, width: 9),
+                ],
+              ),
+            ),
+          if (section == _Section.stock)
+            ExportAction<StockRow>(
+              load: () async => ExportSpec(
+                title: 'Stock',
+                filename: exportName('stock'),
+                rows: await ref.read(stockOverviewProvider((search: '', alertOnly: false)).future),
+                columns: [
+                  ExportColumn('Article', (r) => r.productName, width: 26),
+                  ExportColumn('Couleur', (r) => r.colorName ?? '', width: 12),
+                  ExportColumn('Taille', (r) => r.size ?? '', width: 8),
+                  ExportColumn('SKU', (r) => r.sku, width: 18),
+                  ExportColumn('En stock', (r) => r.onHand, width: 10),
+                  ExportColumn('Réservé', (r) => r.reserved, width: 10),
+                  ExportColumn('Disponible', (r) => r.available, width: 11),
+                  ExportColumn('Seuil', (r) => r.threshold, width: 8),
+                  ExportColumn('État', (r) => r.alert.label, width: 20),
+                ],
+              ),
+            ),
+        ],
+      ),
       floatingActionButton: section == _Section.products || section == _Section.categories
           ? FloatingActionButton.extended(
               tooltip: section == _Section.categories ? 'Ajouter une catégorie' : 'Ajouter un produit',
