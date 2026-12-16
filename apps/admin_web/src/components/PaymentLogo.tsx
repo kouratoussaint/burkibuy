@@ -3,8 +3,8 @@
  * Marques des opérateurs : images seulement réduites, jamais redessinées. Rien pour les autres moyens.
  */
 const LOGOS: Record<string, { src: string; name: string }> = {
-  orange_money: { src: '/payments/orange_money_icone.png', name: 'Orange Money' },
-  moov_money: { src: '/payments/moov_money_icone.png', name: 'Moov Money' },
+  orange_money: { src: `${import.meta.env.BASE_URL}payments/orange_money_icone.png`, name: 'Orange Money' },
+  moov_money: { src: `${import.meta.env.BASE_URL}payments/moov_money_icone.png`, name: 'Moov Money' },
 }
 
 export function PaymentLogo({ method, size = 24 }: { method: string; size?: number }) {

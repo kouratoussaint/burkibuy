@@ -20,6 +20,10 @@ on:
         type: choice
         options: [database, admin-web, both]
         default: database
+      base_path:
+        description: "Chemin public de la console web (ex. /admin/). Vide : variable ADMIN_WEB_BASE_PATH, sinon /"
+        required: false
+        type: string
   push:
     branches: ['deploy/staging']
 
@@ -110,6 +114,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_BASE_PATH: ${{ inputs.base_path || vars.ADMIN_WEB_BASE_PATH }}
+      - name: Chemin public de la console
+        run: grep -o 'src="[^"]*"' dist/index.html
       - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
