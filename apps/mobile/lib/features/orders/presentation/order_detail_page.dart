@@ -234,6 +234,8 @@ class _OrderView extends ConsumerWidget {
               ],
             ),
             if (orderStatusHint(o.status, o.fulfillment) case final hint?) Text(hint, style: text.bodyMedium),
+            // Message de la boutique pour l'étape en cours, en plus petit sous le statut.
+            if (o.currentMessage case final m?) StepMessageNote(key: const ValueKey('current-message'), message: m),
             const SizedBox(height: MmSpace.s2),
             OrderTimeline(order: o),
           ],

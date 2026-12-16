@@ -25,122 +25,17 @@ class AdminPaymentProofsPage extends ConsumerWidget {
 
   static const route = '/admin/captures';
 
-  Future<void> _validate(BuildContext context, WidgetRef ref, PendingProof p) async {
-    final ctrl = TextEditingController(text: '${p.amountFcfa}');
-    final amount = await showDialog<int>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Valider le paiement'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Commande ${p.number} · ${p.customer}'),
-            const SizedBox(height: 12),
-            TextField(
-              key: const ValueKey('validate-amount'),
-              controller: ctrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Montant reçu (vérifié sur le relevé)',
-                suffixText: 'FCFA',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annuler')),
-          FilledButton(
-            key: const ValueKey('validate-confirm'),
-            onPressed: () => Navigator.pop(c, int.tryParse(ctrl.text.replaceAll(RegExp(r'[^0-9]'), ''))),
-            child: const Text('Valider et émettre le reçu'),
-          ),
-        ],
-      ),
-    );
-    // Le champ reste affiché pendant la fermeture animée de la fenêtre : libéré ensuite.
-    Future<void>.delayed(const Duration(seconds: 1), ctrl.dispose);
-    if (amount == null || !context.mounted) return;
-    try {
-      final receipt = await ref.read(mobileMoneyRepositoryProvider).review(p.id, accept: true, amountFcfa: amount);
-      ref.invalidate(pendingProofsProvider);
-      if (context.mounted) {
-        MmToast.show(context, 'Paiement enregistré : reçu $receipt.', kind: MmBannerKind.success);
-      }
-    } catch (e) {
-      if (context.mounted) MmToast.show(context, mmErrorMessage(e, 'Validation impossible.'), kind: MmBannerKind.error);
-    }
-  }
+  Future<void> _validate(BuildContext context, WidgetRef ref, PendingProof p) => validateProof(
+    context,
+    ref,
+    proofId: p.id,
+    subtitle: 'Commande ${p.number} · ${p.customer}',
+    declaredFcfa: p.amountFcfa,
+    onDone: () => ref.invalidate(pendingProofsProvider),
+  );
 
-  Future<void> _reject(BuildContext context, WidgetRef ref, PendingProof p) async {
-    const reasons = [
-      'Capture illisible',
-      'Montant différent',
-      'Transaction introuvable sur notre relevé',
-      'Mauvais numéro destinataire',
-    ];
-    String? reason;
-    final ctrl = TextEditingController();
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: MmColors.tile,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [
-              Text('Refuser la capture', style: Theme.of(c).textTheme.titleLarge),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final r in reasons)
-                    ChoiceChip(
-                      label: Text(r),
-                      selected: reason == r,
-                      onSelected: (_) => set(() {
-                        reason = r;
-                        ctrl.text = r;
-                      }),
-                    ),
-                ],
-              ),
-              TextField(
-                key: const ValueKey('reject-reason'),
-                controller: ctrl,
-                maxLength: 300,
-                decoration: const InputDecoration(labelText: 'Motif envoyé au client', border: OutlineInputBorder()),
-              ),
-              FilledButton(
-                key: const ValueKey('reject-confirm'),
-                style: FilledButton.styleFrom(backgroundColor: MmColors.error, minimumSize: const Size.fromHeight(48)),
-                onPressed: () => Navigator.pop(c, true),
-                child: const Text('Refuser'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    final text = ctrl.text.trim();
-    Future<void>.delayed(const Duration(seconds: 1), ctrl.dispose);
-    if (!(ok ?? false) || !context.mounted) return;
-    try {
-      await ref.read(mobileMoneyRepositoryProvider).review(p.id, accept: false, reason: text);
-      ref.invalidate(pendingProofsProvider);
-      if (context.mounted) {
-        MmToast.show(context, 'Capture refusée ; le client est prévenu.', kind: MmBannerKind.success);
-      }
-    } catch (e) {
-      if (context.mounted) MmToast.show(context, mmErrorMessage(e, 'Refus impossible.'), kind: MmBannerKind.error);
-    }
-  }
+  Future<void> _reject(BuildContext context, WidgetRef ref, PendingProof p) =>
+      rejectProof(context, ref, proofId: p.id, onDone: () => ref.invalidate(pendingProofsProvider));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -218,7 +113,7 @@ class AdminPaymentProofsPage extends ConsumerWidget {
                           '${mmAmount(p.balanceFcfa)} FCFA',
                           style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                         ),
-                        if (p.imagePath != null) _ProofImage(path: p.imagePath!),
+                        if (p.imagePath != null) ProofImage(path: p.imagePath!),
                         Row(
                           spacing: 8,
                           children: [
@@ -261,8 +156,11 @@ class AdminPaymentProofsPage extends ConsumerWidget {
   }
 }
 
-class _ProofImage extends ConsumerWidget {
-  const _ProofImage({required this.path});
+/// Capture de la transaction (bucket privé, lien signé) ; plein écran avec zoom au toucher.
+class ProofImage extends ConsumerWidget {
+  const ProofImage({super.key, required this.path, this.height = 260});
+
+  final double height;
 
   final String path;
 
@@ -272,7 +170,7 @@ class _ProofImage extends ConsumerWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        height: 260,
+        height: height,
         color: MmColors.surfaceMuted,
         child: url == null
             ? const Center(child: Icon(Icons.image_outlined, color: MmColors.disabled, size: 40))
@@ -290,5 +188,136 @@ class _ProofImage extends ConsumerWidget {
               ),
       ),
     );
+  }
+}
+
+/// Valider une capture au montant constaté sur le relevé : encaissement et reçu (écran Captures, fiche commande).
+Future<void> validateProof(
+  BuildContext context,
+  WidgetRef ref, {
+  required String proofId,
+  required String subtitle,
+  required int declaredFcfa,
+  required VoidCallback onDone,
+}) async {
+  final ctrl = TextEditingController(text: '$declaredFcfa');
+  final amount = await showDialog<int>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Valider le paiement'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(subtitle),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('validate-amount'),
+            controller: ctrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Montant reçu (vérifié sur le relevé)',
+              suffixText: 'FCFA',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annuler')),
+        FilledButton(
+          key: const ValueKey('validate-confirm'),
+          onPressed: () => Navigator.pop(c, int.tryParse(ctrl.text.replaceAll(RegExp(r'[^0-9]'), ''))),
+          child: const Text('Valider et émettre le reçu'),
+        ),
+      ],
+    ),
+  );
+  // Le champ reste affiché pendant la fermeture animée de la fenêtre : libéré ensuite.
+  Future<void>.delayed(const Duration(seconds: 1), ctrl.dispose);
+  if (amount == null || !context.mounted) return;
+  try {
+    final receipt = await ref.read(mobileMoneyRepositoryProvider).review(proofId, accept: true, amountFcfa: amount);
+    onDone();
+    if (context.mounted) {
+      MmToast.show(context, 'Paiement enregistré : reçu $receipt.', kind: MmBannerKind.success);
+    }
+  } catch (e) {
+    if (context.mounted) MmToast.show(context, mmErrorMessage(e, 'Validation impossible.'), kind: MmBannerKind.error);
+  }
+}
+
+/// Refuser une capture avec un motif envoyé au client.
+Future<void> rejectProof(
+  BuildContext context,
+  WidgetRef ref, {
+  required String proofId,
+  required VoidCallback onDone,
+}) async {
+  const reasons = [
+    'Capture illisible',
+    'Montant différent',
+    'Transaction introuvable sur notre relevé',
+    'Mauvais numéro destinataire',
+  ];
+  String? reason;
+  final ctrl = TextEditingController();
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: MmColors.tile,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Text('Refuser la capture', style: Theme.of(c).textTheme.titleLarge),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final r in reasons)
+                  ChoiceChip(
+                    label: Text(r),
+                    selected: reason == r,
+                    onSelected: (_) => set(() {
+                      reason = r;
+                      ctrl.text = r;
+                    }),
+                  ),
+              ],
+            ),
+            TextField(
+              key: const ValueKey('reject-reason'),
+              controller: ctrl,
+              maxLength: 300,
+              decoration: const InputDecoration(labelText: 'Motif envoyé au client', border: OutlineInputBorder()),
+            ),
+            FilledButton(
+              key: const ValueKey('reject-confirm'),
+              style: FilledButton.styleFrom(backgroundColor: MmColors.error, minimumSize: const Size.fromHeight(48)),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Refuser'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  final text = ctrl.text.trim();
+  Future<void>.delayed(const Duration(seconds: 1), ctrl.dispose);
+  if (!(ok ?? false) || !context.mounted) return;
+  try {
+    await ref.read(mobileMoneyRepositoryProvider).review(proofId, accept: false, reason: text);
+    onDone();
+    if (context.mounted) {
+      MmToast.show(context, 'Capture refusée ; le client est prévenu.', kind: MmBannerKind.success);
+    }
+  } catch (e) {
+    if (context.mounted) MmToast.show(context, mmErrorMessage(e, 'Refus impossible.'), kind: MmBannerKind.error);
   }
 }

@@ -1,4 +1,7 @@
 import { PaymentsSection } from '../payments/PaymentsSection'
+import { PaymentLogo } from '../../components/PaymentLogo'
+import { ProofCard } from '../v2/CapturesPage'
+import { reviewProof } from '../v2/v2Api'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -193,7 +196,17 @@ function OrderPanel(props: { id: string }) {
       await refresh('Note ajoutée.')
     },
   })
-  const error = transition.error ?? decide.error ?? saveNote.error
+  const review = useMutation({
+    mutationFn: (v: { id: string; accept: boolean; amount?: number; reason?: string }) =>
+      reviewProof(v.id, v.accept, v.amount, v.reason),
+    onSuccess: (r, v) =>
+      refresh(
+        v.accept
+          ? `Paiement enregistré : reçu ${String(r.receipt_number ?? '')}.`
+          : 'Capture refusée ; le client est prévenu.',
+      ),
+  })
+  const error = transition.error ?? decide.error ?? saveNote.error ?? review.error
   if (order.isError) {
     return (
       <p className="mm-banner mm-banner--error" role="alert">
@@ -264,10 +277,55 @@ function OrderPanel(props: { id: string }) {
         balance={o.balance_fcfa ?? Math.max(o.total_fcfa - o.paid_fcfa, 0)}
         onChanged={() => void queryClient.invalidateQueries({ queryKey: ['order', o.id] })}
       />
+      {o.proofs && o.proofs.length > 0 && (
+        <>
+          <h3>Captures de paiement</h3>
+          <div className="mm-media-grid">
+            {o.proofs.map((p) =>
+              p.status === 'pending' && o.can_review_proofs ? (
+                <ProofCard
+                  key={p.id}
+                  proof={p}
+                  title={`Envoyée le ${date(p.created_at)}`}
+                  busy={review.isPending}
+                  onReview={(accept, amount, why) => review.mutate({ id: p.id, accept, amount, reason: why })}
+                />
+              ) : (
+                <p key={p.id} className="mm-card">
+                  <PaymentLogo method={p.method} />
+                  {fcfa(p.amount_fcfa)} déclarés ·{' '}
+                  {p.status === 'validated'
+                    ? 'validée'
+                    : p.status === 'rejected'
+                      ? `refusée : ${p.reject_reason ?? ''}`
+                      : 'à vérifier'}
+                  {p.reviewer && ` · par ${p.reviewer}`}
+                </p>
+              ),
+            )}
+          </div>
+        </>
+      )}
       <label className="mm-field">
-        <span>Motif (correction, annulation, refus)</span>
-        <input className="mm-input" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <span>Message pour le client (facultatif ; obligatoire pour une correction, une annulation ou un refus)</span>
+        <textarea
+          className="mm-input"
+          maxLength={200}
+          rows={2}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <small className="mm-muted">Visible par le client dans son suivi et dans la notification.</small>
       </label>
+      {o.quick_messages && o.quick_messages.length > 0 && (
+        <div className="mm-row" aria-label="Messages rapides">
+          {o.quick_messages.map((q) => (
+            <button key={q} type="button" className="mm-button mm-button--secondary" onClick={() => setReason(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       {o.change_requests.length > 0 && (
         <>
           <h3>Demandes de modification</h3>
@@ -356,6 +414,9 @@ function OrderPanel(props: { id: string }) {
         {[...o.events].reverse().map((e, i) => (
           <li key={i}>
             {e.comment ?? STATUS_LABELS[e.to_status]}{' '}
+            {e.comment && o.step_messages.some((m) => m.to_status === e.to_status && m.message === e.comment) && (
+              <span className="mm-badge">Vu par le client</span>
+            )}{' '}
             <small className="mm-muted">
               — {STATUS_LABELS[e.to_status]}, {date(e.created_at)}
             </small>

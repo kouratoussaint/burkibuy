@@ -1,7 +1,7 @@
 -- Lot 6.7 : module Commandes de l'administration (transitions, décisions, notes, liste).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 -- La séquence ne suit pas les transactions : numérotation repartie de 1 pour ce fichier.
 alter sequence public.order_number_seq restart with 1;
@@ -172,7 +172,9 @@ select is((select public.transition_order(id, 'received', 'cancelled', 'Rupture 
   'cancelled'::public.order_status, 'Annulée par l''atelier');
 reset role;
 select is((select body from public.notifications where template_code = 'order.cancelled'),
-  'La commande MM-000001 a été annulée.', 'Client prévenu de l''annulation');
+  E'La commande MM-000001 a été annulée.\n« Annulée par la boutique : Rupture de tissu »', 'Client prévenu de l''annulation, avec le motif');
+select is((select push_body from public.notifications where template_code = 'order.cancelled'),
+  'MM-000001 : Annulée par la boutique : Rupture de tissu', 'Notification : le message de l''équipe');
 select is((select comment from public.order_events order by id desc limit 1), 'Annulée par la boutique : Rupture de tissu',
   'Motif visible du client');
 

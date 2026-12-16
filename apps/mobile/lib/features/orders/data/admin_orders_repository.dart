@@ -97,6 +97,42 @@ typedef OrderTransition = ({String toStatus, bool requiresComment, String? block
 typedef OrderNote = ({String id, String body, DateTime at, String? author});
 
 /// Fiche équipe : le suivi client plus le contact, les notes internes et les actions permises.
+/// Capture de paiement d'une commande (fiche commande de l'équipe).
+class OrderProof {
+  const OrderProof({
+    required this.id,
+    required this.method,
+    required this.amountFcfa,
+    required this.status,
+    required this.createdAt,
+    this.imagePath,
+    this.rejectReason,
+    this.reviewer,
+  });
+
+  factory OrderProof.fromJson(Map<String, dynamic> j) => OrderProof(
+    id: j['id'] as String,
+    method: j['method'] as String,
+    amountFcfa: (j['amount_fcfa'] as num).toInt(),
+    status: j['status'] as String,
+    createdAt: DateTime.parse(j['created_at'] as String),
+    imagePath: j['image_path'] as String?,
+    rejectReason: j['reject_reason'] as String?,
+    reviewer: j['reviewer'] as String?,
+  );
+
+  final String id;
+  final String method;
+  final int amountFcfa;
+
+  /// pending, validated ou rejected.
+  final String status;
+  final DateTime createdAt;
+  final String? imagePath;
+  final String? rejectReason;
+  final String? reviewer;
+}
+
 class AdminOrderDetail {
   const AdminOrderDetail({
     required this.order,
@@ -107,11 +143,17 @@ class AdminOrderDetail {
     this.customerName,
     this.customerWhatsapp,
     this.customerEmail,
+    this.proofs = const [],
+    this.canReviewProofs = false,
+    this.quickMessages = const [],
   });
 
   factory AdminOrderDetail.fromJson(Map<String, dynamic> j) {
     final c = j['customer'] as Map? ?? const {};
     return AdminOrderDetail(
+      proofs: [for (final p in (j['proofs'] as List? ?? const []).cast<Map<String, dynamic>>()) OrderProof.fromJson(p)],
+      canReviewProofs: j['can_review_proofs'] as bool? ?? false,
+      quickMessages: [for (final m in (j['quick_messages'] as List? ?? const [])) m.toString()],
       order: OrderDetail.fromJson(j),
       customerId: c['id'] as String?,
       customerName: c['name'] as String?,
@@ -139,6 +181,13 @@ class AdminOrderDetail {
   }
 
   final OrderDetail order;
+
+  /// Captures de paiement envoyées pour cette commande (payments.record).
+  final List<OrderProof> proofs;
+  final bool canReviewProofs;
+
+  /// Messages rapides proposés au changement d'étape (réglage orders.quick_messages).
+  final List<String> quickMessages;
   final String? customerId;
   final String? customerName;
   final String? customerWhatsapp;

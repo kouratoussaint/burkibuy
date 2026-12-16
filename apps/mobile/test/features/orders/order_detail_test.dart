@@ -105,6 +105,27 @@ void main() {
     expect(orderStepIndex('cancelled'), isNull);
   });
 
+  testWidgets('message de la boutique sous le statut et sous son étape', (tester) async {
+    await pump(tester, {
+      ..._json(status: 'approved'),
+      'step_messages': [
+        {
+          'to_status': 'approved',
+          'message': 'Votre article part en impression, il sera prêt demain matin.',
+          'at': '2026-12-15T10:10:00Z',
+          'author': 'Moussa',
+        },
+      ],
+    });
+    expect(find.byKey(const ValueKey('current-message')), findsOneWidget);
+    expect(
+      find.text('Votre article part en impression, il sera prêt demain matin.'),
+      findsNWidgets(2),
+      reason: 'sous le statut et dans la frise',
+    );
+    expect(find.textContaining('Moussa, MON MOOD.'), findsWidgets);
+  });
+
   testWidgets('suivi : statut, frise, articles, adresse figée, montant, historique', (tester) async {
     await pump(tester, _json());
     expect(find.text('Commande MM-000001'), findsOneWidget);

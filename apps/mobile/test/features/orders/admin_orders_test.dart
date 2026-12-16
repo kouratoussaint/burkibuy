@@ -13,7 +13,14 @@ import 'package:monmood/features/orders/presentation/order_detail_page.dart' sho
 class _Repo extends Mock implements AdminOrdersRepository {}
 
 /// Réponse de admin_get_order (forme du test pgTAP 17).
-Map<String, dynamic> _detail({String status = 'human_review', List<Map<String, dynamic>>? transitions}) => {
+Map<String, dynamic> _detail({
+  String status = 'human_review',
+  List<Map<String, dynamic>>? transitions,
+  List<Map<String, dynamic>> proofs = const [],
+}) => {
+  'proofs': proofs,
+  'can_review_proofs': proofs.isNotEmpty,
+  'quick_messages': ['Votre article part en impression, il sera prêt demain matin.'],
   'id': 'o1',
   'number': 'MM-000001',
   'status': status,
@@ -233,6 +240,89 @@ void main() {
       await tester.tap(find.text('Ajouter la note'));
       await tester.pumpAndSettle();
       verify(() => repo.addNote('o1', 'Rappeler demain')).called(1);
+    });
+  });
+  group('message au client et captures (fiche commande)', () {
+    testWidgets('changer d\'étape avec un message rapide : envoyé avec la transition', (tester) async {
+      when(() => repo.detail('o1')).thenAnswer(
+        (_) async => AdminOrderDetail.fromJson(
+          _detail(
+            status: 'approved',
+            transitions: [
+              {'to_status': 'production_preparation', 'requires_comment': false, 'blocked_reason': null},
+            ],
+          ),
+        ),
+      );
+      await pump(tester, const AdminOrderPage(orderId: 'o1'));
+      await tester.tap(find.text(transitionActionLabel('production_preparation')));
+      await tester.pumpAndSettle();
+      expect(find.text('Aperçu côté client'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('quick-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('step-confirm')));
+      await tester.pumpAndSettle();
+      verify(
+        () => repo.transition(
+          'o1',
+          from: 'approved',
+          to: 'production_preparation',
+          comment: 'Votre article part en impression, il sera prêt demain matin.',
+        ),
+      ).called(1);
+    });
+
+    testWidgets('sans message : transition simple', (tester) async {
+      when(() => repo.detail('o1')).thenAnswer(
+        (_) async => AdminOrderDetail.fromJson(
+          _detail(
+            status: 'approved',
+            transitions: [
+              {'to_status': 'production_preparation', 'requires_comment': false, 'blocked_reason': null},
+            ],
+          ),
+        ),
+      );
+      await pump(tester, const AdminOrderPage(orderId: 'o1'));
+      await tester.tap(find.text(transitionActionLabel('production_preparation')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('step-confirm')));
+      await tester.pumpAndSettle();
+      verify(() => repo.transition('o1', from: 'approved', to: 'production_preparation')).called(1);
+    });
+
+    testWidgets('capture jointe à la commande : visible, à valider ou refuser', (tester) async {
+      when(() => repo.detail('o1')).thenAnswer(
+        (_) async => AdminOrderDetail.fromJson(
+          _detail(
+            proofs: [
+              {
+                'id': 'p1',
+                'method': 'orange_money',
+                'amount_fcfa': 6312,
+                'status': 'pending',
+                'created_at': '2026-12-15T11:00:00Z',
+              },
+              {
+                'id': 'p0',
+                'method': 'moov_money',
+                'amount_fcfa': 1000,
+                'status': 'rejected',
+                'reject_reason': 'Capture illisible',
+                'created_at': '2026-12-15T10:00:00Z',
+                'reviewer': 'Fatim',
+              },
+            ],
+          ),
+        ),
+      );
+      await pump(tester, const AdminOrderPage(orderId: 'o1'));
+      expect(find.byKey(const ValueKey('order-proofs')), findsOneWidget);
+      expect(find.text('1 à vérifier'), findsOneWidget);
+      expect(find.text('Motif : Capture illisible'), findsOneWidget);
+      expect(find.byKey(const ValueKey('order-validate-p1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('order-reject-p1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('order-validate-p0')), findsNothing, reason: 'capture déjà refusée');
     });
   });
 }
