@@ -190,7 +190,7 @@ class ConsoleMorePage extends ConsumerWidget {
     final email = ref.watch(currentUserEmailProvider);
     final header = ref.watch(consoleHeaderProvider).value;
     final overview = ref.watch(consoleOverviewProvider).value;
-    final profileName = [profile?.firstName, profile?.lastName].whereType<String>().join(' ').trim();
+    final profileName = [profile?.lastName, profile?.firstName].whereType<String>().join(' ').trim();
     final name = profileName.isNotEmpty ? profileName : (header?.name ?? '');
     final initials = name.isEmpty
         ? 'MM'

@@ -40,6 +40,17 @@ final myOrdersProvider = FutureProvider.autoDispose<List<OrderSummary>>((ref) {
 /// La clé d'idempotence est créée à l'ouverture et réutilisée à chaque nouvel essai :
 /// une validation répétée après une coupure renvoie la même commande.
 class CheckoutPage extends ConsumerStatefulWidget {
+  /// « Nom Prénom » (D68) : le premier mot est le nom, le reste le prénom. Facultatif ; un seul mot est accepté
+  /// (rangé dans le nom). Vide : aucune identité (seul le numéro WhatsApp est obligatoire, D69).
+  static ({String? last, String? first}) splitName(String input) {
+    final words = input.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return (last: null, first: null);
+    return (last: words.first, first: words.length > 1 ? words.skip(1).join(' ') : null);
+  }
+
+  /// Coordonnées à demander : seulement si le numéro WhatsApp manque (D69).
+  static bool needsContact(Profile? p) => p == null || p.whatsapp == null;
+
   const CheckoutPage({super.key});
 
   static const route = '/commande';
@@ -72,15 +83,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     super.dispose();
   }
 
-  /// « Prénom Nom » : le premier mot est le prénom, le reste le nom.
-  static (String, String)? splitName(String input) {
-    final words = input.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    if (words.length < 2) return null;
-    return (words.first, words.skip(1).join(' '));
-  }
-
-  static bool needsContact(Profile? p) => p == null || p.firstName == null || p.lastName == null || p.whatsapp == null;
-
   Future<void> _submit({required int expectedTotal, required bool withContact, required bool withAddress}) async {
     setState(() {
       _placing = true;
@@ -89,8 +91,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     try {
       final profiles = withContact || withAddress ? ref.read(profileRepositoryProvider) : null;
       if (profiles != null && withContact) {
-        final (first, last) = splitName(_name.text)!;
-        await profiles.updateProfile(firstName: first, lastName: last, whatsapp: toE164(dialCodes.first, _phone.text));
+        final name = CheckoutPage.splitName(_name.text);
+        await profiles.updateProfile(
+          lastName: name.last,
+          firstName: name.first,
+          whatsapp: toE164(dialCodes.first, _phone.text),
+        );
         ref.invalidate(profileProvider);
       }
       if (profiles != null && withAddress) {
@@ -158,9 +164,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final mode = _mode ?? (modes.isEmpty ? null : modes.first);
     final list = addresses.value ?? const <Address>[];
     final profileState = ref.watch(profileProvider);
-    final withContact = profileState.hasValue && needsContact(profileState.value);
-    final contactOk =
-        !withContact || (splitName(_name.text) != null && validateLocalNumber(_phone.text, dialCodes.first) == null);
+    final withContact = profileState.hasValue && CheckoutPage.needsContact(profileState.value);
+    final contactOk = !withContact || validateLocalNumber(_phone.text, dialCodes.first) == null;
     final withAddress = mode == Fulfillment.delivery && !addresses.isLoading && list.isEmpty;
     final saved =
         list.where((a) => a.id == _addressId).firstOrNull ??
@@ -285,8 +290,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 children: [
                   MmTextField(
                     key: const ValueKey('checkout-name'),
-                    label: 'Prénom et nom',
-                    hint: 'Awa Zongo',
+                    label: 'Nom et prénom (facultatif)',
+                    hint: 'Zongo Awa',
                     controller: _name,
                     onChanged: (_) => setState(() {}),
                   ),

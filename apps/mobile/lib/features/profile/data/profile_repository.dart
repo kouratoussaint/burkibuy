@@ -117,13 +117,14 @@ class ProfileRepository {
     return Profile.fromJson(row);
   });
 
-  Future<void> updateProfile({required String firstName, required String lastName, required String whatsapp}) =>
-      _guard(() async {
-        await _client
-            .from('profiles')
-            .update({'first_name': firstName.trim(), 'last_name': lastName.trim(), 'whatsapp_e164': whatsapp})
-            .eq('id', _uid);
-      });
+  /// Identité « Nom Prénom » (D68) : chaque partie est facultative ; une partie vide est enregistrée vide (null).
+  Future<void> updateProfile({String? lastName, String? firstName, required String whatsapp}) => _guard(() async {
+    String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    await _client
+        .from('profiles')
+        .update({'last_name': clean(lastName), 'first_name': clean(firstName), 'whatsapp_e164': whatsapp})
+        .eq('id', _uid);
+  });
 
   /// Dépose la photo dans avatars/`uid`/ et enregistre son chemin dans le profil.
   Future<String> uploadAvatar(Uint8List bytes, {required String extension}) => _guard(() async {

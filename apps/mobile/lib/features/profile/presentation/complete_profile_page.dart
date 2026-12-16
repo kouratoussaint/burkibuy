@@ -89,8 +89,8 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
     try {
       final repo = ref.read(profileRepositoryProvider);
       await repo.updateProfile(
-        firstName: _firstName.text,
         lastName: _lastName.text,
+        firstName: _firstName.text,
         whatsapp: toE164(_dial, _phone.text),
       );
       if (!_hasAddress) {
@@ -158,18 +158,6 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
                         children: [
                           Expanded(
                             child: MmTextField(
-                              label: 'Prénom',
-                              hint: 'Ex. Awa',
-                              controller: _firstName,
-                              showLabelAbove: true,
-                              textInputAction: TextInputAction.next,
-                              autofillHints: const [AutofillHints.givenName],
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez votre prénom.' : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: MmTextField(
                               label: 'Nom',
                               hint: 'Ex. Ouédraogo',
                               controller: _lastName,
@@ -177,6 +165,17 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
                               textInputAction: TextInputAction.next,
                               autofillHints: const [AutofillHints.familyName],
                               validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez votre nom.' : null,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: MmTextField(
+                              label: 'Prénom (facultatif)',
+                              hint: 'Ex. Awa',
+                              controller: _firstName,
+                              showLabelAbove: true,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.givenName],
                             ),
                           ),
                         ],

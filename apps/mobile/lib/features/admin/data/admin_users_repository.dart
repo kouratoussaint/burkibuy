@@ -44,7 +44,7 @@ class AdminUser {
   final bool isGuest;
 
   String get displayName {
-    final name = [firstName, lastName].whereType<String>().where((s) => s.isNotEmpty).join(' ');
+    final name = [lastName, firstName].whereType<String>().where((s) => s.isNotEmpty).join(' ');
     return name.isNotEmpty ? name : (email ?? '—');
   }
 }

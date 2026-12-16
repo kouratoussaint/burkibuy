@@ -225,7 +225,7 @@ class _ProfileTab extends ConsumerWidget {
     final permissions = ref.watch(myPermissionsProvider);
     final isStaff = permissions.value?.isNotEmpty ?? false;
     final profile = ref.watch(profileProvider).value;
-    final fullName = [profile?.firstName, profile?.lastName].whereType<String>().join(' ').trim();
+    final fullName = [profile?.lastName, profile?.firstName].whereType<String>().join(' ').trim();
     if (ref.watch(isGuestProvider)) return const _GuestProfileTab();
 
     return ListView(

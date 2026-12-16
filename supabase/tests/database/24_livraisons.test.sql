@@ -44,7 +44,7 @@ select throws_ok($$select public.set_order_delivery(id, '00000000-0000-0000-0000
   '22023', 'La date prévue ne peut pas être passée.', 'Date passée refusée');
 select lives_ok($$select public.set_order_delivery(id, '00000000-0000-0000-0000-0000000000d1', current_date + 1) from o$$,
   'Livraison confiée à Ali pour demain');
-select is((select public.admin_get_order(id) -> 'delivery' ->> 'courier_name' from o), 'Ali Ouédraogo', 'Fiche : livreur');
+select is((select public.admin_get_order(id) -> 'delivery' ->> 'courier_name' from o), 'Ouédraogo Ali', 'Fiche : livreur');
 select ok((select jsonb_array_length(public.admin_get_order(id) -> 'delivery' -> 'couriers') from o) >= 2,
   'Fiche : livreurs proposés');
 select is(jsonb_array_length(public.courier_deliveries(true)), 1, 'Responsable : toutes les livraisons');
@@ -71,7 +71,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
-select is((select public.courier_deliveries() -> 0 ->> 'customer_name'), 'Awa Zongo', 'Livreur : sa livraison et le client');
+select is((select public.courier_deliveries() -> 0 ->> 'customer_name'), 'Zongo Awa', 'Livreur : sa livraison et le client');
 select is((select public.transition_order(id, 'production_preparation', 'out_for_delivery') from o),
   'out_for_delivery'::public.order_status, 'Livreur : en livraison');
 select is((select public.transition_order(id, 'out_for_delivery', 'delivery_failed', 'Client absent') from o),

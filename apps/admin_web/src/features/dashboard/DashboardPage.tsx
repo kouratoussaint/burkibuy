@@ -66,7 +66,8 @@ export function DashboardPage() {
       </p>
     )
   }
-  const firstName = header.data?.name?.split(' ')[0]
+  // Identité « Nom Prénom » (D68) : on salue avec le nom complet.
+  const who = header.data?.name
   const todos = TODO.map((t) => ({
     ...t,
     n: t.key === 'returns_open' ? (header.data?.returns_open ?? null) : count(overview.data, t.key),
@@ -76,9 +77,7 @@ export function DashboardPage() {
     <section className="v3-page">
       <h1 className="v3-sr">Tableau de bord</h1>
       <div className="v3-toolbar">
-        <b className="v3-dash__hello">
-          {firstName ? `Bonjour ${firstName}, voici le travail du jour` : 'Le travail du jour'}
-        </b>
+        <b className="v3-dash__hello">{who ? `Bonjour ${who}, voici le travail du jour` : 'Le travail du jour'}</b>
         <span className="v3-grow" />
         <div className="v3-row v3-row--wrap" role="group" aria-label="Période">
           {Object.entries(PERIODS).map(([k, l]) => (

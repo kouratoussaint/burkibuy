@@ -75,7 +75,7 @@ select is((select (r -> 'orders' ->> 'handed_over', r -> 'finance' ->> 'cashed_f
 create temp table rep on commit drop as select public.admin_orders_report(current_date, current_date) as r;
 select is((select (r -> 0 ->> 'number', r -> 0 ->> 'customer', r -> 0 ->> 'status', r -> 0 ->> 'ordered_fcfa',
                    r -> 0 ->> 'paid_fcfa', r -> 0 ->> 'balance_fcfa')::text from rep),
-  '(MM-000001,"Awa Zongo",closed,11000,11000,0)', 'Rapport : commandé et encaissé distincts par commande');
+  '(MM-000001,"Zongo Awa",closed,11000,11000,0)', 'Rapport : commandé et encaissé distincts par commande');
 reset role;
 
 -- 6. Le client voit sa commande clôturée et ses deux reçus.

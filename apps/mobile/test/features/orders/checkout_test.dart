@@ -169,7 +169,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Pas besoin de compte', findRichText: true), findsOneWidget);
     expect(tester.widget<PillButton>(find.byType(PillButton)).onPressed, isNull, reason: 'coordonnées manquantes');
-    await tester.enterText(find.byKey(const ValueKey('checkout-name')), 'Awa Zongo');
+    // Seul le numéro est obligatoire (D69) : un seul mot d'identité suffit.
+    await tester.enterText(find.byKey(const ValueKey('checkout-name')), 'Zongo');
     await tester.enterText(find.byKey(const ValueKey('checkout-phone')), '70 12 34 56');
     await tester.enterText(find.byKey(const ValueKey('checkout-city')), 'Ouagadougou');
     await tester.enterText(find.byKey(const ValueKey('checkout-place')), 'Gounghin, près du marché');
@@ -177,7 +178,7 @@ void main() {
     expect(total(tester), '7 312 FCFA');
     await tester.tap(validate());
     await tester.pumpAndSettle();
-    verify(() => profiles.updateProfile(firstName: 'Awa', lastName: 'Zongo', whatsapp: '+22670123456')).called(1);
+    verify(() => profiles.updateProfile(lastName: 'Zongo', firstName: null, whatsapp: '+22670123456')).called(1);
     final saved = verify(() => profiles.saveAddress(captureAny(), makeDefault: true)).captured.single as Address;
     expect((saved.city, saved.district, saved.landmark), ('Ouagadougou', 'Gounghin', 'près du marché'));
     verify(
@@ -292,5 +293,17 @@ void main() {
     expect(find.text('Payer'), findsOneWidget);
     expect(orderStatusLabel('in_production'), 'En préparation');
     expect(orderStatusLabel('ready_for_pickup'), 'Prête au retrait');
+  });
+
+  test('identité « Nom Prénom » facultative, en une ou plusieurs parties (D68, D69)', () {
+    expect(CheckoutPage.splitName('Zongo Awa Mariam'), (last: 'Zongo', first: 'Awa Mariam'));
+    expect(CheckoutPage.splitName(' Zongo '), (last: 'Zongo', first: null));
+    expect(CheckoutPage.splitName(''), (last: null, first: null));
+    expect(
+      CheckoutPage.needsContact(const Profile(whatsapp: '+22670000000')),
+      isFalse,
+      reason: 'sans nom : rien à demander',
+    );
+    expect(CheckoutPage.needsContact(const Profile(lastName: 'Zongo')), isTrue, reason: 'numéro manquant');
   });
 }
