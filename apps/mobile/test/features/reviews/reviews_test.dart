@@ -245,10 +245,41 @@ void main() {
       author: 'Awa Z.',
       orderNumber: 'MM-000001',
       createdAt: _date,
+      customer: {
+        'id': 'u1',
+        'name': 'Awa Zongo',
+        'city': 'Ouagadougou',
+        'whatsapp': '+22670000001',
+        'stats': {'orders_count': 4, 'ordered_fcfa': 38500},
+        'reviews_count': 3,
+      },
+      order: {
+        'id': 'o1',
+        'number': 'MM-000001',
+        'status': 'closed',
+        'fulfillment': 'delivery',
+        'city': 'Ouagadougou',
+        'total_fcfa': 10000,
+        'paid_fcfa': 10000,
+        'pay_method': 'orange_money',
+        'articles': 2,
+        'created_at': '2026-12-14T10:00:00Z',
+      },
     );
 
     Future<void> pumpAdmin(WidgetTester tester, Set<String> perms) async {
       when(() => reviews.adminList(status: any(named: 'status'))).thenAnswer((_) async => [review]);
+      when(() => reviews.adminStats()).thenAnswer(
+        (_) async => (
+          total: 29,
+          average: 4.4,
+          visible: 27,
+          hidden: 2,
+          week: 5,
+          low: 2,
+          byRating: {1: 1, 2: 1, 3: 2, 4: 7, 5: 18},
+        ),
+      );
       when(
         () => reviews.setVisibility(
           any(),
@@ -277,7 +308,8 @@ void main() {
     testWidgets('masquer avec un motif', (tester) async {
       await pumpAdmin(tester, {'catalog.manage'});
       expect(find.text('Propos déplacé'), findsOneWidget);
-      expect(find.text('Awa Z. · commande MM-000001'), findsOneWidget);
+      expect(find.text('Awa Z.'), findsOneWidget);
+      expect(find.text('MM-000001'), findsOneWidget);
       await tester.tap(find.text('Masquer'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Hors sujet');
@@ -286,6 +318,26 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => reviews.setVisibility('r1', visible: false, reason: 'Hors sujet')).called(1);
       expect(find.text('Avis masqué.'), findsOneWidget);
+    });
+
+    testWidgets('statistiques ; le client et la commande s\'ouvrent sous l\'avis, une zone à la fois', (tester) async {
+      await pumpAdmin(tester, {'catalog.manage', 'customers.read', 'orders.read'});
+      expect(find.byKey(const ValueKey('reviews-average')), findsOneWidget);
+      expect(find.text('4,4'), findsOneWidget);
+      expect(find.text('Tous 29'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('review-author-r1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('panel-customer')), findsOneWidget);
+      expect(find.text('Awa Zongo'), findsOneWidget);
+      expect(find.text('Fiche client'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('review-order-r1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('panel-customer')), findsNothing);
+      expect(find.byKey(const ValueKey('panel-order')), findsOneWidget);
+      expect(find.textContaining('payée Orange Money'), findsOneWidget);
+      await tester.tap(find.byTooltip('Fermer'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('panel-order')), findsNothing);
     });
 
     testWidgets('erreur serveur affichée', (tester) async {

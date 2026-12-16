@@ -70,9 +70,15 @@ class AdminReview {
     required this.createdAt,
     this.comment,
     this.hiddenReason,
+    this.thumb,
+    this.customer = const {},
+    this.order = const {},
   });
 
   factory AdminReview.fromJson(Map<String, dynamic> j) => AdminReview(
+    thumb: j['thumb'] as String?,
+    customer: (j['customer'] as Map?)?.cast<String, dynamic>() ?? const {},
+    order: (j['order'] as Map?)?.cast<String, dynamic>() ?? const {},
     id: j['id'] as String,
     rating: (j['rating'] as num).toInt(),
     comment: j['comment'] as String?,
@@ -93,9 +99,19 @@ class AdminReview {
   final String author;
   final String orderNumber;
   final DateTime createdAt;
+  final String? thumb;
+
+  /// Résumé du client (zone dépliable) : id, name, since, city, whatsapp (si customers.read), stats, reviews_count.
+  final Map<String, dynamic> customer;
+
+  /// Résumé de la commande : id, number, status, created_at, total_fcfa, city, paid_fcfa, pay_method, articles, thumbs.
+  final Map<String, dynamic> order;
 
   bool get hidden => status == 'hidden';
 }
+
+/// Carte de statistiques des avis.
+typedef ReviewStats = ({int total, double average, int visible, int hidden, int week, int low, Map<int, int> byRating});
 
 class ReviewsRepository {
   ReviewsRepository(this._client);
@@ -144,6 +160,21 @@ class ReviewsRepository {
   Future<List<AdminReview>> adminList({String? status}) => _guard(() async {
     final rows = await _client.rpc<List<dynamic>>('admin_list_reviews', params: {'p_status': status, 'p_limit': 100});
     return [for (final r in rows.cast<Map<String, dynamic>>()) AdminReview.fromJson(r)];
+  });
+
+  Future<ReviewStats> adminStats() => _guard(() async {
+    final j = await _client.rpc<Map<String, dynamic>>('admin_review_stats');
+    int n(String k) => (j[k] as num? ?? 0).toInt();
+    final by = (j['by_rating'] as Map?) ?? const {};
+    return (
+      total: n('total'),
+      average: (j['average'] as num? ?? 0).toDouble(),
+      visible: n('visible'),
+      hidden: n('hidden'),
+      week: n('week'),
+      low: n('low'),
+      byRating: {for (var k = 1; k <= 5; k++) k: (by['$k'] as num? ?? 0).toInt()},
+    );
   });
 
   Future<void> setVisibility(String id, {required bool visible, String? reason}) => _guard(

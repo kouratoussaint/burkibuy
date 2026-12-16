@@ -189,7 +189,11 @@ void main() {
     await pump(tester, const Scaffold(body: SingleChildScrollView(child: MyOrdersSection())));
     expect(find.text('MM-000001'), findsOneWidget);
     expect(find.text('Commande reçue'), findsOneWidget);
-    expect(find.textContaining('15/12/2026 · 1 article · Livraison · tarifs fictifs'), findsOneWidget);
+    expect(find.text('15/12/2026 · 1 article · tarifs fictifs'), findsOneWidget);
+    expect(find.text('Livraison'), findsOneWidget);
+    expect(find.text('À payer à la livraison'), findsOneWidget);
+    expect(find.text('Suivre'), findsOneWidget);
+    expect(find.text('Payer'), findsOneWidget);
     expect(orderStatusLabel('in_production'), 'En préparation');
     expect(orderStatusLabel('ready_for_pickup'), 'Prête au retrait');
   });

@@ -524,6 +524,7 @@ class StockRow {
     required this.variantId,
     required this.productName,
     required this.sku,
+    this.productId = '',
     required this.onHand,
     required this.reserved,
     required this.available,
@@ -536,6 +537,7 @@ class StockRow {
 
   factory StockRow.fromJson(Map<String, dynamic> j) => StockRow(
     variantId: j['variant_id'] as String,
+    productId: j['product_id'] as String? ?? '',
     productName: j['product_name'] as String,
     sku: j['sku'] as String,
     size: j['size'] as String?,
@@ -549,6 +551,7 @@ class StockRow {
   );
 
   final String variantId;
+  final String productId;
   final String productName;
   final String sku;
   final String? size;
@@ -639,6 +642,20 @@ class StockRepository {
     () =>
         _client.rpc<dynamic>('stock_count', params: {'p_variant_id': variantId, 'p_counted': counted, 'p_note': note}),
   );
+
+  /// Plusieurs variantes en une transaction : entrée (+quantité) ou quantité fixée (inventaire).
+  Future<int> applyMany(List<({String variantId, bool add, int quantity})> items, {String? note}) => _guard(() async {
+    final n = await _client.rpc<dynamic>(
+      'stock_apply_many',
+      params: {
+        'p_items': [
+          for (final i in items) {'variant_id': i.variantId, 'mode': i.add ? 'add' : 'set', 'quantity': i.quantity},
+        ],
+        'p_note': note,
+      },
+    );
+    return (n as num).toInt();
+  });
 
   Future<void> setThreshold(String variantId, int threshold) => _guard(
     () => _client.rpc<dynamic>('stock_set_threshold', params: {'p_variant_id': variantId, 'p_threshold': threshold}),

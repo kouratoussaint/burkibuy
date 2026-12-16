@@ -68,6 +68,7 @@ void main() {
         (_) async => const [
           StockRow(
             variantId: 'v1',
+            productId: 'p1',
             productName: 'T-shirt unisexe',
             sku: 'TS-M-BLANC',
             size: 'M',
@@ -77,6 +78,19 @@ void main() {
             available: -4,
             threshold: 5,
             alert: StockAlert.shortage,
+          ),
+          StockRow(
+            variantId: 'v2',
+            productId: 'p1',
+            productName: 'T-shirt unisexe',
+            sku: 'TS-L-BLANC',
+            size: 'L',
+            colorName: 'Blanc',
+            onHand: 3,
+            reserved: 0,
+            available: 3,
+            threshold: 5,
+            alert: StockAlert.reorder,
           ),
         ],
       );
@@ -192,14 +206,19 @@ void main() {
       expect(find.text('Repasser en brouillon'), findsOneWidget);
     });
 
-    testWidgets('Stocks : disponible négatif « Articles à commander » ; entrée de stock', (tester) async {
+    testWidgets('Stocks : groupé par article ; entrée de stock sur une variante', (tester) async {
       when(() => stock.receive('v1', 10, null)).thenAnswer((_) async {});
       await pump(tester, AdminCatalogPage.route);
       await tester.tap(find.text('Stocks'));
       await tester.pumpAndSettle();
+      expect(find.text('T-shirt unisexe'), findsOneWidget, reason: 'une carte par article');
       expect(find.text('Articles à commander'), findsOneWidget);
-      expect(find.text('-4'), findsOneWidget);
+      expect(find.text('Rupture : 1'), findsOneWidget);
+      expect(find.text('Stock bas : 1'), findsOneWidget);
       await tester.tap(find.text('T-shirt unisexe'));
+      await tester.pumpAndSettle();
+      expect(find.text('réservé 12 · dispo -4'), findsOneWidget);
+      await tester.tap(find.byTooltip('Historique et seuil').first);
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'Quantité reçue'), '10');
       await tester.tap(find.text('Enregistrer'));
@@ -207,13 +226,38 @@ void main() {
       verify(() => stock.receive('v1', 10, null)).called(1);
     });
 
+    testWidgets('Stocks : toutes les variantes d\'un coup, puis une seule, en une opération', (tester) async {
+      when(() => stock.applyMany(any(), note: any(named: 'note'))).thenAnswer((_) async => 2);
+      await pump(tester, AdminCatalogPage.route);
+      await tester.tap(find.text('Stocks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('T-shirt unisexe'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('bulk-p1')), '10');
+      await tester.tap(find.byKey(const ValueKey('bulk-apply-p1')));
+      await tester.pumpAndSettle();
+      expect(find.text('18'), findsOneWidget, reason: '8 + 10');
+      expect(find.text('13'), findsOneWidget, reason: '3 + 10');
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('step-v2')), matching: find.byIcon(Icons.add)));
+      await tester.pumpAndSettle();
+      expect(find.text('14'), findsOneWidget);
+      await tester.tap(find.text('Enregistrer (2)'));
+      await tester.pumpAndSettle();
+      final items =
+          verify(() => stock.applyMany(captureAny(), note: any(named: 'note'))).captured.single
+              as List<({String variantId, bool add, int quantity})>;
+      expect(items, [(variantId: 'v1', add: true, quantity: 10), (variantId: 'v2', add: true, quantity: 11)]);
+    });
+
     testWidgets('Responsable production (stock sans catalogue) : seule la section Stocks', (tester) async {
       perms = {'stock.read', 'stock.manage'};
       await pump(tester, AdminCatalogPage.route);
       expect(find.text('Produits'), findsNothing);
       expect(find.text('Stocks'), findsOneWidget);
-      expect(find.text('TS-M-BLANC', findRichText: true), findsNothing);
-      expect(find.text('M · Blanc · TS-M-BLANC'), findsOneWidget);
+      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      await tester.tap(find.text('T-shirt unisexe'));
+      await tester.pumpAndSettle();
+      expect(find.text('M · Blanc'), findsOneWidget);
       verifyNever(
         () => repo.listProducts(
           search: any(named: 'search'),
