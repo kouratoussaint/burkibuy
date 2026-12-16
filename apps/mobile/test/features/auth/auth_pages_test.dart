@@ -55,21 +55,20 @@ void main() {
   setUp(() => repo = _MockAuth());
 
   group('Sans compte', () {
-    testWidgets('sans session : le splash ouvre une session invitée puis la boutique', (tester) async {
+    testWidgets('sans session : le splash ouvre la boutique sans créer de session', (tester) async {
       SharedPreferences.setMockInitialValues({onboardingSeenKey: true});
       when(() => repo.currentSession).thenReturn(null);
-      when(repo.signInAsGuest).thenAnswer((_) async {});
       final visited = await _pump(tester, const SplashPage(minDuration: Duration.zero), repo);
-      verify(repo.signInAsGuest).called(1);
+      verifyNever(repo.signInAsGuest);
       expect(visited, [Routes.home]);
     });
 
-    testWidgets('session invitée impossible (hors connexion) : écran de connexion', (tester) async {
-      SharedPreferences.setMockInitialValues({onboardingSeenKey: true});
+    testWidgets('première ouverture : présentation, sans session', (tester) async {
+      SharedPreferences.setMockInitialValues({});
       when(() => repo.currentSession).thenReturn(null);
-      when(repo.signInAsGuest).thenThrow(const AuthFailure('Connexion impossible.'));
       final visited = await _pump(tester, const SplashPage(minDuration: Duration.zero), repo);
-      expect(visited, [Routes.signIn]);
+      verifyNever(repo.signInAsGuest);
+      expect(visited, [Routes.onboarding]);
     });
 
     testWidgets('connexion depuis une session invitée : « Continuer sans compte »', (tester) async {

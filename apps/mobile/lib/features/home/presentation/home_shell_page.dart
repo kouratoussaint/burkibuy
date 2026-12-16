@@ -321,8 +321,8 @@ class _ProfileTab extends ConsumerWidget {
           onPressed: () async {
             await ref.read(pushServiceProvider).beforeSignOut();
             await ref.read(authRepositoryProvider).signOut();
-            // Retour à la boutique, en invité (le splash ouvre une nouvelle session sans compte).
-            if (context.mounted) context.go(Routes.splash);
+            // Retour à la boutique, en visiteur.
+            if (context.mounted) context.go(Routes.home);
           },
         ),
         const SizedBox(height: MmSpace.s2),
@@ -340,11 +340,11 @@ class _ProfileTab extends ConsumerWidget {
 }
 
 /// Onglet Compte d'un invité (maquette V4-Compte-invite).
-class _GuestProfileTab extends StatelessWidget {
+class _GuestProfileTab extends ConsumerWidget {
   const _GuestProfileTab();
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context, WidgetRef ref) => ListView(
     padding: const EdgeInsets.all(MmSizes.pageGutter),
     children: [
       const GuestAccountHeader(),
@@ -353,11 +353,13 @@ class _GuestProfileTab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
         children: [
           _MenuRow(icon: Icons.search, label: 'Retrouver ma commande', onTap: () => context.push(Routes.findOrder)),
-          _MenuRow(
-            icon: Icons.notifications_none_rounded,
-            label: 'Notifications',
-            onTap: () => context.push(NotificationPreferencesPage.route),
-          ),
+          // Notifications : seulement une fois la session invitée ouverte (premier panier).
+          if (ref.watch(currentUserIdProvider) != null)
+            _MenuRow(
+              icon: Icons.notifications_none_rounded,
+              label: 'Notifications',
+              onTap: () => context.push(NotificationPreferencesPage.route),
+            ),
           _MenuRow(icon: Icons.help_outline, label: 'Aide et contact', onTap: () => context.push(HelpCenterPage.route)),
           _MenuRow(
             icon: Icons.policy_outlined,

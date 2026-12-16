@@ -16,7 +16,7 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>(
 
 /// Notifications de l'utilisateur, en direct ; les plus récentes d'abord.
 final notificationsProvider = StreamProvider.autoDispose<List<AppNotification>>(
-  (ref) => ref
+  (ref) => (ref..watch(currentUserIdProvider))
       .watch(notificationsRepositoryProvider)
       .watch()
       .map((l) => [...l]..sort((a, b) => b.createdAt.compareTo(a.createdAt))),

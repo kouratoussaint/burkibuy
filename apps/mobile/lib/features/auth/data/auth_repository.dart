@@ -24,15 +24,11 @@ class AuthFailure implements Exception {
 ///
 /// Sans compte (16/12/2026) : l'application ouvre une session invitée (connexion anonyme). Créer un compte
 /// depuis cette session garde le même identifiant (commandes conservées) : l'e-mail est relié, puis le mot de
-/// passe est posé une fois l'e-mail confirmé. Se connecter à un compte existant reprend les commandes de
-/// l'invité grâce à un jeton à usage unique.
+/// passe est posé une fois l'e-mail confirmé. Se connecter à un compte existant ne rattache rien.
 class AuthRepository {
-  AuthRepository(this._auth, [this._rpc]);
+  AuthRepository(this._auth);
 
   final GoTrueClient _auth;
-
-  /// Appel des fonctions serveur (reprise des commandes d'invité) ; absent dans certains tests.
-  final Future<dynamic> Function(String fn, [Map<String, dynamic>? params])? _rpc;
 
   /// Mot de passe choisi pendant la création du compte d'un invité, gardé en mémoire seulement jusqu'à la
   /// confirmation de l'e-mail (jamais enregistré sur le téléphone).
@@ -84,21 +80,10 @@ class AuthRepository {
     return true;
   }
 
+  /// Connexion à un compte. Une session invitée en cours est simplement remplacée : ses commandes restent des
+  /// commandes d'invité (retrouvables par numéro + WhatsApp), rien n'est rattaché au compte (16/12/2026).
   Future<void> signIn({required String email, required String password}) => _guard(() async {
-    String? handoff;
-    if (isGuest && _rpc != null) {
-      try {
-        handoff = await _rpc('guest_handoff') as String?;
-      } catch (_) {
-        // Sans jeton, la connexion se fait quand même ; les commandes restent retrouvables par numéro.
-      }
-    }
     await _auth.signInWithPassword(email: email.trim(), password: password);
-    if (handoff != null) {
-      try {
-        await _rpc!('claim_guest', {'p_token': handoff});
-      } catch (_) {}
-    }
   });
 
   Future<void> resendVerification(String email) => _guard(() async {

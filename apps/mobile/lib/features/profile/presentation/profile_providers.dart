@@ -7,17 +7,19 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ProfileRepository(ref.watch(supabaseClientProvider)),
 );
 
-final profileProvider = FutureProvider.autoDispose<Profile>(
-  (ref) => ref.watch(profileRepositoryProvider).fetchProfile(),
-);
+final profileProvider = FutureProvider.autoDispose<Profile>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(profileRepositoryProvider).fetchProfile();
+});
 
 final currentTermsVersionProvider = FutureProvider<String?>(
   (ref) => ref.watch(profileRepositoryProvider).currentTermsVersion(),
 );
 
-final addressesProvider = FutureProvider.autoDispose<List<Address>>(
-  (ref) => ref.watch(profileRepositoryProvider).listAddresses(),
-);
+final addressesProvider = FutureProvider.autoDispose<List<Address>>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(profileRepositoryProvider).listAddresses();
+});
 
 final citiesProvider = FutureProvider<List<String>>((ref) => ref.watch(profileRepositoryProvider).cities());
 

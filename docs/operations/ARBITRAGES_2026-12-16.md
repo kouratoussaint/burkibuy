@@ -34,12 +34,12 @@ Consigne : « si y a une décision à prendre prends la meilleure ; si nécessai
 
 | # | Sujet | Décision | Modifiable |
 | --- | --- | --- | --- |
-| D51 | Commander sans compte | Session invitée ouverte au démarrage (connexion anonyme Supabase) : mêmes règles de sécurité qu'un compte. Coordonnées (nom, WhatsApp) et adresse demandées à la validation | Réglage Auth (déploiement) |
+| D51 | Commander sans compte | On visite sans session. La session invitée (connexion anonyme Supabase) ne naît qu'au premier « Ajouter au panier » ; aucun compte n'est créé sans demande. Coordonnées (nom, WhatsApp) et adresse demandées à la validation | Réglage Auth (déploiement) |
 | D52 | Création du compte | Proposée sur « Commande reçue ». L'e-mail est relié à la session invitée (mêmes commandes), le mot de passe posé à la confirmation de l'e-mail ; s'il n'est plus connu (application relancée), il est redemandé | — |
 | D53 | Retrouver une commande | Numéro de commande + WhatsApp ; la commande rejoint le téléphone. Seulement les commandes d'invités ; 5 essais par heure | — |
-| D54 | Connexion depuis une session invitée | Les commandes, le panier et les adresses de l'invité passent au compte (jeton à usage unique, 15 minutes) | — |
+| D54 | Connexion depuis une session invitée | Rien n'est rattaché au compte (retour de la boutique après essai) : la commande reste une commande d'invité, retrouvable par numéro + WhatsApp. Reprise automatique supprimée (migration 20261216160000) | — |
 | D55 | Réservés aux comptes | Avis, retours et échanges, favoris et alertes (choix de la boutique), bloqués aussi côté serveur | Migration |
 | D56 | Invités dans la console | Un invité n'apparaît (clients, équipe) que s'il a commandé ; pastille « Invité » | — |
 | D57 | Stock | Groupé par article ; « Ajouter » (entrée, journal « Réception ») ou « Fixer à » (inventaire) pour toutes les variantes, puis réglage par variante ; enregistrement en une seule opération | — |
 | D58 | Fiche client | Profil calculé sur les commandes réelles non annulées : panier moyen, paiement préféré, tailles achetées, catégorie préférée ; « Fidèle » à partir de 2 commandes | — |
-
+| D59 | Données propres à la personne | Panier, profil, adresses, commandes, favoris, alertes, notifications et permissions rechargés à chaque changement de personne (visiteur devenu invité, connexion, déconnexion) | — |

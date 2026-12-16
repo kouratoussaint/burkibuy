@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/router/app_router.dart';
-import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_logo.dart';
 import '../../../design_system/tokens.g.dart';
 
@@ -33,18 +32,8 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     await Future<void>.delayed(widget.minDuration);
     final seen = (await prefs).getBool(onboardingSeenKey) ?? false;
     if (!mounted) return;
-    final auth = ref.read(authRepositoryProvider);
-    if (auth.currentSession == null) {
-      // Sans compte : session invitée pour visiter, remplir le panier et commander (16/12/2026).
-      try {
-        await auth.signInAsGuest();
-      } catch (_) {
-        // Hors connexion ou service indisponible : l'écran de connexion explique et permet de réessayer.
-        if (mounted) context.go(Routes.signIn);
-        return;
-      }
-    }
-    if (!mounted) return;
+    // Sans compte : on visite la boutique sans session ; la session invitée ne naît qu'au premier panier
+    // (16/12/2026). Aucun compte n'est créé sans demande de la personne.
     context.go(seen ? Routes.home : Routes.onboarding);
   }
 
