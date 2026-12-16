@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CatalogPage } from './CatalogPage'
 
@@ -20,7 +20,10 @@ const api = vi.hoisted(() => ({
   setVariantAvailability: vi.fn(),
 }))
 const stock = vi.hoisted(() => ({ stockByProduct: vi.fn(), stockOverview: vi.fn() }))
-vi.mock('./stockApi', async (importOriginal) => ({ ...(await importOriginal<typeof import('./stockApi')>()), ...stock }))
+vi.mock('./stockApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./stockApi')>()),
+  ...stock,
+}))
 vi.mock('./api', () => ({ ...api, PRODUCTS_PAGE_SIZE: 25, publicUrl: (p: string) => `https://cdn.test/${p}` }))
 
 const tshirt = {
@@ -40,7 +43,10 @@ function renderPage(url = '/catalogue') {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[url]}>
-        <CatalogPage />
+        <Routes>
+          <Route path="/catalogue" element={<CatalogPage />} />
+          <Route path="/stock" element={<p>Page Stock</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -78,39 +84,32 @@ describe('Catalogue – Produits (maquette 09)', () => {
     expect(screen.getByRole('heading', { name: 'Catalogue – Produits' })).toBeInTheDocument()
     expect(await screen.findByText('T-shirt unisexe')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Produits (1)' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Stocks' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Stocks' })).not.toBeInTheDocument()
     expect(screen.getByText('T-shirts')).toBeInTheDocument()
     expect(screen.getByText('3 variantes')).toBeInTheDocument()
     expect(screen.getByTitle('Défini dans la Tarification (jalon 6)')).toBeInTheDocument()
   })
 
-  it('publie un produit avec l\'interrupteur de statut', async () => {
+  it("publie un produit avec l'interrupteur de statut", async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('switch', { name: 'Publier T-shirt unisexe' }))
     await waitFor(() => expect(api.setProductStatus).toHaveBeenCalledWith(tshirt.id, 'published'))
   })
 
-  it('responsable production (stock.read sans catalog.manage) : seul l\'onglet Stocks', async () => {
-    permissions.clear()
+  it('stock.read sans catalog.manage, ou ancien onglet Stocks : renvoie vers la page Stock', async () => {
+    permissions.delete('catalog.manage')
     permissions.add('stock.read')
     renderPage()
-    expect(await screen.findByText('TS-M-BLANC')).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /Produits/ })).not.toBeInTheDocument()
+    expect(await screen.findByText('Page Stock')).toBeInTheDocument()
     expect(api.listProducts).not.toHaveBeenCalled()
-    // Lecture seule : pas de bouton d'entrée sans stock.manage.
-    expect(screen.queryByRole('button', { name: '+ Entrée' })).not.toBeInTheDocument()
   })
 
-  it('Stocks : disponible négatif signalé « Articles à commander » (règle S3)', async () => {
-    permissions.add('stock.read')
-    permissions.add('stock.manage')
+  it('ancienne adresse ?onglet=stocks : renvoie vers /stock', async () => {
     renderPage('/catalogue?onglet=stocks')
-    expect(await screen.findByText('Articles à commander')).toBeInTheDocument()
-    expect(screen.getByText('-4')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '+ Entrée' })).toBeInTheDocument()
+    expect(await screen.findByText('Page Stock')).toBeInTheDocument()
   })
 
-  it('Produits : colonne Stock remplie quand l\'équipe peut consulter le stock', async () => {
+  it("Produits : colonne Stock remplie quand l'équipe peut consulter le stock", async () => {
     permissions.add('stock.read')
     renderPage()
     expect(await screen.findByText('1 alerte')).toBeInTheDocument()

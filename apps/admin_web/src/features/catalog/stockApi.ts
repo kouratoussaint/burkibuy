@@ -41,13 +41,31 @@ export async function stockByProduct(): Promise<Map<string, { available: number;
 }
 
 export async function stockReceive(variantId: string, quantity: number, note: string) {
-  const { error } = await supabase.rpc('stock_receive', { p_variant_id: variantId, p_quantity: quantity, p_note: note || null })
+  const { error } = await supabase.rpc('stock_receive', {
+    p_variant_id: variantId,
+    p_quantity: quantity,
+    p_note: note || null,
+  })
   if (error) throw new Error(toFrench(error))
 }
 
 export async function stockCount(variantId: string, counted: number, note: string) {
-  const { error } = await supabase.rpc('stock_count', { p_variant_id: variantId, p_counted: counted, p_note: note || null })
+  const { error } = await supabase.rpc('stock_count', {
+    p_variant_id: variantId,
+    p_counted: counted,
+    p_note: note || null,
+  })
   if (error) throw new Error(toFrench(error))
+}
+
+/** Réglage de plusieurs variantes en une fois (v4) : « add » = entrée, « set » = inventaire ; 200 au plus. */
+export async function stockApplyMany(
+  items: { variant_id: string; mode: 'add' | 'set'; quantity: number }[],
+  note: string | null,
+) {
+  const { data, error } = await supabase.rpc('stock_apply_many', { p_items: items, p_note: note })
+  if (error) throw new Error(toFrench(error))
+  return z.number().parse(data)
 }
 
 export async function stockSetThreshold(variantId: string, threshold: number) {
