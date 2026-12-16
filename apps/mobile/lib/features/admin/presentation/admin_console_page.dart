@@ -156,27 +156,29 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
   };
 }
 
-const _menuIcons = <String, IconData>{
-  '/admin/captures': Icons.receipt_long_outlined,
-  '/admin/retours': Icons.assignment_return_outlined,
-  '/admin/faq': Icons.help_outline,
-  '/admin/tableau-de-bord': Icons.insights_outlined,
-  '/admin/paiements': Icons.account_balance_wallet_outlined,
-  '/admin/paiement-mobile': Icons.phone_android,
-  '/admin/clients': Icons.people_outline,
-  '/admin/avis': Icons.star_outline_rounded,
-  '/admin/guides-tailles': Icons.straighten,
-  '/admin/tarification': Icons.sell_outlined,
-  '/admin/personnalisation': Icons.brush_outlined,
-  '/admin/notifications': Icons.notifications_none_rounded,
-  '/admin/accueil-boutique': Icons.view_carousel_outlined,
-  '/admin/utilisateurs': Icons.manage_accounts_outlined,
-  '/admin/parametres': Icons.settings_outlined,
-  '/admin/donnees-test': Icons.science_outlined,
+/// Icône et couleur de chaque tuile du menu « Plus » (maquette ADM3-Plus).
+const _menuIcons = <String, (IconData, Color)>{
+  '/admin/captures': (Icons.receipt_long_outlined, Color(0xFF1D4ED8)),
+  '/admin/paiements': (Icons.account_balance_wallet_outlined, Color(0xFF047857)),
+  '/admin/retours': (Icons.assignment_return_outlined, Color(0xFFC2410C)),
+  '/admin/clients': (Icons.people_outline, Color(0xFF7E22CE)),
+  '/admin/tableau-de-bord': (Icons.insights_outlined, Color(0xFF0E7490)),
+  consoleStockRoute: (Icons.inventory_2_outlined, Color(0xFFB45309)),
+  '/admin/avis': (Icons.star_outline_rounded, Color(0xFFCA8A04)),
+  '/admin/guides-tailles': (Icons.straighten, Color(0xFF4F46E5)),
+  '/admin/tarification': (Icons.sell_outlined, Color(0xFF6B7280)),
+  '/admin/personnalisation': (Icons.brush_outlined, Color(0xFF6B7280)),
+  '/admin/accueil-boutique': (Icons.view_carousel_outlined, Color(0xFFFF7A00)),
+  '/admin/faq': (Icons.help_outline, Color(0xFF0E7490)),
+  '/admin/notifications': (Icons.notifications_none_rounded, Color(0xFFDB2777)),
+  '/admin/utilisateurs': (Icons.manage_accounts_outlined, Color(0xFF111827)),
+  '/admin/paiement-mobile': (Icons.phone_android, Color(0xFFFF7A00)),
+  '/admin/parametres': (Icons.settings_outlined, Color(0xFF4B5563)),
+  '/admin/donnees-test': (Icons.science_outlined, Color(0xFF7E22CE)),
 };
 
-/// Onglet « Plus » (maquette ADM-M-Plus) : en-tête de l'équipe, modules groupés selon le rôle, retour à la
-/// boutique.
+/// Onglet « Plus » en tuiles (maquette ADM3-Plus) : en-tête sombre avec le rôle, modules groupés selon le rôle,
+/// pastilles de compteurs, retour à la boutique.
 class ConsoleMorePage extends ConsumerWidget {
   const ConsoleMorePage({super.key});
 
@@ -186,10 +188,18 @@ class ConsoleMorePage extends ConsumerWidget {
     final groups = consoleMenuFor(perms, personalization: personalizationEnabled(ref));
     final profile = ref.watch(profileProvider).value;
     final email = ref.watch(currentUserEmailProvider);
-    final name = [profile?.firstName, profile?.lastName].whereType<String>().join(' ').trim();
+    final header = ref.watch(consoleHeaderProvider).value;
+    final overview = ref.watch(consoleOverviewProvider).value;
+    final profileName = [profile?.firstName, profile?.lastName].whereType<String>().join(' ').trim();
+    final name = profileName.isNotEmpty ? profileName : (header?.name ?? '');
     final initials = name.isEmpty
         ? 'MM'
         : name.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join();
+    final badges = <String, int?>{
+      '/admin/captures': overview?.count('proofs'),
+      '/admin/retours': header?.returnsOpen,
+      consoleStockRoute: overview?.count('low_stock'),
+    };
     return Scaffold(
       backgroundColor: MmColors.background,
       body: ListView(
@@ -201,7 +211,7 @@ class ConsoleMorePage extends ConsumerWidget {
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 24,
+                  radius: 26,
                   backgroundColor: MmColors.primary,
                   child: Text(
                     initials,
@@ -222,16 +232,48 @@ class ConsoleMorePage extends ConsumerWidget {
                           fontSize: 16,
                         ),
                       ),
-                      if (email.isNotEmpty) Text(email, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 12)),
+                      if (header != null && header.roles.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              for (final r in header.roles)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: MmColors.primary,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    r,
+                                    key: ValueKey('role-$r'),
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      if (email.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(email, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 12)),
+                        ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Voir la boutique',
+                  onPressed: () => context.go(Routes.home),
+                  icon: const Icon(Icons.storefront_outlined, color: Colors.white),
                 ),
               ],
             ),
           ),
           for (final (title, modules) in groups) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
               child: Text(
                 title.toUpperCase(),
                 style: const TextStyle(
@@ -242,17 +284,40 @@ class ConsoleMorePage extends ConsumerWidget {
                 ),
               ),
             ),
-            _Group(children: [for (final m in modules) _ModuleRow(module: m)]),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  const gap = 8.0;
+                  final w = (c.maxWidth - gap * 2) / 3;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final m in modules)
+                        SizedBox(
+                          width: w,
+                          child: _ModuleTile(module: m, badge: badges[m.route]),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ],
           const SizedBox(height: 18),
-          _Group(
-            children: [
-              _Row(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Material(
+              color: MmColors.tile,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: _Row(
                 icon: Icons.storefront_outlined,
                 label: 'Retour à la boutique',
                 onTap: () => context.go(Routes.home),
               ),
-            ],
+            ),
           ),
           const Padding(
             padding: EdgeInsets.all(16),
@@ -268,50 +333,67 @@ class ConsoleMorePage extends ConsumerWidget {
   }
 }
 
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Material(
-      color: MmColors.tile,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 60, color: MmColors.border),
-            children[i],
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-class _ModuleRow extends StatelessWidget {
-  const _ModuleRow({required this.module});
+/// Tuile du menu « Plus » : bulle d'icône colorée, libellé court, pastille de compteur.
+class _ModuleTile extends StatelessWidget {
+  const _ModuleTile({required this.module, this.badge});
 
   final AdminModule module;
+  final int? badge;
 
   @override
-  Widget build(BuildContext context) => _Row(
-    icon: _menuIcons[module.route] ?? Icons.chevron_right,
-    label: module.label,
-    hint: consoleMenuHints[module.route],
-    onTap: () => context.push(module.route),
-  );
+  Widget build(BuildContext context) {
+    final (icon, color) = _menuIcons[module.route] ?? (Icons.apps, MmColors.ink);
+    final label = consoleTileLabels[module.route] ?? module.label;
+    return Tooltip(
+      message: consoleMenuHints[module.route] ?? label,
+      child: Material(
+        color: MmColors.tile,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: ValueKey('menu-${module.route}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => context.push(module.route),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+            child: Column(
+              children: [
+                Badge(
+                  isLabelVisible: (badge ?? 0) > 0,
+                  label: Text('${badge ?? 0}'),
+                  backgroundColor: MmColors.primary,
+                  textColor: MmColors.onPrimary,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: color),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.label, required this.onTap, this.hint});
+  const _Row({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
-  final String? hint;
   final VoidCallback onTap;
 
   @override
@@ -325,7 +407,6 @@ class _Row extends StatelessWidget {
       child: Icon(icon, size: 20, color: MmColors.ink),
     ),
     title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-    subtitle: hint == null ? null : Text(hint!, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
     trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
     onTap: onTap,
   );

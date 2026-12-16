@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/supabase/providers.dart';
 import '../../../../design_system/components/mm_banner.dart';
-import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../catalog/data/catalog_repository.dart';
@@ -13,6 +12,9 @@ import '../../data/orders_repository.dart';
 import '../../data/payments_repository.dart';
 import '../payments_widgets.dart';
 import 'admin_order_page.dart';
+import 'console_v3_widgets.dart';
+import '../../../admin/data/console_repository.dart' show consoleOverviewProvider;
+import '../../../../design_system/components/mm_v2.dart';
 
 enum JournalPeriod {
   today('Aujourd’hui', 0),
@@ -85,85 +87,158 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
             AsyncData(:final value) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MmTile(
-                  highlighted: true,
+                Row(
                   children: [
-                    Text('Encaissé', style: muted),
-                    Text(
-                      fcfa(value.totalFcfa),
-                      key: const ValueKey('journal-total'),
-                      style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                    Expanded(
+                      child: KpiCard(
+                        label: 'Encaissé · ${_period.label.toLowerCase()}',
+                        icon: Icons.account_balance_wallet_outlined,
+                        color: const Color(0xFF047857),
+                        child: Text(
+                          fcfa(value.totalFcfa),
+                          key: const ValueKey('journal-total'),
+                          style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
                     ),
-                    Text(
-                      [
-                        for (final m in PaymentMethod.values)
-                          if (value.byMethod[m] case final v?) '${m.label} : ${fcfa(v)}',
-                      ].join(' · '),
-                      style: muted,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: KpiCard(
+                        label: 'À vérifier',
+                        icon: Icons.receipt_long_outlined,
+                        color: MmColors.primary,
+                        onTap: () => context.push('/admin/captures'),
+                        child: Text(
+                          '${ref.watch(consoleOverviewProvider).value?.count('proofs') ?? 0} capture(s)',
+                          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
                     ),
                   ],
                 ),
+                const SizedBox(height: MmSpace.s2),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final m in PaymentMethod.values)
+                      if (value.byMethod[m] case final v?)
+                        Chip(
+                          avatar: PayMethodBadge(method: m.code),
+                          label: Text('${m.label} : ${fcfa(v)}'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                  ],
+                ),
                 const SizedBox(height: MmSpace.s3),
-                if (value.items.isEmpty) const MmTile(children: [Text('Aucun encaissement sur la période.')]),
+                if (value.items.isEmpty)
+                  const MmEmptyState(
+                    icon: Icons.payments_outlined,
+                    title: 'Aucun encaissement',
+                    message: 'Rien n’a été encaissé sur la période.',
+                  ),
                 for (final e in value.items) ...[
-                  MmTile(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${e.payment.receiptNumber} · ${fcfa(e.payment.amountFcfa)}',
-                              style: text.titleSmall?.copyWith(
-                                decoration: e.payment.voided ? TextDecoration.lineThrough : null,
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            PayMethodBadge(method: e.payment.method.code),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    fcfa(e.payment.amountFcfa),
+                                    style: text.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      decoration: e.payment.voided ? TextDecoration.lineThrough : null,
+                                    ),
+                                  ),
+                                  Text(
+                                    [
+                                      e.payment.method.label,
+                                      paymentDate(e.payment.receivedAt),
+                                      if (e.payment.receivedBy != null) e.payment.receivedBy!,
+                                    ].join(' · '),
+                                    style: muted,
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                          TextButton(
-                            onPressed: () => context.push(AdminOrderPage.routeFor(e.orderId)),
-                            child: Text(e.orderNumber),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        [
-                          e.payment.method.label,
-                          if (e.payment.reference != null) e.payment.reference!,
-                          paymentDate(e.payment.receivedAt),
-                          if (e.payment.receivedBy != null) e.payment.receivedBy!,
-                        ].join(' · '),
-                        style: muted,
-                      ),
-                      if (e.note != null) Text(e.note!, style: text.bodySmall),
-                      if (e.payment.voided)
-                        Text('Annulé : ${e.payment.voidReason ?? ''}', style: muted)
-                      else if (value.canVoid)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () async {
-                              final reason = await showDialog<String>(
-                                context: context,
-                                builder: (_) => _ReasonDialog(receipt: e.payment.receiptNumber),
-                              );
-                              if (reason == null) return;
-                              try {
-                                await ref.read(paymentsRepositoryProvider).voidPayment(e.payment.id, reason);
-                                ref.invalidate(journalProvider);
-                                if (context.mounted) {
-                                  MmToast.show(
-                                    context,
-                                    'Encaissement ${e.payment.receiptNumber} annulé.',
-                                    kind: MmBannerKind.success,
-                                  );
-                                }
-                              } on CatalogFailure catch (err) {
-                                if (context.mounted) MmToast.show(context, err.message, kind: MmBannerKind.error);
-                              }
-                            },
-                            child: const Text('Annuler'),
-                          ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                MmStatusPill(
+                                  label: e.payment.voided ? 'Annulé' : 'Encaissé',
+                                  kind: e.payment.voided ? MmPillKind.bad : MmPillKind.ok,
+                                ),
+                                Text(e.payment.receiptNumber, style: muted),
+                              ],
+                            ),
+                          ],
                         ),
-                    ],
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(Icons.shopping_bag_outlined, size: 16, color: MmColors.inkMuted),
+                            const SizedBox(width: 4),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => context.push(AdminOrderPage.routeFor(e.orderId)),
+                              child: Text(e.orderNumber),
+                            ),
+                            if (e.payment.reference != null) ...[
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  'Réf. ${e.payment.reference}',
+                                  style: muted,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (e.note != null) Text(e.note!, style: text.bodySmall),
+                        if (e.payment.voided)
+                          Text('Annulé : ${e.payment.voidReason ?? ''}', style: muted)
+                        else if (value.canVoid)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () async {
+                                final reason = await showDialog<String>(
+                                  context: context,
+                                  builder: (_) => _ReasonDialog(receipt: e.payment.receiptNumber),
+                                );
+                                if (reason == null) return;
+                                try {
+                                  await ref.read(paymentsRepositoryProvider).voidPayment(e.payment.id, reason);
+                                  ref.invalidate(journalProvider);
+                                  if (context.mounted) {
+                                    MmToast.show(
+                                      context,
+                                      'Encaissement ${e.payment.receiptNumber} annulé.',
+                                      kind: MmBannerKind.success,
+                                    );
+                                  }
+                                } on CatalogFailure catch (err) {
+                                  if (context.mounted) MmToast.show(context, err.message, kind: MmBannerKind.error);
+                                }
+                              },
+                              child: const Text('Annuler'),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: MmSpace.s2),
                 ],

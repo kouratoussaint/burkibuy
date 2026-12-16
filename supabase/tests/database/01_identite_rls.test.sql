@@ -137,8 +137,8 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select is(
-  (select array_agg(c) from public.set_user_roles('00000000-0000-0000-0000-00000000000b', array['designer','caissier']) c),
-  array['caissier','designer'], 'Le super administrateur attribue des rôles cumulés');
+  (select array_agg(c) from public.set_user_roles('00000000-0000-0000-0000-00000000000b', array['vendeur','caissier']) c),
+  array['caissier','vendeur'], 'Le super administrateur attribue des rôles cumulés');
 select throws_ok(
   $$select public.set_user_roles('00000000-0000-0000-0000-0000000000ad', array['manager'])$$,
   '22023', null, 'Le dernier super administrateur ne peut pas être retiré');

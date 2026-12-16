@@ -18,6 +18,8 @@ import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
 import 'admin_orders_page.dart';
+import 'console_v3_widgets.dart';
+import '../../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 
 final adminOrderProvider = FutureProvider.autoDispose.family<AdminOrderDetail, String>(
   (ref, id) => ref.watch(adminOrdersRepositoryProvider).detail(id),
@@ -165,64 +167,107 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
           color: MmColors.primary,
           onRefresh: () => ref.refresh(adminOrderProvider(widget.orderId).future),
           child: ListView(
-            padding: const EdgeInsets.all(MmSizes.pageGutter),
+            padding: const EdgeInsets.only(bottom: MmSpace.s6),
             children: [
-              MmTile(
-                highlighted: true,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text('Passée le ${_date(o.createdAt)}', style: muted)),
-                      StaffStatusBadge(status: o.status),
-                    ],
-                  ),
-                  if (o.isSamplePricing) ...[
-                    const SizedBox(height: MmSpace.s3),
-                    const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
-                  ],
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
+              OrderHeroV3(order: o, createdLabel: _date(o.createdAt)),
+              if (o.isSamplePricing)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
+                ),
+              ConsoleCard(
                 title: 'Client',
                 icon: Icons.person_outline,
+                trailing: d.customerId != null && perms.contains('customers.read')
+                    ? TextButton(
+                        key: const ValueKey('order-customer-link'),
+                        onPressed: () => context.push(AdminCustomerPage.routeFor(d.customerId!)),
+                        child: const Text('Fiche client'),
+                      )
+                    : null,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(d.customerName ?? 'Client sans nom', style: text.bodyLarge)),
-                      if (d.customerId != null && perms.contains('customers.read'))
-                        TextButton(
-                          key: const ValueKey('order-customer-link'),
-                          onPressed: () => context.push(AdminCustomerPage.routeFor(d.customerId!)),
-                          child: const Text('Fiche client'),
-                        ),
-                    ],
-                  ),
-                  if (d.customerEmail != null) Text(d.customerEmail!, style: muted),
-                  Text(
-                    o.contactPhone == null
-                        ? 'Compte supprimé : commande gardée sans données personnelles.'
-                        : 'Contact de la commande : ${o.contactPhone}',
-                    style: muted,
-                  ),
-                  if (o.contactPhone != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        icon: const Icon(Icons.chat_outlined),
-                        label: const Text('Écrire sur WhatsApp'),
-                        onPressed: () => ref.read(externalLinkLauncherProvider)(
-                          Uri.https('wa.me', '/${o.contactPhone!.replaceAll('+', '')}', {
-                            'text': 'Bonjour, ici la boutique MON MOOD. au sujet de votre commande ${o.number}.',
-                          }),
+                      InitialsAvatar(name: d.customerName ?? '?'),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              d.customerName ?? 'Client sans nom',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                            ),
+                            Text(
+                              o.contactPhone ?? 'Compte supprimé : commande gardée sans données personnelles.',
+                              style: muted,
+                            ),
+                          ],
                         ),
                       ),
+                      if (o.contactPhone != null) ...[
+                        RoundAction(
+                          tooltip: 'Appeler',
+                          icon: Icons.call,
+                          color: MmColors.iconTint,
+                          onTap: () => ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: o.contactPhone)),
+                        ),
+                        const SizedBox(width: 8),
+                        RoundAction(
+                          tooltip: 'Écrire sur WhatsApp',
+                          icon: Icons.chat,
+                          color: const Color(0xFF25D366),
+                          iconColor: Colors.white,
+                          onTap: () => ref.read(externalLinkLauncherProvider)(
+                            Uri.https('wa.me', '/${o.contactPhone!.replaceAll('+', '')}', {
+                              'text': 'Bonjour, ici la boutique MON MOOD. au sujet de votre commande ${o.number}.',
+                            }),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(10)),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          o.fulfillment == Fulfillment.delivery ? Icons.location_on : Icons.storefront,
+                          color: MmColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (o.address case final a?) ...[
+                                Text(
+                                  [a['district'], a['city']].whereType<String>().join(', '),
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                Text(
+                                  [a['sector'], a['landmark'], a['phone']].whereType<String>().join(' · '),
+                                  style: muted,
+                                ),
+                              ] else
+                                Text(
+                                  o.pickupPlace ?? 'Retrait à la boutique',
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              if (o.note != null) Text('Note du client : ${o.note}', style: muted),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
                 ],
               ),
-              const SizedBox(height: MmSpace.s3),
-              if (o.changeRequests.isNotEmpty) ...[
-                MmTile(
+              if (o.changeRequests.isNotEmpty)
+                ConsoleCard(
                   title: 'Demandes de modification',
                   icon: Icons.edit_note,
                   children: [
@@ -256,53 +301,60 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                     ],
                   ],
                 ),
-                const SizedBox(height: MmSpace.s3),
-              ],
-              MmTile(
+              ConsoleCard(
                 title: 'Articles',
-                icon: Icons.checkroom_outlined,
+                icon: Icons.shopping_bag_outlined,
+                trailing: Text(
+                  '${o.items.fold<int>(0, (n, i) => n + i.quantity)} pièce${o.items.fold<int>(0, (n, i) => n + i.quantity) > 1 ? 's' : ''}',
+                  style: muted,
+                ),
                 children: [
-                  for (final i in o.items) ...[
-                    row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
-                    Text(
-                      '${i.productName}${i.originLabel}'
-                      '${i.techniques.isEmpty ? '' : ' · ${i.techniques.entries.map((e) => '${e.key} : ${e.value}').join(', ')}'}',
-                      style: muted,
+                  for (final (k, i) in o.items.indexed) ...[
+                    if (k > 0) const Divider(height: 16, color: MmColors.surfaceMuted),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox.square(
+                            dimension: 56,
+                            child: ColoredBox(
+                              color: MmColors.surfaceMuted,
+                              child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(i.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              Text(i.lines.join(' · '), style: muted),
+                              if (i.techniques.isNotEmpty)
+                                Text(i.techniques.entries.map((e) => '${e.key} : ${e.value}').join(', '), style: muted),
+                            ],
+                          ),
+                        ),
+                        Text(fcfa(i.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ],
                     ),
-                    Text(i.lines.join(' · ')),
-                    const SizedBox(height: MmSpace.s2),
                   ],
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: o.fulfillment.label,
-                icon: o.fulfillment == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.storefront_outlined,
-                children: [
-                  if (o.address case final a?) ...[
-                    Text('${a['label'] ?? ''} · ${a['city'] ?? ''}', style: text.bodyMedium),
-                    Text([a['district'], a['sector'], a['landmark']].whereType<String>().join(' · '), style: muted),
-                  ] else
-                    Text(o.pickupPlace ?? 'Retrait à la boutique', style: text.bodyMedium),
-                  if (o.note != null) Text('Note du client : ${o.note}', style: muted),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Montant',
-                icon: Icons.receipt_long_outlined,
-                children: [
+                  const Divider(height: 20),
                   row('Articles', fcfa(o.itemsTotalFcfa)),
                   if (o.fulfillment == Fulfillment.delivery) row('Livraison', fcfa(o.deliveryFeeFcfa)),
-                  const Divider(height: MmSpace.s4),
-                  row('Total', fcfa(o.totalFcfa), style: text.titleMedium),
-                  Text('Paiement à la réception.', style: muted),
+                  row('Total', fcfa(o.totalFcfa), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 ],
               ),
-              const SizedBox(height: MmSpace.s3),
-              PaymentsTile(order: o, staff: true, onChanged: () => ref.invalidate(adminOrderProvider(widget.orderId))),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: PaymentsTile(
+                  order: o,
+                  staff: true,
+                  onChanged: () => ref.invalidate(adminOrderProvider(widget.orderId)),
+                ),
+              ),
+              ConsoleCard(
                 title: 'Notes internes',
                 icon: Icons.sticky_note_2_outlined,
                 children: [
@@ -321,19 +373,37 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
+              ConsoleCard(
                 title: 'Historique',
                 icon: Icons.history,
                 children: [
-                  for (final e in o.events.reversed)
+                  for (final (k, e) in o.events.reversed.indexed)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.comment ?? staffStatusLabel(e.toStatus)),
-                          Text('${staffStatusLabel(e.toStatus)} · ${_date(e.at)}', style: muted),
+                          Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.only(top: 5, right: 10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: k == 0 ? MmColors.primary : MmColors.border,
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  e.comment ?? staffStatusLabel(e.toStatus),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                Text('${staffStatusLabel(e.toStatus)} · ${_date(e.at)}', style: muted),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

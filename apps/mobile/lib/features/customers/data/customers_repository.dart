@@ -185,6 +185,13 @@ class CustomersRepository {
         );
       });
 
+  /// Chiffres clés de la page Clients (console v3) : total, nouveaux sur 7 jours, fidèles.
+  Future<({int total, int new7d, int loyal})> kpis() => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('customer_kpis');
+    int n(String k) => (r[k] as num? ?? 0).toInt();
+    return (total: n('total'), new7d: n('new_7d'), loyal: n('loyal'));
+  });
+
   Future<CustomerDetail> detail(String id) => _guard(
     () async => CustomerDetail.fromJson(
       await _client.rpc<Map<String, dynamic>>('admin_get_customer', params: {'p_user_id': id}),

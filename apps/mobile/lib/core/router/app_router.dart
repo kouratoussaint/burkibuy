@@ -164,7 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminConsolePage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
-      GoRoute(path: AdminCatalogPage.route, builder: (_, _) => const AdminCatalogPage()),
+      GoRoute(
+        path: AdminCatalogPage.route,
+        builder: (_, state) => AdminCatalogPage(openStock: state.uri.queryParameters['section'] == 'stock'),
+      ),
       GoRoute(path: AdminPersonalizationPage.route, builder: (_, _) => const AdminPersonalizationPage()),
       GoRoute(path: AdminZonesPage.route, builder: (_, _) => const AdminZonesPage()),
       GoRoute(path: AdminPricingPage.route, builder: (_, _) => const AdminPricingPage()),

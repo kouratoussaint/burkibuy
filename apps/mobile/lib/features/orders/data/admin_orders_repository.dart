@@ -46,6 +46,11 @@ class AdminOrderRow {
     this.customerName,
     this.pendingChange = false,
     this.isSamplePricing = false,
+    this.city,
+    this.thumbs = const [],
+    this.paidFcfa = 0,
+    this.payMethod,
+    this.proofPending = false,
   });
 
   factory AdminOrderRow.fromJson(Map<String, dynamic> j) => AdminOrderRow(
@@ -59,6 +64,11 @@ class AdminOrderRow {
     customerName: j['customer_name'] as String?,
     pendingChange: j['pending_change'] as bool? ?? false,
     isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
+    city: j['city'] as String?,
+    thumbs: [for (final t in (j['thumbs'] as List? ?? const [])) t as String],
+    paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
+    payMethod: j['pay_method'] as String?,
+    proofPending: j['proof_pending'] as bool? ?? false,
   );
 
   final String id;
@@ -71,6 +81,13 @@ class AdminOrderRow {
   final String? customerName;
   final bool pendingChange;
   final bool isSamplePricing;
+  final String? city;
+  final List<String> thumbs;
+  final int paidFcfa;
+
+  /// orange_money, moov_money, mobile_money, cash, other ou null (rien payé).
+  final String? payMethod;
+  final bool proofPending;
 }
 
 typedef AdminOrderList = ({List<AdminOrderRow> items, Map<String, int> counts});

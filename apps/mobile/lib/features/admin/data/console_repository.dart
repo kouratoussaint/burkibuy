@@ -28,6 +28,8 @@ class ConsoleOverview {
   ];
 }
 
+typedef ConsoleHeader = ({String? name, List<String> roles, int? returnsOpen});
+
 class ConsoleRepository {
   ConsoleRepository(this._client);
 
@@ -37,6 +39,20 @@ class ConsoleRepository {
     try {
       return ConsoleOverview.fromJson(
         Map<String, dynamic>.from(await _client.rpc<Map<String, dynamic>>('console_overview')),
+      );
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
+  /// En-tête du menu « Plus » (console v3) : nom, rôles actifs, retours en attente.
+  Future<ConsoleHeader> header() async {
+    try {
+      final j = await _client.rpc<Map<String, dynamic>>('console_header');
+      return (
+        name: j['name'] as String?,
+        roles: [for (final r in (j['roles'] as List? ?? const [])) r as String],
+        returnsOpen: (j['returns_open'] as num?)?.toInt(),
       );
     } catch (e) {
       throw mapCatalogError(e);
@@ -58,4 +74,8 @@ final consoleRepositoryProvider = Provider<ConsoleRepository>(
 
 final consoleOverviewProvider = FutureProvider.autoDispose<ConsoleOverview>(
   (ref) => ref.watch(consoleRepositoryProvider).overview(),
+);
+
+final consoleHeaderProvider = FutureProvider.autoDispose<ConsoleHeader>(
+  (ref) => ref.watch(consoleRepositoryProvider).header(),
 );
