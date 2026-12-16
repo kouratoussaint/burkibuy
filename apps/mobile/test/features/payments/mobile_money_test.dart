@@ -19,14 +19,14 @@ const _methods = [
     enabled: true,
     number: '+22667402044',
     holder: 'KOURA Toussaint',
-    ussd: '*144*2#',
+    ussd: '*144*2*1*{numero}*{montant}#',
   ),
   MobileMoneyMethod(
     code: 'moov_money',
     enabled: true,
     number: '+22671222228',
     holder: 'KOURA Toussaint',
-    ussd: '*555#',
+    ussd: '*555*2*1*{numero}*{montant}#',
   ),
 ];
 
@@ -37,6 +37,7 @@ void main() {
   test('numéro local lisible', () {
     expect(_methods.first.localNumber, '67 40 20 44');
     expect(_methods.last.label, 'Moov Money');
+    expect(_methods.last.dialCode(12500), '*555*2*1*71222228*12500#');
   });
 
   testWidgets('client : numéros, code à composer, envoi de la capture', (tester) async {
@@ -82,7 +83,7 @@ void main() {
     expect(find.text('71 22 22 28'), findsOneWidget);
     expect(find.text('au nom de KOURA Toussaint'), findsNWidgets(2));
     await tester.tap(find.byKey(const ValueKey('dial-orange_money')));
-    expect(dialed.single.toString(), startsWith('tel:'));
+    expect(Uri.decodeComponent(dialed.single.path), '*144*2*1*67402044*6000#');
     await tester.tap(find.byKey(const ValueKey('send-proof')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('proof-send')));

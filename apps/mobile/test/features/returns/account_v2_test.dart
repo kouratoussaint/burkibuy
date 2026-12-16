@@ -47,6 +47,9 @@ void main() {
   });
 
   testWidgets('centre d\'aide : questions fréquentes', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -59,6 +62,8 @@ void main() {
     await tester.tap(find.text('Comment payer ?'));
     await tester.pumpAndSettle();
     expect(find.text('À la réception.'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.text('Comment pouvons-nous\nvous aider ?'), findsOneWidget);
   });
 
   testWidgets('retour : demande envoyée pour une commande reçue', (tester) async {

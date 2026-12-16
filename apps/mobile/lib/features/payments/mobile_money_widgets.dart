@@ -159,27 +159,32 @@ class _MethodCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (method.ussd != null && method.ussd!.isNotEmpty)
-            OutlinedButton.icon(
+          if (method.dialCode(amountFcfa) case final code?)
+            FilledButton.icon(
               key: ValueKey('dial-${method.code}'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: MmColors.ink,
-                minimumSize: const Size.fromHeight(44),
-                side: BorderSide(color: color, width: 1.5),
+              style: FilledButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: method.code == 'orange_money' ? MmColors.ink : Colors.white,
+                minimumSize: const Size.fromHeight(48),
                 shape: const StadiumBorder(),
               ),
-              icon: const Icon(Icons.dialpad),
-              label: Text('Composer ${method.ussd}'),
+              icon: const Icon(Icons.phone_forwarded),
+              label: Text(
+                'Payer ${_amount(amountFcfa)} avec ${method.label}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
               onPressed: () async {
-                final ok = await ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: method.ussd));
+                final ok = await ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: code));
                 if (!ok && context.mounted) {
-                  MmToast.show(context, 'Composez ${method.ussd} depuis votre téléphone.', kind: MmBannerKind.warning);
+                  MmToast.show(context, 'Composez $code depuis votre téléphone.', kind: MmBannerKind.warning);
                 }
               },
             ),
+          if (method.dialCode(amountFcfa) case final code?)
+            SelectableText('Code : $code', style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
           Text(
-            'Dans le menu, choisissez le transfert, saisissez le ${method.localNumber} et ${_amount(amountFcfa)}, '
-            'puis validez avec votre code secret.',
+            'Le code compose le transfert vers le ${method.localNumber} : vérifiez le nom ${method.holder ?? ''} '
+            'affiché, validez avec votre code secret, puis envoyez la capture.',
             style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
           ),
         ],

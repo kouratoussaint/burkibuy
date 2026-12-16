@@ -40,7 +40,8 @@ const adminModules = <AdminModule>[
 ];
 
 /// Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20).
-const personalizationModuleRoutes = {'/admin/personnalisation'};
+// Tarification : règles de prix des devis de personnalisation, inutiles pour la boutique (16/12/2026).
+const personalizationModuleRoutes = {'/admin/personnalisation', '/admin/tarification'};
 
 /// Modules affichés : ceux que les permissions ouvrent, déjà livrés et, tant que la personnalisation est en
 /// pause, hors personnalisation (boutique d'abord, D20).

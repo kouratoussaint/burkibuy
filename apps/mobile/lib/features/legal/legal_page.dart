@@ -69,6 +69,16 @@ class LegalDocumentView extends StatelessWidget {
       children: [
         MmTile(
           children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(12)),
+              child: Icon(switch (doc.id) {
+                LegalIds.privacy => Icons.privacy_tip_outlined,
+                LegalIds.deletion => Icons.person_remove_outlined,
+                _ => Icons.gavel_outlined,
+              }, color: MmColors.ink),
+            ),
             Text(doc.title, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             Text(
               'Version du ${legalVersionDate(doc.version)}',

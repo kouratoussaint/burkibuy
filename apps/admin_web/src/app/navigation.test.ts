@@ -18,7 +18,6 @@ describe('Menu de l’admin filtré par permissions', () => {
     expect(labels).toEqual([
       'Tableau de bord',
       'Commandes',
-      'Tarification',
       'Clients',
       'Captures de paiement',
       'Paiements',

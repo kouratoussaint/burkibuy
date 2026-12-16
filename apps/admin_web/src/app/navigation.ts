@@ -31,7 +31,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ]
 
 /** Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20). */
-export const PERSONALIZATION_PATHS: readonly string[] = ['/personnalisation']
+/** Tarification : règles de prix des devis de personnalisation (lot 6.x), inutiles pour la boutique (16/12/2026). */
+export const PERSONALIZATION_PATHS: readonly string[] = ['/personnalisation', '/tarification']
 
 /**
  * Menu filtré selon les permissions renvoyées par le serveur. Les modules pas encore livrés et, tant que la

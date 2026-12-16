@@ -147,8 +147,8 @@ class _State extends ConsumerState<AdminMobileMoneySettingsPage> {
                     TextField(
                       controller: _controllers[code]!.ussd,
                       decoration: const InputDecoration(
-                        labelText: 'Code à composer',
-                        helperText: 'Ex. *144*2# : le client le touche pour ouvrir le menu',
+                        labelText: 'Code de paiement',
+                        helperText: '{numero} et {montant} sont remplacés. Ex. *144*2*1*{numero}*{montant}#',
                         border: OutlineInputBorder(),
                       ),
                     ),
