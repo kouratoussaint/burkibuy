@@ -228,12 +228,13 @@ class _FindOrderPageState extends ConsumerState<FindOrderPage> {
       _error = null;
     });
     try {
-      final r = await ref
-          .read(supabaseClientProvider)
-          .rpc<Map<String, dynamic>>(
-            'find_guest_order',
-            params: {'p_number': _number.text.trim(), 'p_phone': _phone.text},
-          );
+      final client = ref.read(supabaseClientProvider);
+      // Visiteur : la session invitée est ouverte pour recevoir la commande retrouvée.
+      if (client.auth.currentSession == null) await client.auth.signInAnonymously();
+      final r = await client.rpc<Map<String, dynamic>>(
+        'find_guest_order',
+        params: {'p_number': _number.text.trim(), 'p_phone': _phone.text},
+      );
       final id = r['order_id'] as String?;
       if (id == null) {
         setState(

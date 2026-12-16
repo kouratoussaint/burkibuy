@@ -20,7 +20,10 @@ import '../data/cart_repository.dart';
 import '../../../design_system/components/mm_v2.dart';
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) => CartRepository(ref.watch(supabaseClientProvider)));
-final cartProvider = FutureProvider.autoDispose<Cart>((ref) => ref.watch(cartRepositoryProvider).get());
+final cartProvider = FutureProvider.autoDispose<Cart>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(cartRepositoryProvider).get();
+});
 
 /// Écran Panier (lot 6.3), ouvert après un ajout.
 class CartPage extends StatelessWidget {

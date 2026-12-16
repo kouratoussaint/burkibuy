@@ -1,7 +1,7 @@
 -- Commander sans compte : invité (session anonyme), fonctions réservées, retrouver une commande, reprise.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(14);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-0000000005e1', null, true),               -- invité qui commande
@@ -29,9 +29,7 @@ select throws_ok($$insert into public.favorites (user_id, product_id) values ('0
 select throws_ok($$insert into public.product_alerts (user_id, product_id, kind) values ('00000000-0000-0000-0000-0000000005e1', '50000000-0000-0000-0000-000000000001', 'back_in_stock')$$,
   '42501', null, 'alertes réservées aux comptes');
 select is(jsonb_array_length(public.my_orders()), 1, 'invité : ses commandes');
-create temp table h on commit drop as select public.guest_handoff() as token;
-grant select on h to authenticated;
-select ok(length((select token from h)) >= 32, 'jeton de reprise créé');
+select hasnt_function('public', 'claim_guest', array['text'], 'connexion : aucune reprise automatique des commandes d''invité');
 
 -- Autre téléphone (invité) : retrouver la commande avec numéro + WhatsApp.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005e2","role":"authenticated","is_anonymous":true}';
@@ -46,12 +44,10 @@ select public.find_guest_order('Y', '2');
 select throws_ok($$select public.find_guest_order('GST-000001', '70123456')$$, '22023',
   'Trop d''essais. Réessayez dans une heure ou écrivez-nous sur WhatsApp.', 'au-delà de 5 essais par heure : refus');
 
--- Compte : reprise après connexion avec le jeton de l'invité (premier téléphone, désormais sans commande).
+-- Compte : la commande du compte n'a pas bougé.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005c1","role":"authenticated"}';
 select ok(not private.is_guest(), 'compte : pas invité');
-select is(public.claim_guest((select token from h)), 0, 'reprise : plus aucune commande chez cet invité');
-select is(public.claim_guest((select token from h)), 0, 'jeton à usage unique');
-select throws_ok($$select public.guest_handoff()$$, '42501', null, 'jeton réservé aux invités');
+select is(jsonb_array_length(public.my_orders()), 1, 'compte : sa commande reste la sienne');
 
 -- Console : invités sans commande non listés, invités ayant commandé listés.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005a1","role":"authenticated"}';

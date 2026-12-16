@@ -42,6 +42,8 @@ final shopCatalogProvider = AsyncNotifierProvider<ShopCatalogNotifier, ShopCatal
 class FavoritesNotifier extends AsyncNotifier<Set<String>> {
   @override
   Future<Set<String>> build() async {
+    // Favoris réservés aux comptes : rien pour un visiteur ou un invité.
+    if (ref.watch(isGuestProvider)) return const <String>{};
     final repo = ref.watch(shopRepositoryProvider);
     final cached = await repo.cachedFavorites();
     Future.microtask(() async {
@@ -168,6 +170,7 @@ final lowStockProvider = FutureProvider.autoDispose.family<Map<String, int>, Str
 
 /// Alertes de retour en stock et de prix de l'utilisateur.
 final myAlertsProvider = FutureProvider<Set<String>>((ref) async {
+  if (ref.watch(isGuestProvider)) return const <String>{};
   try {
     return await ref.watch(shopRepositoryProvider).myAlerts();
   } catch (_) {

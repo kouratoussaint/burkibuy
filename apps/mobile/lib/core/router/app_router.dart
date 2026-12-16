@@ -76,6 +76,9 @@ abstract final class Routes {
   /// Écrans accessibles sans session.
   static const public = {splash, onboarding, signUp, verifyEmail, signIn, forgotPassword};
 
+  /// Écrans fermés à un visiteur sans session.
+  static const needsSession = ['/admin', '/profil', '/commande', '/notifications'];
+
   /// Retrouver une commande passée sans compte (numéro + WhatsApp).
   static const findOrder = '/retrouver-commande';
 }
@@ -137,8 +140,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc == Routes.splash) return null; // le splash décide seul après vérification
       // Textes juridiques : lisibles avec ou sans compte (inscription, Google Play).
       if (loc.startsWith(LegalIndexPage.route)) return null;
-      // Sans session : le splash ouvre une session invitée (commande sans compte).
-      if (!signedIn && !Routes.public.contains(loc)) return Routes.splash;
+      // Visiteur sans session : boutique ouverte ; console, profil et validation de commande demandent une
+      // session (la session invitée naît au premier panier).
+      if (!signedIn && Routes.needsSession.any((p) => loc == p || loc.startsWith('$p/'))) return Routes.home;
       // Un invité peut ouvrir la connexion et l'inscription ; un compte connecté non.
       if (signedIn && !repo.isGuest && Routes.public.contains(loc) && loc != Routes.onboarding) return Routes.home;
       return null;

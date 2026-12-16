@@ -31,9 +31,10 @@ final checkoutSettingsProvider = FutureProvider.autoDispose<CheckoutSettings>(
 final deliveryFeeProvider = FutureProvider.autoDispose.family<int, String>(
   (ref, city) => ref.watch(ordersRepositoryProvider).deliveryFee(city),
 );
-final myOrdersProvider = FutureProvider.autoDispose<List<OrderSummary>>(
-  (ref) => ref.watch(ordersRepositoryProvider).myOrders(),
-);
+final myOrdersProvider = FutureProvider.autoDispose<List<OrderSummary>>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(ordersRepositoryProvider).myOrders();
+});
 
 /// Tunnel de commande (lot 6.4) : mode de remise, adresse, récapitulatif, validation.
 /// La clé d'idempotence est créée à l'ouverture et réutilisée à chaque nouvel essai :

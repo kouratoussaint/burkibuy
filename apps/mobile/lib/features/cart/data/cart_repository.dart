@@ -134,33 +134,46 @@ class CartRepository {
     for (final l in lines) {'variant_id': l.variantId, 'quantity': l.quantity},
   ];
 
-  Future<Cart> get() => _guard(() async => Cart.fromJson(await _client.rpc<Map<String, dynamic>>('get_cart')));
+  /// Visiteur sans session : panier vide (la session invitée naît au premier ajout).
+  Future<Cart> get() => _guard(() async {
+    if (_client.auth.currentSession == null) return Cart.empty;
+    return Cart.fromJson(await _client.rpc<Map<String, dynamic>>('get_cart'));
+  });
+
+  /// Premier ajout au panier d'un visiteur : ouverture de la session invitée (commande sans compte). Aucun
+  /// compte n'est créé ; la personne reste invitée tant qu'elle ne demande pas à en créer un.
+  Future<void> _ensureSession() async {
+    if (_client.auth.currentSession == null) await _client.auth.signInAnonymously();
+  }
 
   /// Ajoute la dernière version enregistrée d'une création.
   Future<void> addCreation({required String productId, required String creationId, required List<QuoteLine> lines}) =>
-      _guard(
-        () async => _client.rpc<dynamic>(
+      _guard(() async {
+        await _ensureSession();
+        await _client.rpc<dynamic>(
           'add_to_cart',
           params: {'p_product_id': productId, 'p_lines': _lines(lines), 'p_creation_id': creationId},
-        ),
-      );
+        );
+      });
 
   /// Ajoute un article de la boutique (D20), vendu tel quel à son prix.
-  Future<void> addArticle({required String productId, required List<QuoteLine> lines}) => _guard(
-    () async => _client.rpc<dynamic>('add_to_cart', params: {'p_product_id': productId, 'p_lines': _lines(lines)}),
-  );
+  Future<void> addArticle({required String productId, required List<QuoteLine> lines}) => _guard(() async {
+    await _ensureSession();
+    await _client.rpc<dynamic>('add_to_cart', params: {'p_product_id': productId, 'p_lines': _lines(lines)});
+  });
 
   /// Ajoute un modèle publié tel quel (D12 « Commander »).
   Future<void> addTemplate({
     required String productId,
     required String templateVersionId,
     required List<QuoteLine> lines,
-  }) => _guard(
-    () async => _client.rpc<dynamic>(
+  }) => _guard(() async {
+    await _ensureSession();
+    await _client.rpc<dynamic>(
       'add_to_cart',
       params: {'p_product_id': productId, 'p_lines': _lines(lines), 'p_template_version_id': templateVersionId},
-    ),
-  );
+    );
+  });
 
   Future<void> update(String id, {required List<QuoteLine> lines, Map<String, String>? techniques}) => _guard(
     () async => _client.rpc<dynamic>(
