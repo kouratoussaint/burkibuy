@@ -95,8 +95,8 @@ String _xml(String s) =>
         .convert(s)
         .replaceAll(RegExp('[\u0000-\u0008\u000B\u000C\u000E-\u001F]'), '');
 
-/// Classeur .xlsx minimal (une feuille, en-tête orange figé, montants au format « # ##0 »), sans dépendance lourde.
-Uint8List buildXlsx<T>(ExportSpec<T> spec) {
+/// Feuille XML d'un export : en-tête orange figé, montants au format « # ##0 », ligne de total en gras.
+String _sheetXml<T>(ExportSpec<T> spec) {
   final data = spec.data();
   final last = spec.totals && spec.rows.isNotEmpty ? data.length - 1 : -1;
   final rows = StringBuffer();
@@ -128,33 +128,63 @@ Uint8List buildXlsx<T>(ExportSpec<T> spec) {
     for (var c = 0; c < spec.columns.length; c++)
       '<col min="${c + 1}" max="${c + 1}" width="${spec.columns[c].width}" customWidth="1"/>',
   ].join();
-  final sheetName = _xml(spec.title.length > 31 ? spec.title.substring(0, 31) : spec.title);
+  return '$_head<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+      '<cols>$cols</cols><sheetData>$rows</sheetData></worksheet>';
+}
 
-  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const _head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+
+/// Nom d'onglet Excel : 31 caractères au plus, sans \ / ? * [ ] :, unique dans le classeur.
+String _sheetName(String title, Set<String> used) {
+  var name = title.replaceAll(RegExp(r'[\\/?*\[\]:]'), ' ');
+  if (name.length > 31) name = name.substring(0, 31);
+  var unique = name;
+  for (var i = 2; used.contains(unique); i++) {
+    final suffix = ' ($i)';
+    unique = (name.length + suffix.length > 31 ? name.substring(0, 31 - suffix.length) : name) + suffix;
+  }
+  used.add(unique);
+  return unique;
+}
+
+/// Classeur .xlsx minimal (une feuille, en-tête orange figé, montants au format « # ##0 »), sans dépendance lourde.
+Uint8List buildXlsx<T>(ExportSpec<T> spec) => buildWorkbook([spec]);
+
+/// Classeur à plusieurs onglets (un par partie, statistiques v6). Les feuilles vides sont omises.
+Uint8List buildWorkbook(List<ExportSpec<dynamic>> specs) {
+  final sheets = [
+    for (final s in specs)
+      if (s.rows.isNotEmpty || specs.length == 1) s,
+  ];
+  if (sheets.isEmpty) throw StateError('Aucune donnée à exporter sur cette période.');
+  final used = <String>{};
+  final names = [for (final s in sheets) _xml(_sheetName(s.title, used))];
+  final n = sheets.length;
   final files = <String, String>{
     '[Content_Types].xml':
-        '$head<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '$_head<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '${[for (var i = 1; i <= n; i++) '<Override PartName="/xl/worksheets/sheet$i.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'].join()}'
         '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
         '</Types>',
     '_rels/.rels':
-        '$head<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '$_head<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
         '</Relationships>',
     'xl/workbook.xml':
-        '$head<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        '$_head<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        '<sheets><sheet name="$sheetName" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        '<sheets>${[for (var i = 1; i <= n; i++) '<sheet name="${names[i - 1]}" sheetId="$i" r:id="rId$i"/>'].join()}</sheets></workbook>',
     'xl/_rels/workbook.xml.rels':
-        '$head<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        '$_head<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '${[for (var i = 1; i <= n; i++) '<Relationship Id="rId$i" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet$i.xml"/>'].join()}'
+        '<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
         '</Relationships>',
     'xl/styles.xml':
-        '$head<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '$_head<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
         '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
         '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
@@ -168,10 +198,7 @@ Uint8List buildXlsx<T>(ExportSpec<T> spec) {
         '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
         '<xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>'
         '</cellXfs></styleSheet>',
-    'xl/worksheets/sheet1.xml':
-        '$head<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-        '<cols>$cols</cols><sheetData>$rows</sheetData></worksheet>',
+    for (var i = 1; i <= n; i++) 'xl/worksheets/sheet$i.xml': _sheetXml(sheets[i - 1]),
   };
   final archive = Archive();
   files.forEach((name, content) {
@@ -182,10 +209,10 @@ Uint8List buildXlsx<T>(ExportSpec<T> spec) {
 }
 
 // ------------------------------------------------------------------------------------------------ PDF
-const _orange = PdfColor.fromInt(0xFFFF7A00);
-const _ink = PdfColor.fromInt(0xFF111827);
-const _muted = PdfColor.fromInt(0xFF4B5563);
-const _line = PdfColor.fromInt(0xFFE5E7EB);
+const pdfOrange = PdfColor.fromInt(0xFFFF7A00);
+const pdfInk = PdfColor.fromInt(0xFF111827);
+const pdfMuted = PdfColor.fromInt(0xFF4B5563);
+const pdfLine = PdfColor.fromInt(0xFFE5E7EB);
 
 /// Polices de l'application (Inter pour le texte, Poppins pour les titres) et logo officiel, lus une fois.
 class PdfKit {
@@ -219,7 +246,7 @@ class PdfKit {
   pw.ThemeData get theme => pw.ThemeData.withFont(base: regular, bold: semi);
 }
 
-String _stamp(DateTime d) {
+String pdfStamp(DateTime d) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
 }
@@ -229,7 +256,7 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
   final kit = await PdfKit.load();
   final data = spec.data();
   final last = spec.totals && spec.rows.isNotEmpty ? data.length - 1 : -1;
-  final edited = 'Édité le ${_stamp(now ?? DateTime.now())}';
+  final edited = 'Édité le ${pdfStamp(now ?? DateTime.now())}';
   final doc = pw.Document(theme: kit.theme, title: spec.title, author: 'MON MOOD.');
   doc.addPage(
     pw.MultiPage(
@@ -247,11 +274,11 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
               children: [
                 pw.Text(
                   spec.title,
-                  style: pw.TextStyle(font: kit.title, fontSize: 16, color: _ink),
+                  style: pw.TextStyle(font: kit.title, fontSize: 16, color: pdfInk),
                 ),
                 pw.Text(
                   [if (spec.subtitle != null && spec.subtitle!.isNotEmpty) spec.subtitle!, edited].join(' · '),
-                  style: const pw.TextStyle(fontSize: 8.5, color: _muted),
+                  style: const pw.TextStyle(fontSize: 8.5, color: pdfMuted),
                 ),
               ],
             ),
@@ -260,9 +287,12 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
       ),
       footer: (ctx) => pw.Row(
         children: [
-          pw.Text('MON MOOD. · ${spec.title}', style: const pw.TextStyle(fontSize: 8, color: _muted)),
+          pw.Text('MON MOOD. · ${spec.title}', style: const pw.TextStyle(fontSize: 8, color: pdfMuted)),
           pw.Spacer(),
-          pw.Text('Page ${ctx.pageNumber} / ${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 8, color: _muted)),
+          pw.Text(
+            'Page ${ctx.pageNumber} / ${ctx.pagesCount}',
+            style: const pw.TextStyle(fontSize: 8, color: pdfMuted),
+          ),
         ],
       ),
       build: (ctx) => [
@@ -277,15 +307,15 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
                       : (spec.columns[i].money && row[i] is num ? pdfMoney(row[i]! as num) : row[i].toString()),
               ],
           ],
-          headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: _ink),
-          headerDecoration: const pw.BoxDecoration(color: _orange),
-          cellStyle: const pw.TextStyle(fontSize: 8.5, color: _ink),
+          headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: pdfInk),
+          headerDecoration: const pw.BoxDecoration(color: pdfOrange),
+          cellStyle: const pw.TextStyle(fontSize: 8.5, color: pdfInk),
           cellAlignments: {
             for (var i = 0; i < spec.columns.length; i++)
               i: spec.columns[i].money ? pw.Alignment.centerRight : pw.Alignment.centerLeft,
           },
           oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF9FAFB)),
-          border: const pw.TableBorder(horizontalInside: pw.BorderSide(color: _line, width: .5)),
+          border: const pw.TableBorder(horizontalInside: pw.BorderSide(color: pdfLine, width: .5)),
           cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
           textStyleBuilder: (index, rowData, rowNum) =>
               rowNum - 1 == last ? pw.TextStyle(font: kit.semi, fontSize: 8.5) : null,
