@@ -24,7 +24,7 @@ class ConsoleHomePage extends ConsumerWidget {
         title: Text(name == null ? 'Accueil' : 'Bonjour $name'),
         actions: [
           IconButton(
-            tooltip: 'Tableau de bord détaillé',
+            tooltip: 'Statistiques',
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => context.push('/admin/tableau-de-bord'),
           ),

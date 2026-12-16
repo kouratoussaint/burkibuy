@@ -1,0 +1,1101 @@
+import { useQuery } from '@tanstack/react-query'
+import logoUrl from '../../assets/brand/logo.png'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { useSession } from '../../app/session-context'
+import { ExportMenu } from '../../ui/ExportMenu'
+import { Icon, type IconName } from '../../ui/Icon'
+import { Avatar, Card, CardTitle, Chip, PayMethod } from '../../ui/ui'
+import { fetchConsoleHeader } from '../v2/v2Api'
+import { getOrdersReport, reportToCsv } from '../dashboard/dashboardApi'
+import { STATUS_LABELS, type OrderStatus } from '../orders/ordersApi'
+import {
+  basket,
+  buildReport,
+  cancelRate,
+  DAYS,
+  defaultGroup,
+  fcfa,
+  fmt,
+  getStats,
+  growth,
+  heatGrid,
+  methods,
+  pct,
+  peak,
+  periodRange,
+  rangeLabel,
+  REPORT_PERIODS,
+  returningRate,
+  SALES_PERIODS,
+  SLOTS,
+  trend,
+  valuePerCustomer,
+  type Group,
+  type Period,
+  type Stats,
+  type Trend,
+} from './statsApi'
+import { exportStatsExcel, statsReportPdf } from './statsExport'
+
+const TABS = { ventes: 'Ventes', clients: 'Clients', rapport: 'Rapport' } as const
+type Tab = keyof typeof TABS
+const GROUPS: Record<Group, string> = { day: 'Jour', week: 'Semaine', month: 'Mois' }
+const GROUP_TITLE: Record<Group, string> = { day: 'par jour', week: 'par semaine', month: 'par mois' }
+
+/** Statistiques v6 (maquettes ST-W validées le 16/12/2026, D71) : Ventes, Clients, Rapport de la boutique. */
+export function StatsPage() {
+  const { permissions } = useSession()
+  const allowed = permissions.has('stats.read') || permissions.has('orders.read')
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = (Object.keys(TABS) as Tab[]).find((t) => t === params.get('onglet')) ?? 'ventes'
+  const [salesPeriod, setSalesPeriod] = useState<Period | 'custom'>('week')
+  const [clientPeriod, setClientPeriod] = useState<Period>('month')
+  const [reportPeriod, setReportPeriod] = useState<Period>('calendar')
+  const [custom, setCustom] = useState<[string, string]>(() => periodRange('month'))
+  const [groupChoice, setGroupChoice] = useState<Group | null>(null)
+
+  const period = tab === 'ventes' ? salesPeriod : tab === 'clients' ? clientPeriod : reportPeriod
+  const [from, to] = period === 'custom' ? custom : periodRange(period)
+  const group = tab === 'ventes' ? (groupChoice ?? defaultGroup(from, to)) : defaultGroup(from, to)
+  const data = useQuery({
+    queryKey: ['admin_stats', from, to, group],
+    queryFn: () => getStats(from, to, group),
+    enabled: allowed,
+  })
+  const header = useQuery({ queryKey: ['console_header'], queryFn: fetchConsoleHeader, enabled: allowed })
+
+  if (!allowed)
+    return (
+      <p className="mm-banner mm-banner--info" role="status">
+        Cette page demande la permission « Tableaux de bord » ou « Commandes ».
+      </p>
+    )
+
+  const s = data.data
+  const periodName =
+    period === 'custom'
+      ? 'Sur la période'
+      : tab === 'rapport'
+        ? (REPORT_PERIODS[period as keyof typeof REPORT_PERIODS] ?? 'Sur la période')
+        : (SALES_PERIODS[period as keyof typeof SALES_PERIODS] ?? 'Sur la période')
+
+  const chips = (list: Record<string, string>, value: string, set: (p: Period) => void) =>
+    Object.entries(list).map(([k, l]) => (
+      <Chip key={k} active={k === value} onClick={() => set(k as Period)}>
+        {l}
+      </Chip>
+    ))
+
+  return (
+    <section className="v3-page st-page">
+      <h1 className="v3-sr">Statistiques</h1>
+      <div className="v3-toolbar st-toolbar">
+        <div className="st-seg" role="tablist" aria-label="Partie">
+          {(Object.keys(TABS) as Tab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              className={tab === t ? 'is-on' : ''}
+              onClick={() => setParams(t === 'ventes' ? {} : { onglet: t }, { replace: true })}
+            >
+              {TABS[t]}
+            </button>
+          ))}
+        </div>
+        <span className="v3-grow" />
+        <div className="st-chips" role="group" aria-label="Période">
+          {tab === 'ventes' && (
+            <>
+              {chips(SALES_PERIODS, salesPeriod, (p) => {
+                setSalesPeriod(p)
+                setGroupChoice(null)
+              })}
+              <Chip
+                active={salesPeriod === 'custom'}
+                onClick={() => {
+                  setSalesPeriod('custom')
+                  setGroupChoice(null)
+                }}
+              >
+                Dates…
+              </Chip>
+              <span className="st-vs">vs période précédente</span>
+            </>
+          )}
+          {tab === 'clients' &&
+            chips(
+              { week: '7 jours', month: '30 jours', calendar: 'Ce mois', year: 'Cette année' },
+              clientPeriod,
+              setClientPeriod,
+            )}
+          {tab === 'rapport' && chips(REPORT_PERIODS, reportPeriod, setReportPeriod)}
+        </div>
+        {s && tab !== 'rapport' && <StatsExport s={s} />}
+        {s && tab === 'rapport' && <PdfButton run={() => statsReportPdf(s, periodName, header.data?.name ?? null)} />}
+      </div>
+      {tab === 'ventes' && salesPeriod === 'custom' && (
+        <div className="v3-toolbar">
+          <label className="v3-field v3-field--inline">
+            Du
+            <input
+              className="v3-select"
+              type="date"
+              value={custom[0]}
+              max={custom[1]}
+              onChange={(e) => e.target.value && setCustom([e.target.value, custom[1]])}
+            />
+          </label>
+          <label className="v3-field v3-field--inline">
+            Au
+            <input
+              className="v3-select"
+              type="date"
+              value={custom[1]}
+              min={custom[0]}
+              onChange={(e) => e.target.value && setCustom([custom[0], e.target.value])}
+            />
+          </label>
+        </div>
+      )}
+      {data.error && (
+        <p className="mm-banner mm-banner--error" role="alert">
+          {data.error.message}
+        </p>
+      )}
+      {data.isPending && <p>Chargement…</p>}
+      {s && tab === 'ventes' && <SalesTab s={s} group={group} setGroup={setGroupChoice} />}
+      {s && tab === 'clients' && <CustomersTab s={s} />}
+      {s && tab === 'rapport' && <ReportTab s={s} periodName={periodName} author={header.data?.name ?? null} />}
+    </section>
+  )
+}
+
+/** Bouton orange « Télécharger le PDF » (maquette ST-W-Rapport). */
+function PdfButton({ run }: { run: () => Promise<void> }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | string>('idle')
+  return (
+    <span className="v3-export">
+      <button
+        type="button"
+        className="v3-btn v3-btn--primary v3-btn--sm"
+        disabled={state === 'busy'}
+        onClick={async () => {
+          setState('busy')
+          try {
+            await run()
+            setState('done')
+          } catch (e) {
+            setState(e instanceof Error ? e.message : 'Export impossible.')
+          }
+        }}
+      >
+        <Icon name="doc" size={16} />
+        {state === 'busy' ? 'Préparation…' : 'Télécharger le PDF'}
+      </button>
+      {state === 'done' && (
+        <span className="v3-export__msg" role="status">
+          Fichier PDF prêt.
+        </span>
+      )}
+      {state !== 'idle' && state !== 'busy' && state !== 'done' && (
+        <span className="v3-export__msg v3-export__msg--err" role="alert">
+          {state}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function StatsExport({ s }: { s: Stats }) {
+  const label = (x: string) => STATUS_LABELS[x as OrderStatus] ?? x
+  return (
+    <ExportMenu
+      items={[
+        { tag: 'XLS', label: 'Excel (.xlsx)', hint: 'Un onglet par partie', run: () => exportStatsExcel(s) },
+        {
+          tag: 'PDF',
+          label: 'Rapport PDF',
+          hint: 'Mis en page avec graphique',
+          run: () => statsReportPdf(s, 'Sur la période', null),
+        },
+        ...(s.can_finance
+          ? [
+              {
+                tag: 'CSV',
+                label: 'Détail des commandes',
+                hint: 'Pour un autre logiciel',
+                run: async () => {
+                  const csv = reportToCsv(await getOrdersReport(s.from, s.to), label)
+                  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `monmood-commandes-${s.from}-au-${s.to}.csv`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                },
+              },
+            ]
+          : []),
+      ]}
+    />
+  )
+}
+
+// ------------------------------------------------------------------------------------------------ Éléments communs
+function TrendLine({ t, short = false }: { t: Trend; short?: boolean }) {
+  if (!t) return <span className="st-trend st-trend--none">pas de comparaison</span>
+  return (
+    <span className={`st-trend ${t.good ? 'st-trend--good' : 'st-trend--bad'}`}>
+      <b>
+        {t.dir !== 'flat' && <Icon name={t.dir === 'up' ? 'up' : 'down'} size={12} stroke={2.4} />}
+        {t.text}
+      </b>
+      {!short && ' vs période précédente'}
+    </span>
+  )
+}
+
+function Kpi({
+  icon,
+  tone,
+  label,
+  value,
+  t,
+  spark,
+}: {
+  icon: IconName
+  tone: string
+  label: string
+  value: ReactNode
+  t: Trend
+  spark?: number[]
+}) {
+  return (
+    <div className="v3-card st-kpi">
+      <span className="st-kpi__head">
+        <span className={`st-kpi__icon v3-tint--${tone}`}>
+          <Icon name={icon} size={16} />
+        </span>
+        {label}
+      </span>
+      <b className="st-kpi__value">{value}</b>
+      <span className="st-kpi__foot">
+        <TrendLine t={t} />
+        {spark && spark.length > 1 && <Spark values={spark} />}
+      </span>
+    </div>
+  )
+}
+
+function Spark({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values)
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 70},${22 - (v / max) * 20}`).join(' ')
+  return (
+    <svg className="st-spark" width="72" height="24" viewBox="0 0 72 24" aria-hidden>
+      <polyline points={pts} fill="none" stroke="var(--mm-color-primary)" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function Bar({
+  label,
+  value,
+  share,
+  dark = false,
+}: {
+  label: ReactNode
+  value: ReactNode
+  share: number
+  dark?: boolean
+}) {
+  return (
+    <div className="st-bar">
+      <span className="st-bar__row">
+        <span className="v3-grow">{label}</span>
+        {value}
+      </span>
+      <span className="st-bar__track">
+        <span
+          className={`st-bar__fill${dark ? ' st-bar__fill--dark' : ''}`}
+          style={{ width: `${Math.max(share, 2)}%` }}
+        />
+      </span>
+    </div>
+  )
+}
+
+function Kv({ k, v }: { k: ReactNode; v: ReactNode }) {
+  return (
+    <div className="st-kv">
+      <span>{k}</span>
+      <b>{v}</b>
+    </div>
+  )
+}
+
+const axis = (at: string, group: Group) =>
+  group === 'month'
+    ? new Date(`${at}T12:00:00`).toLocaleDateString('fr-FR', { month: 'short' })
+    : `${Number(at.slice(8, 10))}/${Number(at.slice(5, 7))}`
+
+/** Courbes commandé (orange, aire) et encaissé (encre), info-bulle au survol, tableau des valeurs. */
+function LineChart({ s, height = 200, width = 640 }: { s: Stats; height?: number; width?: number }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const W = width
+  const H = height
+  const pad = { l: 8, r: 8, t: 10, b: 22 }
+  const a = s.series.map((x) => (s.can_finance ? (x.ordered_fcfa ?? 0) : x.orders))
+  const b = s.series.map((x) => x.cashed_fcfa ?? 0)
+  const max = Math.max(1, ...a, ...(s.can_finance ? b : []))
+  const n = Math.max(1, s.series.length - 1)
+  const x = (i: number) => pad.l + (i / n) * (W - pad.l - pad.r)
+  const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b)
+  const line = (v: number[]) => v.map((val, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(val).toFixed(1)}`).join('')
+  const area = `${line(a)}L${x(a.length - 1)},${H - pad.b}L${x(0)},${H - pad.b}Z`
+  const step = Math.max(1, Math.ceil(s.series.length / 6))
+  const h = hover != null ? s.series[hover] : null
+  return (
+    <div className="st-line">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={s.can_finance ? 'Montants commandés et encaissés' : 'Nombre de commandes'}
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          const rel = ((e.clientX - r.left) / r.width) * W
+          setHover(Math.max(0, Math.min(s.series.length - 1, Math.round(((rel - pad.l) / (W - pad.l - pad.r)) * n))))
+        }}
+      >
+        {[0, 0.5, 1].map((k) => (
+          <line
+            key={k}
+            x1={pad.l}
+            x2={W - pad.r}
+            y1={pad.t + k * (H - pad.t - pad.b)}
+            y2={pad.t + k * (H - pad.t - pad.b)}
+            className="st-gridline"
+          />
+        ))}
+        {s.series.length > 1 && <path d={area} className="st-area" />}
+        {s.series.length > 1 && <path d={line(a)} className="st-stroke st-stroke--a" />}
+        {s.can_finance && s.series.length > 1 && <path d={line(b)} className="st-stroke st-stroke--b" />}
+        {s.series.length === 1 && <circle cx={x(0)} cy={y(a[0] ?? 0)} r={5} className="st-dot" />}
+        {hover != null && (
+          <>
+            <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="st-cross" />
+            <circle cx={x(hover)} cy={y(a[hover] ?? 0)} r={4.5} className="st-dot" />
+            {s.can_finance && <circle cx={x(hover)} cy={y(b[hover] ?? 0)} r={4.5} className="st-dot st-dot--b" />}
+          </>
+        )}
+        {s.series.map((p, i) =>
+          i % step === 0 ? (
+            <text
+              key={p.at}
+              x={x(i)}
+              y={H - 5}
+              textAnchor={i === 0 ? 'start' : i === s.series.length - 1 ? 'end' : 'middle'}
+              className="st-axis"
+            >
+              {axis(p.at, s.group)}
+            </text>
+          ) : null,
+        )}
+      </svg>
+      {h && (
+        <div className="st-tip" style={{ left: `${(x(hover!) / W) * 100}%` }} role="status">
+          <b>{s.group === 'day' ? rangeLabel(h.at, h.at) : `${GROUPS[s.group]} du ${axis(h.at, 'day')}`}</b>
+          {s.can_finance ? (
+            <>
+              <span>
+                <i className="st-key st-key--a" /> Commandé <b>{fcfa(h.ordered_fcfa)}</b>
+              </span>
+              <span>
+                <i className="st-key st-key--b" /> Encaissé <b>{fcfa(h.cashed_fcfa)}</b>
+              </span>
+            </>
+          ) : null}
+          <span>
+            {h.orders} commande{h.orders > 1 ? 's' : ''}
+          </span>
+        </div>
+      )}
+      <details className="v3-chart__table">
+        <summary>Voir les valeurs</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Commandes</th>
+              {s.can_finance && <th>Commandé</th>}
+              {s.can_finance && <th>Encaissé</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {s.series.map((p) => (
+              <tr key={p.at}>
+                <td>{axis(p.at, s.group === 'month' ? 'month' : 'day')}</td>
+                <td>{p.orders}</td>
+                {s.can_finance && <td>{fcfa(p.ordered_fcfa)}</td>}
+                {s.can_finance && <td>{fcfa(p.cashed_fcfa)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </div>
+  )
+}
+
+function Legend({ s }: { s: Stats }) {
+  if (!s.can_finance) return null
+  return (
+    <span className="v3-legend">
+      <span>
+        <i className="st-key st-key--a" /> Commandé
+      </span>
+      <span>
+        <i className="st-key st-key--b" /> Encaissé
+      </span>
+    </span>
+  )
+}
+
+// ------------------------------------------------------------------------------------------------ Ventes
+function SalesTab({ s, group, setGroup }: { s: Stats; group: Group; setGroup: (g: Group) => void }) {
+  const c = s.current
+  const p = s.previous
+  const ordered = s.series.map((x) => x.ordered_fcfa ?? 0)
+  const cashed = s.series.map((x) => x.cashed_fcfa ?? 0)
+  const pay = methods(s)
+  const cashTotal = pay.reduce((a, m) => a + m.amount, 0)
+  const totalQ = s.by_category.reduce((a, x) => a + x.quantity, 0)
+  const totalCat = s.by_category.reduce((a, x) => a + (x.amount_fcfa ?? 0), 0)
+  const kept = s.fulfillment.delivery + s.fulfillment.pickup
+  const maxDistrict = Math.max(1, ...s.districts.map((d) => d.orders))
+  const buyers = c.active_customers
+  return (
+    <>
+      <div className="st-kpis">
+        {s.can_finance && (
+          <>
+            <Kpi
+              icon="box"
+              tone="orange"
+              label="Montant commandé"
+              value={fcfa(c.ordered_fcfa)}
+              t={trend(c.ordered_fcfa, p.ordered_fcfa)}
+              spark={ordered}
+            />
+            <Kpi
+              icon="wallet"
+              tone="green"
+              label="Montant encaissé"
+              value={fcfa(c.cashed_fcfa)}
+              t={trend(c.cashed_fcfa, p.cashed_fcfa)}
+              spark={cashed}
+            />
+          </>
+        )}
+        <Kpi
+          icon="bag"
+          tone="blue"
+          label="Commandes"
+          value={fmt(c.orders)}
+          t={trend(c.orders, p.orders, 'diff')}
+          spark={s.series.map((x) => x.orders)}
+        />
+        {s.can_finance && (
+          <Kpi icon="tag" tone="violet" label="Panier moyen" value={fcfa(basket(c))} t={trend(basket(c), basket(p))} />
+        )}
+        <Kpi
+          icon="shirt"
+          tone="orange"
+          label="Articles vendus"
+          value={fmt(c.items_sold)}
+          t={trend(c.items_sold, p.items_sold, 'diff')}
+        />
+        <Kpi
+          icon="users"
+          tone="blue"
+          label="Nouveaux clients"
+          value={fmt(c.new_customers)}
+          t={trend(c.new_customers, p.new_customers, 'diff')}
+        />
+        <Kpi
+          icon="x"
+          tone="red"
+          label="Taux d’annulation"
+          value={`${cancelRate(c)} %`}
+          t={trend(cancelRate(c), cancelRate(p), 'pts', true)}
+        />
+        <Kpi
+          icon="clock"
+          tone="green"
+          label="Délai moyen de remise"
+          value={c.handover_days != null ? `${fmt(c.handover_days, 1)} jour${c.handover_days >= 2 ? 's' : ''}` : '—'}
+          t={trend(c.handover_days, p.handover_days, 'days', true)}
+        />
+      </div>
+
+      <div className="st-grid st-grid--chart">
+        <Card>
+          <CardTitle
+            icon="chart"
+            right={
+              <span className="st-chartbar">
+                <Legend s={s} />
+                <span className="st-groups" role="group" aria-label="Regroupement">
+                  {(Object.keys(GROUPS) as Group[]).map((g) => (
+                    <Chip key={g} active={g === group} onClick={() => setGroup(g)}>
+                      {GROUPS[g]}
+                    </Chip>
+                  ))}
+                </span>
+              </span>
+            }
+          >
+            {s.can_finance ? 'Commandé et encaissé' : 'Commandes'} {GROUP_TITLE[group]}
+          </CardTitle>
+          <LineChart s={s} height={230} />
+        </Card>
+        {s.can_finance && (
+          <Card>
+            <CardTitle icon="wallet" right={<b>{fcfa(cashTotal)}</b>}>
+              Encaissé par moyen
+            </CardTitle>
+            {pay.length === 0 ? (
+              <p className="v3-hint">Aucun encaissement sur la période.</p>
+            ) : (
+              <>
+                <div className="st-stack" aria-hidden>
+                  {pay.map((m) => (
+                    <span key={m.method} className={`st-stack__${m.method}`} style={{ flexGrow: m.amount }} />
+                  ))}
+                </div>
+                {pay.map((m) => (
+                  <div key={m.method} className="st-method">
+                    <PayMethod method={m.method} size={28} />
+                    <span className="v3-grow">{m.label}</span>
+                    <b>{fcfa(m.amount)}</b>
+                    <small>{m.share} %</small>
+                  </div>
+                ))}
+              </>
+            )}
+            {(s.outstanding_fcfa ?? 0) > 0 && (
+              <p className="st-note st-note--warn">
+                <b>{fcfa(s.outstanding_fcfa)}</b> restent à encaisser
+                {(s.handed_over_unpaid_fcfa ?? 0) > 0 && (
+                  <>, dont {fcfa(s.handed_over_unpaid_fcfa)} de commandes déjà remises</>
+                )}
+                .
+              </p>
+            )}
+          </Card>
+        )}
+      </div>
+
+      <div className="st-grid st-grid--products">
+        <Card>
+          <CardTitle icon="grid">Ventes par catégorie</CardTitle>
+          {s.by_category.length === 0 && <p className="v3-hint">Aucune vente sur la période.</p>}
+          {s.by_category.map((x) => (
+            <Bar
+              key={x.name}
+              label={x.name}
+              share={s.can_finance ? pct(x.amount_fcfa ?? 0, totalCat) : pct(x.quantity, totalQ)}
+              value={
+                <span className="st-bar__val">
+                  <b>{s.can_finance ? fcfa(x.amount_fcfa) : `${x.quantity} pièces`}</b>
+                  <small>{s.can_finance ? pct(x.amount_fcfa ?? 0, totalCat) : pct(x.quantity, totalQ)} %</small>
+                </span>
+              }
+            />
+          ))}
+        </Card>
+        <Card>
+          <CardTitle icon="trophy">Articles</CardTitle>
+          {s.top_products.length === 0 ? (
+            <p className="v3-hint">Aucune vente sur la période.</p>
+          ) : (
+            <table className="st-table">
+              <thead>
+                <tr>
+                  <th>Article</th>
+                  <th>Pièces</th>
+                  {s.can_finance && <th>Commandé</th>}
+                  <th>Évol.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.top_products.map((t) => {
+                  const g = growth(t.quantity, t.previous_quantity)
+                  return (
+                    <tr key={t.product_id ?? t.name}>
+                      <td>
+                        <span className="st-thumb">
+                          <Icon name="shirt" size={15} />
+                        </span>
+                        <b>{t.name}</b>
+                      </td>
+                      <td>{t.quantity}</td>
+                      {s.can_finance && <td>{fcfa(t.amount_fcfa)}</td>}
+                      <td>
+                        {g == null ? (
+                          <span className="st-trend st-trend--none">nouveau</span>
+                        ) : (
+                          <TrendLine t={trend(t.quantity, t.previous_quantity)} short />
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </Card>
+      </div>
+
+      <div className="st-grid st-grid--three">
+        <Card>
+          <CardTitle icon="truck">Remise et quartiers</CardTitle>
+          <div className="st-split">
+            <div className="st-box st-box--orange">
+              <small>Livraison</small>
+              <b>{pct(s.fulfillment.delivery, kept)} %</b>
+              <small>
+                {s.fulfillment.delivery} commande{s.fulfillment.delivery > 1 ? 's' : ''}
+              </small>
+            </div>
+            <div className="st-box">
+              <small>Retrait</small>
+              <b>{pct(s.fulfillment.pickup, kept)} %</b>
+              <small>
+                {s.fulfillment.pickup} commande{s.fulfillment.pickup > 1 ? 's' : ''}
+              </small>
+            </div>
+          </div>
+          {s.districts.map((d) => (
+            <Bar key={d.name} label={d.name} value={<b>{d.orders} cmd</b>} share={pct(d.orders, maxDistrict)} dark />
+          ))}
+        </Card>
+        <Card>
+          <CardTitle icon="users">Clients</CardTitle>
+          <div className="st-split st-split--3">
+            <div className="st-box st-box--blue">
+              <small>Nouveaux</small>
+              <b>{c.new_customers}</b>
+              <small>{pct(c.new_customers, buyers)} % des acheteurs</small>
+            </div>
+            <div className="st-box st-box--green">
+              <small>Fidèles</small>
+              <b>{c.returning_customers}</b>
+              <small>2 commandes et +</small>
+            </div>
+            <div className="st-box">
+              <small>Invités</small>
+              <b>{c.guest_customers}</b>
+              <small>sans compte</small>
+            </div>
+          </div>
+          <TopCustomers s={s} limit={3} />
+        </Card>
+        <Card>
+          <CardTitle icon="clock">Rapidité et qualité</CardTitle>
+          <Quality s={s} />
+        </Card>
+      </div>
+
+      <Card>
+        <CardTitle icon="spark">Jours et heures forts</CardTitle>
+        <Heatmap s={s} />
+      </Card>
+    </>
+  )
+}
+
+function Quality({ s }: { s: Stats }) {
+  const c = s.current
+  return (
+    <>
+      <Kv k="Reçue → confirmée" v={c.confirm_minutes != null ? minutes(c.confirm_minutes) : '—'} />
+      <Kv k="Commande → remise" v={c.handover_days != null ? `${fmt(c.handover_days, 1)} jour` : '—'} />
+      <Kv
+        k="Captures vérifiées en moins d’1 h"
+        v={c.proofs_reviewed > 0 ? `${pct(c.proofs_fast, c.proofs_reviewed)} %` : '—'}
+      />
+      <Kv
+        k="Annulations"
+        v={c.cancelled > 0 && s.cancel_reason ? `${c.cancelled} · ${s.cancel_reason}` : c.cancelled}
+      />
+      <Kv
+        k="Retours"
+        v={
+          c.returns > 0 && c.items_sold > 0
+            ? `${c.returns} · ${fmt((c.returns / c.items_sold) * 100, 1)} % des pièces`
+            : c.returns
+        }
+      />
+      <Kv
+        k="Note moyenne des avis"
+        v={c.rating != null ? `${fmt(c.rating, 1)} / 5 · ${c.reviews} avis` : 'aucun avis'}
+      />
+    </>
+  )
+}
+
+function minutes(m: number) {
+  if (m < 60) return `${fmt(m)} min`
+  const h = Math.floor(m / 60)
+  return `${h} h ${String(Math.round(m % 60)).padStart(2, '0')}`
+}
+
+function Heatmap({ s }: { s: Stats }) {
+  const g = heatGrid(s)
+  const max = Math.max(1, ...g.flat())
+  const pk = peak(s)
+  return (
+    <>
+      <div className="st-heat" role="table" aria-label="Commandes par jour et par heure">
+        <span role="row" className="st-heat__row">
+          <span />
+          {DAYS.map((d) => (
+            <span key={d} role="columnheader" className="st-heat__day">
+              {d.slice(0, 3)}
+            </span>
+          ))}
+        </span>
+        {SLOTS.map((sl, r) => (
+          <span role="row" key={sl.label} className="st-heat__row">
+            <span role="rowheader" className="st-heat__slot" title={sl.title}>
+              {sl.label}
+            </span>
+            {g[r]!.map((n, d) => (
+              <span
+                key={d}
+                role="cell"
+                className="st-heat__cell"
+                title={`${DAYS[d]}, ${sl.title} : ${n} commande${n > 1 ? 's' : ''}`}
+                style={{
+                  opacity: n === 0 ? 0.35 : 0.35 + 0.65 * (n / max),
+                  background: n === 0 ? 'var(--v3-soft)' : undefined,
+                }}
+              />
+            ))}
+          </span>
+        ))}
+      </div>
+      <p className="v3-hint">
+        {pk
+          ? `Le ${pk.day.toLowerCase()} vers ${pk.slot} concentre le plus de commandes.`
+          : 'Aucune commande sur la période.'}
+      </p>
+    </>
+  )
+}
+
+function TopCustomers({ s, limit = 5 }: { s: Stats; limit?: number }) {
+  if (!s.top_customers) return <p className="v3-hint">Les noms des clients demandent la permission « Clients ».</p>
+  if (s.top_customers.length === 0) return <p className="v3-hint">Aucun client sur la période.</p>
+  return (
+    <div className="st-people">
+      {s.top_customers.slice(0, limit).map((t) => (
+        <div key={t.id} className="st-person">
+          <Avatar name={t.name} size={30} />
+          <span className="v3-grow st-person__inline">
+            <b>{t.name}</b> <small>· {t.orders} cmd</small>
+          </span>
+          {s.can_finance && <b>{fcfa(t.amount_fcfa)}</b>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------------------------------------ Clients
+function CustomersTab({ s }: { s: Stats }) {
+  const c = s.current
+  const p = s.previous
+  const maxWeek = Math.max(1, ...s.new_by_week.map((w) => w.customers))
+  const withAccount = c.active_customers - c.guest_customers
+  return (
+    <>
+      <div className="st-kpis">
+        <Kpi
+          icon="users"
+          tone="blue"
+          label="Clients actifs"
+          value={fmt(c.active_customers)}
+          t={trend(c.active_customers, p.active_customers, 'diff')}
+        />
+        <Kpi
+          icon="user"
+          tone="orange"
+          label="Nouveaux clients"
+          value={fmt(c.new_customers)}
+          t={trend(c.new_customers, p.new_customers, 'diff')}
+        />
+        <Kpi
+          icon="ret"
+          tone="green"
+          label="Taux de réachat"
+          value={`${returningRate(c)} %`}
+          t={trend(returningRate(c), returningRate(p), 'pts')}
+        />
+        {s.can_finance && (
+          <Kpi
+            icon="wallet"
+            tone="amber"
+            label="Valeur par client"
+            value={fcfa(valuePerCustomer(c))}
+            t={trend(valuePerCustomer(c), valuePerCustomer(p))}
+          />
+        )}
+      </div>
+      <div className="st-grid st-grid--clients">
+        <Card>
+          <CardTitle icon="users">Qui achète</CardTitle>
+          <div className="st-split st-split--2x2">
+            <div className="st-box st-box--blue">
+              <small>Avec compte</small>
+              <b>{withAccount}</b>
+              <small>{pct(withAccount, c.active_customers)} %</small>
+            </div>
+            <div className="st-box">
+              <small>Invités</small>
+              <b>{c.guest_customers}</b>
+              <small>{pct(c.guest_customers, c.active_customers)} %</small>
+            </div>
+            <div className="st-box st-box--orange">
+              <small>1re commande</small>
+              <b>{c.new_customers}</b>
+              <small>nouveaux</small>
+            </div>
+            <div className="st-box st-box--green">
+              <small>Fidèles</small>
+              <b>{c.returning_customers}</b>
+              <small>2 cmd et +</small>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <CardTitle icon="chart">Nouveaux clients par semaine</CardTitle>
+          <div className="st-cols" role="img" aria-label="Nouveaux clients par semaine, huit dernières semaines">
+            {s.new_by_week.map((w, i) => (
+              <span key={w.week} className="st-col" title={`Semaine du ${rangeLabel(w.week, w.week)} : ${w.customers}`}>
+                <small>{w.customers || ''}</small>
+                <span
+                  className={`st-col__bar${i === s.new_by_week.length - 1 ? ' is-last' : ''}`}
+                  style={{ height: `${Math.max((w.customers / maxWeek) * 100, 3)}%` }}
+                />
+                <small>S{isoWeek(w.week)}</small>
+              </span>
+            ))}
+          </div>
+        </Card>
+        <Card>
+          <CardTitle icon="clock">Habitudes</CardTitle>
+          <Kv
+            k="Délai moyen entre deux commandes"
+            v={s.habits.days_between_orders != null ? `${fmt(s.habits.days_between_orders)} jours` : '—'}
+          />
+          <Kv
+            k="Commandes par client actif"
+            v={s.habits.orders_per_customer != null ? fmt(s.habits.orders_per_customer, 1) : '—'}
+          />
+          {s.can_finance && (
+            <>
+              <Kv k="Panier moyen · nouveau client" v={fcfa(s.habits.basket_new_fcfa)} />
+              <Kv k="Panier moyen · client fidèle" v={fcfa(s.habits.basket_returning_fcfa)} />
+            </>
+          )}
+          <Kv
+            k="Clients ayant laissé un avis"
+            v={c.reviewers > 0 && c.rating != null ? `${c.reviewers} · note ${fmt(c.rating, 1)}` : c.reviewers}
+          />
+        </Card>
+      </div>
+      <div className="st-grid st-grid--three">
+        <Card>
+          <CardTitle icon="trophy" right={<small className="v3-hint">sur la période</small>}>
+            Meilleurs clients
+          </CardTitle>
+          <TopCustomers s={s} />
+        </Card>
+        <Card>
+          <CardTitle icon="ret" right={<small className="v3-hint">plus de 60 jours sans commande</small>}>
+            À relancer
+          </CardTitle>
+          {!s.to_relaunch ? (
+            <p className="v3-hint">Demande la permission « Clients ».</p>
+          ) : s.to_relaunch.length === 0 ? (
+            <p className="v3-hint">Aucun client à relancer.</p>
+          ) : (
+            <div className="st-people">
+              {s.to_relaunch.map((t) => (
+                <div key={t.id} className="st-person">
+                  <Avatar name={t.name} size={30} />
+                  <span className="v3-grow">
+                    <b>{t.name}</b>
+                    <small>
+                      dernière commande il y a {t.days} jours · {t.orders} cmd
+                    </small>
+                  </span>
+                  {t.whatsapp && (
+                    <a
+                      className="st-wa"
+                      href={`https://wa.me/${t.whatsapp.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Icon name="chat" size={14} />
+                      WhatsApp
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+        <Card>
+          <CardTitle icon="wallet">Reste à payer</CardTitle>
+          {!s.dues ? (
+            <p className="v3-hint">Demande les permissions « Clients » et « Montants ».</p>
+          ) : s.dues.length === 0 ? (
+            <p className="v3-hint">Tout est payé.</p>
+          ) : (
+            <div className="st-people">
+              {s.dues.map((d) => (
+                <Link key={d.order_id} to={`/commandes/${d.order_id}`} className="st-person st-person--link">
+                  <Avatar name={d.name} size={30} />
+                  <span className="v3-grow">
+                    <b>{d.name}</b>
+                    <small>
+                      {d.number} · {(STATUS_LABELS[d.status as OrderStatus] ?? d.status).toLowerCase()}
+                    </small>
+                  </span>
+                  <b>{fcfa(d.balance_fcfa)}</b>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
+  )
+}
+
+function isoWeek(day: string) {
+  const d = new Date(`${day}T12:00:00`)
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  const n = t.getUTCDay() || 7
+  t.setUTCDate(t.getUTCDate() + 4 - n)
+  const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+  return Math.ceil(((t.getTime() - y.getTime()) / 86_400_000 + 1) / 7)
+}
+
+// ------------------------------------------------------------------------------------------------ Rapport
+function ReportTab({ s, periodName, author }: { s: Stats; periodName: string; author: string | null }) {
+  const r = useMemo(() => buildReport(s, periodName), [s, periodName])
+  const c = s.current
+  const p = s.previous
+  const tiles: [string, string, Trend][] = s.can_finance
+    ? [
+        ['Encaissé', fcfa(c.cashed_fcfa), trend(c.cashed_fcfa, p.cashed_fcfa)],
+        ['Commandé', fcfa(c.ordered_fcfa), trend(c.ordered_fcfa, p.ordered_fcfa)],
+        ['Commandes', fmt(c.orders), trend(c.orders, p.orders, 'diff')],
+        ['Clients actifs', fmt(c.active_customers), trend(c.active_customers, p.active_customers, 'diff')],
+        ['Panier moyen', fcfa(basket(c)), trend(basket(c), basket(p))],
+        ['Annulations', `${cancelRate(c)} %`, trend(cancelRate(c), cancelRate(p), 'pts', true)],
+        [
+          'Délai de remise',
+          c.handover_days != null ? `${fmt(c.handover_days, 1)} j` : '—',
+          trend(c.handover_days, p.handover_days, 'days', true),
+        ],
+        ['Note des avis', c.rating != null ? `${fmt(c.rating, 1)} / 5` : '—', trend(c.rating, p.rating, 'rating')],
+      ]
+    : [
+        ['Commandes', fmt(c.orders), trend(c.orders, p.orders, 'diff')],
+        ['Articles vendus', fmt(c.items_sold), trend(c.items_sold, p.items_sold, 'diff')],
+        ['Clients actifs', fmt(c.active_customers), trend(c.active_customers, p.active_customers, 'diff')],
+        ['Nouveaux clients', fmt(c.new_customers), trend(c.new_customers, p.new_customers, 'diff')],
+        ['Taux de réachat', `${returningRate(c)} %`, trend(returningRate(c), returningRate(p), 'pts')],
+        ['Annulations', `${cancelRate(c)} %`, trend(cancelRate(c), cancelRate(p), 'pts', true)],
+        [
+          'Délai de remise',
+          c.handover_days != null ? `${fmt(c.handover_days, 1)} j` : '—',
+          trend(c.handover_days, p.handover_days, 'days', true),
+        ],
+        ['Note des avis', c.rating != null ? `${fmt(c.rating, 1)} / 5` : '—', trend(c.rating, p.rating, 'rating')],
+      ]
+  return (
+    <article className="st-report" aria-label="Rapport de la boutique">
+      <header className="st-report__head">
+        <img src={logoUrl} alt="MON MOOD." className="st-report__logo" />
+        <small>
+          Édité le {new Date().toLocaleDateString('fr-FR')}
+          {author && (
+            <>
+              <br />
+              par {author}
+            </>
+          )}
+        </small>
+      </header>
+      <small className="st-report__kicker">Rapport de la boutique · {rangeLabel(s.from, s.to)}</small>
+      <h2 className="st-report__title">{r.headline}</h2>
+      <p className="st-report__sum">{r.summary}</p>
+      <div className="st-report__tiles">
+        {tiles.map(([label, value, t]) => (
+          <div key={label} className="st-report__tile">
+            <small>{label}</small>
+            <b>{value}</b>
+            <TrendLine t={t} short />
+          </div>
+        ))}
+      </div>
+      <div className="st-report__boxes">
+        <div className="st-report__box st-report__box--good">
+          <h3>Points forts</h3>
+          <ul>
+            {(r.strengths.length ? r.strengths : ['Rien de marquant sur cette période.']).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="st-report__box st-report__box--watch">
+          <h3>À surveiller</h3>
+          <ul>
+            {(r.watch.length ? r.watch : ['Rien à signaler.']).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="st-report__bottom">
+        <div>
+          <h3>
+            {s.can_finance ? 'Commandé et encaissé' : 'Commandes'} {GROUP_TITLE[s.group]}
+          </h3>
+          <LineChart s={s} height={190} width={400} />
+        </div>
+        <div>
+          <h3>En bref</h3>
+          {r.brief.length === 0 ? (
+            <p className="v3-hint">Aucune vente sur la période.</p>
+          ) : (
+            r.brief.map(([k, v]) => <Kv key={k} k={k} v={v} />)
+          )}
+        </div>
+      </div>
+      <footer className="st-report__foot">
+        <span>MON MOOD. · Rapport de la boutique</span>
+        <span>Comparaison : {rangeLabel(s.prev_from, s.prev_to)}</span>
+      </footer>
+    </article>
+  )
+}

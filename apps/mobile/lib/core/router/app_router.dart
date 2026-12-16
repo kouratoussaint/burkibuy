@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/legal/legal_page.dart';
 import '../../features/legal/terms_update_page.dart';
 import '../../features/profile/presentation/delete_account_page.dart';
-import '../../features/dashboard/presentation/admin_dashboard_page.dart';
+import '../../features/stats/presentation/stats_page.dart';
 import '../../features/customers/presentation/admin_customer_page.dart';
 import '../../features/customers/presentation/admin_customers_page.dart';
 import '../../features/orders/presentation/admin/admin_payments_page.dart';
@@ -222,7 +222,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AdminCustomerPage(customerId: state.pathParameters['id']!),
       ),
       GoRoute(path: AdminPaymentsPage.route, builder: (_, _) => const AdminPaymentsPage()),
-      GoRoute(path: AdminDashboardPage.route, builder: (_, _) => const AdminDashboardPage()),
+      GoRoute(path: AdminStatsPage.route, builder: (_, _) => const AdminStatsPage()),
       GoRoute(
         path: AdminOrderPage.route,
         builder: (_, state) => AdminOrderPage(orderId: state.pathParameters['id']!),
