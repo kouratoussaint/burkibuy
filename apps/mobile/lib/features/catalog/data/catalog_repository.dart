@@ -73,7 +73,8 @@ class ProductSummary {
     required this.status,
     this.categoryName,
     this.thumbPath,
-    this.variantCount = 0,
+    this.colorCount = 0,
+    this.sizeCount = 0,
     this.priceFcfa,
     this.promoFcfa,
     this.stock,
@@ -90,10 +91,17 @@ class ProductSummary {
       status: PublicationStatus.parse(j['status'] as String),
       categoryName: (j['categories'] as Map<String, dynamic>?)?['name'] as String?,
       thumbPath: media.isEmpty ? null : media.first['path'] as String,
-      variantCount: variants.isEmpty ? 0 : (variants.first['count'] as num).toInt(),
+      colorCount: {
+        for (final v in variants)
+          if (v['archived_at'] == null && v['color_name'] != null) (v['color_name'] as String).toLowerCase(),
+      }.length,
+      sizeCount: {
+        for (final v in variants)
+          if (v['archived_at'] == null && v['size'] != null) (v['size'] as String).toUpperCase(),
+      }.length,
       priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
       promoFcfa: _activePromo(j),
-      stock: _available(j['stock'] as List<dynamic>?),
+      stock: _available(j['product_stock']),
       categoryId: j['category_id'] as String?,
     );
   }
@@ -109,20 +117,11 @@ class ProductSummary {
     return promo;
   }
 
-  /// Disponible (en main − réservé) sur toutes les variantes ; null si le stock n'est pas lisible.
-  static int? _available(List<dynamic>? rows) {
-    if (rows == null) return null;
-    var total = 0;
-    var seen = false;
-    for (final r in rows.cast<Map<String, dynamic>>()) {
-      final l = r['stock_levels'];
-      final m = l is List ? (l.isEmpty ? null : l.first) : l;
-      if (m is Map<String, dynamic>) {
-        seen = true;
-        total += (m['on_hand'] as num).toInt() - (m['reserved'] as num).toInt();
-      }
-    }
-    return seen ? total : null;
+  /// Disponible (en main − réservé) de l'article ; null si le stock n'est pas lisible (permission).
+  static int? _available(Object? row) {
+    final m = row is List ? (row.isEmpty ? null : row.first) : row;
+    if (m is! Map<String, dynamic>) return null;
+    return (m['on_hand'] as num).toInt() - (m['reserved'] as num).toInt();
   }
 
   final String id;
@@ -131,7 +130,15 @@ class ProductSummary {
   final PublicationStatus status;
   final String? categoryName;
   final String? thumbPath;
-  final int variantCount;
+  final int colorCount;
+  final int sizeCount;
+
+  /// « 3 couleurs · 5 tailles ».
+  String get optionsLabel {
+    final c = colorCount == 0 ? 'couleur unique' : '$colorCount couleur${colorCount > 1 ? 's' : ''}';
+    final z = sizeCount == 0 ? 'taille unique' : '$sizeCount taille${sizeCount > 1 ? 's' : ''}';
+    return '$c · $z';
+  }
 
   /// Prix de l'article, prix promo en cours (l'ancien prix s'affiche barré), stock disponible (console v3).
   final int? priceFcfa;
@@ -360,8 +367,8 @@ class CatalogRepository {
         .from('products')
         .select(
           'id, slug, name, status, category_id, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, '
-          'categories(name), product_media(path, position), product_variants(count), '
-          'stock:product_variants(stock_levels(on_hand, reserved))',
+          'categories(name), product_media(path, position), product_variants(size, color_name, archived_at), '
+          'product_stock(on_hand, reserved)',
         );
     if (status != null) query = query.eq('status', status.name);
     if (search.trim().isNotEmpty) {
@@ -393,28 +400,57 @@ class CatalogRepository {
     return row['id'] as String;
   });
 
-  /// Nouvel article (brouillon) avec ses tailles, couleurs et stock initial, en une transaction (D72).
-  Future<String> createProductWithVariants(ProductDetail p, List<VariantDraft> variants) => _guard(() async {
+  /// Couleurs, tailles, prix par taille et stock d'un article (D73).
+  Future<ProductOptions> productOptions(String productId) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('product_options', params: {'p_product_id': productId});
+    return ProductOptions.fromJson(r);
+  });
+
+  /// Enregistre couleurs, tailles et prix par taille ; le serveur tient les combinaisons couleur × taille.
+  Future<ProductOptions> setProductOptions(
+    String productId, {
+    required List<ColorOption> colors,
+    required List<String> sizes,
+    required Map<String, int> sizePrices,
+  }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
-      'create_product_with_variants',
-      params: {'p_product': p.toRow(), 'p_variants': variants.map(variantDraftJson).toList()},
+      'set_product_options',
+      params: {
+        'p_product_id': productId,
+        'p_colors': [for (final c in colors) c.toJson()],
+        'p_sizes': sizes,
+        'p_size_prices': sizePrices,
+      },
+    );
+    return ProductOptions.fromJson(r);
+  });
+
+  /// Nouvel article (brouillon) avec couleurs, tailles, prix par taille et stock de départ, en une transaction.
+  Future<String> createProductFull(
+    ProductDetail p, {
+    required List<ColorOption> colors,
+    required List<String> sizes,
+    required Map<String, int> sizePrices,
+    int stock = 0,
+    int threshold = 0,
+  }) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'create_product_full',
+      params: {
+        'p_product': p.toRow(),
+        'p_colors': [for (final c in colors) c.toJson()],
+        'p_sizes': sizes,
+        'p_size_prices': sizePrices,
+        'p_stock': stock,
+        'p_threshold': threshold,
+      },
     );
     return r['id'] as String;
   });
 
-  /// Article existant : ajoute des tailles × couleurs (combinaisons déjà présentes ignorées) et leur stock.
-  Future<({int added, int skipped, int units})> addVariants(String productId, List<VariantDraft> variants) =>
-      _guard(() async {
-        final r = await _client.rpc<Map<String, dynamic>>(
-          'add_variants',
-          params: {'p_product_id': productId, 'p_variants': variants.map(variantDraftJson).toList()},
-        );
-        return (
-          added: (r['added'] as num).toInt(),
-          skipped: (r['skipped'] as num).toInt(),
-          units: (r['units'] as num).toInt(),
-        );
-      });
+  /// Photo rattachée à une couleur (null = toutes couleurs).
+  Future<void> setMediaColor(String mediaId, String? color) =>
+      _guard(() => _client.rpc<dynamic>('set_media_color', params: {'p_media_id': mediaId, 'p_color': color}));
 
   Future<void> updateProduct(String id, Map<String, dynamic> patch) => _guard(() async {
     await _client.from('products').update(patch).eq('id', id);
@@ -448,16 +484,6 @@ class CatalogRepository {
       await _client.from('product_variants').update(v.toRow()).eq('id', v.id!);
     }
   });
-
-  /// Crée en une fois les variantes de taille (S à XXXXL) ; renvoie le nombre de variantes ajoutées.
-  Future<int> createSizeVariants(String productId, List<String> sizes, {String? colorName, String? colorHex}) =>
-      _guard(() async {
-        final n = await _client.rpc<int>(
-          'create_size_variants',
-          params: {'p_product_id': productId, 'p_sizes': sizes, 'p_color_name': colorName, 'p_color_hex': colorHex},
-        );
-        return n;
-      });
 
   Future<void> archiveVariant(String id) => _guard(() async {
     await _client
@@ -542,30 +568,27 @@ enum StockAlert {
   final String label;
 }
 
+/// Stock d'un article (D73) : un stock global, quelles que soient la couleur et la taille commandées.
 class StockRow {
   const StockRow({
-    required this.variantId,
+    required this.productId,
     required this.productName,
-    required this.sku,
-    this.productId = '',
     required this.onHand,
     required this.reserved,
     required this.available,
     required this.threshold,
     required this.alert,
-    this.size,
-    this.colorName,
-    this.colorHex,
+    this.thumbPath,
+    this.colors = 0,
+    this.sizes = 0,
   });
 
   factory StockRow.fromJson(Map<String, dynamic> j) => StockRow(
-    variantId: j['variant_id'] as String,
-    productId: j['product_id'] as String? ?? '',
+    productId: j['product_id'] as String,
     productName: j['product_name'] as String,
-    sku: j['sku'] as String,
-    size: j['size'] as String?,
-    colorName: j['color_name'] as String?,
-    colorHex: j['color_hex'] as String?,
+    thumbPath: j['thumb_path'] as String?,
+    colors: (j['colors'] as num? ?? 0).toInt(),
+    sizes: (j['sizes'] as num? ?? 0).toInt(),
     onHand: (j['on_hand'] as num).toInt(),
     reserved: (j['reserved'] as num).toInt(),
     available: (j['available'] as num).toInt(),
@@ -573,20 +596,23 @@ class StockRow {
     alert: StockAlert.values.byName(j['alert'] as String),
   );
 
-  final String variantId;
   final String productId;
   final String productName;
-  final String sku;
-  final String? size;
-  final String? colorName;
-  final String? colorHex;
+  final String? thumbPath;
+  final int colors;
+  final int sizes;
   final int onHand;
   final int reserved;
   final int available;
   final int threshold;
   final StockAlert alert;
 
-  String get variantLabel => [size, colorName].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+  /// « 3 couleurs · 5 tailles », « 2 couleurs · taille unique ».
+  String get optionsLabel {
+    final c = colors == 0 ? 'couleur unique' : '$colors couleur${colors > 1 ? 's' : ''}';
+    final z = sizes == 0 ? 'taille unique' : '$sizes taille${sizes > 1 ? 's' : ''}';
+    return '$c · $z';
+  }
 }
 
 class StockMovement {
@@ -598,9 +624,13 @@ class StockMovement {
     required this.createdAt,
     this.note,
     this.actorName,
+    this.orderNumber,
+    this.variantLabel,
   });
 
   factory StockMovement.fromJson(Map<String, dynamic> j) => StockMovement(
+    orderNumber: j['order_number'] as String?,
+    variantLabel: j['variant_label'] as String?,
     kind: j['kind'] as String,
     quantity: (j['quantity'] as num).toInt(),
     onHandAfter: (j['on_hand_after'] as num).toInt(),
@@ -616,6 +646,8 @@ class StockMovement {
   final int reservedAfter;
   final String? note;
   final String? actorName;
+  final String? orderNumber;
+  final String? variantLabel;
   final DateTime createdAt;
 
   String get label => switch (kind) {
@@ -628,7 +660,7 @@ class StockMovement {
   };
 }
 
-/// Stock des articles vierges : fonctions serveur (stock.read / stock.manage).
+/// Stock des articles (un stock global par article, D73) : fonctions serveur (stock.read / stock.manage).
 class StockRepository {
   StockRepository(this._client);
 
@@ -654,25 +686,25 @@ class StockRepository {
     return rows.cast<Map<String, dynamic>>().map(StockRow.fromJson).toList();
   });
 
-  Future<void> receive(String variantId, int quantity, String? note) => _guard(
+  Future<void> receive(String productId, int quantity, String? note) => _guard(
     () => _client.rpc<dynamic>(
       'stock_receive',
-      params: {'p_variant_id': variantId, 'p_quantity': quantity, 'p_note': note},
+      params: {'p_product_id': productId, 'p_quantity': quantity, 'p_note': note},
     ),
   );
 
-  Future<void> count(String variantId, int counted, String? note) => _guard(
+  Future<void> count(String productId, int counted, String? note) => _guard(
     () =>
-        _client.rpc<dynamic>('stock_count', params: {'p_variant_id': variantId, 'p_counted': counted, 'p_note': note}),
+        _client.rpc<dynamic>('stock_count', params: {'p_product_id': productId, 'p_counted': counted, 'p_note': note}),
   );
 
-  /// Plusieurs variantes en une transaction : entrée (+quantité) ou quantité fixée (inventaire).
-  Future<int> applyMany(List<({String variantId, bool add, int quantity})> items, {String? note}) => _guard(() async {
+  /// Plusieurs articles en une transaction : entrée (+quantité) ou quantité fixée (inventaire).
+  Future<int> applyMany(List<({String productId, bool add, int quantity})> items, {String? note}) => _guard(() async {
     final n = await _client.rpc<dynamic>(
       'stock_apply_many',
       params: {
         'p_items': [
-          for (final i in items) {'variant_id': i.variantId, 'mode': i.add ? 'add' : 'set', 'quantity': i.quantity},
+          for (final i in items) {'product_id': i.productId, 'mode': i.add ? 'add' : 'set', 'quantity': i.quantity},
         ],
         'p_note': note,
       },
@@ -680,12 +712,12 @@ class StockRepository {
     return (n as num).toInt();
   });
 
-  Future<void> setThreshold(String variantId, int threshold) => _guard(
-    () => _client.rpc<dynamic>('stock_set_threshold', params: {'p_variant_id': variantId, 'p_threshold': threshold}),
+  Future<void> setThreshold(String productId, int threshold) => _guard(
+    () => _client.rpc<dynamic>('stock_set_threshold', params: {'p_product_id': productId, 'p_threshold': threshold}),
   );
 
-  Future<List<StockMovement>> history(String variantId) => _guard(() async {
-    final rows = await _client.rpc<List<dynamic>>('stock_history', params: {'p_variant_id': variantId, 'p_limit': 50});
+  Future<List<StockMovement>> history(String productId) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('stock_history', params: {'p_product_id': productId, 'p_limit': 50});
     return rows.cast<Map<String, dynamic>>().map(StockMovement.fromJson).toList();
   });
 }

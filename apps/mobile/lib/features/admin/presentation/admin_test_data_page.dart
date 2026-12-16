@@ -154,7 +154,7 @@ class _AdminTestDataPageState extends ConsumerState<AdminTestDataPage> {
                 ),
                 box(
                   'Articles et photos',
-                  '${_n(s.products, 'article', 'articles')}, ${_n(s.photos, 'photo', 'photos')}, variantes et stock',
+                  '${_n(s.products, 'article', 'articles')}, ${_n(s.photos, 'photo', 'photos')}, couleurs, tailles et stock',
                   _c.products,
                   (v) => setState(
                     () => _c = (

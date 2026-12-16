@@ -22,7 +22,8 @@ const _tshirt = ProductSummary(
   name: 'T-shirt unisexe',
   status: PublicationStatus.published,
   categoryName: 'T-shirts',
-  variantCount: 3,
+  colorCount: 2,
+  sizeCount: 3,
 );
 const _mug = ProductSummary(id: 'p2', slug: 'mug-blanc', name: 'Mug blanc', status: PublicationStatus.draft);
 
@@ -30,7 +31,6 @@ void main() {
   setUpAll(
     () => registerFallbackValue(const ProductDetail(id: '', slug: '', name: '', status: PublicationStatus.draft)),
   );
-  setUpAll(() => registerFallbackValue(<VariantDraft>[]));
 
   group('Utilitaires (identiques à l\'admin Web)', () {
     test('adresse web sans accents', () {
@@ -68,12 +68,10 @@ void main() {
       ).thenAnswer(
         (_) async => const [
           StockRow(
-            variantId: 'v1',
             productId: 'p1',
             productName: 'T-shirt unisexe',
-            sku: 'TS-M-BLANC',
-            size: 'M',
-            colorName: 'Blanc',
+            colors: 2,
+            sizes: 3,
             onHand: 8,
             reserved: 12,
             available: -4,
@@ -81,21 +79,17 @@ void main() {
             alert: StockAlert.shortage,
           ),
           StockRow(
-            variantId: 'v2',
-            productId: 'p1',
-            productName: 'T-shirt unisexe',
-            sku: 'TS-L-BLANC',
-            size: 'L',
-            colorName: 'Blanc',
-            onHand: 3,
+            productId: 'p2',
+            productName: 'Mug blanc',
+            onHand: 20,
             reserved: 0,
-            available: 3,
+            available: 20,
             threshold: 5,
-            alert: StockAlert.reorder,
+            alert: StockAlert.ok,
           ),
         ],
       );
-      when(() => stock.history('v1')).thenAnswer((_) async => const []);
+      when(() => stock.history(any())).thenAnswer((_) async => const []);
       when(() => repo.publicUrl(any())).thenReturn('https://cdn.test/x.webp');
       when(
         () => repo.listProducts(
@@ -136,11 +130,11 @@ void main() {
       return router;
     }
 
-    testWidgets('liste les produits avec catégorie, variantes et statut', (tester) async {
+    testWidgets('liste les produits avec catégorie, couleurs, tailles et statut', (tester) async {
       await pump(tester, AdminCatalogPage.route);
       expect(find.text('T-shirt unisexe'), findsOneWidget);
-      expect(find.text('T-shirts · 3 variantes'), findsOneWidget);
-      expect(find.text('Sans catégorie · 0 variante'), findsOneWidget);
+      expect(find.text('T-shirts · 2 couleurs · 3 tailles'), findsOneWidget);
+      expect(find.text('Sans catégorie · couleur unique · taille unique'), findsOneWidget);
       expect(find.text('Publié'), findsOneWidget);
       expect(find.text('Brouillon'), findsWidgets);
     });
@@ -152,8 +146,19 @@ void main() {
       verify(() => repo.listProducts(search: '', status: PublicationStatus.draft)).called(1);
     });
 
-    testWidgets('« + » ouvre la création ; tailles, couleurs et stock saisis avec l\'article (D72)', (tester) async {
-      when(() => repo.createProductWithVariants(any(), any())).thenAnswer((_) async => 'p9');
+    testWidgets('« + » ouvre la création ; stock, couleurs, tailles et prix par taille saisis avec l\'article (D73)', (
+      tester,
+    ) async {
+      when(
+        () => repo.createProductFull(
+          any(),
+          colors: any(named: 'colors'),
+          sizes: any(named: 'sizes'),
+          sizePrices: any(named: 'sizePrices'),
+          stock: any(named: 'stock'),
+          threshold: any(named: 'threshold'),
+        ),
+      ).thenAnswer((_) async => 'p9');
       when(() => repo.getProduct('p9')).thenAnswer(
         (_) async => const ProductDetail(
           id: 'p9',
@@ -162,125 +167,156 @@ void main() {
           status: PublicationStatus.draft,
         ),
       );
+      when(() => repo.productOptions('p9')).thenAnswer((_) async => const ProductOptions(onHand: 20, threshold: 4));
       when(() => repo.listVariants('p9')).thenAnswer((_) async => const []);
       when(() => repo.listMedia('p9')).thenAnswer((_) async => const []);
       await pump(tester, AdminCatalogPage.route);
-      await tester.binding.setSurfaceSize(const Size(360, 3200));
+      await tester.binding.setSurfaceSize(const Size(360, 3600));
       await tester.tap(find.byTooltip('Ajouter un produit'));
       await tester.pumpAndSettle();
       expect(find.text('Nouveau produit'), findsOneWidget);
-      expect(find.text('Tailles, couleurs et stock'), findsOneWidget);
-      await tester.enterText(find.byType(TextFormField).first, 'Casquette Faso');
-      await tester.tap(find.byKey(const ValueKey('vb-size-M')));
-      await tester.tap(find.byKey(const ValueKey('vb-size-L')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('vb-color-0')), 'Noir');
-      await tester.tap(find.byKey(const ValueKey('vb-add-color')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('vb-color-1')), 'Blanc');
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('vb-same')), '3');
-      await tester.tap(find.byKey(const ValueKey('vb-same-apply')));
-      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextFormField, 'Ex. T-shirt unisexe'), 'Casquette Faso');
       await tester.enterText(
-        find.descendant(of: find.byKey(const ValueKey('vb-qty-M|noir')), matching: find.byType(TextField)),
-        '5',
+        find.descendant(of: find.byKey(const ValueKey('start-stock')), matching: find.byType(TextField)),
+        '20',
       );
+      await tester.enterText(
+        find.descendant(of: find.byKey(const ValueKey('start-threshold')), matching: find.byType(TextField)),
+        '4',
+      );
+      await tester.tap(find.byKey(const ValueKey('add-color')));
       await tester.pumpAndSettle();
-      expect(find.text('Quantité en stock (4 variantes, 14 pièces)'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('color-name-0')), 'Noir');
+      await tester.tap(find.byKey(const ValueKey('size-M')));
+      await tester.tap(find.byKey(const ValueKey('size-L')));
+      await tester.pumpAndSettle();
+      expect(find.text('Couleurs disponibles (1)'), findsOneWidget);
+      expect(find.text('Tailles disponibles (2)'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('size-price-L')), '6000');
       await tester.tap(find.text('Créer le produit'));
       await tester.pumpAndSettle();
-      final captured = verify(() => repo.createProductWithVariants(captureAny(), captureAny())).captured;
+      final captured = verify(
+        () => repo.createProductFull(
+          captureAny(),
+          colors: captureAny(named: 'colors'),
+          sizes: captureAny(named: 'sizes'),
+          sizePrices: captureAny(named: 'sizePrices'),
+          stock: captureAny(named: 'stock'),
+          threshold: captureAny(named: 'threshold'),
+        ),
+      ).captured;
       expect((captured[0] as ProductDetail).slug, 'casquette-faso');
-      expect(captured[1], [
-        (size: 'M', colorName: 'Noir', colorHex: '#111827', quantity: 5),
-        (size: 'L', colorName: 'Noir', colorHex: '#111827', quantity: 3),
-        (size: 'M', colorName: 'Blanc', colorHex: '#FFFFFF', quantity: 3),
-        (size: 'L', colorName: 'Blanc', colorHex: '#FFFFFF', quantity: 3),
-      ]);
-      expect(find.text('Variantes (0)'), findsOneWidget);
+      expect([for (final c in captured[1] as List<ColorOption>) (c.name, c.hex, c.from)], [('Noir', '#FFFFFF', null)]);
+      expect(captured[2], ['M', 'L']);
+      expect(captured[3], {'L': 6000});
+      expect(captured[4], 20);
+      expect(captured[5], 4);
       expect(find.text('Publier'), findsOneWidget);
+      expect(find.text('Seuil d’alerte : 4'), findsOneWidget);
     });
 
-    testWidgets('création sans la permission « Stock » : quantités masquées', (tester) async {
+    testWidgets('création sans la permission « Stock » : stock de départ masqué', (tester) async {
       perms = {'catalog.manage'};
       await pump(tester, AdminProductEditorPage.routeFor(null));
       await tester.binding.setSurfaceSize(const Size(360, 3200));
       await tester.pumpAndSettle();
-      expect(find.text('Variantes (1)'), findsOneWidget);
-      expect(find.textContaining('Les quantités se saisissent dans Stock'), findsOneWidget);
-      expect(find.byKey(const ValueKey('vb-qty-|')), findsNothing);
+      expect(find.byKey(const ValueKey('start-stock')), findsNothing);
+      expect(find.textContaining('L’article démarre à 0'), findsOneWidget);
     });
 
-    testWidgets('fiche produit : variantes avec interrupteur de disponibilité', (tester) async {
+    testWidgets('fiche article : stock global, couleurs renommées, tailles et prix par taille', (tester) async {
       when(() => repo.getProduct('p1')).thenAnswer(
         (_) async => const ProductDetail(
           id: 'p1',
           slug: 't-shirt-unisexe',
           name: 'T-shirt unisexe',
           status: PublicationStatus.published,
+          priceFcfa: 5000,
         ),
       );
-      when(() => repo.listVariants('p1')).thenAnswer(
-        (_) async => const [
-          ProductVariant(
-            id: 'v1',
-            productId: 'p1',
-            sku: 'T-SHIRT-UNISEXE-M-BLANC',
-            size: 'M',
-            colorName: 'Blanc',
-            colorHex: '#FFFFFF',
-          ),
-        ],
+      when(() => repo.productOptions('p1')).thenAnswer(
+        (_) async => const ProductOptions(
+          colors: [ColorOption(name: 'Blanc', hex: '#FFFFFF', photos: 2)],
+          sizes: ['M', 'L'],
+          sizePrices: {'L': 5500},
+          onHand: 8,
+          reserved: 2,
+          threshold: 5,
+        ),
       );
+      when(() => repo.listVariants('p1')).thenAnswer((_) async => const []);
       when(() => repo.listMedia('p1')).thenAnswer((_) async => const []);
+      when(() => repo.updateProduct(any(), any())).thenAnswer((_) async {});
+      when(
+        () => repo.setProductOptions(
+          any(),
+          colors: any(named: 'colors'),
+          sizes: any(named: 'sizes'),
+          sizePrices: any(named: 'sizePrices'),
+        ),
+      ).thenAnswer((_) async => const ProductOptions());
       await pump(tester, AdminProductEditorPage.routeFor('p1'));
-      expect(find.text('M · Blanc'), findsOneWidget);
-      expect(find.byType(Switch), findsOneWidget);
-      expect(find.text('Repasser en brouillon'), findsOneWidget);
-    });
-
-    testWidgets('Stocks : groupé par article ; entrée de stock sur une variante', (tester) async {
-      when(() => stock.receive('v1', 10, null)).thenAnswer((_) async {});
-      await pump(tester, AdminCatalogPage.route);
-      await tester.tap(find.text('Stocks'));
+      await tester.binding.setSurfaceSize(const Size(360, 3600));
       await tester.pumpAndSettle();
-      expect(find.text('T-shirt unisexe'), findsOneWidget, reason: 'une carte par article');
-      expect(find.text('Articles à commander'), findsOneWidget);
-      expect(find.text('Rupture : 1'), findsOneWidget);
-      expect(find.text('Stock bas : 1'), findsOneWidget);
-      await tester.tap(find.text('T-shirt unisexe'));
+      expect(find.text('En stock'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget, reason: '8 en stock − 2 réservés');
+      expect(find.text('2 photos'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing, reason: 'plus de variantes à gérer');
+      await tester.enterText(find.byKey(const ValueKey('color-name-0')), 'Blanc cassé');
+      await tester.tap(find.byKey(const ValueKey('size-XL')));
       await tester.pumpAndSettle();
-      expect(find.text('réservé 12 · dispo -4'), findsOneWidget);
-      await tester.tap(find.byTooltip('Historique et seuil').first);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Quantité reçue'), '10');
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
-      verify(() => stock.receive('v1', 10, null)).called(1);
+      final captured = verify(
+        () => repo.setProductOptions(
+          'p1',
+          colors: captureAny(named: 'colors'),
+          sizes: captureAny(named: 'sizes'),
+          sizePrices: captureAny(named: 'sizePrices'),
+        ),
+      ).captured;
+      expect([for (final c in captured[0] as List<ColorOption>) (c.name, c.from)], [('Blanc cassé', 'Blanc')]);
+      expect(captured[1], ['M', 'L', 'XL']);
+      expect(captured[2], {'L': 5500});
     });
 
-    testWidgets('Stocks : toutes les variantes d\'un coup, puis une seule, en une opération', (tester) async {
-      when(() => stock.applyMany(any(), note: any(named: 'note'))).thenAnswer((_) async => 2);
+    testWidgets('Stock : une ligne par article ; réception sur l\'article', (tester) async {
+      when(() => stock.receive('p1', 10, null)).thenAnswer((_) async {});
       await pump(tester, AdminCatalogPage.route);
       await tester.tap(find.text('Stocks'));
       await tester.pumpAndSettle();
+      expect(find.text('T-shirt unisexe'), findsOneWidget, reason: 'une ligne par article');
+      expect(find.text('2 couleurs · 3 tailles · seuil 5'), findsOneWidget);
+      expect(find.text('12 réservés'), findsOneWidget);
+      expect(find.text('28'), findsOneWidget, reason: 'pièces en stock : 8 + 20');
+      await tester.tap(find.byKey(const ValueKey('stock-filter-low')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mug blanc'), findsNothing);
       await tester.tap(find.text('T-shirt unisexe'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('bulk-p1')), '10');
-      await tester.tap(find.byKey(const ValueKey('bulk-apply-p1')));
+      expect(find.text('Disponible'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('stock-value')), '10');
+      await tester.tap(find.byKey(const ValueKey('stock-save')));
       await tester.pumpAndSettle();
-      expect(find.text('18'), findsOneWidget, reason: '8 + 10');
-      expect(find.text('13'), findsOneWidget, reason: '3 + 10');
-      await tester.tap(find.descendant(of: find.byKey(const ValueKey('step-v2')), matching: find.byIcon(Icons.add)));
+      verify(() => stock.receive('p1', 10, null)).called(1);
+    });
+
+    testWidgets('Stock : inventaire d\'un article depuis la barre du bas', (tester) async {
+      when(() => stock.count('p2', 18, null)).thenAnswer((_) async {});
+      await pump(tester, AdminCatalogPage.route);
+      await tester.tap(find.text('Stocks'));
       await tester.pumpAndSettle();
-      expect(find.text('14'), findsOneWidget);
-      await tester.tap(find.text('Enregistrer (2)'));
+      await tester.tap(find.byKey(const ValueKey('stock-bar-count')));
       await tester.pumpAndSettle();
-      final items =
-          verify(() => stock.applyMany(captureAny(), note: any(named: 'note'))).captured.single
-              as List<({String variantId, bool add, int quantity})>;
-      expect(items, [(variantId: 'v1', add: true, quantity: 10), (variantId: 'v2', add: true, quantity: 11)]);
+      await tester.tap(find.text('Mug blanc').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Quantité comptée en stock'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('stock-value')), '18');
+      await tester.pumpAndSettle();
+      expect(find.text('Écart enregistré : -2'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stock-save')));
+      await tester.pumpAndSettle();
+      verify(() => stock.count('p2', 18, null)).called(1);
     });
 
     testWidgets('Responsable production (stock sans catalogue) : seule la section Stocks', (tester) async {
@@ -289,9 +325,6 @@ void main() {
       expect(find.text('Produits'), findsNothing);
       expect(find.text('Stocks'), findsOneWidget);
       expect(find.text('T-shirt unisexe'), findsOneWidget);
-      await tester.tap(find.text('T-shirt unisexe'));
-      await tester.pumpAndSettle();
-      expect(find.text('M · Blanc'), findsOneWidget);
       verifyNever(
         () => repo.listProducts(
           search: any(named: 'search'),

@@ -52,6 +52,29 @@ void main() {
       expect(ts.imagesFor('v1').map((m) => m.id), ['m1', 'm2']);
     });
 
+    test('photos par couleur : une photo rattachée à « Blanc · M » s\'affiche aussi pour « Blanc · L » (D73)', () {
+      final json = {
+        ...shopCatalogJson,
+        'products': [
+          for (final p in shopCatalogJson['products']! as List)
+            if ((p as Map<String, dynamic>)['id'] == 'p-ts')
+              {
+                ...p,
+                'product_media': [
+                  {'id': 'mb', 'variant_id': 'v1', 'kind': 'photo', 'path': 'products/p-ts/b.webp', 'position': 1},
+                  {'id': 'mn', 'variant_id': 'v3', 'kind': 'photo', 'path': 'products/p-ts/n.webp', 'position': 2},
+                  {'id': 'mc', 'variant_id': null, 'kind': 'photo', 'path': 'products/p-ts/c.webp', 'position': 3},
+                ],
+              }
+            else
+              p,
+        ],
+      };
+      final t = ShopCatalog.fromJson(json).productById('p-ts')!;
+      expect(t.imagesFor('v2').map((m) => m.id), ['mb', 'mc']);
+      expect(t.imagesFor('v3').map((m) => m.id), ['mn', 'mc']);
+    });
+
     test('recherche sans accents, sur le nom, la description et la catégorie', () {
       expect(const ShopFilter(query: 'ETE').apply(c).map((p) => p.id), ['p-ts']);
       expect(const ShopFilter(query: 'tshirt').apply(c).map((p) => p.id), ['p-ts'], reason: 'faute tolérée (10.3)');

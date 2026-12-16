@@ -70,7 +70,7 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
                   ExportColumn('Article', (p) => p.name, width: 30),
                   ExportColumn('Catégorie', (p) => p.categoryName ?? '', width: 16),
                   ExportColumn('Statut', (p) => p.status.label, width: 12),
-                  ExportColumn('Variantes', (p) => p.variantCount, width: 10),
+                  ExportColumn('Couleurs et tailles', (p) => p.optionsLabel, width: 22),
                   ExportColumn('Prix (FCFA)', (p) => p.priceFcfa, money: true),
                   ExportColumn('Promotion (FCFA)', (p) => p.promoFcfa, money: true, width: 16),
                   ExportColumn('Stock', (p) => p.stock, width: 9),
@@ -85,9 +85,7 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
                 rows: await ref.read(stockOverviewProvider((search: '', alertOnly: false)).future),
                 columns: [
                   ExportColumn('Article', (r) => r.productName, width: 26),
-                  ExportColumn('Couleur', (r) => r.colorName ?? '', width: 12),
-                  ExportColumn('Taille', (r) => r.size ?? '', width: 8),
-                  ExportColumn('SKU', (r) => r.sku, width: 18),
+                  ExportColumn('Couleurs et tailles', (r) => r.optionsLabel, width: 22),
                   ExportColumn('En stock', (r) => r.onHand, width: 10),
                   ExportColumn('Réservé', (r) => r.reserved, width: 10),
                   ExportColumn('Disponible', (r) => r.available, width: 11),
@@ -305,10 +303,7 @@ class _ProductTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        [
-                          product.categoryName ?? 'Sans catégorie',
-                          '${product.variantCount} variante${product.variantCount > 1 ? 's' : ''}',
-                        ].join(' · '),
+                        [product.categoryName ?? 'Sans catégorie', product.optionsLabel].join(' · '),
                         style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
                       ),
                       const SizedBox(height: 4),

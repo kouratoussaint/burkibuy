@@ -166,7 +166,7 @@ void main() {
       expect(r.strengths.first, 'Encaissé en hausse de 10 % : 66 000 F, soit 73 % du commandé.');
       expect(r.strengths, contains('Tote bag MON MOOD. progresse de 150 %.'));
       expect(r.watch.first, '24 000 F restent à encaisser, dont 5 000 F de commandes déjà remises.');
-      expect(r.watch[1], '3 variantes sous leur seuil, dont 1 épuisée.');
+      expect(r.watch[1], '3 articles sous leur seuil, dont 1 épuisé.');
       expect(r.brief, contains(('Meilleur jour', 'Dimanche 13')));
       final noFinance = buildReport(Stats.fromJson(json(finance: false)), '7 jours');
       expect(noFinance.headline, '7 jours : 2 commandes de plus que la période précédente.');
@@ -302,7 +302,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('stats-tab-report')));
       await tester.pumpAndSettle();
       expect(find.text('Ce mois : l’encaissé progresse de 10 %.'), findsOneWidget);
-      expect(find.text('3 variantes sous leur seuil, dont 1 épuisée.'), findsOneWidget);
+      expect(find.text('3 articles sous leur seuil, dont 1 épuisé.'), findsOneWidget);
       expect(find.text('Édité par Koura Moussa'), findsOneWidget);
       expect(find.byKey(const ValueKey('stats-share-pdf')), findsOneWidget);
     });

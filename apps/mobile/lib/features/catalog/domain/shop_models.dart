@@ -275,9 +275,23 @@ class ShopProduct {
   );
 
   /// Photos d'une variante en premier, puis les photos communes.
+  /// Photos de la combinaison choisie : celles de sa couleur (rattachées à n'importe quelle combinaison de cette
+  /// couleur, D73), puis les photos communes ; toutes les photos si la couleur n'en a pas.
   List<ShopMedia> imagesFor(String? variantId) {
     if (variantId == null) return images;
-    final own = images.where((m) => m.variantId == variantId).toList();
+    String? colorOf(String? id) {
+      for (final v in variants) {
+        if (v.id == id) return (v.colorName ?? '').toLowerCase();
+      }
+      return null;
+    }
+
+    final color = colorOf(variantId);
+    final own = images
+        .where(
+          (m) => m.variantId != null && (m.variantId == variantId || (color != null && colorOf(m.variantId) == color)),
+        )
+        .toList();
     final common = images.where((m) => m.variantId == null).toList();
     return own.isEmpty ? images : [...own, ...common];
   }

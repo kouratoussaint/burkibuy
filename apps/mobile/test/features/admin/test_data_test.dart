@@ -45,7 +45,7 @@ void main() {
 
   testWidgets('articles cochés : commandes cochées d’office ; confirmation puis effacement', (tester) async {
     await pump(tester, {'settings.manage'});
-    expect(find.text('20 articles, 154 photos, variantes et stock'), findsOneWidget);
+    expect(find.text('20 articles, 154 photos, couleurs, tailles et stock'), findsOneWidget);
     await tester.tap(find.text('Articles et photos'));
     await tester.pump();
     expect(find.textContaining('cochées d’office'), findsOneWidget);

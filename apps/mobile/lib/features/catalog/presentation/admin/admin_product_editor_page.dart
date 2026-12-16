@@ -15,7 +15,7 @@ import '../../data/catalog_repository.dart';
 import '../../domain/catalog_helpers.dart';
 import 'admin_catalog_page.dart';
 import 'catalog_admin_providers.dart';
-import 'variant_builder.dart';
+import 'admin_stock_list.dart' show StockBoxes, StockSheet;
 
 /// Fiche produit de l'admin Android (création et modification). Pas de maquette dédiée :
 /// composants validés (tuiles UI-01, barre d'actions UI-02), comme la fiche de l'admin Web.
@@ -30,11 +30,12 @@ class AdminProductEditorPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (productId == null) return const _Editor(product: null);
+    if (productId == null) return const _Editor(product: null, options: null);
     final product = ref.watch(adminProductProvider(productId!));
-    return switch (product) {
-      AsyncData(:final value) => _Editor(key: ValueKey(value.id), product: value),
-      AsyncError(:final error) => Scaffold(
+    final options = ref.watch(adminOptionsProvider(productId!));
+    return switch ((product, options)) {
+      (AsyncData(value: final p), AsyncData(value: final o)) => _Editor(key: ValueKey(p.id), product: p, options: o),
+      (AsyncError(:final error), _) || (_, AsyncError(:final error)) => Scaffold(
         appBar: AppBar(),
         body: Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
@@ -52,9 +53,10 @@ class AdminProductEditorPage extends ConsumerWidget {
 }
 
 class _Editor extends ConsumerStatefulWidget {
-  const _Editor({super.key, required this.product});
+  const _Editor({super.key, required this.product, required this.options});
 
   final ProductDetail? product;
+  final ProductOptions? options;
 
   @override
   ConsumerState<_Editor> createState() => _EditorState();
@@ -75,14 +77,33 @@ class _EditorState extends ConsumerState<_Editor> {
   bool _saving = false;
   String? _error;
 
-  /// Création : tailles, couleurs et stock initial saisis avec l'article (D72).
-  final _builder = VariantBuilderController();
+  /// Couleurs (nom, teinte, nom enregistré pour suivre un renommage), tailles, prix par taille (D73).
+  late final List<_ColorRow> _colors = [
+    for (final c in widget.options?.colors ?? const <ColorOption>[])
+      _ColorRow(TextEditingController(text: c.name), c.hex ?? '#111827', c.name, c.photos),
+  ];
+  late final List<String> _sizes = [...?widget.options?.sizes];
+  late final Map<String, TextEditingController> _sizePrices = {
+    for (final e in (widget.options?.sizePrices ?? const <String, int>{}).entries)
+      e.key: TextEditingController(text: '${e.value}'),
+  };
+  final _customSize = TextEditingController();
+  final _startStock = TextEditingController();
+  final _startThreshold = TextEditingController();
 
   ProductDetail? get _product => widget.product;
 
   @override
   void dispose() {
-    _builder.dispose();
+    for (final c in _colors) {
+      c.name.dispose();
+    }
+    for (final c in _sizePrices.values) {
+      c.dispose();
+    }
+    _customSize.dispose();
+    _startStock.dispose();
+    _startThreshold.dispose();
     _name.dispose();
     _slug.dispose();
     _description.dispose();
@@ -141,13 +162,45 @@ class _EditorState extends ConsumerState<_Editor> {
   Future<void> _save() async {
     if (!(_form.currentState?.validate() ?? false)) return;
     final repo = ref.read(catalogRepositoryProvider);
+    final named = [
+      for (final c in _colors)
+        if (c.name.text.trim().isNotEmpty) c,
+    ];
+    if ({for (final c in named) c.name.text.trim().toLowerCase()}.length != named.length) {
+      setState(() => _error = 'Deux couleurs portent le même nom.');
+      return;
+    }
+    final colors = [
+      for (final c in named) ColorOption(name: c.name.text.trim(), hex: normalizeHex(c.hex), from: c.saved),
+    ];
+    final prices = <String, int>{
+      for (final s in _sizes)
+        if (parseFcfa(_sizePrices[s]?.text ?? '') != null) s: parseFcfa(_sizePrices[s]!.text)!,
+    };
+    final canStock = ref.read(myPermissionsProvider).value?.contains('stock.manage') ?? false;
     await _run(() async {
       if (_product == null) {
-        final id = await repo.createProductWithVariants(_draft(), _builder.drafts);
+        final id = await repo.createProductFull(
+          _draft(),
+          colors: colors,
+          sizes: _sizes,
+          sizePrices: prices,
+          stock: canStock ? int.tryParse(_startStock.text.trim()) ?? 0 : 0,
+          threshold: canStock ? int.tryParse(_startThreshold.text.trim()) ?? 0 : 0,
+        );
         if (mounted) context.pushReplacement(AdminProductEditorPage.routeFor(id));
       } else {
         await repo.updateProduct(_product!.id, _draft().toRow());
-        ref.invalidate(adminProductProvider(_product!.id));
+        await repo.setProductOptions(_product!.id, colors: colors, sizes: _sizes, sizePrices: prices);
+        setState(() {
+          for (final c in named) {
+            c.saved = c.name.text.trim();
+          }
+        });
+        ref
+          ..invalidate(adminProductProvider(_product!.id))
+          ..invalidate(adminOptionsProvider(_product!.id))
+          ..invalidate(stockOverviewProvider);
       }
     }, _product == null ? 'Produit créé : ajoutez ses photos' : 'Produit enregistré');
   }
@@ -201,6 +254,314 @@ class _EditorState extends ConsumerState<_Editor> {
     }
   }
 
+  Widget _hint(String t) => Text(t, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted));
+
+  /// Stock de l'article : en stock, réservé, disponible ; réception, inventaire et seuil (maquette SG-M-Article).
+  Widget _stockTile(ProductDetail? p) {
+    final canStock = ref.watch(myPermissionsProvider).value?.contains('stock.manage') ?? false;
+    final o = widget.options;
+    if (p == null || o == null) {
+      return MmTile(
+        title: 'Stock',
+        icon: Icons.inventory_2_outlined,
+        children: [
+          if (canStock)
+            Row(
+              children: [
+                Expanded(
+                  child: MmTextField(
+                    key: const ValueKey('start-stock'),
+                    label: 'Stock de départ',
+                    hint: '0',
+                    controller: _startStock,
+                    keyboardType: TextInputType.number,
+                    showLabelAbove: true,
+                  ),
+                ),
+                const SizedBox(width: MmSpace.s2),
+                Expanded(
+                  child: MmTextField(
+                    key: const ValueKey('start-threshold'),
+                    label: 'Seuil d’alerte',
+                    hint: '0',
+                    controller: _startThreshold,
+                    keyboardType: TextInputType.number,
+                    showLabelAbove: true,
+                  ),
+                ),
+              ],
+            )
+          else
+            _hint('Le stock se saisit dans Stock (permission « Stock »). L’article démarre à 0.'),
+          _hint(
+            'Un seul stock pour l’article : chaque commande retire sa quantité, quelle que soit la couleur ou '
+            'la taille choisie par le client.',
+          ),
+        ],
+      );
+    }
+    final row = StockRow(
+      productId: p.id,
+      productName: p.name,
+      onHand: o.onHand,
+      reserved: o.reserved,
+      available: o.available,
+      threshold: o.threshold,
+      alert: o.available < 0
+          ? StockAlert.shortage
+          : o.available == 0
+          ? StockAlert.out
+          : o.available <= o.threshold
+          ? StockAlert.reorder
+          : StockAlert.ok,
+      colors: o.colors.length,
+      sizes: o.sizes.length,
+    );
+    Future<void> open() async {
+      final changed = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: MmColors.tile,
+        builder: (_) => StockSheet(row: row, canManage: canStock),
+      );
+      if (changed ?? false) {
+        ref
+          ..invalidate(adminOptionsProvider(p.id))
+          ..invalidate(stockOverviewProvider);
+        if (mounted) MmToast.show(context, 'Stock mis à jour', kind: MmBannerKind.success);
+      }
+    }
+
+    return MmTile(
+      title: 'Stock',
+      icon: Icons.inventory_2_outlined,
+      children: [
+        StockBoxes(onHand: o.onHand, reserved: o.reserved, threshold: o.threshold),
+        Text('Seuil d’alerte : ${o.threshold}', style: const TextStyle(fontSize: 13.5, color: MmColors.inkMuted)),
+        OutlinedButton.icon(
+          key: const ValueKey('editor-stock'),
+          onPressed: open,
+          icon: Icon(canStock ? Icons.add : Icons.history, size: 18),
+          label: Text(canStock ? 'Réception, inventaire, seuil' : 'Historique'),
+        ),
+        _hint(
+          'Un seul stock pour l’article : chaque commande retire sa quantité, quelle que soit la couleur ou la '
+          'taille choisie par le client.',
+        ),
+      ],
+    );
+  }
+
+  Widget _colorsTile() {
+    final named = _colors.where((c) => c.name.text.trim().isNotEmpty).length;
+    return MmTile(
+      title: 'Couleurs disponibles ($named)',
+      icon: Icons.palette_outlined,
+      trailing: TextButton.icon(
+        key: const ValueKey('add-color'),
+        onPressed: () => setState(() => _colors.add(_ColorRow(TextEditingController(), '#FFFFFF', null, 0))),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Ajouter'),
+      ),
+      children: [
+        if (_colors.isEmpty) _hint('Aucune couleur : article d’une seule couleur.'),
+        for (var i = 0; i < _colors.length; i++)
+          Row(
+            children: [
+              Semantics(
+                button: true,
+                label: 'Teinte de la couleur ${i + 1}',
+                child: InkWell(
+                  key: ValueKey('color-hex-$i'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _pickHex(_colors[i]),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: _hexColor(_colors[i].hex),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: MmColors.border),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: MmSpace.s2),
+              Expanded(
+                child: TextField(
+                  key: ValueKey('color-name-$i'),
+                  controller: _colors[i].name,
+                  maxLength: 40,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(hintText: 'Nom (ex. Noir)', counterText: '', isDense: true),
+                ),
+              ),
+              if (_colors[i].photos > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: _hint('${_colors[i].photos} photo${_colors[i].photos > 1 ? 's' : ''}'),
+                ),
+              IconButton(
+                tooltip: 'Retirer la couleur',
+                onPressed: () => setState(() => _colors.removeAt(i).name.dispose()),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _sizesTile() {
+    final all = [...builderSizes, ..._sizes.where((x) => !builderSizes.contains(x))];
+    void addCustom() {
+      final v = _customSize.text.trim().toUpperCase();
+      if (v.isNotEmpty && v.length <= 20 && !_sizes.contains(v)) setState(() => _sizes.add(v));
+      _customSize.clear();
+    }
+
+    return MmTile(
+      title: 'Tailles disponibles (${_sizes.length})',
+      icon: Icons.straighten,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final z in all)
+              FilterChip(
+                key: ValueKey('size-$z'),
+                label: Text(z),
+                selected: _sizes.contains(z),
+                showCheckmark: false,
+                selectedColor: MmColors.primary,
+                onSelected: (_) => setState(() {
+                  if (_sizes.contains(z)) {
+                    _sizes.remove(z);
+                  } else {
+                    _sizes.add(z);
+                    _sizes.sort((a, b) => all.indexOf(a).compareTo(all.indexOf(b)));
+                  }
+                }),
+              ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('custom-size'),
+                controller: _customSize,
+                maxLength: 20,
+                decoration: const InputDecoration(hintText: 'Autre taille (ex. 38)', counterText: '', isDense: true),
+                onSubmitted: (_) => addCustom(),
+              ),
+            ),
+            TextButton(onPressed: addCustom, child: const Text('Ajouter')),
+          ],
+        ),
+        _hint('Aucune taille cochée : article sans taille (sac, accessoire…).'),
+      ],
+    );
+  }
+
+  Widget _sizePricesBlock() {
+    final base = parseFcfa(_price.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(),
+        const Text('Prix par taille', style: TextStyle(fontWeight: FontWeight.w700)),
+        _hint('Laissé vide : prix de l’article.'),
+        if (_sizes.isEmpty) _hint('Cochez des tailles pour leur donner un prix propre.'),
+        for (final z in _sizes)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  child: Text(z, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                Expanded(
+                  child: TextField(
+                    key: ValueKey('size-price-$z'),
+                    controller: _sizePrices.putIfAbsent(z, TextEditingController.new),
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.right,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: base == null ? 'Prix de l’article' : '$base F (prix de l’article)',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _pickHex(_ColorRow row) async {
+    final hex = TextEditingController(text: row.hex);
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Teinte de la couleur'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final h in const [
+                  '#111827',
+                  '#FFFFFF',
+                  '#6B7280',
+                  '#DC2626',
+                  '#F97316',
+                  '#FACC15',
+                  '#16A34A',
+                  '#0EA5E9',
+                  '#1D4ED8',
+                  '#7C3AED',
+                  '#DB2777',
+                  '#92400E',
+                ])
+                  InkWell(
+                    onTap: () => Navigator.pop(ctx, h),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: _hexColor(h),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: MmColors.border),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: hex,
+              decoration: const InputDecoration(labelText: 'Code #RRGGBB'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx, normalizeHex(hex.text)), child: const Text('Choisir')),
+        ],
+      ),
+    );
+    hex.dispose();
+    if (picked != null) setState(() => row.hex = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(adminCategoriesProvider).value ?? const <CatalogCategory>[];
@@ -233,6 +594,21 @@ class _EditorState extends ConsumerState<_Editor> {
               MmBanner(kind: MmBannerKind.error, message: _error!),
               const SizedBox(height: MmSpace.s3),
             ],
+            if (p != null)
+              _MediaTile(product: p, colors: [for (final c in widget.options!.colors) c.name])
+            else
+              const MmTile(
+                title: 'Photos',
+                icon: Icons.photo_library_outlined,
+                children: [Text('Les photos s’ajoutent une fois le produit créé.')],
+              ),
+            const SizedBox(height: MmSpace.s4),
+            _stockTile(p),
+            const SizedBox(height: MmSpace.s4),
+            _colorsTile(),
+            const SizedBox(height: MmSpace.s4),
+            _sizesTile(),
+            const SizedBox(height: MmSpace.s4),
             MmTile(
               title: 'Informations',
               icon: Icons.info_outline,
@@ -350,31 +726,9 @@ class _EditorState extends ConsumerState<_Editor> {
                       child: const Text('Retirer les dates'),
                     ),
                   ),
-                Text(
-                  'Une variante peut avoir son propre prix (fiche de la variante).',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted),
-                ),
+                _sizePricesBlock(),
               ],
             ),
-            const SizedBox(height: MmSpace.s4),
-            if (p == null) ...[
-              MmTile(
-                title: 'Tailles, couleurs et stock',
-                icon: Icons.style_outlined,
-                children: [
-                  VariantBuilder(
-                    controller: _builder,
-                    canStock: ref.watch(myPermissionsProvider).value?.contains('stock.manage') ?? false,
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s4),
-              const MmTile(children: [Text('Les photos s’ajoutent une fois le produit créé.')]),
-            ] else ...[
-              _VariantsTile(product: p, productSlug: _slug.text),
-              const SizedBox(height: MmSpace.s4),
-              _MediaTile(product: p),
-            ],
           ],
         ),
       ),
@@ -408,363 +762,13 @@ class _EditorState extends ConsumerState<_Editor> {
 }
 
 // -----------------------------------------------------------------------------
-class _VariantsTile extends ConsumerWidget {
-  const _VariantsTile({required this.product, required this.productSlug});
-
-  final ProductDetail product;
-  final String productSlug;
-
-  Future<void> _edit(BuildContext context, WidgetRef ref, ProductVariant? v, int count) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: MmColors.tile,
-      builder: (_) =>
-          _VariantSheet(productId: product.id, productSlug: productSlug, variant: v, nextPosition: count + 1),
-    );
-    if (saved ?? false) {
-      ref
-        ..invalidate(adminVariantsProvider(product.id))
-        ..invalidate(adminProductsProvider);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final variants = ref.watch(adminVariantsProvider(product.id));
-    final repo = ref.read(catalogRepositoryProvider);
-    final list = variants.value ?? const <ProductVariant>[];
-
-    Future<void> run(Future<void> Function() action) async {
-      try {
-        await action();
-        ref
-          ..invalidate(adminVariantsProvider(product.id))
-          ..invalidate(adminProductsProvider);
-      } on CatalogFailure catch (e) {
-        if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
-      }
-    }
-
-    Future<void> addMany() async {
-      final added = await showModalBottomSheet<String>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        backgroundColor: MmColors.tile,
-        builder: (_) => AddVariantsSheet(productId: product.id),
-      );
-      if (added == null || !context.mounted) return;
-      ref
-        ..invalidate(adminVariantsProvider(product.id))
-        ..invalidate(adminProductsProvider);
-      MmToast.show(context, added, kind: MmBannerKind.success);
-    }
-
-    return MmTile(
-      title: 'Variantes (${list.length})',
-      icon: Icons.style_outlined,
-      trailing: TextButton.icon(
-        onPressed: () => _edit(context, ref, null, list.length),
-        icon: const Icon(Icons.add, size: 18),
-        label: const Text('Ajouter'),
-      ),
-      children: [
-        OutlinedButton.icon(
-          key: const ValueKey('add-variants'),
-          onPressed: addMany,
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text('Ajouter tailles et couleurs'),
-        ),
-        if (variants.isLoading) const LinearProgressIndicator(color: MmColors.primary),
-        if (variants.hasError)
-          const MmBanner(kind: MmBannerKind.error, message: 'Chargement des variantes impossible.'),
-        if (!variants.isLoading && list.isEmpty)
-          Text(
-            'Aucune variante : ajoutez au moins une taille ou une couleur pour que le produit soit commandable.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        for (final v in list)
-          Row(
-            children: [
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: v.colorHex == null
-                      ? MmColors.background
-                      : Color(int.parse('FF${v.colorHex!.substring(1)}', radix: 16)),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: MmColors.border),
-                ),
-              ),
-              const SizedBox(width: MmSpace.s3),
-              Expanded(
-                child: InkWell(
-                  onTap: () => _edit(context, ref, v, list.length),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(v.label.isEmpty ? v.sku : v.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(
-                        [
-                          v.sku,
-                          if (v.priceFcfa != null) 'prix propre : ${v.priceFcfa} FCFA',
-                          if (v.promoPriceFcfa != null) 'promo : ${v.promoPriceFcfa} FCFA',
-                        ].join(' · '),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Switch(
-                value: v.available,
-                activeThumbColor: MmColors.tile,
-                activeTrackColor: MmColors.success,
-                onChanged: (on) => run(() => repo.saveVariant(v.withAvailability(on))),
-              ),
-              IconButton(
-                tooltip: 'Retirer la variante',
-                icon: const Icon(Icons.remove_circle_outline, color: MmColors.inkMuted),
-                onPressed: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: Text('Retirer ${v.sku} ?'),
-                      content: const Text('Elle ne sera plus proposée mais restera dans l\'historique.'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Retirer')),
-                      ],
-                    ),
-                  );
-                  if (ok == true) await run(() => repo.archiveVariant(v.id!));
-                },
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-class _VariantSheet extends ConsumerStatefulWidget {
-  const _VariantSheet({
-    required this.productId,
-    required this.productSlug,
-    required this.variant,
-    required this.nextPosition,
-  });
-
-  final String productId;
-  final String productSlug;
-  final ProductVariant? variant;
-  final int nextPosition;
-
-  @override
-  ConsumerState<_VariantSheet> createState() => _VariantSheetState();
-}
-
-class _VariantSheetState extends ConsumerState<_VariantSheet> {
-  final _form = GlobalKey<FormState>();
-  late final _size = TextEditingController(text: widget.variant?.size);
-  late final _color = TextEditingController(text: widget.variant?.colorName);
-  late final _hex = TextEditingController(text: widget.variant?.colorHex);
-  late final _material = TextEditingController(text: widget.variant?.material);
-  late final _vPrice = TextEditingController(text: widget.variant?.priceFcfa?.toString());
-  late final _vPromo = TextEditingController(text: widget.variant?.promoPriceFcfa?.toString());
-  late final _sku = TextEditingController(text: widget.variant?.sku ?? suggestSku(widget.productSlug, null, null));
-  late bool _skuTouched = widget.variant != null;
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    for (final c in [_size, _color, _hex, _material, _sku, _vPrice, _vPromo]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  void _refreshSku() {
-    if (!_skuTouched) _sku.text = suggestSku(widget.productSlug, _size.text, _color.text);
-  }
-
-  String? _nullable(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
-
-  Future<void> _save() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(catalogRepositoryProvider)
-          .saveVariant(
-            ProductVariant(
-              id: widget.variant?.id,
-              productId: widget.productId,
-              sku: _sku.text,
-              size: _nullable(_size),
-              colorName: _nullable(_color),
-              colorHex: _hex.text.trim().isEmpty ? null : normalizeHex(_hex.text),
-              material: _nullable(_material),
-              available: widget.variant?.available ?? true,
-              position: widget.variant?.position ?? widget.nextPosition,
-              priceFcfa: parseFcfa(_vPrice.text),
-              promoPriceFcfa: parseFcfa(_vPromo.text),
-            ),
-          );
-      if (mounted) Navigator.pop(context, true);
-    } on CatalogFailure catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        MmSizes.pageGutter,
-        0,
-        MmSizes.pageGutter,
-        MediaQuery.viewInsetsOf(context).bottom + MmSpace.s4,
-      ),
-      child: Form(
-        key: _form,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.variant == null ? 'Nouvelle variante' : 'Modifier la variante',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: MmSpace.s4),
-              if (_error != null) ...[
-                MmBanner(kind: MmBannerKind.error, message: _error!),
-                const SizedBox(height: MmSpace.s3),
-              ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: MmTextField(
-                      label: 'Taille',
-                      hint: 'Ex. M',
-                      controller: _size,
-                      showLabelAbove: true,
-                      onChanged: (_) => _refreshSku(),
-                    ),
-                  ),
-                  const SizedBox(width: MmSpace.s3),
-                  Expanded(
-                    child: MmTextField(
-                      label: 'Couleur',
-                      hint: 'Ex. Blanc',
-                      controller: _color,
-                      showLabelAbove: true,
-                      onChanged: (_) => _refreshSku(),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: MmTextField(
-                      label: 'Code couleur',
-                      hint: '#FFFFFF',
-                      controller: _hex,
-                      showLabelAbove: true,
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty || normalizeHex(v) != null) ? null : 'Format #RRGGBB',
-                    ),
-                  ),
-                  const SizedBox(width: MmSpace.s3),
-                  Expanded(
-                    child: MmTextField(
-                      label: 'Matière',
-                      hint: 'Ex. coton',
-                      controller: _material,
-                      showLabelAbove: true,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTextField(
-                label: 'Référence (SKU)',
-                controller: _sku,
-                showLabelAbove: true,
-                onChanged: (v) {
-                  _skuTouched = true;
-                  final clean = v.toUpperCase().replaceAll(RegExp('[^A-Z0-9-]'), '');
-                  if (clean != v) {
-                    _sku.value = TextEditingValue(
-                      text: clean,
-                      selection: TextSelection.collapsed(offset: clean.length),
-                    );
-                  }
-                },
-                validator: (v) =>
-                    RegExp(r'^[A-Z0-9]+(-[A-Z0-9]+)*$').hasMatch(v ?? '') ? null : 'Majuscules, chiffres et tirets.',
-              ),
-              const SizedBox(height: MmSpace.s3),
-              Row(
-                children: [
-                  Expanded(
-                    child: MmTextField(
-                      label: 'Prix propre (facultatif)',
-                      hint: 'Sinon celui de l’article',
-                      controller: _vPrice,
-                      keyboardType: TextInputType.number,
-                      showLabelAbove: true,
-                      validator: (v) => (v == null || v.trim().isEmpty || parseFcfa(v) != null) ? null : 'FCFA',
-                    ),
-                  ),
-                  const SizedBox(width: MmSpace.s3),
-                  Expanded(
-                    child: MmTextField(
-                      label: 'Promo propre (facultatif)',
-                      controller: _vPromo,
-                      keyboardType: TextInputType.number,
-                      showLabelAbove: true,
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return null;
-                        final promo = parseFcfa(v), price = parseFcfa(_vPrice.text);
-                        if (promo == null) return 'FCFA';
-                        if (price != null && promo >= price) return 'Inférieur au prix';
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s4),
-              MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
 class _MediaTile extends ConsumerStatefulWidget {
-  const _MediaTile({required this.product});
+  const _MediaTile({required this.product, required this.colors});
 
   final ProductDetail product;
+
+  /// Couleurs enregistrées de l'article : chaque photo peut être rattachée à l'une d'elles (D73).
+  final List<String> colors;
 
   @override
   ConsumerState<_MediaTile> createState() => _MediaTileState();
@@ -779,6 +783,8 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       await action();
       ref
         ..invalidate(adminMediaProvider(widget.product.id))
+        ..invalidate(adminVariantsProvider(widget.product.id))
+        ..invalidate(adminOptionsProvider(widget.product.id))
         ..invalidate(adminProductsProvider);
       if (success != null && mounted) MmToast.show(context, success, kind: MmBannerKind.success);
     } on CatalogFailure catch (e) {
@@ -793,10 +799,14 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       context: context,
       showDragHandle: true,
       backgroundColor: MmColors.tile,
-      builder: (_) => _AddMediaSheet(productId: widget.product.id),
+      builder: (_) => _AddMediaSheet(colors: widget.colors),
     );
     if (choice == null) return;
-    final (source, kind, variantId) = choice;
+    final (source, kind, color) = choice;
+    final variants = await ref.read(adminVariantsProvider(widget.product.id).future);
+    final variantId = color == null
+        ? null
+        : variants.where((v) => (v.colorName ?? '').toLowerCase() == color.toLowerCase()).firstOrNull?.id;
     // Photo réduite à 1600 px (JPEG 85 %) : légère sur les réseaux mobiles.
     final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
     if (file == null) return;
@@ -809,7 +819,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
             extension: file.name.contains('.') ? file.name.split('.').last : 'jpg',
             kind: kind,
             variantId: variantId,
-            altText: widget.product.name,
+            altText: color == null ? widget.product.name : '${widget.product.name}, $color',
             position: (current.isEmpty ? 0 : current.last.position) + 1,
           );
     }, 'Photo ajoutée');
@@ -820,6 +830,9 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     final media = ref.watch(adminMediaProvider(widget.product.id));
     final list = media.value ?? const <ProductMedia>[];
     final repo = ref.read(catalogRepositoryProvider);
+    final variants = ref.watch(adminVariantsProvider(widget.product.id)).value ?? const <ProductVariant>[];
+    final colorById = {for (final v in variants) v.id: v.colorName};
+    String? colorOf(ProductMedia m) => m.variantId == null ? null : colorById[m.variantId];
 
     return MmTile(
       title: '${personalizationEnabled(ref) ? 'Photos et vues' : 'Photos'} (${list.length})',
@@ -849,6 +862,11 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
                   media: list[i],
                   url: repo.publicUrl(list[i].path),
                   isThumb: i == 0,
+                  color: colorOf(list[i]),
+                  colors: widget.colors,
+                  onColor: _busy
+                      ? null
+                      : (c) => _run(() => repo.setMediaColor(list[i].id, c), 'Couleur de la photo changée'),
                   onMakeThumb: i == 0 || _busy
                       ? null
                       : () => _run(() => repo.swapMediaPositions(list[i], list[0]), 'Vignette changée'),
@@ -876,23 +894,53 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
 }
 
 class _MediaCell extends StatelessWidget {
-  const _MediaCell({required this.media, required this.url, required this.isThumb, this.onMakeThumb, this.onDelete});
+  const _MediaCell({
+    required this.media,
+    required this.url,
+    required this.isThumb,
+    this.color,
+    this.colors = const [],
+    this.onColor,
+    this.onMakeThumb,
+    this.onDelete,
+  });
 
   final ProductMedia media;
   final String url;
   final bool isThumb;
+
+  /// Couleur de la photo ; null = toutes couleurs.
+  final String? color;
+  final List<String> colors;
+  final void Function(String? color)? onColor;
   final VoidCallback? onMakeThumb;
   final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '${media.kind.label}${isThumb ? ', vignette' : ''}',
+      label: '${media.kind.label}${isThumb ? ', vignette' : ''}, ${color ?? 'toutes couleurs'}',
       child: PopupMenuButton<String>(
         tooltip: 'Actions sur la photo',
-        onSelected: (v) => v == 'thumb' ? onMakeThumb?.call() : onDelete?.call(),
+        onSelected: (v) {
+          if (v == 'thumb') return onMakeThumb?.call();
+          if (v == 'delete') return onDelete?.call();
+          if (v == '*') return onColor?.call(null);
+          if (v.startsWith('c:')) onColor?.call(v.substring(2));
+        },
         itemBuilder: (_) => [
           if (onMakeThumb != null) const PopupMenuItem(value: 'thumb', child: Text('Utiliser comme vignette')),
+          if (onColor != null && colors.isNotEmpty) ...[
+            const PopupMenuDivider(),
+            CheckedPopupMenuItem(value: '*', checked: color == null, child: const Text('Toutes couleurs')),
+            for (final c in colors)
+              CheckedPopupMenuItem(
+                value: 'c:$c',
+                checked: (color ?? '').toLowerCase() == c.toLowerCase(),
+                child: Text(c),
+              ),
+            const PopupMenuDivider(),
+          ],
           const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
         ],
         child: Stack(
@@ -912,6 +960,27 @@ class _MediaCell extends StatelessWidget {
                       errorBuilder: (_, _, _) => const ColoredBox(color: MmColors.background),
                     ),
             ),
+            if (color != null || colors.isNotEmpty)
+              Positioned(
+                left: 4,
+                top: 4,
+                right: 4,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: MmColors.ink.withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      color ?? 'Toutes',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               left: 4,
               bottom: 4,
@@ -935,9 +1004,9 @@ class _MediaCell extends StatelessWidget {
 }
 
 class _AddMediaSheet extends ConsumerStatefulWidget {
-  const _AddMediaSheet({required this.productId});
+  const _AddMediaSheet({required this.colors});
 
-  final String productId;
+  final List<String> colors;
 
   @override
   ConsumerState<_AddMediaSheet> createState() => _AddMediaSheetState();
@@ -945,11 +1014,10 @@ class _AddMediaSheet extends ConsumerStatefulWidget {
 
 class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
   MediaKind _kind = MediaKind.photo;
-  String? _variantId;
+  String? _color;
 
   @override
   Widget build(BuildContext context) {
-    final variants = ref.watch(adminVariantsProvider(widget.productId)).value ?? const <ProductVariant>[];
     final personalization = personalizationEnabled(ref);
     return Padding(
       padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s4),
@@ -972,28 +1040,30 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
             ),
             const SizedBox(height: MmSpace.s3),
           ],
-          DropdownButtonFormField<String?>(
-            initialValue: _variantId,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Variante'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Toutes les variantes')),
-              for (final v in variants) DropdownMenuItem(value: v.id, child: Text(v.label.isEmpty ? v.sku : v.label)),
-            ],
-            onChanged: (v) => setState(() => _variantId = v),
-          ),
+          if (widget.colors.isNotEmpty)
+            DropdownButtonFormField<String?>(
+              key: const ValueKey('media-color'),
+              initialValue: _color,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Couleur montrée'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('Toutes couleurs')),
+                for (final c in widget.colors) DropdownMenuItem(value: c, child: Text(c)),
+              ],
+              onChanged: (v) => setState(() => _color = v),
+            ),
           const SizedBox(height: MmSpace.s4),
           MmButton(
             label: 'Prendre une photo',
             icon: Icons.photo_camera_outlined,
-            onPressed: () => Navigator.pop(context, (ImageSource.camera, _kind, _variantId)),
+            onPressed: () => Navigator.pop(context, (ImageSource.camera, _kind, _color)),
           ),
           const SizedBox(height: MmSpace.s2),
           MmButton(
             label: 'Choisir dans la galerie',
             icon: Icons.photo_library_outlined,
             variant: MmButtonVariant.secondary,
-            onPressed: () => Navigator.pop(context, (ImageSource.gallery, _kind, _variantId)),
+            onPressed: () => Navigator.pop(context, (ImageSource.gallery, _kind, _color)),
           ),
           if (personalization) ...[
             const SizedBox(height: MmSpace.s2),
@@ -1017,73 +1087,17 @@ int? parseFcfa(String input) {
 
 String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-/// Tailles proposées pour la création automatique des variantes.
-/// Article existant : ajouter d'autres tailles × couleurs et leur stock (D72). Renvoie le message de résultat.
-class AddVariantsSheet extends ConsumerStatefulWidget {
-  const AddVariantsSheet({super.key, required this.productId});
+/// Couleur en cours d'édition : nom, teinte, nom enregistré (null = nouvelle), photos rattachées.
+class _ColorRow {
+  _ColorRow(this.name, this.hex, this.saved, this.photos);
 
-  final String productId;
-
-  @override
-  ConsumerState<AddVariantsSheet> createState() => _AddVariantsSheetState();
+  final TextEditingController name;
+  String hex;
+  String? saved;
+  final int photos;
 }
 
-class _AddVariantsSheetState extends ConsumerState<AddVariantsSheet> {
-  final _builder = VariantBuilderController();
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _builder.dispose();
-    super.dispose();
-  }
-
-  Future<void> _add() async {
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final r = await ref.read(catalogRepositoryProvider).addVariants(widget.productId, _builder.drafts);
-      final s = r.added > 1 ? 's' : '';
-      final message = r.added == 0
-          ? 'Ces tailles et couleurs existent déjà.'
-          : '${r.added} variante$s ajoutée$s'
-                '${r.units > 0 ? ', ${r.units} pièce${r.units > 1 ? 's' : ''} en stock' : ''}'
-                '${r.skipped > 0 ? ' (${r.skipped} déjà présente${r.skipped > 1 ? 's' : ''})' : ''}.';
-      if (mounted) Navigator.pop(context, message);
-    } on CatalogFailure catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Text('Ajouter tailles et couleurs', style: Theme.of(context).textTheme.titleLarge),
-          const Text('Une variante par taille × couleur ; les combinaisons déjà présentes sont ignorées.'),
-          VariantBuilder(
-            controller: _builder,
-            canStock: ref.watch(myPermissionsProvider).value?.contains('stock.manage') ?? false,
-          ),
-          if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
-          MmButton(
-            key: const ValueKey('add-variants-go'),
-            label: 'Ajouter',
-            loading: _saving,
-            onPressed: _saving ? null : _add,
-          ),
-        ],
-      ),
-    ),
-  );
+Color _hexColor(String hex) {
+  final h = normalizeHex(hex);
+  return h == null ? MmColors.background : Color(int.parse('FF${h.substring(1)}', radix: 16));
 }
