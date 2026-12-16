@@ -56,7 +56,7 @@ void main() {
     test('menu « Plus » groupé et filtré ; groupes vides retirés ; personnalisation en pause masquée', () {
       final menu = consoleMenuFor(_caissier);
       expect(menu.map((g) => g.$1), ['Ventes', 'Catalogue']);
-      expect(menu.first.$2.map((m) => m.label), ['Captures de paiement', 'Paiements', 'Clients']);
+      expect(menu.first.$2.map((m) => m.label), ['Captures de paiement', 'Paiements', 'Clients', 'Tableau de bord']);
       expect(menu.last.$2.map((m) => m.label), ['Tarification']);
       final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage'});
       expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);

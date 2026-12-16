@@ -54,7 +54,7 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
 
 /// Groupes du menu « Plus » (maquette ADM-M-Plus).
 const consoleMenuGroups = <(String, List<String>)>[
-  ('Ventes', ['/admin/captures', '/admin/paiements', '/admin/clients']),
+  ('Ventes', ['/admin/captures', '/admin/paiements', '/admin/clients', '/admin/tableau-de-bord']),
   ('Catalogue', ['/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation']),
   ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/notifications']),
   ('Administration', ['/admin/utilisateurs', '/admin/parametres', '/admin/paiement-mobile', '/admin/donnees-test']),
@@ -63,6 +63,7 @@ const consoleMenuGroups = <(String, List<String>)>[
 /// Description courte de chaque entrée du menu « Plus ».
 const consoleMenuHints = <String, String>{
   '/admin/captures': 'Paiements mobiles à vérifier',
+  '/admin/tableau-de-bord': 'Ventes, périodes, rapports',
   '/admin/paiements': 'Encaissements, reçus, journal',
   '/admin/paiement-mobile': 'Numéros Orange Money et Moov Money',
   '/admin/clients': 'Fiches, historique, suspension',
