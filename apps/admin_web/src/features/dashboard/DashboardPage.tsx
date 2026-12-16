@@ -1,10 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useSession } from '../../app/session-context'
-import { fcfa, type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
+import { type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
+import { getJournal } from '../payments/paymentsApi'
+import { count, fetchConsoleHeader, fetchOverview } from '../v2/v2Api'
+import { Icon, type IconName } from '../../ui/Icon'
+import { Card, CardTitle, Chip, PayMethod, StatTile } from '../../ui/ui'
+import { money } from '../../ui/format'
 import { DEFINITIONS, dm, getDashboard, getOrdersReport, iso, reportToCsv, type Dashboard } from './dashboardApi'
-import { TodoPanel } from '../v2/TodoPanel'
 
 const PERIODS = {
   today: 'Aujourd’hui',
@@ -24,22 +28,34 @@ function range(p: Exclude<Period, 'custom'>, now = new Date()): [string, string]
   return [iso(new Date(today.getFullYear(), today.getMonth(), 1)), iso(today)]
 }
 
-const HANDLE = [
-  ['to_confirm', 'À confirmer', 'received'],
-  ['to_prepare', 'À préparer', 'approved'],
-  ['ready_for_pickup', 'Prêtes au retrait', 'ready_for_pickup'],
-  ['out_for_delivery', 'En livraison', 'out_for_delivery'],
-  ['delivery_failed', 'Livraisons échouées', 'delivery_failed'],
-] as const
+type TodoTone = 'orange' | 'amber' | 'blue' | 'red' | 'violet' | 'grey'
+/** « À faire » (maquette W3-Tableau-de-bord) : mêmes compteurs que l'accueil Android, chacun mène à sa liste. */
+const TODO: readonly { key: string; label: string; icon: IconName; tone: TodoTone; to: string }[] = [
+  { key: 'to_confirm', label: 'Commandes à confirmer', icon: 'box', tone: 'orange', to: '/commandes?onglet=received' },
+  { key: 'proofs', label: 'Captures à vérifier', icon: 'wallet', tone: 'amber', to: '/paiements' },
+  { key: 'to_prepare', label: 'À préparer', icon: 'shirt', tone: 'blue', to: '/commandes?onglet=prepare' },
+  { key: 'unassigned', label: 'Livraisons sans livreur', icon: 'truck', tone: 'red', to: '/livraisons' },
+  { key: 'low_stock', label: 'Variantes en stock bas', icon: 'grid', tone: 'violet', to: '/stock' },
+  { key: 'returns_open', label: 'Retours à traiter', icon: 'ret', tone: 'grey', to: '/retours' },
+]
 
-/** Tableau de bord (lot 8.5). */
+/** Tableau de bord v3 : à faire, chiffres de la période (commandé et encaissé toujours distingués), graphiques. */
 export function DashboardPage() {
   const { permissions } = useSession()
+  const navigate = useNavigate()
   const allowed = permissions.has('stats.read') || permissions.has('orders.read')
+  const canJournal = permissions.has('payments.record') || permissions.has('payments.void')
   const [period, setPeriod] = useState<Period>('week')
   const [custom, setCustom] = useState<[string, string]>(() => range('week'))
   const [from, to] = period === 'custom' ? custom : range(period)
   const data = useQuery({ queryKey: ['dashboard', from, to], queryFn: () => getDashboard(from, to), enabled: allowed })
+  const overview = useQuery({ queryKey: ['console_overview'], queryFn: fetchOverview, enabled: allowed })
+  const header = useQuery({ queryKey: ['console_header'], queryFn: fetchConsoleHeader, enabled: allowed })
+  const journal = useQuery({
+    queryKey: ['journal', from, to],
+    queryFn: () => getJournal(from, to),
+    enabled: allowed && canJournal,
+  })
 
   if (!allowed) {
     return (
@@ -48,164 +64,251 @@ export function DashboardPage() {
       </p>
     )
   }
+  const firstName = header.data?.name?.split(' ')[0]
+  const todos = TODO.map((t) => ({
+    ...t,
+    n: t.key === 'returns_open' ? (header.data?.returns_open ?? null) : count(overview.data, t.key),
+  })).filter((t) => t.n !== null)
+
   return (
-    <section className="mm-stack">
-      <header className="mm-page-header">
-        <h1>Tableau de bord</h1>
-      </header>
-      <TodoPanel />
-      <div className="mm-row" role="group" aria-label="Période">
-        {Object.entries(PERIODS).map(([k, l]) => (
-          <button
-            key={k}
-            type="button"
-            className={k === period ? 'mm-button' : 'mm-button mm-button--ghost'}
-            aria-pressed={k === period}
-            onClick={() => setPeriod(k as Period)}
-          >
-            {l}
-          </button>
-        ))}
-        {period === 'custom' && (
-          <>
-            <label className="mm-field">
-              <span>Du</span>
-              <input
-                className="mm-input"
-                type="date"
-                value={custom[0]}
-                max={custom[1]}
-                onChange={(e) => setCustom([e.target.value, custom[1]])}
-              />
-            </label>
-            <label className="mm-field">
-              <span>Au</span>
-              <input
-                className="mm-input"
-                type="date"
-                value={custom[1]}
-                min={custom[0]}
-                onChange={(e) => setCustom([custom[0], e.target.value])}
-              />
-            </label>
-          </>
-        )}
+    <section className="v3-page">
+      <h1 className="v3-sr">Tableau de bord</h1>
+      <div className="v3-toolbar">
+        <b className="v3-dash__hello">
+          {firstName ? `Bonjour ${firstName}, voici le travail du jour` : 'Le travail du jour'}
+        </b>
+        <span className="v3-grow" />
+        <div className="v3-row v3-row--wrap" role="group" aria-label="Période">
+          {Object.entries(PERIODS).map(([k, l]) => (
+            <Chip key={k} active={k === period} onClick={() => setPeriod(k as Period)}>
+              {l}
+            </Chip>
+          ))}
+        </div>
+        {data.data?.can_finance && <ExportButton from={from} to={to} />}
       </div>
+      {period === 'custom' && (
+        <div className="v3-toolbar">
+          <label className="v3-field v3-field--inline">
+            Du
+            <input
+              className="v3-select"
+              type="date"
+              value={custom[0]}
+              max={custom[1]}
+              onChange={(e) => setCustom([e.target.value, custom[1]])}
+            />
+          </label>
+          <label className="v3-field v3-field--inline">
+            Au
+            <input
+              className="v3-select"
+              type="date"
+              value={custom[1]}
+              min={custom[0]}
+              onChange={(e) => setCustom([custom[0], e.target.value])}
+            />
+          </label>
+        </div>
+      )}
+
+      {todos.length > 0 && (
+        <div className="v3-todo" aria-label="À faire">
+          {todos.map((t) => (
+            <Link key={t.key} to={t.to} className={`v3-todo__tile v3-tint--${t.tone}`}>
+              <span className="v3-todo__top">
+                <Icon name={t.icon} size={20} />
+                <b>{t.n}</b>
+              </span>
+              <span className="v3-todo__label">
+                {t.label}
+                <Icon name="chev" size={14} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+
       {data.error && (
         <p className="mm-banner mm-banner--error" role="alert">
           {data.error.message}
         </p>
       )}
-      {data.data?.can_finance && <ExportButton from={from} to={to} />}
       {data.isPending && <p>Chargement…</p>}
-      {data.data && <Body d={data.data} />}
+      {data.data && (
+        <Body
+          d={data.data}
+          byMethod={journal.data?.by_method ?? null}
+          cashedTotal={journal.data?.total_fcfa ?? null}
+          onStock={() => void navigate('/stock')}
+        />
+      )}
     </section>
   )
 }
 
-function Body({ d }: { d: Dashboard }) {
+function Body({
+  d,
+  byMethod,
+  cashedTotal,
+  onStock,
+}: {
+  d: Dashboard
+  byMethod: Record<string, number> | null
+  cashedTotal: number | null
+  onStock: () => void
+}) {
   const f = d.finance
+  const when = d.from === d.to ? `le ${dm(d.from)}` : `du ${dm(d.from)} au ${dm(d.to)}`
+  const pct = f && f.ordered_fcfa > 0 ? Math.round((f.cashed_fcfa / f.ordered_fcfa) * 100) : null
   return (
     <>
-      <div className="mm-tile mm-stack">
-        <h2>À traiter maintenant</h2>
-        <div className="mm-kpis">
-          {HANDLE.map(([key, label, status]) => (
-            <Link key={key} className="mm-kpi" to={`/commandes?statut=${status}`} data-active={d.to_handle[key] > 0}>
-              <strong>{d.to_handle[key]}</strong>
-              <span>{label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-      <div className="mm-grid-2">
-        <div className="mm-tile mm-stack">
-          <h2>Sur la période</h2>
-          <p className="mm-muted">{d.from === d.to ? `le ${dm(d.from)}` : `du ${dm(d.from)} au ${dm(d.to)}`}</p>
-          <dl className="mm-stats">
-            <dt>Commandes passées</dt>
-            <dd>{d.orders.placed}</dd>
-            <dt>dont annulées</dt>
-            <dd>{d.orders.cancelled}</dd>
-            <dt>dont remises</dt>
-            <dd>{d.orders.handed_over}</dd>
-            {f && (
-              <>
-                <dt>Montant commandé</dt>
-                <dd>
-                  <strong>{fcfa(f.ordered_fcfa)}</strong>
-                </dd>
-                <dt>Montant encaissé</dt>
-                <dd>
-                  <strong>{fcfa(f.cashed_fcfa)}</strong>
-                </dd>
-                <dt>Panier moyen</dt>
-                <dd>{fcfa(f.average_basket_fcfa)}</dd>
-              </>
-            )}
-            <dt>Nouveaux clients</dt>
-            <dd>{d.customers.new}</dd>
-            <dt>Clients acheteurs</dt>
-            <dd>{d.customers.buyers}</dd>
-          </dl>
-        </div>
-        {f && (
-          <div className="mm-tile mm-stack">
-            <h2>À encaisser aujourd’hui</h2>
-            <dl className="mm-stats">
-              <dt>Reste à encaisser</dt>
-              <dd>
-                <strong>{fcfa(f.outstanding_fcfa)}</strong>
-              </dd>
-              <dt>dont remis non soldé</dt>
-              <dd>{fcfa(f.handed_over_unpaid_fcfa)}</dd>
-            </dl>
-          </div>
+      <p className="v3-hint v3-dash__when">Sur la période : {when}</p>
+      <div className="v3-kpis">
+        {f ? (
+          <>
+            <StatTile
+              icon="box"
+              tone="orange"
+              label="Montant commandé"
+              value={money(f.ordered_fcfa)}
+              sub="commandes non annulées"
+            />
+            <StatTile
+              icon="wallet"
+              tone="green"
+              label="Montant encaissé"
+              value={money(f.cashed_fcfa)}
+              sub={pct !== null ? `${pct} % du commandé` : undefined}
+            />
+            <StatTile
+              icon="bag"
+              tone="blue"
+              label="Commandes"
+              value={d.orders.placed}
+              sub={`dont ${d.orders.cancelled} annulée${d.orders.cancelled > 1 ? 's' : ''}`}
+            />
+            <StatTile icon="tag" tone="amber" label="Panier moyen" value={money(f.average_basket_fcfa)} />
+          </>
+        ) : (
+          <>
+            <StatTile
+              icon="bag"
+              tone="blue"
+              label="Commandes"
+              value={d.orders.placed}
+              sub={`dont ${d.orders.cancelled} annulée${d.orders.cancelled > 1 ? 's' : ''}`}
+            />
+            <StatTile
+              icon="check"
+              tone="green"
+              label="Remises"
+              value={d.orders.handed_over}
+              sub="livrées, retirées ou clôturées"
+            />
+            <StatTile icon="users" tone="orange" label="Nouveaux clients" value={d.customers.new} />
+            <StatTile icon="user" tone="amber" label="Clients acheteurs" value={d.customers.buyers} />
+          </>
         )}
       </div>
-      {d.days.length > 1 && <DayBars d={d} />}
-      <div className="mm-grid-2">
-        <div className="mm-tile mm-stack">
-          <h2>Meilleures ventes</h2>
+
+      <div className="v3-dash__grid">
+        {d.days.length > 1 ? (
+          <DayBars d={d} />
+        ) : (
+          <Card>
+            <CardTitle icon="chart">Par jour</CardTitle>
+            <p className="v3-hint">Choisissez une période de plusieurs jours pour voir le graphique.</p>
+          </Card>
+        )}
+        {f && (
+          <Card>
+            <CardTitle icon="wallet" right={cashedTotal !== null ? <b>{money(cashedTotal)}</b> : undefined}>
+              Encaissé par moyen
+            </CardTitle>
+            {byMethod &&
+              Object.entries(byMethod)
+                .filter(([, v]) => v > 0)
+                .sort((a, b) => b[1] - a[1])
+                .map(([m, v]) => (
+                  <div key={m} className="v3-line v3-line--big">
+                    <PayMethod method={m} size={30} />
+                    <span className="v3-grow">{METHOD_NAMES[m] ?? m}</span>
+                    <b>{money(v)}</b>
+                  </div>
+                ))}
+            {byMethod && Object.values(byMethod).every((v) => !v) && (
+              <p className="v3-hint">Aucun encaissement sur la période.</p>
+            )}
+            <p className="v3-dash__due">
+              <b>{money(f.outstanding_fcfa)}</b> restent à encaisser aujourd’hui, dont{' '}
+              {money(f.handed_over_unpaid_fcfa)} de commandes déjà remises.
+            </p>
+          </Card>
+        )}
+      </div>
+
+      <div className="v3-dash__pair">
+        <Card>
+          <CardTitle icon="trophy">Meilleures ventes</CardTitle>
           {d.top_products.length === 0 ? (
-            <p className="mm-muted">Aucune vente sur la période.</p>
+            <p className="v3-hint">Aucune vente sur la période.</p>
           ) : (
-            <ol>
-              {d.top_products.map((t) => (
+            <ol className="v3-rank">
+              {d.top_products.map((t, i) => (
                 <li key={t.product_id}>
-                  {t.name} — {t.quantity} vendu{t.quantity > 1 ? 's' : ''}
-                  {t.amount_fcfa !== undefined && ` · ${fcfa(t.amount_fcfa)}`}
+                  <b className="v3-rank__n">{i + 1}</b>
+                  <span className="v3-grow">{t.name}</span>
+                  <span className="v3-hint">
+                    {t.quantity} vendu{t.quantity > 1 ? 's' : ''}
+                    {t.amount_fcfa !== undefined && ` · ${money(t.amount_fcfa)}`}
+                  </span>
                 </li>
               ))}
             </ol>
           )}
-        </div>
+        </Card>
         {d.stock_alerts && (
-          <div className="mm-tile mm-stack">
-            <h2>Stock en alerte ({d.stock_alerts.count})</h2>
+          <Card>
+            <CardTitle
+              icon="grid"
+              right={
+                d.stock_alerts.count > 0 ? (
+                  <button type="button" className="v3-link" onClick={onStock}>
+                    Voir le stock
+                  </button>
+                ) : undefined
+              }
+            >
+              Stock en alerte ({d.stock_alerts.count})
+            </CardTitle>
             {d.stock_alerts.items.length === 0 ? (
-              <p className="mm-muted">Aucune variante sous son seuil.</p>
+              <p className="v3-hint">Aucune variante sous son seuil.</p>
             ) : (
-              <ul>
-                {d.stock_alerts.items.map((a) => (
-                  <li key={a.sku}>
-                    {[a.product_name, a.size, a.color_name].filter(Boolean).join(' · ')} ({a.sku}) —{' '}
-                    {a.available < 0 ? (
-                      <strong className="mm-text-error">manque {-a.available}</strong>
-                    ) : a.available === 0 ? (
-                      <strong className="mm-text-error">rupture</strong>
-                    ) : (
-                      `${a.available} (seuil ${a.threshold})`
-                    )}
-                  </li>
-                ))}
-              </ul>
+              d.stock_alerts.items.map((a) => (
+                <div key={a.sku} className="v3-line">
+                  <span className="v3-grow">
+                    <b>{a.product_name}</b>
+                    <small>
+                      {[a.color_name, a.size].filter(Boolean).join(' · ')} · {a.sku}
+                    </small>
+                  </span>
+                  {a.available < 0 ? (
+                    <span className="v3-pill v3-pill--bad">manque {-a.available}</span>
+                  ) : a.available === 0 ? (
+                    <span className="v3-pill v3-pill--bad">rupture</span>
+                  ) : (
+                    <span className="v3-pill v3-pill--warn">
+                      {a.available} (seuil {a.threshold})
+                    </span>
+                  )}
+                </div>
+              ))
             )}
-            {d.stock_alerts.count > 0 && <Link to="/catalogue">Voir le stock</Link>}
-          </div>
+          </Card>
         )}
       </div>
-      <details className="mm-tile">
+      <details className="v3-card v3-defs">
         <summary>Définitions des indicateurs</summary>
         <ul>
           {DEFINITIONS.map(([name, def]) => (
@@ -219,46 +322,87 @@ function Body({ d }: { d: Dashboard }) {
   )
 }
 
-/** Commandes par jour : une série, une teinte, valeur au survol, détail en tableau. */
+const METHOD_NAMES: Record<string, string> = {
+  orange_money: 'Orange Money',
+  moov_money: 'Moov Money',
+  cash: 'Espèces',
+  other: 'Autre',
+  mobile_money: 'Mobile money',
+}
+
+/** Commandé et encaissé par jour (deux séries, deux teintes, légende) ; nombre de commandes sans stats.finance. */
 function DayBars({ d }: { d: Dashboard }) {
-  const max = Math.max(0, ...d.days.map((x) => x.orders))
-  const best = d.days.find((x) => x.orders === max && max > 0)
+  const finance = !!d.finance
+  const values = d.days.map((x) => (finance ? Math.max(x.ordered_fcfa ?? 0, x.cashed_fcfa ?? 0) : x.orders))
+  const max = Math.max(0, ...values)
+  const maxOrders = Math.max(0, ...d.days.map((x) => x.orders))
+  const best = d.days.find((x) => x.orders === maxOrders && maxOrders > 0)
+  const h = (v: number) => (max > 0 && v > 0 ? `${Math.max(3, (100 * v) / max)}%` : '0')
   const label = (x: Dashboard['days'][number]) =>
     [
       `${dm(x.day)} : ${x.orders} commande${x.orders > 1 ? 's' : ''}`,
-      x.ordered_fcfa !== undefined && `${fcfa(x.ordered_fcfa)} commandés`,
-      x.cashed_fcfa !== undefined && `${fcfa(x.cashed_fcfa)} encaissés`,
+      x.ordered_fcfa !== undefined && `${money(x.ordered_fcfa)} commandés`,
+      x.cashed_fcfa !== undefined && `${money(x.cashed_fcfa)} encaissés`,
     ]
       .filter(Boolean)
       .join(' · ')
+  const step = Math.max(1, Math.ceil(d.days.length / 14))
   return (
-    <div className="mm-tile mm-stack">
-      <h2>Commandes par jour</h2>
+    <Card>
+      <CardTitle
+        icon="chart"
+        right={
+          finance ? (
+            <span className="v3-legend">
+              <span>
+                <i className="v3-legend__a" />
+                Commandé
+              </span>
+              <span>
+                <i className="v3-legend__b" />
+                Encaissé
+              </span>
+            </span>
+          ) : undefined
+        }
+      >
+        {finance ? 'Commandé et encaissé par jour' : 'Commandes par jour'}
+      </CardTitle>
       {best && (
-        <p className="mm-muted">
-          Maximum : {max} le {dm(best.day)}
+        <p className="v3-hint">
+          Maximum : {maxOrders} commande{maxOrders > 1 ? 's' : ''} le {dm(best.day)}
         </p>
       )}
-      <div className="mm-bars" role="img" aria-label="Commandes par jour">
-        {d.days.map((x) => (
-          <div key={x.day} className="mm-bars__slot" title={label(x)}>
-            {x.orders > 0 && <div className="mm-bars__bar" style={{ height: `${4 + (91 * x.orders) / max}%` }} />}
+      <div
+        className="v3-chart"
+        role="img"
+        aria-label={finance ? 'Commandé et encaissé par jour' : 'Commandes par jour'}
+      >
+        {d.days.map((x, i) => (
+          <div key={x.day} className="v3-chart__slot" title={label(x)}>
+            <div className="v3-chart__bars">
+              {finance ? (
+                <>
+                  <span className="v3-chart__a" style={{ height: h(x.ordered_fcfa ?? 0) }} />
+                  <span className="v3-chart__b" style={{ height: h(x.cashed_fcfa ?? 0) }} />
+                </>
+              ) : (
+                <span className="v3-chart__a" style={{ height: h(x.orders) }} />
+              )}
+            </div>
+            <span className="v3-chart__x">{i % step === 0 ? dm(x.day) : ''}</span>
           </div>
         ))}
       </div>
-      <div className="mm-row mm-muted" style={{ justifyContent: 'space-between' }}>
-        <span>{dm(d.days[0]!.day)}</span>
-        <span>{dm(d.days[d.days.length - 1]!.day)}</span>
-      </div>
-      <details>
+      <details className="v3-chart__table">
         <summary>Détail par jour</summary>
         <table className="mm-table">
           <thead>
             <tr>
               <th>Jour</th>
               <th>Commandes</th>
-              {d.finance && <th>Commandé</th>}
-              {d.finance && <th>Encaissé</th>}
+              {finance && <th>Commandé</th>}
+              {finance && <th>Encaissé</th>}
             </tr>
           </thead>
           <tbody>
@@ -266,14 +410,14 @@ function DayBars({ d }: { d: Dashboard }) {
               <tr key={x.day}>
                 <td>{dm(x.day)}</td>
                 <td>{x.orders}</td>
-                {d.finance && <td>{fcfa(x.ordered_fcfa ?? 0)}</td>}
-                {d.finance && <td>{fcfa(x.cashed_fcfa ?? 0)}</td>}
+                {finance && <td>{money(x.ordered_fcfa ?? 0)}</td>}
+                {finance && <td>{money(x.cashed_fcfa ?? 0)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </details>
-    </div>
+    </Card>
   )
 }
 
@@ -293,17 +437,18 @@ function ExportButton({ from, to }: { from: string; to: string }) {
     },
   })
   return (
-    <div className="mm-row">
+    <>
       <button
         type="button"
-        className="mm-button mm-button--ghost"
+        className="v3-btn v3-btn--sm"
         disabled={exportCsv.isPending}
         onClick={() => exportCsv.mutate()}
       >
+        <Icon name="doc" size={16} />
         Exporter les commandes (CSV)
       </button>
       {exportCsv.data !== undefined && (
-        <span className="mm-muted" role="status">
+        <span className="v3-hint" role="status">
           {exportCsv.data} commande{exportCsv.data > 1 ? 's' : ''} exportée{exportCsv.data > 1 ? 's' : ''}.
         </span>
       )}
@@ -312,6 +457,6 @@ function ExportButton({ from, to }: { from: string; to: string }) {
           {exportCsv.error.message}
         </span>
       )}
-    </div>
+    </>
   )
 }

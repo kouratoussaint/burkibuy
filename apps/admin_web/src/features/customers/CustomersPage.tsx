@@ -1,3 +1,5 @@
+import { Avatar } from '../../ui/ui'
+import { Icon } from '../../ui/Icon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -41,7 +43,7 @@ export function CustomersPage() {
   }
   const total = list.data?.total ?? 0
   return (
-    <section className="mm-stack">
+    <section className={`mm-stack${selected ? ' v3-split' : ''}`}>
       <header className="mm-page-header">
         <h1>Clients</h1>
       </header>
@@ -92,7 +94,7 @@ export function CustomersPage() {
         </p>
       )}
       {list.data && (
-        <div className="mm-tile mm-table-wrap">
+        <div className={`mm-tile mm-table-wrap${selected ? ' v3-split__list' : ''}`}>
           <table className="mm-table">
             <thead>
               <tr>
@@ -113,8 +115,13 @@ export function CustomersPage() {
                   style={{ cursor: 'pointer' }}
                 >
                   <td>
-                    {c.name ?? c.email ?? 'Client sans nom'}{' '}
-                    {c.status === 'suspended' && <span className="mm-badge mm-badge--error">Suspendu</span>}
+                    <span className="v3-cell-person">
+                      <Avatar name={c.name ?? c.email} size={32} />
+                      <span>
+                        <b>{c.name ?? c.email ?? 'Client sans nom'}</b>{' '}
+                        {c.status === 'suspended' && <span className="mm-badge mm-badge--error">Suspendu</span>}
+                      </span>
+                    </span>
                   </td>
                   <td>{c.whatsapp ?? '—'}</td>
                   <td>{c.orders_count}</td>
@@ -150,7 +157,14 @@ export function CustomersPage() {
           </button>
         </div>
       )}
-      {selected && <CustomerPanel key={selected} id={selected} />}
+      {selected && (
+        <aside className="v3-split__panel" aria-label="Fiche client">
+          <button type="button" className="v3-iconbtn v3-split__close" onClick={() => setParams({})}>
+            <Icon name="x" label="Fermer la fiche" />
+          </button>
+          <CustomerPanel key={selected} id={selected} />
+        </aside>
+      )}
     </section>
   )
 }

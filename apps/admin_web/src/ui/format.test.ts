@@ -15,3 +15,17 @@ describe('Formats de la console v3', () => {
     expect(money(null)).toBe('—')
   })
 })
+
+describe('Couleur des rôles', () => {
+  it('suit le code du rôle', async () => {
+    const { roleTone } = await import('./format')
+    expect(['super_admin', 'manager', 'vendeur', 'caissier', 'livraison', 'designer'].map(roleTone)).toEqual([
+      'admin',
+      'manager',
+      'seller',
+      'cashier',
+      'courier',
+      'other',
+    ])
+  })
+})

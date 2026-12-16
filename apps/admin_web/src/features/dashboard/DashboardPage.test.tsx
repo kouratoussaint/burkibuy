@@ -11,6 +11,13 @@ vi.mock('../../app/session-context', () => ({
 }))
 const api = vi.hoisted(() => ({ getDashboard: vi.fn(), getOrdersReport: vi.fn() }))
 vi.mock('./dashboardApi', async (orig) => ({ ...(await orig<typeof import('./dashboardApi')>()), ...api }))
+const v2 = vi.hoisted(() => ({ fetchOverview: vi.fn(), fetchConsoleHeader: vi.fn() }))
+vi.mock('../v2/v2Api', async (orig) => ({ ...(await orig<typeof import('../v2/v2Api')>()), ...v2 }))
+const pay = vi.hoisted(() => ({ getJournal: vi.fn() }))
+vi.mock('../payments/paymentsApi', async (orig) => ({
+  ...(await orig<typeof import('../payments/paymentsApi')>()),
+  ...pay,
+}))
 
 const days = ['09', '10', '11', '12', '13', '14', '15'].map((d) => ({
   day: `2026-12-${d}`,
@@ -51,11 +58,19 @@ function renderPage() {
   )
 }
 
-describe('Tableau de bord (lot 8.5)', () => {
+describe('Tableau de bord v3', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
     api.getDashboard.mockResolvedValue(full)
+    v2.fetchOverview.mockResolvedValue({ to_confirm: 3, proofs: 2, low_stock: 1 })
+    v2.fetchConsoleHeader.mockResolvedValue({ name: 'Moussa Koura', roles: ['Administrateur'], returns_open: null })
+    pay.getJournal.mockResolvedValue({
+      items: [],
+      total_fcfa: 4000,
+      by_method: { orange_money: 3000, cash: 1000 },
+      can_void: false,
+    })
   })
 
   it('sans permission : page fermée, aucun appel', () => {
@@ -65,15 +80,22 @@ describe('Tableau de bord (lot 8.5)', () => {
     expect(api.getDashboard).not.toHaveBeenCalled()
   })
 
-  it('responsable : indicateurs, montants, à traiter, stock, définitions', async () => {
+  it('responsable : à faire, indicateurs, encaissé par moyen, stock, définitions', async () => {
     permissions.add('stats.read')
+    permissions.add('payments.record')
     renderPage()
-    await screen.findByText('Sur la période')
-    expect(screen.getByText('du 09/12 au 15/12')).toBeTruthy()
-    expect(screen.getByText('Montant commandé', { selector: 'dt' })).toBeTruthy()
-    expect(screen.getByText('Reste à encaisser', { selector: 'dt' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /À confirmer/ }).getAttribute('href')).toBe('/commandes?statut=received')
-    expect(screen.getByText('Maximum : 2 le 15/12')).toBeTruthy()
+    expect(await screen.findByText('Bonjour Moussa, voici le travail du jour')).toBeTruthy()
+    await screen.findByText('Sur la période : du 09/12 au 15/12')
+    expect(screen.getByRole('link', { name: /Commandes à confirmer/ }).getAttribute('href')).toBe(
+      '/commandes?onglet=received',
+    )
+    expect(screen.getByRole('link', { name: /Captures à vérifier/ }).getAttribute('href')).toBe('/paiements')
+    expect(screen.queryByText('Retours à traiter')).toBeNull()
+    expect(screen.getByText('Montant commandé', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.getByText('22 % du commandé')).toBeTruthy()
+    expect(await screen.findByText('Orange Money')).toBeTruthy()
+    expect(screen.getByText('Espèces')).toBeTruthy()
+    expect(screen.getByText('Maximum : 2 commandes le 15/12')).toBeTruthy()
     expect(screen.getByText('rupture')).toBeTruthy()
     expect(screen.getByText(/quelle que soit la date de la commande/)).toBeTruthy()
   })
@@ -90,16 +112,18 @@ describe('Tableau de bord (lot 8.5)', () => {
       top_products: [{ product_id: 'p1', name: 'T-shirt', quantity: 3 }],
     })
     renderPage()
-    await screen.findByText('Sur la période')
-    expect(screen.queryByText('Montant commandé', { selector: 'dt' })).toBeNull()
-    expect(screen.queryByText(/FCFA/)).toBeNull()
+    await screen.findByText(/^Sur la période/)
+    expect(screen.queryByText('Montant commandé', { selector: '.v3-stat__label' })).toBeNull()
+    expect(screen.queryByText('Encaissé par moyen')).toBeNull()
+    expect(screen.queryByText(/ F$/)).toBeNull()
     expect(screen.queryByText(/Stock en alerte/, { selector: 'h2' })).toBeNull()
+    expect(screen.getByText('Clients acheteurs', { selector: '.v3-stat__label' })).toBeTruthy()
   })
 
   it('changement de période', async () => {
     permissions.add('stats.read')
     renderPage()
-    await screen.findByText('Sur la période')
+    await screen.findByText(/^Sur la période/)
     fireEvent.click(screen.getByRole('button', { name: 'Aujourd’hui' }))
     await waitFor(() => {
       const [from, to] = api.getDashboard.mock.lastCall!
@@ -151,7 +175,7 @@ describe('Tableau de bord (lot 8.5)', () => {
     permissions.add('orders.read')
     api.getDashboard.mockResolvedValue({ ...full, can_finance: false, finance: null })
     renderPage()
-    await screen.findByText('Sur la période')
+    await screen.findByText(/^Sur la période/)
     expect(screen.queryByRole('button', { name: 'Exporter les commandes (CSV)' })).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import {
   deleteCategory,
@@ -18,13 +18,11 @@ import {
 } from './api'
 import { slugify, STATUS_LABELS, type PublicationStatus } from './helpers'
 import { stockByProduct } from './stockApi'
-import { StocksTab } from './StocksTab'
 
 const TABS = [
   { id: 'produits', label: 'Produits' },
   { id: 'categories', label: 'Catégories' },
   { id: 'variantes', label: 'Variantes' },
-  { id: 'stocks', label: 'Stocks' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -34,13 +32,17 @@ export function CatalogPage() {
   const [params, setParams] = useSearchParams()
   const canManage = permissions.has('catalog.manage')
   const canStock = permissions.has('stock.read')
-  // Sans catalog.manage (ex. responsable production), seul l'onglet Stocks est proposé.
-  const tabs = canManage ? TABS : TABS.filter((t) => t.id === 'stocks')
-  const tab = (tabs.find((t) => t.id === params.get('onglet'))?.id ?? tabs[0]?.id ?? 'produits') as TabId
-  const products = useQuery({ queryKey: ['catalog', 'count', 'products'], queryFn: () => listProducts({ search: '', status: 'all', page: 0 }), enabled: canManage })
+  // Console v3 : le stock a sa propre entrée du menu (/stock) ; l'ancien onglet y mène.
+  const tab = (TABS.find((t) => t.id === params.get('onglet'))?.id ?? 'produits') as TabId
+  const products = useQuery({
+    queryKey: ['catalog', 'count', 'products'],
+    queryFn: () => listProducts({ search: '', status: 'all', page: 0 }),
+    enabled: canManage,
+  })
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: listCategories, enabled: canManage })
 
-  if (!canManage && !canStock) {
+  if (params.get('onglet') === 'stocks' || (!canManage && canStock)) return <Navigate to="/stock" replace />
+  if (!canManage) {
     return (
       <section className="mm-stack">
         <header className="mm-page-header">
@@ -64,7 +66,7 @@ export function CatalogPage() {
         <h1>Catalogue – {TABS.find((t) => t.id === tab)?.label}</h1>
       </header>
       <nav className="mm-tabs" role="tablist" aria-label="Sections du catalogue">
-        {tabs.map((t) => (
+        {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -81,7 +83,6 @@ export function CatalogPage() {
       {tab === 'produits' && <ProductsTab />}
       {tab === 'categories' && <CategoriesTab />}
       {tab === 'variantes' && <VariantsTab />}
-      {tab === 'stocks' && <StocksTab />}
     </section>
   )
 }
@@ -116,7 +117,11 @@ function ProductsTab() {
   })
   const pages = Math.max(1, Math.ceil((products.data?.total ?? 0) / PRODUCTS_PAGE_SIZE))
   const { permissions } = useSession()
-  const stock = useQuery({ queryKey: ['stock', 'by-product'], queryFn: stockByProduct, enabled: permissions.has('stock.read') })
+  const stock = useQuery({
+    queryKey: ['stock', 'by-product'],
+    queryFn: stockByProduct,
+    enabled: permissions.has('stock.read'),
+  })
 
   const changeStatus = useMutation({
     mutationFn: ({ id, next }: { id: string; next: PublicationStatus }) => setProductStatus(id, next),
@@ -218,9 +223,16 @@ function ProductsTab() {
                       const st = stock.data?.get(p.id)
                       if (!st) return <span className="mm-muted">—</span>
                       return (
-                        <span title="Disponible = en stock − réservé" className={st.available < 0 ? 'mm-error-text' : undefined}>
+                        <span
+                          title="Disponible = en stock − réservé"
+                          className={st.available < 0 ? 'mm-error-text' : undefined}
+                        >
                           {st.available}
-                          {st.alerts > 0 && <span className="mm-badge mm-badge--stock-reorder mm-badge--inline">{st.alerts} alerte{st.alerts > 1 ? 's' : ''}</span>}
+                          {st.alerts > 0 && (
+                            <span className="mm-badge mm-badge--stock-reorder mm-badge--inline">
+                              {st.alerts} alerte{st.alerts > 1 ? 's' : ''}
+                            </span>
+                          )}
                         </span>
                       )
                     })()}
@@ -229,7 +241,10 @@ function ProductsTab() {
                     {p.status === 'archived' ? (
                       <span className="mm-badge">Archivé</span>
                     ) : (
-                      <label className="mm-switch" title={p.status === 'published' ? 'Publié : visible des clients' : 'Brouillon : masqué'}>
+                      <label
+                        className="mm-switch"
+                        title={p.status === 'published' ? 'Publié : visible des clients' : 'Brouillon : masqué'}
+                      >
                         <input
                           type="checkbox"
                           role="switch"
@@ -288,13 +303,23 @@ function ProductsTab() {
       </div>
 
       <nav className="mm-pagination" aria-label="Pagination">
-        <button type="button" className="mm-button mm-button--ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
+        <button
+          type="button"
+          className="mm-button mm-button--ghost"
+          disabled={page === 0}
+          onClick={() => setPage(page - 1)}
+        >
           Précédent
         </button>
         <span>
           Page {page + 1} / {pages}
         </span>
-        <button type="button" className="mm-button mm-button--ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>
+        <button
+          type="button"
+          className="mm-button mm-button--ghost"
+          disabled={page + 1 >= pages}
+          onClick={() => setPage(page + 1)}
+        >
           Suivant
         </button>
       </nav>
@@ -406,7 +431,15 @@ function CategoriesTab() {
   )
 }
 
-function CategoryDialog({ category, all, onClose }: { category: Category | null; all: Category[]; onClose: () => void }) {
+function CategoryDialog({
+  category,
+  all,
+  onClose,
+}: {
+  category: Category | null
+  all: Category[]
+  onClose: () => void
+}) {
   const queryClient = useQueryClient()
   const [name, setName] = useState(category?.name ?? '')
   const [slug, setSlug] = useState(category?.slug ?? '')
@@ -495,7 +528,11 @@ function CategoryDialog({ category, all, onClose }: { category: Category | null;
           </label>
           <label className="mm-field">
             <span>Statut</span>
-            <select className="mm-input" value={status} onChange={(e) => setStatus(e.target.value as PublicationStatus)}>
+            <select
+              className="mm-input"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as PublicationStatus)}
+            >
               <option value="draft">Brouillon</option>
               <option value="published">Publiée</option>
               <option value="archived">Archivée</option>
@@ -596,7 +633,9 @@ function VariantsTab() {
                       aria-label={`Disponibilité de ${v.sku}`}
                     />
                     <span className="mm-switch__track" aria-hidden="true" />
-                    <span className="mm-switch__label">{v.availability === 'available' ? 'Disponible' : 'Indisponible'}</span>
+                    <span className="mm-switch__label">
+                      {v.availability === 'available' ? 'Disponible' : 'Indisponible'}
+                    </span>
                   </label>
                 </td>
               </tr>

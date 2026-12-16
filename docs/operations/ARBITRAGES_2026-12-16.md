@@ -46,3 +46,13 @@ Consigne : « si y a une décision à prendre prends la meilleure ; si nécessai
 | D60 | Message au client au changement d'étape | Facultatif (200 caractères), obligatoire comme motif pour une correction, une annulation ou un refus. Affiché sous le statut, sous son étape dans la frise et dans la liste ; repris par la notification (« MM-000131 : message »). Messages rapides modifiables (réglage orders.quick_messages) | Console « Paramètres » |
 | D61 | Captures dans la fiche commande | Les captures envoyées pour une commande s'affichent dans sa fiche (Android et web) avec l'image, le montant déclaré et l'état ; valider au montant constaté (reçu) ou refuser avec motif sans quitter la fiche. L'écran « Captures » reste la file de toutes les captures à vérifier | — |
 
+## Console Web v3 (16/12/2026, maquettes W3 validées : « vas y integre »)
+
+| # | Sujet | Décision | Modifiable |
+| --- | --- | --- | --- |
+| D62 | Console Web | Maquettes W3 (9 écrans, canevas de design) validées et intégrées : menu en 5 groupes avec compteurs (Captures et Paiements réunis sous « Paiements », Stock en entrée propre, Données de test rangées dans Paramètres), recherche globale Ctrl K, connexion en deux panneaux, commandes en liste + aperçu (onglets par étape, actions groupées Confirmer / Confier à un livreur, ↑ ↓ Entrée), fiche commande sur sa propre page (bandeau d'étapes, preuve de paiement, message au client, livraison), poste de vérification des captures (V / R), tableau de bord (À faire, commandé / encaissé, encaissé par moyen), stock groupé par produit (réglage groupé ou par variante), clients en liste + fiche, rôles en couleurs | — |
+| D63 | Mot de passe oublié (console) | Lien Supabase vers `…/connexion?nouveau-mot-de-passe=1` ; l'adresse de la console est ajoutée aux adresses de retour autorisées à chaque déploiement (`ADMIN_WEB_URL`, défaut fasosoft.com) | Variable GitHub `ADMIN_WEB_URL` |
+| D64 | Chemin public de la console | `/projets/monmood/admin/` par défaut au build (variable `ADMIN_WEB_BASE_PATH` ou option `base_path` pour un autre chemin) | Variable GitHub |
+
+Non repris des maquettes (pas de données serveur pour les alimenter, rien inventé) : tuiles de catégories avec nombre d'articles, « Activité de l'équipe », référence de transaction à la validation d'une capture, impression groupée des bons de préparation.
+

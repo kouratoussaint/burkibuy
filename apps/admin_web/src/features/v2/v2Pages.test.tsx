@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BannersPage } from './BannersPage'
 import { CapturesPage } from './CapturesPage'
@@ -25,7 +26,11 @@ vi.mock('./v2Api', async (orig) => ({ ...(await orig<typeof import('./v2Api')>()
 
 function wrap(node: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{node}</MemoryRouter>
+    </QueryClientProvider>,
+  )
 }
 
 describe('Console Web v2 (lot 10.8)', () => {
@@ -51,11 +56,62 @@ describe('Console Web v2 (lot 10.8)', () => {
     ])
     api.reviewProof.mockResolvedValue({ receipt_number: 'REC-000009' })
     wrap(<CapturesPage />)
-    expect(await screen.findByText('MM-000001 · Awa Zongo')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Montant constaté (FCFA)'), { target: { value: '5 000' } })
-    fireEvent.click(screen.getByText('Valider et émettre le reçu'))
+    const station = await screen.findByLabelText('Vérifier MM-000001')
+    expect(screen.getByRole('list', { name: 'Captures à vérifier' }).textContent).toContain('Awa Zongo')
+    expect(station.textContent).toContain('Reste attendu')
+    fireEvent.change(screen.getByLabelText(/Montant lu sur la capture/), { target: { value: '5 000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Valider et envoyer le reçu/ }))
     await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', true, 5000, undefined))
-    expect(await screen.findByText('Paiement enregistré : reçu REC-000009.')).toBeTruthy()
+    expect(await screen.findByText('MM-000001 : paiement enregistré, reçu REC-000009.')).toBeTruthy()
+  })
+
+  it('captures : touche R pour refuser avec un motif, V pour valider', async () => {
+    permissions.add('payments.record')
+    api.fetchPendingProofs.mockResolvedValue([
+      {
+        id: 'p1',
+        order_id: 'o1',
+        number: 'MM-000001',
+        method: 'moov_money',
+        amount_fcfa: 6000,
+        image_path: null,
+        created_at: '2026-12-16T08:00:00Z',
+        customer: 'Awa Zongo',
+        balance_fcfa: 6000,
+      },
+    ])
+    api.reviewProof.mockResolvedValue({})
+    wrap(<CapturesPage />)
+    await screen.findByLabelText('Vérifier MM-000001')
+    expect(screen.getByText('Solde exact')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'r' })
+    const refuse = screen.getByRole('button', { name: 'Refuser la capture' }) as HTMLButtonElement
+    expect(refuse.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText(/Motif du refus/), { target: { value: 'Illisible' } })
+    fireEvent.click(refuse)
+    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', false, undefined, 'Illisible'))
+  })
+
+  it('captures : V valide au montant lu', async () => {
+    permissions.add('payments.record')
+    api.fetchPendingProofs.mockResolvedValue([
+      {
+        id: 'p2',
+        order_id: 'o2',
+        number: 'MM-000002',
+        method: 'orange_money',
+        amount_fcfa: 3000,
+        image_path: null,
+        created_at: '2026-12-16T08:00:00Z',
+        customer: 'Issa Kaboré',
+        balance_fcfa: 3000,
+      },
+    ])
+    api.reviewProof.mockResolvedValue({ receipt_number: 'REC-1' })
+    wrap(<CapturesPage />)
+    await screen.findByLabelText('Vérifier MM-000002')
+    fireEvent.keyDown(window, { key: 'v' })
+    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p2', true, 3000, undefined))
   })
 
   it('captures : accès réservé', () => {
