@@ -26,5 +26,5 @@ jobs:
         run: |
           if [ -n "$TARGET_VAR" ]; then echo "Dossier (variable) : $TARGET_VAR"; else echo "Dossier : enregistré comme secret (masqué par GitHub)"; fi
           echo "Profondeur du chemin : $(echo "$TARGET" | tr -cd '/' | wc -c) niveau(x) de « / »"
-          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ssl:verify-certificate no; set net:max-retries 1; pwd; cd \"$TARGET\" && echo 'DOSSIER TROUVÉ' && cls -1a --sort=name; bye" 2>&1 \
+          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow no; set ftp:passive-mode on; set net:timeout 20; set net:max-retries 2; pwd; cd \"$TARGET\" && echo 'DOSSIER TROUVÉ' && cls -1a --sort=name; bye" 2>&1 \
             | sed "s#$TARGET#<dossier cible>#g" | head -80
