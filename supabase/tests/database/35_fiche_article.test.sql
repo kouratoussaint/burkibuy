@@ -11,15 +11,15 @@ insert into public.products (id, slug, name, status, price_fcfa) values
 insert into public.product_variants (id, product_id, sku, size, availability) values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'TS-M', 'M', 'unavailable'),
   ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'TS-L', 'L', 'available');
-insert into public.stock_levels (variant_id, on_hand, reserved) values ('30000000-0000-0000-0000-000000000002', 4, 1)
-on conflict (variant_id) do update set on_hand = 4, reserved = 1;
+insert into public.product_stock (product_id, on_hand, reserved) values ('20000000-0000-0000-0000-000000000001', 4, 1)
+on conflict (product_id) do update set on_hand = 4, reserved = 1;
 
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 select is((select title from public.size_guides where scope = 'default'), 'Guide des tailles', 'Guide général lisible par tous');
 select is((select remaining from public.product_low_stock('20000000-0000-0000-0000-000000000001')), 3, 'Stock faible : 3 restants');
 reset role;
-update public.stock_levels set on_hand = 40 where variant_id = '30000000-0000-0000-0000-000000000002';
+update public.product_stock set on_hand = 40 where product_id = '20000000-0000-0000-0000-000000000001';
 set local role anon;
 select is((select count(*)::int from public.product_low_stock('20000000-0000-0000-0000-000000000001')), 0, 'Stock confortable : rien d''affiché');
 reset role;

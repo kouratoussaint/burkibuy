@@ -62,7 +62,7 @@ select is((select count(distinct tgrelid)::int from pg_trigger t join pg_proc p 
            where p.proname = 'audit_row'
              and tgrelid in ('public.payments'::regclass, 'public.orders'::regclass, 'public.user_roles'::regclass,
                              'public.role_permissions'::regclass, 'public.app_settings'::regclass,
-                             'public.profiles'::regclass, 'public.stock_levels'::regclass)), 7,
+                             'public.profiles'::regclass, 'public.product_stock'::regclass)), 7,
   'Journal d''audit sur paiements, commandes, rôles, permissions, paramètres, statut des comptes et seuils de stock');
 select is((select count(*)::int from information_schema.role_table_grants
            where table_schema = 'private' and table_name = 'audit_logs' and grantee in ('anon', 'authenticated')), 0,
