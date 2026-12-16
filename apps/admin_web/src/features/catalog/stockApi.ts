@@ -2,16 +2,19 @@ import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
-/** Stock des articles vierges (lot 3.4) : lecture stock.read, écritures stock.manage, par fonctions serveur. */
+/**
+ * Stock des articles (lot 3.4), tenu par article depuis D73 : un stock global, quelles que soient la couleur et la
+ * taille commandées. Lecture stock.read, écritures stock.manage, par fonctions serveur.
+ */
 
+/** Une ligne par article (stock global, D73). */
 export const stockRowSchema = z.object({
-  variant_id: z.uuid(),
   product_id: z.uuid(),
   product_name: z.string(),
-  sku: z.string(),
-  size: z.string().nullable(),
-  color_name: z.string().nullable(),
-  color_hex: z.string().nullable(),
+  status: z.string(),
+  thumb_path: z.string().nullable(),
+  colors: z.number(),
+  sizes: z.number(),
   on_hand: z.number(),
   reserved: z.number(),
   available: z.number(),
@@ -19,6 +22,13 @@ export const stockRowSchema = z.object({
   alert: z.enum(['shortage', 'out', 'reorder', 'ok']),
 })
 export type StockRow = z.infer<typeof stockRowSchema>
+
+/** « 3 couleurs · 5 tailles », « 1 couleur · taille unique ». */
+export function optionsLabel(r: Pick<StockRow, 'colors' | 'sizes'>): string {
+  const c = r.colors === 0 ? 'couleur unique' : `${r.colors} couleur${r.colors > 1 ? 's' : ''}`
+  const s = r.sizes === 0 ? 'taille unique' : `${r.sizes} taille${r.sizes > 1 ? 's' : ''}`
+  return `${c} · ${s}`
+}
 
 export const ALERT_LABELS: Record<StockRow['alert'], string> = {
   shortage: 'Articles à commander',
@@ -40,27 +50,27 @@ export async function stockByProduct(): Promise<Map<string, { available: number;
   return new Map(rows.map((r) => [r.product_id, { available: r.available, alerts: r.alerts }]))
 }
 
-export async function stockReceive(variantId: string, quantity: number, note: string) {
+export async function stockReceive(productId: string, quantity: number, note: string) {
   const { error } = await supabase.rpc('stock_receive', {
-    p_variant_id: variantId,
+    p_product_id: productId,
     p_quantity: quantity,
     p_note: note || null,
   })
   if (error) throw new Error(toFrench(error))
 }
 
-export async function stockCount(variantId: string, counted: number, note: string) {
+export async function stockCount(productId: string, counted: number, note: string) {
   const { error } = await supabase.rpc('stock_count', {
-    p_variant_id: variantId,
+    p_product_id: productId,
     p_counted: counted,
     p_note: note || null,
   })
   if (error) throw new Error(toFrench(error))
 }
 
-/** Réglage de plusieurs variantes en une fois (v4) : « add » = entrée, « set » = inventaire ; 200 au plus. */
+/** Réglage de plusieurs articles en une fois : « add » = entrée, « set » = inventaire ; 200 au plus. */
 export async function stockApplyMany(
-  items: { variant_id: string; mode: 'add' | 'set'; quantity: number }[],
+  items: { product_id: string; mode: 'add' | 'set'; quantity: number }[],
   note: string | null,
 ) {
   const { data, error } = await supabase.rpc('stock_apply_many', { p_items: items, p_note: note })
@@ -68,8 +78,8 @@ export async function stockApplyMany(
   return z.number().parse(data)
 }
 
-export async function stockSetThreshold(variantId: string, threshold: number) {
-  const { error } = await supabase.rpc('stock_set_threshold', { p_variant_id: variantId, p_threshold: threshold })
+export async function stockSetThreshold(productId: string, threshold: number) {
+  const { error } = await supabase.rpc('stock_set_threshold', { p_product_id: productId, p_threshold: threshold })
   if (error) throw new Error(toFrench(error))
 }
 
@@ -81,6 +91,8 @@ export const movementSchema = z.object({
   reserved_after: z.number(),
   note: z.string().nullable(),
   order_id: z.uuid().nullable(),
+  order_number: z.string().nullable().optional(),
+  variant_label: z.string().nullable().optional(),
   actor_name: z.string().nullable(),
   created_at: z.string(),
 })
@@ -94,8 +106,8 @@ export const MOVEMENT_LABELS: Record<Movement['kind'], string> = {
   consumption: 'Sortie production',
 }
 
-export async function stockHistory(variantId: string): Promise<Movement[]> {
-  const { data, error } = await supabase.rpc('stock_history', { p_variant_id: variantId, p_limit: 50 })
+export async function stockHistory(productId: string): Promise<Movement[]> {
+  const { data, error } = await supabase.rpc('stock_history', { p_product_id: productId, p_limit: 50 })
   if (error) throw new Error(toFrench(error))
   return z.array(movementSchema).parse(data ?? [])
 }

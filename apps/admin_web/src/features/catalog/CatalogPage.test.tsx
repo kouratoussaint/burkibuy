@@ -14,17 +14,20 @@ const api = vi.hoisted(() => ({
   listCategories: vi.fn(),
   setProductStatus: vi.fn(),
   deleteDraftProduct: vi.fn(),
-  listAllVariants: vi.fn(),
   saveCategory: vi.fn(),
   deleteCategory: vi.fn(),
-  setVariantAvailability: vi.fn(),
 }))
 const stock = vi.hoisted(() => ({ stockByProduct: vi.fn(), stockOverview: vi.fn() }))
 vi.mock('./stockApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./stockApi')>()),
   ...stock,
 }))
-vi.mock('./api', () => ({ ...api, PRODUCTS_PAGE_SIZE: 25, publicUrl: (p: string) => `https://cdn.test/${p}` }))
+vi.mock('./api', async (orig) => ({
+  ...api,
+  optionCounts: (await orig<typeof import('./api')>()).optionCounts,
+  PRODUCTS_PAGE_SIZE: 25,
+  publicUrl: (p: string) => `https://cdn.test/${p}`,
+}))
 
 const tshirt = {
   id: '20000000-0000-4000-8000-000000000001',
@@ -35,7 +38,12 @@ const tshirt = {
   updated_at: '2026-12-13T10:00:00Z',
   categories: { name: 'T-shirts' },
   product_media: [{ path: 'products/x/a.webp', position: 1 }],
-  product_variants: [{ count: 3 }],
+  product_variants: [
+    { size: 'M', color_name: 'Noir', archived_at: null },
+    { size: 'L', color_name: 'Noir', archived_at: null },
+    { size: 'L', color_name: 'Blanc', archived_at: null },
+    { size: 'S', color_name: 'Blanc', archived_at: '2026-12-16T10:00:00Z' },
+  ],
 }
 
 function renderPage(url = '/catalogue') {
@@ -86,7 +94,7 @@ describe('Catalogue – Produits (maquette 09)', () => {
     expect(screen.getByRole('tab', { name: 'Produits (1)' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByRole('tab', { name: 'Stocks' })).not.toBeInTheDocument()
     expect(screen.getByText('T-shirts')).toBeInTheDocument()
-    expect(screen.getByText('3 variantes')).toBeInTheDocument()
+    expect(screen.getByText('2 couleurs · 2 tailles')).toBeInTheDocument()
     expect(screen.getByTitle('Défini dans la Tarification (jalon 6)')).toBeInTheDocument()
   })
 
@@ -112,6 +120,6 @@ describe('Catalogue – Produits (maquette 09)', () => {
   it("Produits : colonne Stock remplie quand l'équipe peut consulter le stock", async () => {
     permissions.add('stock.read')
     renderPage()
-    expect(await screen.findByText('1 alerte')).toBeInTheDocument()
+    expect(await screen.findByText('stock bas')).toBeInTheDocument()
   })
 })

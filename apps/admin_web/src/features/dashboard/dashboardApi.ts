@@ -48,7 +48,7 @@ const schema = z.object({
       items: z.array(
         z.object({
           product_name: z.string(),
-          sku: z.string(),
+          sku: z.string().nullable(),
           size: z.string().nullable(),
           color_name: z.string().nullable(),
           available: z.number(),
@@ -84,7 +84,7 @@ export const DEFINITIONS: readonly (readonly [string, string])[] = [
   ['Meilleures ventes', 'quantités des commandes non annulées de la période, par article.'],
   ['Nouveaux clients', 'comptes clients créés sur la période (équipe exclue).'],
   ['Clients acheteurs', 'clients ayant passé au moins une commande non annulée sur la période.'],
-  ['Stock en alerte', 'variantes dont le disponible (physique moins réservé) est au seuil ou en dessous.'],
+  ['Stock en alerte', 'articles dont le disponible (physique moins réservé) est au seuil ou en dessous.'],
 ]
 
 const reportSchema = z.array(

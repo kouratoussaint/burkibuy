@@ -39,7 +39,7 @@ describe('Statistiques : calculs', () => {
     expect(r.strengths).toContain('Le samedi vers 18 h concentre le plus de commandes.')
     expect(r.strengths).toContain('Tote bag MON MOOD. progresse de 150 %.')
     expect(r.watch[0]).toBe('24 000 F restent à encaisser, dont 5 000 F de commandes déjà remises.')
-    expect(r.watch[1]).toBe('3 variantes sous leur seuil, dont 1 épuisée.')
+    expect(r.watch[1]).toBe('3 articles sous leur seuil, dont 1 épuisé.')
     expect(r.brief).toContainEqual(['Meilleur jour', 'Dimanche 13'])
     expect(r.brief).toContainEqual(['Moyen', 'Espèces · 61 %'])
   })

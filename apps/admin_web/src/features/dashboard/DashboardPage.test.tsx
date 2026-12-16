@@ -43,7 +43,7 @@ const full: Dashboard = {
   customers: { new: 2, buyers: 2 },
   stock_alerts: {
     count: 1,
-    items: [{ product_name: 'Casquette', sku: 'CA-U', size: 'U', color_name: null, available: 0, threshold: 10 }],
+    items: [{ product_name: 'Casquette', sku: null, size: null, color_name: null, available: 0, threshold: 10 }],
   },
 }
 

@@ -73,7 +73,7 @@ describe('Statistiques v6', () => {
     renderPage('/statistiques?onglet=rapport')
     expect(await screen.findByText('Ce mois : l’encaissé progresse de 10 %.')).toBeTruthy()
     expect(screen.getByText('Points forts')).toBeTruthy()
-    expect(screen.getByText('3 variantes sous leur seuil, dont 1 épuisée.')).toBeTruthy()
+    expect(screen.getByText('3 articles sous leur seuil, dont 1 épuisé.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Télécharger le PDF/ }))
     await waitFor(() => expect(exp.statsReportPdf).toHaveBeenCalledWith(statsFixture, 'Ce mois', 'Koura Moussa'))
   })
