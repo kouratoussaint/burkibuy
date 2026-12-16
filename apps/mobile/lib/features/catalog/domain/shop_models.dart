@@ -608,3 +608,84 @@ class HomeBanner {
     'active': active,
   };
 }
+
+/// Guide des tailles (lot 10.4) : général, par catégorie ou par article.
+class SizeGuide {
+  const SizeGuide({
+    required this.id,
+    required this.scope,
+    required this.title,
+    required this.columns,
+    required this.rows,
+    this.categoryId,
+    this.productId,
+    this.note,
+  });
+
+  factory SizeGuide.fromJson(Map<String, dynamic> j) => SizeGuide(
+    id: j['id'] as String,
+    scope: j['scope'] as String,
+    title: j['title'] as String,
+    columns: [for (final c in j['columns'] as List) '$c'],
+    rows: [
+      for (final r in j['rows'] as List) [for (final c in r as List) '$c'],
+    ],
+    categoryId: j['category_id'] as String?,
+    productId: j['product_id'] as String?,
+    note: j['note'] as String?,
+  );
+
+  final String id;
+  final String scope;
+  final String title;
+  final List<String> columns;
+  final List<List<String>> rows;
+  final String? categoryId;
+  final String? productId;
+  final String? note;
+
+  Map<String, dynamic> toRow() => {
+    'scope': scope,
+    'title': title,
+    'columns': columns,
+    'rows': rows,
+    'category_id': categoryId,
+    'product_id': productId,
+    'note': note,
+  };
+}
+
+/// Guide applicable à un article : le sien, sinon celui de sa catégorie (ou d'une catégorie parente), sinon
+/// le guide général.
+SizeGuide? sizeGuideFor(List<SizeGuide> guides, ShopProduct p, ShopCatalog catalog) {
+  final own = guides.where((g) => g.scope == 'product' && g.productId == p.id).firstOrNull;
+  if (own != null) return own;
+  String? cat = p.categoryId;
+  for (var depth = 0; cat != null && depth < 5; depth++) {
+    final g = guides.where((g) => g.scope == 'category' && g.categoryId == cat).firstOrNull;
+    if (g != null) return g;
+    cat = catalog.categoryById(cat)?.parentId;
+  }
+  return guides.where((g) => g.scope == 'default').firstOrNull;
+}
+
+/// Articles semblables : même catégorie d'abord, puis prix le plus proche (8 au plus).
+List<ShopProduct> similarProducts(ShopProduct p, List<ShopProduct> all, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  final price = p.fromPrice(at)?.current ?? 0;
+  final others = all.where((x) => x.id != p.id).toList()
+    ..sort((a, b) {
+      final ca = a.categoryId == p.categoryId ? 0 : 1, cb = b.categoryId == p.categoryId ? 0 : 1;
+      if (ca != cb) return ca - cb;
+      final da = ((a.fromPrice(at)?.current ?? 0) - price).abs(), db = ((b.fromPrice(at)?.current ?? 0) - price).abs();
+      return da.compareTo(db);
+    });
+  return others.take(8).toList();
+}
+
+/// Arrivée estimée : maintenant + délai de la ville (heures), arrondi au jour.
+DateTime estimatedArrival(String? city, Map<String, int> byCity, int fallback, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  final key = byCity.keys.where((k) => k.toLowerCase() == (city ?? '').trim().toLowerCase()).firstOrNull;
+  return at.add(Duration(hours: key == null ? fallback : byCity[key]!));
+}

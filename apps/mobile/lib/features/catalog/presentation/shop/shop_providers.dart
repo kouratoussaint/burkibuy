@@ -147,3 +147,39 @@ final homeBannersProvider = FutureProvider.autoDispose<List<HomeBanner>>((ref) a
     return const <HomeBanner>[];
   }
 });
+
+/// Guides des tailles (petite table, chargée une fois).
+final sizeGuidesProvider = FutureProvider<List<SizeGuide>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).sizeGuides();
+  } catch (_) {
+    return const <SizeGuide>[];
+  }
+});
+
+/// Stock faible d'un article (variante → restant).
+final lowStockProvider = FutureProvider.autoDispose.family<Map<String, int>, String>((ref, productId) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).lowStock(productId);
+  } catch (_) {
+    return const <String, int>{};
+  }
+});
+
+/// Alertes de retour en stock et de prix de l'utilisateur.
+final myAlertsProvider = FutureProvider<Set<String>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).myAlerts();
+  } catch (_) {
+    return const <String>{};
+  }
+});
+
+/// Délais de livraison publics.
+final deliveryLeadProvider = FutureProvider<({Map<String, int> byCity, int fallback})>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).deliveryLeadHours();
+  } catch (_) {
+    return (byCity: const <String, int>{'Bobo-Dioulasso': 24}, fallback: 48);
+  }
+});

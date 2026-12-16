@@ -55,7 +55,7 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
 /// Groupes du menu « Plus » (maquette ADM-M-Plus).
 const consoleMenuGroups = <(String, List<String>)>[
   ('Ventes', ['/admin/paiements', '/admin/clients']),
-  ('Catalogue', ['/admin/avis', '/admin/tarification', '/admin/personnalisation']),
+  ('Catalogue', ['/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation']),
   ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/notifications']),
   ('Administration', ['/admin/utilisateurs', '/admin/parametres', '/admin/donnees-test']),
 ];
@@ -65,6 +65,7 @@ const consoleMenuHints = <String, String>{
   '/admin/paiements': 'Encaissements, reçus, journal',
   '/admin/clients': 'Fiches, historique, suspension',
   '/admin/avis': 'Modération',
+  '/admin/guides-tailles': 'Tableaux affichés sur les fiches',
   '/admin/tarification': 'Règles de prix',
   '/admin/personnalisation': 'Zones et modèles',
   '/admin/notifications': 'Modèles, envois',

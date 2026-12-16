@@ -25,6 +25,7 @@ import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
+import 'product_v2_widgets.dart';
 
 /// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
 /// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
@@ -219,10 +220,21 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                           controller: _pages,
                           itemCount: images.length,
                           onPageChanged: (i) => setState(() => _page = i),
-                          itemBuilder: (_, i) => Semantics(
-                            image: true,
-                            label: images[i].altText ?? product.name,
-                            child: CatalogImage(path: images[i].path, decodeWidth: 1000),
+                          itemBuilder: (_, i) => GestureDetector(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => FullScreenGallery(
+                                  paths: [for (final m in images) m.path],
+                                  initial: i,
+                                  title: product.name,
+                                ),
+                              ),
+                            ),
+                            child: Semantics(
+                              image: true,
+                              label: '${images[i].altText ?? product.name}, toucher pour agrandir',
+                              child: CatalogImage(path: images[i].path, decodeWidth: 1000),
+                            ),
                           ),
                         ),
                 ),
@@ -238,6 +250,16 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                         onPressed: () => context.canPop() ? context.pop() : context.go('/'),
                       ),
                       const Spacer(),
+                      _RoundButton(
+                        icon: Icons.share_outlined,
+                        tooltip: 'Partager',
+                        onPressed: () => ref.read(externalLinkLauncherProvider)(
+                          Uri.https('wa.me', '/', {
+                            'text': 'Regarde « ${product.name} » sur MON MOOD. : l\'application de la boutique.',
+                          }),
+                        ),
+                      ),
+                      const SizedBox(width: MmSpace.s2),
                       FavoriteButton(product: product, onTile: false),
                       const SizedBox(width: MmSpace.s2),
                       _RoundButton(
@@ -267,6 +289,11 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   ),
               ],
             ),
+          ),
+          GalleryThumbnails(
+            paths: [for (final m in images) m.path],
+            current: _page,
+            onTap: (i) => _pages.animateToPage(i, duration: MmMotion.transition, curve: Curves.easeOut),
           ),
           if (template == null && shownPrice != null && shownPrice.onPromo && product.promoEndsAt != null)
             PromoCountdownStrip(endsAt: product.promoEndsAt!),
@@ -341,17 +368,24 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               ),
             ],
             if (sizes.isNotEmpty) ...[
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(
-                      text: 'Taille',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(
+                            text: 'Taille',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (_size != null) TextSpan(text: ' : $_size'),
+                        ],
+                      ),
+                      style: text.bodyMedium,
                     ),
-                    if (_size != null) TextSpan(text: ' : $_size'),
-                  ],
-                ),
-                style: text.bodyMedium,
+                  ),
+                  if (catalog.value != null) SizeGuideLink(product: product, catalog: catalog.value!),
+                ],
               ),
               Wrap(
                 spacing: MmSpace.s2,
@@ -367,6 +401,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ],
               ),
             ],
+            if (forSale) LowStockNote(productId: product.id, variantId: selectedVariant?.id),
             if (variant?.material != null) Text('Matière : ${variant!.material}', style: text.bodySmall),
             if (selectedVariant != null && !selectedVariant.available)
               const MmBanner(kind: MmBannerKind.warning, message: 'Cette combinaison est momentanément indisponible.'),
@@ -384,16 +419,8 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           ]),
           if (forSale)
             section([
-              const _InfoRow(
-                icon: Icons.local_shipping_outlined,
-                title: 'Livraison ou retrait à la boutique',
-                subtitle: 'Frais de livraison calculés selon votre ville',
-              ),
-              const _InfoRow(
-                icon: Icons.payments_outlined,
-                title: 'Paiement à la réception',
-                subtitle: 'Vous payez quand vous recevez l’article',
-              ),
+              const DeliveryEstimateRow(),
+              const PurchaseProtectionRows(),
               if (whatsapp != null)
                 InkWell(
                   onTap: () async {
@@ -427,11 +454,21 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               padding: const EdgeInsets.only(top: MmSpace.s2),
               child: ProductReviewsSection(productId: product.id),
             ),
+          if (catalog.value != null)
+            SimilarProductsStrip(
+              products: similarProducts(
+                product,
+                const ShopFilter().apply(catalog.value!, forSaleOnly: !personalization),
+              ),
+              onOpen: (p) => context.push(ProductPage.routeFor(p.id)),
+            ),
         ],
       ),
       bottomNavigationBar: MmActionBar(
         children: [
-          if (template == null) ...[
+          if (template == null && forSale && !canAct && product.variants.isNotEmpty)
+            BackInStockButton(product: product, variantId: selectedVariant?.id)
+          else if (template == null) ...[
             if (forSale || !personalization)
               Row(
                 children: [

@@ -374,6 +374,8 @@ void main() {
       await tester.tap(find.text('Commander'));
       await tester.pump();
       expect(find.text('Choisissez une taille.'), findsOneWidget);
+      MmToast.hide(); // le message en haut d'écran ne doit pas masquer les tailles
+      await tester.pump();
       await tester.ensureVisible(find.bySemanticsLabel('Taille M'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Taille M'));

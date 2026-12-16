@@ -37,6 +37,7 @@ void main() {
         'Catalogue',
         'Avis clients',
         'Accueil et bannières',
+        'Guides des tailles',
         'Tarification',
         'Clients',
         'Livraisons',
@@ -48,7 +49,10 @@ void main() {
       ]);
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
     });
-    test('17 modules (16 de l\'admin Web + accueil et bannières, lot 10.3)', () => expect(adminModules, hasLength(17)));
+    test(
+      '18 modules (16 de l\'admin Web + accueil et bannières, guides des tailles)',
+      () => expect(adminModules, hasLength(18)),
+    );
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
@@ -56,6 +60,7 @@ void main() {
         'Catalogue',
         'Avis clients',
         'Accueil et bannières',
+        'Guides des tailles',
         'Personnalisation',
         'Tarification',
         'Clients',

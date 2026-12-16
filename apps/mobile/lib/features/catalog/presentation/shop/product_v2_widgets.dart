@@ -1,0 +1,432 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_toast.dart';
+import '../../../../design_system/components/mm_v2.dart';
+import '../../../../design_system/tokens.g.dart';
+import '../../../legal/legal_document.dart';
+import '../../../legal/legal_page.dart';
+import '../../../orders/presentation/order_tracking_widgets.dart' show friendlyDay;
+import '../../../profile/presentation/profile_providers.dart';
+import '../../data/shop_repository.dart';
+import '../../domain/shop_models.dart';
+import 'shop_providers.dart';
+import 'shop_widgets.dart';
+
+/// Blocs de la fiche article v2 (lot 10.4, maquette V2-Article).
+
+/// Galerie plein écran : glisser entre les photos, pincer ou toucher deux fois pour zoomer, miniatures en bas.
+class FullScreenGallery extends StatefulWidget {
+  const FullScreenGallery({super.key, required this.paths, required this.initial, required this.title});
+
+  final List<String> paths;
+  final int initial;
+  final String title;
+
+  @override
+  State<FullScreenGallery> createState() => _FullScreenGalleryState();
+}
+
+class _FullScreenGalleryState extends State<FullScreenGallery> {
+  late final _pages = PageController(initialPage: widget.initial);
+  late int _page = widget.initial;
+  final _zoom = TransformationController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      title: Text('${_page + 1} / ${widget.paths.length}'),
+    ),
+    body: Column(
+      children: [
+        Expanded(
+          child: PageView.builder(
+            controller: _pages,
+            itemCount: widget.paths.length,
+            onPageChanged: (i) => setState(() {
+              _page = i;
+              _zoom.value = Matrix4.identity();
+            }),
+            itemBuilder: (_, i) => GestureDetector(
+              onDoubleTap: () => _zoom.value = _zoom.value.getMaxScaleOnAxis() > 1
+                  ? Matrix4.identity()
+                  : (Matrix4.identity()..scaleByDouble(2.5, 2.5, 1, 1)),
+              child: InteractiveViewer(
+                transformationController: i == _page ? _zoom : null,
+                maxScale: 4,
+                child: Semantics(
+                  image: true,
+                  label: '${widget.title}, photo ${i + 1}',
+                  child: CatalogImage(path: widget.paths[i], fit: BoxFit.contain, decodeWidth: 1600),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (widget.paths.length > 1)
+          SizedBox(
+            height: 72,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.all(8),
+              itemCount: widget.paths.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => GestureDetector(
+                onTap: () => _pages.animateToPage(i, duration: MmMotion.transition, curve: Curves.easeOut),
+                child: Container(
+                  width: 56,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: i == _page ? MmColors.primary : Colors.transparent, width: 2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: CatalogImage(path: widget.paths[i], decodeWidth: 160),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Miniatures sous la grande photo (une par photo).
+class GalleryThumbnails extends StatelessWidget {
+  const GalleryThumbnails({super.key, required this.paths, required this.current, required this.onTap});
+
+  final List<String> paths;
+  final int current;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (paths.length < 2) return const SizedBox.shrink();
+    return Container(
+      color: MmColors.tile,
+      height: 64,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        itemCount: paths.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => Semantics(
+          button: true,
+          selected: i == current,
+          label: 'Photo ${i + 1}',
+          child: GestureDetector(
+            onTap: () => onTap(i),
+            child: Container(
+              width: 48,
+              decoration: BoxDecoration(
+                border: Border.all(color: i == current ? MmColors.primary : MmColors.border, width: 2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: CatalogImage(path: paths[i], decodeWidth: 140),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lien « Guide des tailles » ; ouvre le tableau dans une feuille.
+class SizeGuideLink extends ConsumerWidget {
+  const SizeGuideLink({super.key, required this.product, required this.catalog});
+
+  final ShopProduct product;
+  final ShopCatalog catalog;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final guide = sizeGuideFor(ref.watch(sizeGuidesProvider).value ?? const [], product, catalog);
+    if (guide == null) return const SizedBox.shrink();
+    return TextButton.icon(
+      key: const ValueKey('size-guide'),
+      style: TextButton.styleFrom(foregroundColor: MmColors.ink, padding: EdgeInsets.zero),
+      icon: const Icon(Icons.straighten, size: 18),
+      label: const Text('Guide des tailles', style: TextStyle(decoration: TextDecoration.underline)),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: MmColors.tile,
+        isScrollControlled: true,
+        builder: (_) => SizeGuideTable(guide: guide),
+      ),
+    );
+  }
+}
+
+class SizeGuideTable extends StatelessWidget {
+  const SizeGuideTable({super.key, required this.guide});
+
+  final SizeGuide guide;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(guide.title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              headingRowColor: const WidgetStatePropertyAll(MmColors.surfaceMuted),
+              columnSpacing: 20,
+              columns: [
+                for (final c in guide.columns)
+                  DataColumn(
+                    label: Text(c, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+              ],
+              rows: [
+                for (final r in guide.rows)
+                  DataRow(
+                    cells: [for (var i = 0; i < guide.columns.length; i++) DataCell(Text(i < r.length ? r[i] : ''))],
+                  ),
+              ],
+            ),
+          ),
+          if (guide.note != null) ...[
+            const SizedBox(height: 10),
+            Text(guide.note!, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// « Plus que 3 en stock » pour la variante choisie (ou la plus basse de l'article).
+class LowStockNote extends ConsumerWidget {
+  const LowStockNote({super.key, required this.productId, this.variantId});
+
+  final String productId;
+  final String? variantId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final low = ref.watch(lowStockProvider(productId)).value ?? const <String, int>{};
+    final n = variantId != null ? low[variantId] : (low.isEmpty ? null : low.values.reduce((a, b) => a < b ? a : b));
+    if (n == null) return const SizedBox.shrink();
+    return Row(
+      children: [
+        const Icon(Icons.local_fire_department, size: 18, color: MmColors.discount),
+        const SizedBox(width: 4),
+        Text(
+          'Plus que $n en stock',
+          style: const TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+
+/// « Me prévenir du retour » : alerte posée (ou retirée) pour l'article ou la variante choisie.
+class BackInStockButton extends ConsumerStatefulWidget {
+  const BackInStockButton({super.key, required this.product, this.variantId});
+
+  final ShopProduct product;
+  final String? variantId;
+
+  @override
+  ConsumerState<BackInStockButton> createState() => _BackInStockButtonState();
+}
+
+class _BackInStockButtonState extends ConsumerState<BackInStockButton> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final alerts = ref.watch(myAlertsProvider).value ?? const <String>{};
+    final key = ShopRepository.alertKey(widget.product.id, 'stock', widget.variantId);
+    final on = alerts.contains(key);
+    return FilledButton.icon(
+      key: const ValueKey('back-in-stock'),
+      style: FilledButton.styleFrom(
+        backgroundColor: on ? MmColors.surfaceMuted : MmColors.ink,
+        foregroundColor: on ? MmColors.ink : Colors.white,
+        minimumSize: const Size.fromHeight(48),
+        shape: const StadiumBorder(),
+      ),
+      icon: Icon(on ? Icons.notifications_active : Icons.notifications_none),
+      label: Text(on ? 'Vous serez prévenu · Annuler' : 'Me prévenir du retour'),
+      onPressed: _busy
+          ? null
+          : () async {
+              setState(() => _busy = true);
+              final repo = ref.read(shopRepositoryProvider);
+              try {
+                if (on) {
+                  await repo.removeAlert(widget.product.id, 'stock', variantId: widget.variantId);
+                } else {
+                  await repo.addAlert(widget.product.id, 'stock', variantId: widget.variantId);
+                }
+                ref.invalidate(myAlertsProvider);
+                if (context.mounted) {
+                  MmToast.show(
+                    context,
+                    on ? 'Alerte retirée.' : 'Nous vous prévenons dès son retour en stock.',
+                    kind: MmBannerKind.success,
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  MmToast.show(context, mmErrorMessage(e, 'Action impossible.'), kind: MmBannerKind.error);
+                }
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            },
+    );
+  }
+}
+
+/// Livraison estimée pour la ville de l'adresse par défaut (délais réglés par la boutique).
+class DeliveryEstimateRow extends ConsumerWidget {
+  const DeliveryEstimateRow({super.key, this.now});
+
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final addresses = ref.watch(addressesProvider).value ?? const [];
+    final city = addresses.isEmpty ? null : (addresses.where((a) => a.isDefault).firstOrNull ?? addresses.first).city;
+    final lead = ref.watch(deliveryLeadProvider).value;
+    final at = now ?? DateTime.now();
+    final title = lead == null
+        ? 'Livraison ou retrait à la boutique'
+        : city == null
+        ? 'Livré en ${_hours(lead.byCity.values.isEmpty ? lead.fallback : lead.byCity.values.reduce((a, b) => a < b ? a : b))} à ${_hours(lead.fallback)}'
+        : 'Livré ${friendlyDay(estimatedArrival(city, lead.byCity, lead.fallback, now: at), now: at)} à $city';
+    return _Row(
+      icon: Icons.local_shipping_outlined,
+      color: MmColors.successInk,
+      title: title,
+      subtitle: 'Frais selon votre ville, affichés avant de confirmer · ou retrait gratuit à la boutique',
+    );
+  }
+
+  static String _hours(int h) => h % 24 == 0 ? '${h ~/ 24 * 24} h' : '$h h';
+}
+
+/// Paiement, retours et protection (renvoient aux conditions de vente).
+class PurchaseProtectionRows extends StatelessWidget {
+  const PurchaseProtectionRows({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      const _Row(
+        icon: Icons.payments_outlined,
+        title: 'Paiement à la réception ou par Orange Money / Moov Money',
+        subtitle: 'Espèces à la livraison, ou paiement mobile avec capture de la transaction',
+      ),
+      InkWell(
+        onTap: () => context.push(LegalPage.routeFor(LegalIds.terms)),
+        child: const _Row(
+          icon: Icons.assignment_return_outlined,
+          title: 'Retour ou échange sous 7 jours',
+          subtitle: 'Article non porté, avec étiquettes · voir les conditions',
+          trailing: Icon(Icons.chevron_right, color: MmColors.inkMuted),
+        ),
+      ),
+      const _Row(
+        icon: Icons.verified_user_outlined,
+        title: 'Achat protégé',
+        subtitle: 'Article défectueux ou non conforme : échangé ou remboursé',
+      ),
+    ],
+  );
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.icon, required this.title, required this.subtitle, this.trailing, this.color});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 22, color: color ?? MmColors.ink),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(fontWeight: FontWeight.w600, color: color ?? MmColors.ink),
+              ),
+              Text(subtitle, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// « Vous aimerez aussi » : articles semblables en rangée.
+class SimilarProductsStrip extends StatelessWidget {
+  const SimilarProductsStrip({super.key, required this.products, required this.onOpen});
+
+  final List<ShopProduct> products;
+  final ValueChanged<ShopProduct> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (products.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: MmSpace.s2),
+      color: MmColors.tile,
+      padding: const EdgeInsets.fromLTRB(14, 14, 0, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Vous aimerez aussi', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: productCardExtent(MediaQuery.textScalerOf(context), 150),
+            child: ListView.separated(
+              key: const ValueKey('similar-products'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 14),
+              itemCount: products.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => SizedBox(
+                width: 150,
+                child: ProductCard(product: products[i], onTap: () => onOpen(products[i]), flat: true),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

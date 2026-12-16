@@ -144,6 +144,7 @@ const _menuIcons = <String, IconData>{
   '/admin/paiements': Icons.account_balance_wallet_outlined,
   '/admin/clients': Icons.people_outline,
   '/admin/avis': Icons.star_outline_rounded,
+  '/admin/guides-tailles': Icons.straighten,
   '/admin/tarification': Icons.sell_outlined,
   '/admin/personnalisation': Icons.brush_outlined,
   '/admin/notifications': Icons.notifications_none_rounded,
