@@ -1,4 +1,6 @@
 import logoUrl from '../assets/brand/logo.png'
+// Reçus : logo officiel version fond blanc (choix du 16/12/2026, D67), fichier reçu tel quel.
+import receiptLogoUrl from '../assets/brand/logo-fond-blanc.png'
 
 /**
  * Exports Excel (.xlsx) et PDF de la console (16/12/2026, D65). Les bibliothèques sont chargées au premier export
@@ -87,10 +89,12 @@ export async function exportExcel<T>(spec: ExportSpec<T>): Promise<void> {
   download(blob, `${spec.filename}.xlsx`)
 }
 
-let logoData: Promise<{ data: string; w: number; h: number }> | null = null
-/** Logo officiel en image intégrable (lu une fois). */
-function logo(): Promise<{ data: string; w: number; h: number }> {
-  logoData ??= fetch(logoUrl)
+const logoCache = new Map<string, Promise<{ data: string; w: number; h: number }>>()
+/** Logo officiel en image intégrable (lu une fois par fichier). */
+function logo(url = logoUrl): Promise<{ data: string; w: number; h: number }> {
+  const cached = logoCache.get(url)
+  if (cached) return cached
+  const loaded: Promise<{ data: string; w: number; h: number }> = fetch(url)
     .then((r) => r.blob())
     .then(
       (b) =>
@@ -106,7 +110,8 @@ function logo(): Promise<{ data: string; w: number; h: number }> {
           reader.readAsDataURL(b)
         }),
     )
-  return logoData
+  logoCache.set(url, loaded)
+  return loaded
 }
 
 const ORANGE: [number, number, number] = [255, 122, 0]
@@ -214,7 +219,7 @@ export async function receiptPdf(r: ReceiptData): Promise<void> {
   const [{ jsPDF }, { autoTable }, lg] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
-    logo().catch(() => null),
+    logo(receiptLogoUrl).catch(() => null),
   ])
   const doc = new jsPDF({ unit: 'mm', format: 'a5' })
   const W = doc.internal.pageSize.getWidth()
