@@ -18,6 +18,7 @@ import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/address_form_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/orders_repository.dart';
+import '../../payments/mobile_money_widgets.dart';
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(
   (ref) => OrdersRepository(ref.watch(supabaseClientProvider)),
@@ -354,6 +355,10 @@ class _Confirmation extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: MmSpace.s3),
+          MobileMoneyPayment(orderId: order.id, amountFcfa: order.totalFcfa, orderNumber: order.number),
+          const SizedBox(height: MmSpace.s3),
+          PaymentProofsList(orderId: order.id),
         ],
       ),
     );

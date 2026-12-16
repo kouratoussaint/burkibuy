@@ -1,0 +1,380 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../design_system/components/mm_banner.dart';
+import '../../design_system/components/mm_toast.dart';
+import '../../design_system/components/mm_v2.dart';
+import '../../design_system/tokens.g.dart';
+import '../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
+import 'mobile_money.dart';
+
+/// Paiement mobile par capture, côté client (lot 10.5, maquette V2-Confirmation).
+
+/// Prise de la capture (remplaçable dans les tests).
+typedef PickedProof = ({Uint8List bytes, String extension});
+final proofPickerProvider = Provider<Future<PickedProof?> Function({required bool camera})>(
+  (ref) => ({required camera}) async {
+    final f = await ImagePicker().pickImage(
+      source: camera ? ImageSource.camera : ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (f == null) return null;
+    return (bytes: await f.readAsBytes(), extension: f.name.split('.').last);
+  },
+);
+
+Color mobileMoneyColor(String code) => code == 'orange_money' ? MmColors.primary : const Color(0xFF0057B8);
+
+String _fcfa(int v) => '${mmAmount(v)}\u00A0FCFA';
+
+String _amount(int v) => _fcfa(v);
+
+/// Bloc « Payer par mobile money » : une carte par moyen activé, avec le numéro à copier, le code à composer et
+/// l'envoi de la capture. Rien si la boutique n'a activé aucun moyen ou s'il ne reste rien à payer.
+class MobileMoneyPayment extends ConsumerWidget {
+  const MobileMoneyPayment({super.key, required this.orderId, required this.amountFcfa, required this.orderNumber});
+
+  final String orderId;
+  final int amountFcfa;
+  final String orderNumber;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final methods = (ref.watch(mobileMoneyMethodsProvider).value ?? const []).where((m) => m.enabled).toList();
+    if (methods.isEmpty || amountFcfa <= 0) return const SizedBox.shrink();
+    return Container(
+      key: const ValueKey('mobile-money'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Text(
+            'Payer maintenant par mobile money',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: MmFonts.heading),
+          ),
+          Text(
+            'Ou payez à la réception. Montant à payer : ${_amount(amountFcfa)}.',
+            style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+          ),
+          for (final m in methods) _MethodCard(method: m, amountFcfa: amountFcfa),
+          FilledButton.icon(
+            key: const ValueKey('send-proof'),
+            style: FilledButton.styleFrom(
+              backgroundColor: MmColors.primary,
+              foregroundColor: MmColors.onPrimary,
+              minimumSize: const Size.fromHeight(48),
+              shape: const StadiumBorder(),
+            ),
+            icon: const Icon(Icons.receipt_long),
+            label: const Text(
+              'J\'ai payé : envoyer la capture de la transaction',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              showDragHandle: true,
+              backgroundColor: MmColors.tile,
+              builder: (_) => ProofSheet(orderId: orderId, methods: methods, amountFcfa: amountFcfa),
+            ),
+          ),
+          const Text(
+            'La boutique vérifie la capture et vous envoie le reçu. Ne communiquez jamais votre code secret.',
+            style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MethodCard extends ConsumerWidget {
+  const _MethodCard({required this.method, required this.amountFcfa});
+
+  final MobileMoneyMethod method;
+  final int amountFcfa;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final color = mobileMoneyColor(method.code);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: MmColors.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+                child: Icon(
+                  Icons.account_balance_wallet,
+                  size: 18,
+                  color: method.code == 'orange_money' ? MmColors.ink : Colors.white,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(method.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (method.holder != null)
+                      Text(
+                        'au nom de ${method.holder}',
+                        style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  method.localNumber,
+                  style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 20, fontWeight: FontWeight.w700),
+                ),
+              ),
+              TextButton.icon(
+                key: ValueKey('copy-${method.code}'),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: method.localNumber.replaceAll(' ', '')));
+                  if (context.mounted) MmToast.show(context, 'Numéro copié.', kind: MmBannerKind.success);
+                },
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Copier'),
+              ),
+            ],
+          ),
+          if (method.ussd != null && method.ussd!.isNotEmpty)
+            OutlinedButton.icon(
+              key: ValueKey('dial-${method.code}'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: MmColors.ink,
+                minimumSize: const Size.fromHeight(44),
+                side: BorderSide(color: color, width: 1.5),
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.dialpad),
+              label: Text('Composer ${method.ussd}'),
+              onPressed: () async {
+                final ok = await ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: method.ussd));
+                if (!ok && context.mounted) {
+                  MmToast.show(context, 'Composez ${method.ussd} depuis votre téléphone.', kind: MmBannerKind.warning);
+                }
+              },
+            ),
+          Text(
+            'Dans le menu, choisissez le transfert, saisissez le ${method.localNumber} et ${_amount(amountFcfa)}, '
+            'puis validez avec votre code secret.',
+            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Envoi de la capture : moyen utilisé, montant payé, photo ou image de la galerie, aperçu.
+class ProofSheet extends ConsumerStatefulWidget {
+  const ProofSheet({super.key, required this.orderId, required this.methods, required this.amountFcfa});
+
+  final String orderId;
+  final List<MobileMoneyMethod> methods;
+  final int amountFcfa;
+
+  @override
+  ConsumerState<ProofSheet> createState() => _ProofSheetState();
+}
+
+class _ProofSheetState extends ConsumerState<ProofSheet> {
+  late String _method = widget.methods.first.code;
+  late final _amount = TextEditingController(text: '${widget.amountFcfa}');
+  PickedProof? _image;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick({required bool camera}) async {
+    try {
+      final p = await ref.read(proofPickerProvider)(camera: camera);
+      if (p != null) setState(() => _image = p);
+    } catch (_) {
+      setState(() => _error = camera ? 'Appareil photo indisponible.' : 'Galerie indisponible.');
+    }
+  }
+
+  Future<void> _send() async {
+    final amount = int.tryParse(_amount.text.replaceAll(RegExp(r'[^0-9]'), ''));
+    if (amount == null || amount <= 0) return setState(() => _error = 'Indiquez le montant payé.');
+    if (amount > widget.amountFcfa) {
+      return setState(() => _error = 'Le montant dépasse le reste à payer (${_fcfa(widget.amountFcfa)}).');
+    }
+    if (_image == null) return setState(() => _error = 'Ajoutez la capture de la transaction.');
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(mobileMoneyRepositoryProvider)
+          .submit(
+            orderId: widget.orderId,
+            method: _method,
+            amountFcfa: amount,
+            bytes: _image!.bytes,
+            extension: _image!.extension,
+          );
+      ref.invalidate(paymentProofsProvider(widget.orderId));
+      if (!mounted) return;
+      Navigator.pop(context);
+      MmToast.show(context, 'Capture envoyée. La boutique la vérifie.', kind: MmBannerKind.success);
+    } catch (e) {
+      setState(() => _error = mmErrorMessage(e, 'Envoi impossible. Réessayez.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text('Envoyer la capture', style: Theme.of(context).textTheme.titleLarge),
+          if (widget.methods.length > 1)
+            SegmentedButton<String>(
+              segments: [for (final m in widget.methods) ButtonSegment(value: m.code, label: Text(m.label))],
+              selected: {_method},
+              onSelectionChanged: (s) => setState(() => _method = s.first),
+            ),
+          TextField(
+            key: const ValueKey('proof-amount'),
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Montant payé',
+              suffixText: 'FCFA',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_image != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(_image!.bytes, height: 220, fit: BoxFit.contain),
+            ),
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('proof-camera'),
+                  onPressed: _busy ? null : () => _pick(camera: true),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Prendre une photo'),
+                ),
+              ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('proof-gallery'),
+                  onPressed: _busy ? null : () => _pick(camera: false),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Choisir une image'),
+                ),
+              ),
+            ],
+          ),
+          if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
+          FilledButton(
+            key: const ValueKey('proof-send'),
+            style: FilledButton.styleFrom(
+              backgroundColor: MmColors.primary,
+              foregroundColor: MmColors.onPrimary,
+              minimumSize: const Size.fromHeight(48),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: _busy ? null : _send,
+            child: _busy
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Envoyer la capture', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Captures envoyées pour une commande, avec leur état.
+class PaymentProofsList extends ConsumerWidget {
+  const PaymentProofsList({super.key, required this.orderId});
+
+  final String orderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final proofs = ref.watch(paymentProofsProvider(orderId)).value ?? const <PaymentProof>[];
+    if (proofs.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          const Text('Captures envoyées', style: TextStyle(fontWeight: FontWeight.w700)),
+          for (final p in proofs)
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${_amount(p.amountFcfa)} · ${p.method == 'orange_money' ? 'Orange Money' : 'Moov Money'}'),
+                      if (p.rejectReason != null)
+                        Text(
+                          'Motif : ${p.rejectReason}',
+                          style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                        ),
+                    ],
+                  ),
+                ),
+                MmStatusPill(
+                  label: switch (p.status) {
+                    'validated' => 'Validée',
+                    'rejected' => 'Refusée',
+                    _ => 'En vérification',
+                  },
+                  kind: switch (p.status) {
+                    'validated' => MmPillKind.ok,
+                    'rejected' => MmPillKind.bad,
+                    _ => MmPillKind.warn,
+                  },
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}

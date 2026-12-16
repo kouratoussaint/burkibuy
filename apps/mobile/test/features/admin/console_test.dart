@@ -44,7 +44,7 @@ void main() {
     test('caissier : ouverture sur les paiements, retour vers « Plus »', () {
       expect(visibleConsoleTabs(_caissier).map((t) => t.label), ['Accueil', 'Commandes', 'Plus']);
       final landing = consoleLandingFor(_caissier) as LandOnScreen;
-      expect(landing.route, '/admin/paiements');
+      expect(landing.route, '/admin/captures');
       expect(landing.tab, ConsoleTab.more);
     });
 
@@ -56,7 +56,7 @@ void main() {
     test('menu « Plus » groupé et filtré ; groupes vides retirés ; personnalisation en pause masquée', () {
       final menu = consoleMenuFor(_caissier);
       expect(menu.map((g) => g.$1), ['Ventes', 'Catalogue']);
-      expect(menu.first.$2.map((m) => m.label), ['Paiements', 'Clients']);
+      expect(menu.first.$2.map((m) => m.label), ['Captures de paiement', 'Paiements', 'Clients']);
       expect(menu.last.$2.map((m) => m.label), ['Tarification']);
       final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage'});
       expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
@@ -76,7 +76,7 @@ void main() {
           ),
           GoRoute(path: '/admin', builder: (_, _) => const AdminConsolePage()),
           GoRoute(
-            path: '/admin/paiements',
+            path: '/admin/captures',
             builder: (_, _) => const Scaffold(body: Text('Écran paiements')),
           ),
           GoRoute(

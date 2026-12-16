@@ -21,6 +21,7 @@ import '../../../design_system/components/mm_v2.dart';
 import '../../cart/presentation/cart_page.dart';
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import 'order_tracking_widgets.dart';
+import '../../payments/mobile_money_widgets.dart';
 
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
@@ -366,6 +367,12 @@ class _OrderView extends ConsumerWidget {
           ],
         ),
         if (o.payments.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), PaymentsTile(order: o)],
+        const SizedBox(height: MmSpace.s3),
+        PaymentProofsList(orderId: o.id),
+        if (o.status != 'cancelled' && (o.balanceFcfa ?? o.totalFcfa) > 0) ...[
+          const SizedBox(height: MmSpace.s3),
+          MobileMoneyPayment(orderId: o.id, amountFcfa: o.balanceFcfa ?? o.totalFcfa, orderNumber: o.number),
+        ],
         if (const {'delivered', 'collected', 'closed', 'cancelled'}.contains(o.status) &&
             o.items.any((i) => i.productId != null)) ...[
           const SizedBox(height: MmSpace.s3),
