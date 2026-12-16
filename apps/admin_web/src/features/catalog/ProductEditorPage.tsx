@@ -1,12 +1,13 @@
 import { usePersonalizationEnabled } from '../../lib/features'
+import { useSession } from '../../app/session-context'
+import { VariantBuilder } from './VariantBuilder'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
+  addVariants,
   archiveVariant,
-  AUTO_SIZES,
-  createSizeVariants,
-  createProduct,
+  createProductWithVariants,
   dayToInstant,
   deleteMedia,
   getProduct,
@@ -26,18 +27,22 @@ import {
 } from './api'
 import {
   MEDIA_KIND_LABELS,
+  builderDrafts,
+  emptyBuilder,
   normalizeHex,
   prepareImage,
   slugify,
   STATUS_LABELS,
   suggestSku,
+  type BuilderState,
   type MediaKind,
 } from './helpers'
 
 /**
  * Fiche produit (création et modification). Pas de maquette dédiée dans le dossier :
  * mise en page construite avec les composants validés (tuiles blanches UI-01,
- * barre d'actions UI-02). Les variantes et photos s'ajoutent une fois le produit créé.
+ * barre d'actions UI-02). À la création : tailles, couleurs et stock initial en même temps (D72) ; les photos
+ * s'ajoutent une fois le produit créé.
  */
 export function ProductEditorPage() {
   const { id } = useParams()
@@ -78,6 +83,10 @@ function Editor({ product }: { product: Product | null }) {
       ? 'Inférieur au prix de vente.'
       : null
   const [saved, setSaved] = useState(false)
+  // Création : tailles, couleurs et stock initial saisis avec l'article (D72).
+  const { permissions } = useSession()
+  const canStock = permissions.has('stock.manage')
+  const [builder, setBuilder] = useState<BuilderState>(emptyBuilder)
 
   const fields = () => ({
     name: name.trim(),
@@ -98,7 +107,8 @@ function Editor({ product }: { product: Product | null }) {
         await updateProduct(product.id, fields())
         return product.id
       }
-      return createProduct({ ...fields(), status: 'draft' })
+      const created = await createProductWithVariants({ ...fields(), status: 'draft' }, builderDrafts(builder))
+      return created.id
     },
     onSuccess: async (newId) => {
       await queryClient.invalidateQueries({ queryKey: ['catalog'] })
@@ -257,11 +267,17 @@ function Editor({ product }: { product: Product | null }) {
           <MediaSection product={product} />
         </>
       ) : (
-        <div className="mm-tile">
-          <p className="mm-muted">
-            Enregistrez le produit pour ajouter ses variantes (tailles, couleurs) et ses photos.
-          </p>
-        </div>
+        <>
+          <section className="mm-tile mm-stack" aria-labelledby="builder-title">
+            <h2 id="builder-title" className="mm-tile__title">
+              Tailles, couleurs et stock
+            </h2>
+            <VariantBuilder value={builder} onChange={setBuilder} canStock={canStock} />
+          </section>
+          <div className="mm-tile">
+            <p className="mm-muted">Les photos s’ajoutent une fois le produit créé.</p>
+          </div>
+        </>
       )}
 
       <div className="mm-action-bar">
@@ -298,16 +314,8 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
   })
   const archive = useMutation({ mutationFn: (v: Variant) => archiveVariant(v.id), onSuccess: invalidate })
   const [sizesNotice, setSizesNotice] = useState<string | null>(null)
-  const sizes = useMutation({
-    mutationFn: () => createSizeVariants(product.id, AUTO_SIZES),
-    onSuccess: (n) => {
-      setSizesNotice(
-        n === 0 ? 'Ces tailles existent déjà.' : `${n} variante${n > 1 ? 's' : ''} créée${n > 1 ? 's' : ''}.`,
-      )
-      return invalidate()
-    },
-  })
-  const error = variants.error ?? toggle.error ?? archive.error ?? sizes.error
+  const [adding, setAdding] = useState(false)
+  const error = variants.error ?? toggle.error ?? archive.error
 
   return (
     <section className="mm-tile mm-stack" aria-labelledby="variants-title">
@@ -316,13 +324,8 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
           Variantes ({variants.data?.length ?? 0})
         </h2>
         <span className="mm-spacer" />
-        <button
-          type="button"
-          className="mm-button mm-button--secondary"
-          disabled={sizes.isPending}
-          onClick={() => sizes.mutate()}
-        >
-          Créer les tailles S à XXXXL
+        <button type="button" className="mm-button mm-button--secondary" onClick={() => setAdding(true)}>
+          Ajouter tailles et couleurs
         </button>
         <button type="button" className="mm-button mm-button--secondary" onClick={() => setEditing('new')}>
           + Ajouter une variante
@@ -410,6 +413,17 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
           </table>
         </div>
       )}
+      {adding && (
+        <AddVariantsDialog
+          productId={product.id}
+          onClose={() => setAdding(false)}
+          onDone={(msg) => {
+            setAdding(false)
+            setSizesNotice(msg)
+            void invalidate()
+          }}
+        />
+      )}
       {editing && (
         <VariantDialog
           productId={product.id}
@@ -420,6 +434,58 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
         />
       )}
     </section>
+  )
+}
+
+function AddVariantsDialog({
+  productId,
+  onClose,
+  onDone,
+}: {
+  productId: string
+  onClose: () => void
+  onDone: (message: string) => void
+}) {
+  const { permissions } = useSession()
+  const [builder, setBuilder] = useState<BuilderState>(emptyBuilder)
+  const add = useMutation({
+    mutationFn: () => addVariants(productId, builderDrafts(builder)),
+    onSuccess: (r) =>
+      onDone(
+        r.added === 0
+          ? 'Ces tailles et couleurs existent déjà.'
+          : `${r.added} variante${r.added > 1 ? 's' : ''} ajoutée${r.added > 1 ? 's' : ''}` +
+              (r.units > 0 ? `, ${r.units} pièce${r.units > 1 ? 's' : ''} en stock` : '') +
+              (r.skipped > 0 ? ` (${r.skipped} déjà présente${r.skipped > 1 ? 's' : ''})` : '') +
+              '.',
+      ),
+  })
+  return (
+    <div className="mm-dialog-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="mm-dialog mm-dialog--wide mm-stack"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-variants-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="add-variants-title">Ajouter tailles et couleurs</h2>
+        <VariantBuilder value={builder} onChange={setBuilder} canStock={permissions.has('stock.manage')} />
+        {add.error && (
+          <p role="alert" className="mm-banner mm-banner--error">
+            {add.error.message}
+          </p>
+        )}
+        <div className="mm-dialog__actions">
+          <button type="button" className="mm-button mm-button--ghost" onClick={onClose}>
+            Annuler
+          </button>
+          <button type="button" className="mm-button" disabled={add.isPending} onClick={() => add.mutate()}>
+            {add.isPending ? 'Ajout…' : 'Ajouter'}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
