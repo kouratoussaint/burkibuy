@@ -72,3 +72,56 @@ export async function prepareImage(file: File, max = 1600): Promise<{ blob: Blob
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85))
   return blob ? { blob, extension: 'webp' } : { blob: file, extension: file.name.split('.').pop() ?? 'jpg' }
 }
+
+// --- Tailles, couleurs et stock à la création (D72) ----------------------------
+export interface BuilderColor {
+  name: string
+  hex: string
+}
+export interface VariantDraft {
+  size: string | null
+  color_name: string | null
+  color_hex: string | null
+  quantity: number
+}
+
+/** Clé d'une case de la grille des quantités (taille × couleur). */
+export const comboKey = (size: string | null, color: string | null) =>
+  `${size ?? ''}|${(color ?? '').trim().toLowerCase()}`
+
+/** Couleurs nommées, sans doublon (le nom fait foi, casse ignorée). */
+export function cleanColors(colors: readonly BuilderColor[]): BuilderColor[] {
+  const seen = new Set<string>()
+  return colors
+    .map((c) => ({ name: c.name.trim(), hex: c.hex }))
+    .filter((c) => c.name && !seen.has(c.name.toLowerCase()) && seen.add(c.name.toLowerCase()))
+}
+
+/**
+ * Une variante par combinaison taille × couleur. Sans taille : une variante par couleur ; sans couleur : une par
+ * taille ; ni l'un ni l'autre : une variante unique.
+ */
+export function builderVariants(
+  sizes: readonly string[],
+  colors: readonly BuilderColor[],
+  quantities: Readonly<Record<string, number>>,
+): VariantDraft[] {
+  const ss: (string | null)[] = sizes.length ? [...sizes] : [null]
+  const cs: (BuilderColor | null)[] = cleanColors(colors).length ? cleanColors(colors) : [null]
+  return cs.flatMap((c) =>
+    ss.map((s) => ({
+      size: s,
+      color_name: c?.name ?? null,
+      color_hex: c ? normalizeHex(c.hex) : null,
+      quantity: Math.max(0, Math.floor(quantities[comboKey(s, c?.name ?? null)] ?? 0)),
+    })),
+  )
+}
+
+export interface BuilderState {
+  sizes: string[]
+  colors: BuilderColor[]
+  quantities: Record<string, number>
+}
+export const emptyBuilder = (): BuilderState => ({ sizes: [], colors: [{ name: '', hex: '#111827' }], quantities: {} })
+export const builderDrafts = (b: BuilderState): VariantDraft[] => builderVariants(b.sizes, b.colors, b.quantities)

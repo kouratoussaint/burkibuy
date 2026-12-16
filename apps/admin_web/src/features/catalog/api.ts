@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
-import type { MediaKind, PublicationStatus } from './helpers'
+import type { MediaKind, PublicationStatus, VariantDraft } from './helpers'
 
 /**
  * Accès au catalogue (lot 3.1). Les droits sont vérifiés par la base (RLS,
@@ -234,6 +234,29 @@ export async function createSizeVariants(
   })
   if (error) throw new Error(toFrench(error))
   return z.number().parse(data)
+}
+
+/** Nouvel article (brouillon) avec ses tailles, couleurs et stock initial, en une transaction (D72). */
+export async function createProductWithVariants(
+  product: ProductInput,
+  variants: VariantDraft[],
+): Promise<{ id: string; added: number; units: number }> {
+  const { data, error } = await supabase.rpc('create_product_with_variants', {
+    p_product: product,
+    p_variants: variants,
+  })
+  if (error) throw new Error(toFrench(error))
+  return z.object({ id: z.string(), added: z.number(), units: z.number() }).parse(data)
+}
+
+/** Article existant : ajoute des tailles × couleurs (combinaisons déjà présentes ignorées) et leur stock. */
+export async function addVariants(
+  productId: string,
+  variants: VariantDraft[],
+): Promise<{ added: number; skipped: number; units: number }> {
+  const { data, error } = await supabase.rpc('add_variants', { p_product_id: productId, p_variants: variants })
+  if (error) throw new Error(toFrench(error))
+  return z.object({ added: z.number(), skipped: z.number(), units: z.number() }).parse(data)
 }
 
 export async function archiveVariant(id: string): Promise<void> {

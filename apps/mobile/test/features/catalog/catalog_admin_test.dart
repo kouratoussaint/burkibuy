@@ -30,6 +30,7 @@ void main() {
   setUpAll(
     () => registerFallbackValue(const ProductDetail(id: '', slug: '', name: '', status: PublicationStatus.draft)),
   );
+  setUpAll(() => registerFallbackValue(<VariantDraft>[]));
 
   group('Utilitaires (identiques à l\'admin Web)', () {
     test('adresse web sans accents', () {
@@ -151,10 +152,8 @@ void main() {
       verify(() => repo.listProducts(search: '', status: PublicationStatus.draft)).called(1);
     });
 
-    testWidgets('« + » ouvre la création ; le nom remplit l\'adresse web ; le produit est créé en brouillon', (
-      tester,
-    ) async {
-      when(() => repo.createProduct(any())).thenAnswer((_) async => 'p9');
+    testWidgets('« + » ouvre la création ; tailles, couleurs et stock saisis avec l\'article (D72)', (tester) async {
+      when(() => repo.createProductWithVariants(any(), any())).thenAnswer((_) async => 'p9');
       when(() => repo.getProduct('p9')).thenAnswer(
         (_) async => const ProductDetail(
           id: 'p9',
@@ -166,16 +165,51 @@ void main() {
       when(() => repo.listVariants('p9')).thenAnswer((_) async => const []);
       when(() => repo.listMedia('p9')).thenAnswer((_) async => const []);
       await pump(tester, AdminCatalogPage.route);
+      await tester.binding.setSurfaceSize(const Size(360, 3200));
       await tester.tap(find.byTooltip('Ajouter un produit'));
       await tester.pumpAndSettle();
       expect(find.text('Nouveau produit'), findsOneWidget);
+      expect(find.text('Tailles, couleurs et stock'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, 'Casquette Faso');
+      await tester.tap(find.byKey(const ValueKey('vb-size-M')));
+      await tester.tap(find.byKey(const ValueKey('vb-size-L')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vb-color-0')), 'Noir');
+      await tester.tap(find.byKey(const ValueKey('vb-add-color')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vb-color-1')), 'Blanc');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vb-same')), '3');
+      await tester.tap(find.byKey(const ValueKey('vb-same-apply')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byKey(const ValueKey('vb-qty-M|noir')), matching: find.byType(TextField)),
+        '5',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Quantité en stock (4 variantes, 14 pièces)'), findsOneWidget);
       await tester.tap(find.text('Créer le produit'));
       await tester.pumpAndSettle();
-      final created = verify(() => repo.createProduct(captureAny())).captured.single as ProductDetail;
-      expect(created.slug, 'casquette-faso');
+      final captured = verify(() => repo.createProductWithVariants(captureAny(), captureAny())).captured;
+      expect((captured[0] as ProductDetail).slug, 'casquette-faso');
+      expect(captured[1], [
+        (size: 'M', colorName: 'Noir', colorHex: '#111827', quantity: 5),
+        (size: 'L', colorName: 'Noir', colorHex: '#111827', quantity: 3),
+        (size: 'M', colorName: 'Blanc', colorHex: '#FFFFFF', quantity: 3),
+        (size: 'L', colorName: 'Blanc', colorHex: '#FFFFFF', quantity: 3),
+      ]);
       expect(find.text('Variantes (0)'), findsOneWidget);
       expect(find.text('Publier'), findsOneWidget);
+    });
+
+    testWidgets('création sans la permission « Stock » : quantités masquées', (tester) async {
+      perms = {'catalog.manage'};
+      await pump(tester, AdminProductEditorPage.routeFor(null));
+      await tester.binding.setSurfaceSize(const Size(360, 3200));
+      await tester.pumpAndSettle();
+      expect(find.text('Variantes (1)'), findsOneWidget);
+      expect(find.textContaining('Les quantités se saisissent dans Stock'), findsOneWidget);
+      expect(find.byKey(const ValueKey('vb-qty-|')), findsNothing);
     });
 
     testWidgets('fiche produit : variantes avec interrupteur de disponibilité', (tester) async {

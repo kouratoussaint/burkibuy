@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/features.dart';
+import '../../../../core/supabase/providers.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_text_field.dart';
@@ -14,6 +15,7 @@ import '../../data/catalog_repository.dart';
 import '../../domain/catalog_helpers.dart';
 import 'admin_catalog_page.dart';
 import 'catalog_admin_providers.dart';
+import 'variant_builder.dart';
 
 /// Fiche produit de l'admin Android (création et modification). Pas de maquette dédiée :
 /// composants validés (tuiles UI-01, barre d'actions UI-02), comme la fiche de l'admin Web.
@@ -73,10 +75,14 @@ class _EditorState extends ConsumerState<_Editor> {
   bool _saving = false;
   String? _error;
 
+  /// Création : tailles, couleurs et stock initial saisis avec l'article (D72).
+  final _builder = VariantBuilderController();
+
   ProductDetail? get _product => widget.product;
 
   @override
   void dispose() {
+    _builder.dispose();
     _name.dispose();
     _slug.dispose();
     _description.dispose();
@@ -137,13 +143,13 @@ class _EditorState extends ConsumerState<_Editor> {
     final repo = ref.read(catalogRepositoryProvider);
     await _run(() async {
       if (_product == null) {
-        final id = await repo.createProduct(_draft());
+        final id = await repo.createProductWithVariants(_draft(), _builder.drafts);
         if (mounted) context.pushReplacement(AdminProductEditorPage.routeFor(id));
       } else {
         await repo.updateProduct(_product!.id, _draft().toRow());
         ref.invalidate(adminProductProvider(_product!.id));
       }
-    }, _product == null ? 'Produit créé : ajoutez ses variantes et photos' : 'Produit enregistré');
+    }, _product == null ? 'Produit créé : ajoutez ses photos' : 'Produit enregistré');
   }
 
   Future<void> _setStatus(PublicationStatus next) async {
@@ -351,13 +357,20 @@ class _EditorState extends ConsumerState<_Editor> {
               ],
             ),
             const SizedBox(height: MmSpace.s4),
-            if (p == null)
-              const MmTile(
+            if (p == null) ...[
+              MmTile(
+                title: 'Tailles, couleurs et stock',
+                icon: Icons.style_outlined,
                 children: [
-                  Text('Enregistrez le produit pour ajouter ses variantes (tailles, couleurs) et ses photos.'),
+                  VariantBuilder(
+                    controller: _builder,
+                    canStock: ref.watch(myPermissionsProvider).value?.contains('stock.manage') ?? false,
+                  ),
                 ],
-              )
-            else ...[
+              ),
+              const SizedBox(height: MmSpace.s4),
+              const MmTile(children: [Text('Les photos s’ajoutent une fois le produit créé.')]),
+            ] else ...[
               _VariantsTile(product: p, productSlug: _slug.text),
               const SizedBox(height: MmSpace.s4),
               _MediaTile(product: p),
@@ -434,32 +447,19 @@ class _VariantsTile extends ConsumerWidget {
       }
     }
 
-    Future<void> sizes() async {
-      final picked = await showModalBottomSheet<({List<String> sizes, String? color})>(
+    Future<void> addMany() async {
+      final added = await showModalBottomSheet<String>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
         backgroundColor: MmColors.tile,
-        builder: (_) => const SizeVariantsSheet(),
+        builder: (_) => AddVariantsSheet(productId: product.id),
       );
-      if (picked == null || !context.mounted) return;
-      try {
-        final n = await ref
-            .read(catalogRepositoryProvider)
-            .createSizeVariants(product.id, picked.sizes, colorName: picked.color);
-        ref
-          ..invalidate(adminVariantsProvider(product.id))
-          ..invalidate(adminProductsProvider);
-        if (context.mounted) {
-          MmToast.show(
-            context,
-            n == 0 ? 'Ces tailles existent déjà.' : '$n variante${n > 1 ? 's' : ''} créée${n > 1 ? 's' : ''}.',
-            kind: MmBannerKind.success,
-          );
-        }
-      } on CatalogFailure catch (e) {
-        if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
-      }
+      if (added == null || !context.mounted) return;
+      ref
+        ..invalidate(adminVariantsProvider(product.id))
+        ..invalidate(adminProductsProvider);
+      MmToast.show(context, added, kind: MmBannerKind.success);
     }
 
     return MmTile(
@@ -472,10 +472,10 @@ class _VariantsTile extends ConsumerWidget {
       ),
       children: [
         OutlinedButton.icon(
-          key: const ValueKey('size-variants'),
-          onPressed: sizes,
+          key: const ValueKey('add-variants'),
+          onPressed: addMany,
           icon: const Icon(Icons.auto_awesome),
-          label: const Text('Créer les tailles S à XXXXL'),
+          label: const Text('Ajouter tailles et couleurs'),
         ),
         if (variants.isLoading) const LinearProgressIndicator(color: MmColors.primary),
         if (variants.hasError)
@@ -1018,78 +1018,72 @@ int? parseFcfa(String input) {
 String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 /// Tailles proposées pour la création automatique des variantes.
-const autoSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];
+/// Article existant : ajouter d'autres tailles × couleurs et leur stock (D72). Renvoie le message de résultat.
+class AddVariantsSheet extends ConsumerStatefulWidget {
+  const AddVariantsSheet({super.key, required this.productId});
 
-/// Choix des tailles (toutes cochées) et, au besoin, d'une couleur commune.
-class SizeVariantsSheet extends StatefulWidget {
-  const SizeVariantsSheet({super.key});
+  final String productId;
 
   @override
-  State<SizeVariantsSheet> createState() => _SizeVariantsSheetState();
+  ConsumerState<AddVariantsSheet> createState() => _AddVariantsSheetState();
 }
 
-class _SizeVariantsSheetState extends State<SizeVariantsSheet> {
-  final _selected = {...autoSizes};
-  final _color = TextEditingController();
+class _AddVariantsSheetState extends ConsumerState<AddVariantsSheet> {
+  final _builder = VariantBuilderController();
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
-    _color.dispose();
+    _builder.dispose();
     super.dispose();
+  }
+
+  Future<void> _add() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final r = await ref.read(catalogRepositoryProvider).addVariants(widget.productId, _builder.drafts);
+      final s = r.added > 1 ? 's' : '';
+      final message = r.added == 0
+          ? 'Ces tailles et couleurs existent déjà.'
+          : '${r.added} variante$s ajoutée$s'
+                '${r.units > 0 ? ', ${r.units} pièce${r.units > 1 ? 's' : ''} en stock' : ''}'
+                '${r.skipped > 0 ? ' (${r.skipped} déjà présente${r.skipped > 1 ? 's' : ''})' : ''}.';
+      if (mounted) Navigator.pop(context, message);
+    } on CatalogFailure catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        Text('Créer les tailles', style: Theme.of(context).textTheme.titleLarge),
-        const Text('Une variante par taille cochée ; les tailles déjà présentes sont ignorées.'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final s in autoSizes)
-              FilterChip(
-                key: ValueKey('size-$s'),
-                label: Text(s),
-                selected: _selected.contains(s),
-                selectedColor: MmColors.primary,
-                onSelected: (on) => setState(() => on ? _selected.add(s) : _selected.remove(s)),
-              ),
-          ],
-        ),
-        TextField(
-          controller: _color,
-          decoration: const InputDecoration(
-            labelText: 'Couleur commune (facultatif)',
-            hintText: 'Ex. Noir',
-            border: OutlineInputBorder(),
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text('Ajouter tailles et couleurs', style: Theme.of(context).textTheme.titleLarge),
+          const Text('Une variante par taille × couleur ; les combinaisons déjà présentes sont ignorées.'),
+          VariantBuilder(
+            controller: _builder,
+            canStock: ref.watch(myPermissionsProvider).value?.contains('stock.manage') ?? false,
           ),
-        ),
-        FilledButton(
-          key: const ValueKey('size-variants-create'),
-          style: FilledButton.styleFrom(
-            backgroundColor: MmColors.primary,
-            foregroundColor: MmColors.onPrimary,
-            minimumSize: const Size.fromHeight(48),
-            shape: const StadiumBorder(),
+          if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
+          MmButton(
+            key: const ValueKey('add-variants-go'),
+            label: 'Ajouter',
+            loading: _saving,
+            onPressed: _saving ? null : _add,
           ),
-          onPressed: _selected.isEmpty
-              ? null
-              : () => Navigator.pop(context, (
-                  sizes: [
-                    for (final s in autoSizes)
-                      if (_selected.contains(s)) s,
-                  ],
-                  color: _color.text.trim().isEmpty ? null : _color.text.trim(),
-                )),
-          child: Text('Créer ${_selected.length} variante${_selected.length > 1 ? 's' : ''}'),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

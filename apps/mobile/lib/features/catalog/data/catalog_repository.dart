@@ -393,6 +393,29 @@ class CatalogRepository {
     return row['id'] as String;
   });
 
+  /// Nouvel article (brouillon) avec ses tailles, couleurs et stock initial, en une transaction (D72).
+  Future<String> createProductWithVariants(ProductDetail p, List<VariantDraft> variants) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'create_product_with_variants',
+      params: {'p_product': p.toRow(), 'p_variants': variants.map(variantDraftJson).toList()},
+    );
+    return r['id'] as String;
+  });
+
+  /// Article existant : ajoute des tailles × couleurs (combinaisons déjà présentes ignorées) et leur stock.
+  Future<({int added, int skipped, int units})> addVariants(String productId, List<VariantDraft> variants) =>
+      _guard(() async {
+        final r = await _client.rpc<Map<String, dynamic>>(
+          'add_variants',
+          params: {'p_product_id': productId, 'p_variants': variants.map(variantDraftJson).toList()},
+        );
+        return (
+          added: (r['added'] as num).toInt(),
+          skipped: (r['skipped'] as num).toInt(),
+          units: (r['units'] as num).toInt(),
+        );
+      });
+
   Future<void> updateProduct(String id, Map<String, dynamic> patch) => _guard(() async {
     await _client.from('products').update(patch).eq('id', id);
   });
