@@ -12,11 +12,16 @@
 
 ## Activation (une fois)
 
-1. **Restreindre la clé de l'application** : console Google Cloud → projet `mon-mood` → API et services → Identifiants → la clé Android. Choisir « Applications Android » et ajouter le package `com.fasosoft.monmood` avec l'empreinte SHA-1 de la clé de signature.
-2. **Compte de service** : console Firebase → Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée ». Le fichier JSON obtenu est secret : il ne va jamais dans le dépôt ni dans l'application.
-3. **Secret Supabase** : `FIREBASE_SERVICE_ACCOUNT` = contenu du JSON (Edge Functions → Secrets).
-4. **Fonction** : `supabase functions deploy push-sender --no-verify-jwt`. La fonction ne fait que vider la file : l'appeler sans raison n'envoie rien de plus.
-5. **Réveil** : activer l'extension `pg_net`, puis régler `push.sender_url` (`https://<ref>.supabase.co/functions/v1/push-sender`) dans `app_settings`.
-6. **Canal** : console → Notifications → activer le canal « push ».
+À faire par la boutique (deux gestes) :
 
-Tant que l'étape 3 manque, la fonction répond `configured: false` et les notifications restent visibles dans l'application.
+1. **Clé du compte de service** : console Firebase → projet `mon-mood` → ⚙ Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée ». Le fichier JSON téléchargé est secret : jamais dans le dépôt, l'application, une discussion ou un e-mail.
+2. **Secret GitHub** : dépôt `kouratoussaint/monmood` → Settings → Environments → `staging` → Add environment secret, nom `FIREBASE_SERVICE_ACCOUNT`, valeur : tout le contenu du fichier JSON. Même chose plus tard dans l'environnement `production`.
+
+Fait automatiquement à chaque déploiement (`.github/workflows/deploy.yml`, `scripts/deploy/push-setup.mjs`) :
+
+- déploiement de la fonction `push-sender` (sans contrôle de jeton : elle ne fait que vider la file) ;
+- si le secret est présent : contrôle du JSON (projet `mon-mood`), copie dans les secrets des fonctions Supabase, extension `pg_net`, réglage `push.sender_url`, canal « push » activé.
+
+Recommandé ensuite : restreindre la clé de l'application (console Google Cloud → projet `mon-mood` → API et services → Identifiants → clé Android → « Applications Android », package `com.fasosoft.monmood` et empreinte SHA-1 de la clé de signature).
+
+Tant que le secret manque, la fonction répond `configured: false` et les notifications restent visibles dans l'application.
