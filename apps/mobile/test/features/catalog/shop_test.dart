@@ -54,9 +54,31 @@ void main() {
 
     test('recherche sans accents, sur le nom, la description et la catégorie', () {
       expect(const ShopFilter(query: 'ETE').apply(c).map((p) => p.id), ['p-ts']);
-      expect(const ShopFilter(query: 'tshirt').apply(c), isEmpty);
+      expect(const ShopFilter(query: 'tshirt').apply(c).map((p) => p.id), ['p-ts'], reason: 'faute tolérée (10.3)');
+      expect(const ShopFilter(query: 'unisxe').apply(c).map((p) => p.id), ['p-ts'], reason: 'lettre oubliée');
+      expect(const ShopFilter(query: 'tshirt mug').apply(c), isEmpty, reason: 'chaque mot doit correspondre');
       expect(const ShopFilter(query: 't shirt').apply(c).map((p) => p.id), ['p-ts']);
       expect(const ShopFilter(query: 'mugs').apply(c).map((p) => p.id), ['p-mug']);
+    });
+
+    test('pertinence : le nom passe avant la description ; distance d\'édition', () {
+      expect(editDistance('casqete', 'casquette'), 2);
+      expect(editDistance('tshrit', 'tshirt'), 1, reason: 'inversion de deux lettres');
+      expect(
+        searchScore(['mug'], name: 'Mug blanc'),
+        greaterThan(searchScore(['mug'], name: 'Tasse', description: 'mug')),
+      );
+      expect(searchScore(['xyz'], name: 'Mug blanc'), 0);
+    });
+
+    test('fourchette de prix et tri « Les plus vendus »', () {
+      final now = DateTime(2026, 12, 16);
+      expect(const ShopFilter(maxPrice: 3500).apply(c, now: now).map((p) => p.id), ['p-mug']);
+      expect(
+        const ShopFilter(sort: ShopSort.popular).apply(c, now: now, popularity: {'p-mug': 30, 'p-ts': 12}).first.id,
+        'p-mug',
+      );
+      expect(const ShopFilter(minPrice: 1000, promoOnly: true).extraFilterCount, 2);
     });
 
     test('une catégorie parente inclut ses sous-catégories', () {
@@ -231,7 +253,7 @@ void main() {
         -300,
         scrollable: find.byType(Scrollable).first,
       );
-      final seeAll = find.widgetWithText(TextButton, 'Tout voir ›').first;
+      final seeAll = find.byKey(const ValueKey('see-all-Ventes flash'));
       await tester.ensureVisible(seeAll);
       await tester.pumpAndSettle();
       await tester.tap(seeAll);

@@ -24,7 +24,7 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 -- 3. Ce qu'un visiteur sans compte (anon) peut appeler ou lire.
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers'],
+  array['log_search', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
   'Visiteur : seules les fonctions publiques de la boutique (notes, avis, ventes, meilleures ventes)');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.prorettype <> 'trigger'::regtype
@@ -33,7 +33,7 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
   'Visiteur : fonctions internes limitées à celles des règles de lecture du catalogue');
 select is((select array_agg(distinct schemaname || '.' || tablename order by schemaname || '.' || tablename)
            from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]),
-  array['public.app_settings', 'public.categories', 'public.personalization_zones', 'public.product_3d_models',
+  array['public.app_settings', 'public.categories', 'public.home_banners', 'public.personalization_zones', 'public.product_3d_models',
         'public.product_media', 'public.product_variants', 'public.products', 'public.techniques',
         'public.template_collections', 'public.template_versions', 'public.templates', 'public.zone_techniques',
         'storage.objects'],
@@ -50,7 +50,7 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
            where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('authenticated', p.oid, 'execute')
              and p.prosrc !~ '(has_permission|auth\.uid\(\)|is_staff)'),
-  array['delivery_quote', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers'],
+  array['delivery_quote', 'log_search', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
   'Fonctions sans contrôle : seulement des lectures publiques (frais de livraison, notes, avis, meilleures ventes)');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname ~ '^(admin_|set_|record_|void_|transition_|seed_)'

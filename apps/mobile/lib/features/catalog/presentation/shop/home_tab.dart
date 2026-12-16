@@ -15,6 +15,7 @@ import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
+import 'home_v2_widgets.dart';
 
 /// Accueil client, design A « Marché » retenu (D21) : en-tête blanc (logo, favoris, notifications), recherche,
 /// raccourcis ronds (promotions, nouveautés, catégories), bannière « Ventes flash » avec compte à rebours,
@@ -40,7 +41,6 @@ class HomeTab extends ConsumerWidget {
     final personalization = personalizationEnabled(ref);
     final bestIds = ref.watch(bestSellersProvider).value ?? const <String>[];
     void openFilter(ShopFilter f) => onOpenShopFilter == null ? onOpenShop(null) : onOpenShopFilter!(f);
-    final value = catalog.value;
 
     return ColoredBox(
       color: MmColors.surfaceMuted,
@@ -63,9 +63,7 @@ class HomeTab extends ConsumerWidget {
                   label: 'Nouveautés',
                   onTap: () => openFilter(const ShopFilter(sort: ShopSort.newest)),
                 ),
-                if (value != null)
-                  for (final c in value.usedCategories)
-                    (icon: categoryIcon(c), label: c.name, onTap: () => onOpenShop(c.id)),
+                (icon: Icons.grid_view_rounded, label: 'Tout voir', onTap: () => onOpenShop(null)),
                 if (personalization) (icon: Icons.brush_outlined, label: 'Créer', onTap: onCreate),
               ],
             ),
@@ -77,7 +75,7 @@ class HomeTab extends ConsumerWidget {
                     child: OfflineBanner(catalog: value),
                   ),
                 if (personalization) const HomeCollectionsSection(),
-                ..._sections(context, value, personalization, bestIds, openFilter),
+                ..._sections(context, ref, value, personalization, bestIds, openFilter),
               ],
               AsyncError(:final error) => [
                 MmErrorState(
@@ -96,6 +94,7 @@ class HomeTab extends ConsumerWidget {
 
   List<Widget> _sections(
     BuildContext context,
+    WidgetRef ref,
     ShopCatalog catalog,
     bool personalization,
     List<String> bestIds,
@@ -117,7 +116,29 @@ class HomeTab extends ConsumerWidget {
     final byId = {for (final p in all) p.id: p};
     final best = [for (final id in bestIds) ?byId[id]].take(10).toList();
     void open(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
+    void openBanner(HomeBanner b) {
+      switch (b.linkKind) {
+        case 'category':
+          onOpenShop(b.linkValue);
+        case 'product' when b.linkValue != null:
+          context.push(ProductPage.routeFor(b.linkValue!));
+        case 'promo':
+          openFilter(const ShopFilter(promoOnly: true));
+        case 'newest':
+          openFilter(const ShopFilter(sort: ShopSort.newest));
+      }
+    }
+
+    final viewed = recentlyViewedProducts(ref, catalog).where((p) => all.any((a) => a.id == p.id)).toList();
     return [
+      HomeBannerCarousel(onOpen: openBanner),
+      const GuaranteesStrip(),
+      if (catalog.usedCategories.isNotEmpty)
+        _WhiteSection(
+          title: 'Catégories',
+          onSeeAll: () => onOpenShop(null),
+          child: IllustratedCategories(catalog: catalog, onOpen: onOpenShop),
+        ),
       if (promos.isNotEmpty) ...[
         FlashBanner(promos: promos, now: now, onTap: () => openFilter(const ShopFilter(promoOnly: true))),
         _WhiteSection(
@@ -135,6 +156,11 @@ class HomeTab extends ConsumerWidget {
         _WhiteSection(
           title: 'Meilleures ventes',
           child: _Strip(key: const ValueKey('strip-best'), products: best, onOpen: open),
+        ),
+      if (viewed.isNotEmpty)
+        _WhiteSection(
+          title: 'Vus récemment',
+          child: _Strip(key: const ValueKey('strip-viewed'), products: viewed, onOpen: open),
         ),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, MmSpace.s4, 14, MmSpace.s2),
@@ -193,6 +219,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          const DeliveryAddressChip(),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 12, MmSpace.s3),
             child: Semantics(
@@ -440,6 +467,7 @@ class _WhiteSection extends StatelessWidget {
               Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
               if (onSeeAll != null)
                 TextButton(
+                  key: ValueKey('see-all-$title'),
                   onPressed: onSeeAll,
                   style: TextButton.styleFrom(foregroundColor: MmColors.ink),
                   child: const Text('Tout voir ›'),

@@ -49,6 +49,18 @@ class ProductPage extends ConsumerStatefulWidget {
 }
 
 class _ProductPageState extends ConsumerState<ProductPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Articles vus récemment (accueil, lot 10.3), gardés sur le téléphone.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await ref.read(shopRepositoryProvider).addRecentlyViewed(widget.productId);
+        ref.invalidate(recentlyViewedProvider);
+      } catch (_) {}
+    });
+  }
+
   final _pages = PageController();
   int _page = 0;
   String? _color;
