@@ -1,7 +1,7 @@
 ---
 id: confidentialite
 title: Politique de confidentialité
-version: 2026-12-15
+version: 2026-12-16
 ---
 
 # Politique de confidentialité
@@ -12,9 +12,12 @@ Cette politique explique quelles données personnelles MON MOOD. collecte, pourq
 
 FasoSoft, qui édite et exploite MON MOOD. :
 
-- Adresse : [À COMPLÉTER], Burkina Faso
+- RCCM : BFBBD2018A1313 · IFU : 00110118X
+- Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
+- Adresse postale : 01 BP 1462 Bobo-Dioulasso 01
 - E-mail : contact@fasosoft.com
 - Téléphone et WhatsApp : +226 67 40 20 44
+- Site web : www.fasosoft.com
 
 Le traitement est soumis à la loi n° 037-2026/ALP portant protection des personnes à l'égard du traitement des données à caractère personnel. Le contrôle en est assuré par l'Autorité de régulation de la communication et du traitement des données à caractère personnel (ARCOD).
 
@@ -24,9 +27,10 @@ Le traitement est soumis à la loi n° 037-2026/ALP portant protection des perso
 - **Profil** : nom, prénom, numéro WhatsApp et, si vous l'ajoutez, une photo.
 - **Adresses** : ville, quartier, secteur, repère et téléphone de contact.
 - **Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes.
-- **Paiements** : montant, moyen de paiement, référence de transaction éventuelle et reçu. Nous ne collectons aucune donnée de carte bancaire ni code de paiement.
+- **Paiements** : montant, moyen de paiement, référence de transaction éventuelle, reçu et, si vous payez à l'avance par Orange Money ou Moov Money, la capture de la transaction que vous envoyez. Nous ne collectons aucune donnée de carte bancaire ni code secret de paiement.
+- **Retours** : motif, description et photos éventuelles de l'article à retourner.
 - **Avis** : note et commentaire sur les articles reçus.
-- **Utilisation** : favoris, panier, notifications reçues et, lorsque les notifications sur le téléphone seront activées, un identifiant technique de l'appareil.
+- **Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone.
 - **Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service.
 
 Nous ne collectons pas de données sensibles. Nous n'utilisons ni publicité ciblée ni outil de pistage publicitaire.
@@ -51,7 +55,7 @@ Nous ne vendons ni ne louons vos données.
 - **Nos prestataires techniques**, qui agissent sur nos instructions :
   - Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;
   - Brevo, pour l'envoi des e-mails ;
-  - Google (Firebase Cloud Messaging), pour les notifications sur le téléphone lorsqu'elles seront activées ;
+  - Google (Firebase Cloud Messaging), pour les notifications sur le téléphone. Le texte affiché sur l'écran verrouillé ne contient aucune donnée personnelle ;
   - Google Play, pour la distribution de l'application.
 - **WhatsApp**, lorsque vous nous écrivez ou que nous vous écrivons par ce moyen.
 - **Les autorités**, sur demande légale.
@@ -65,14 +69,16 @@ Certains prestataires hébergent les données hors du Burkina Faso. Ces transfer
 | Compte, profil, adresses, favoris, panier, notifications | Jusqu'à la suppression du compte |
 | Avis | Jusqu'à leur retrait ou la suppression du compte |
 | Commandes et paiements | 10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte |
-| Journal des opérations sensibles | [À COMPLÉTER : durée à fixer], sans données personnelles d'un compte supprimé |
+| Captures de paiement | 12 mois après leur vérification ; le reçu reste la pièce comptable |
+| Demandes de retour et leurs photos | 12 mois après leur clôture |
+| Journal des opérations sensibles | 3 ans, sans données personnelles d'un compte supprimé |
 | Journaux techniques de l'hébergeur | Durée limitée fixée par l'hébergeur |
 
 ## 6. Suppression de votre compte
 
 Vous pouvez supprimer votre compte à tout moment, depuis l'application (Compte → Supprimer mon compte) ou en nous écrivant (voir la page « Suppression de compte »).
 
-- **Sont effacés** : le compte, le profil, les adresses, les avis, les favoris, le panier, les notifications, la photo de profil et les fichiers déposés.
+- **Sont effacés** : le compte, le profil, les adresses, les avis, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises).
 - **Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement.
 - **Commandes terminées et paiements** : conservés pour la comptabilité, sans votre nom, votre téléphone, votre adresse détaillée ni vos notes. Seule la ville reste, pour les statistiques.
 - **Journal des opérations** : vos données personnelles en sont retirées.
@@ -109,7 +115,7 @@ MON MOOD. s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accor
 
 ## 10. Stockage sur l'appareil
 
-L'application garde sur votre téléphone votre session de connexion et quelques préférences, comme l'écran de présentation déjà vu. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion.
+L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion.
 
 ## 11. Modification de la politique
 

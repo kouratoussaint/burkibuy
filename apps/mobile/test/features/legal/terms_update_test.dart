@@ -12,7 +12,7 @@ class _Repo extends Mock implements ProfileRepository {}
 void main() {
   testWidgets('nouvelle version : acceptation obligatoire, puis retour', (tester) async {
     final repo = _Repo();
-    when(() => repo.acceptTerms('2026-12-15')).thenAnswer((_) async {});
+    when(() => repo.acceptTerms('2026-12-16')).thenAnswer((_) async {});
     final router = GoRouter(
       initialLocation: '/accueil',
       routes: [
@@ -32,13 +32,13 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    router.push('${TermsUpdatePage.route}?version=2026-12-15');
+    router.push('${TermsUpdatePage.route}?version=2026-12-16');
     await tester.pumpAndSettle();
-    expect(find.text('Nos conditions ont été mises à jour le 15/12/2026.'), findsOneWidget);
+    expect(find.text('Nos conditions ont été mises à jour le 16/12/2026.'), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
     await tester.tap(find.text('J’accepte'));
     await tester.pumpAndSettle();
-    verify(() => repo.acceptTerms('2026-12-15')).called(1);
+    verify(() => repo.acceptTerms('2026-12-16')).called(1);
     expect(find.text('accueil'), findsOneWidget);
   });
 }

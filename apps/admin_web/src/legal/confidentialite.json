@@ -1,7 +1,7 @@
 {
   "id": "confidentialite",
   "title": "Politique de confidentialité",
-  "version": "2026-12-15",
+  "version": "2026-12-16",
   "blocks": [
     {
       "type": "p",
@@ -19,13 +19,22 @@
       "type": "ul",
       "items": [
         {
-          "text": "Adresse : [À COMPLÉTER], Burkina Faso"
+          "text": "RCCM : BFBBD2018A1313 · IFU : 00110118X"
+        },
+        {
+          "text": "Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso"
+        },
+        {
+          "text": "Adresse postale : 01 BP 1462 Bobo-Dioulasso 01"
         },
         {
           "text": "E-mail : contact@fasosoft.com"
         },
         {
           "text": "Téléphone et WhatsApp : +226 67 40 20 44"
+        },
+        {
+          "text": "Site web : www.fasosoft.com"
         }
       ]
     },
@@ -53,13 +62,16 @@
           "text": "**Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes."
         },
         {
-          "text": "**Paiements** : montant, moyen de paiement, référence de transaction éventuelle et reçu. Nous ne collectons aucune donnée de carte bancaire ni code de paiement."
+          "text": "**Paiements** : montant, moyen de paiement, référence de transaction éventuelle, reçu et, si vous payez à l'avance par Orange Money ou Moov Money, la capture de la transaction que vous envoyez. Nous ne collectons aucune donnée de carte bancaire ni code secret de paiement."
+        },
+        {
+          "text": "**Retours** : motif, description et photos éventuelles de l'article à retourner."
         },
         {
           "text": "**Avis** : note et commentaire sur les articles reçus."
         },
         {
-          "text": "**Utilisation** : favoris, panier, notifications reçues et, lorsque les notifications sur le téléphone seront activées, un identifiant technique de l'appareil."
+          "text": "**Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone."
         },
         {
           "text": "**Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service."
@@ -130,7 +142,7 @@
           "children": [
             "Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;",
             "Brevo, pour l'envoi des e-mails ;",
-            "Google (Firebase Cloud Messaging), pour les notifications sur le téléphone lorsqu'elles seront activées ;",
+            "Google (Firebase Cloud Messaging), pour les notifications sur le téléphone. Le texte affiché sur l'écran verrouillé ne contient aucune donnée personnelle ;",
             "Google Play, pour la distribution de l'application."
           ]
         },
@@ -170,8 +182,16 @@
           "10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte"
         ],
         [
+          "Captures de paiement",
+          "12 mois après leur vérification ; le reçu reste la pièce comptable"
+        ],
+        [
+          "Demandes de retour et leurs photos",
+          "12 mois après leur clôture"
+        ],
+        [
           "Journal des opérations sensibles",
-          "[À COMPLÉTER : durée à fixer], sans données personnelles d'un compte supprimé"
+          "3 ans, sans données personnelles d'un compte supprimé"
         ],
         [
           "Journaux techniques de l'hébergeur",
@@ -191,7 +211,7 @@
       "type": "ul",
       "items": [
         {
-          "text": "**Sont effacés** : le compte, le profil, les adresses, les avis, les favoris, le panier, les notifications, la photo de profil et les fichiers déposés."
+          "text": "**Sont effacés** : le compte, le profil, les adresses, les avis, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises)."
         },
         {
           "text": "**Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement."
@@ -296,7 +316,7 @@
     },
     {
       "type": "p",
-      "text": "L'application garde sur votre téléphone votre session de connexion et quelques préférences, comme l'écran de présentation déjà vu. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion."
+      "text": "L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion."
     },
     {
       "type": "h2",

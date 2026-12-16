@@ -49,4 +49,4 @@ lib/
 - **Logo** : `assets/brand/logo.png` n'est pas encore fourni. Un emplacement neutre s'affiche à la place ; le logo n'est jamais redessiné.
 - **Liens d'e-mail** : les liens de vérification et de réinitialisation ouvrent l'application via `monmood://auth-callback`. Cette URL doit être autorisée dans Supabase (Authentication > URL Configuration).
 - **Session** : conservée dans le stockage chiffré Android (flutter_secure_storage).
-- **Identifiant d'application** : `bf.monmood.app`, provisoire jusqu'à la création de la fiche Play Store.
+- **Identifiant d'application** : `com.fasosoft.monmood` (définitif, 16/12/2026).

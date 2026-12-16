@@ -15,7 +15,7 @@ abstract final class Env {
 
   /// Version des CGU et de la politique de confidentialité acceptées à l'inscription : celle de docs/legal/*.md
   /// et du réglage legal.terms_version (vérifié par un test).
-  static const termsVersion = '2026-12-15';
+  static const termsVersion = '2026-12-16';
 
   /// APK de test uniquement (`--dart-define=SHOW_ERROR_DETAILS=true`) : ajoute le code
   /// technique sous les messages d'erreur pour le diagnostic. Jamais en production.

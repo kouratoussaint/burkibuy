@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "bf.monmood.monmood"
+    namespace = "com.fasosoft.monmood"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,9 +19,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        // Identifiant provisoire, à confirmer avant la publication Play Store (T6).
-        applicationId = "bf.monmood.app"
+        // Identifiant définitif (16/12/2026), définitif dès la publication Play Store.
+        applicationId = "com.fasosoft.monmood"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // Android 8.0, décision du 13/12/2026

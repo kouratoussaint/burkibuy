@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
+import 'core/push/push_service.dart';
 import 'core/storage/secure_session_storage.dart';
 
 Future<void> main() async {
@@ -19,6 +20,8 @@ Future<void> main() async {
     publishableKey: Env.supabasePublishableKey,
     authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
+
+  await initFirebase();
 
   runApp(const ProviderScope(child: MonMoodApp()));
 }

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Indispensable en release (les manifestes debug/profile ne s'appliquent pas à l'APK livré). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Notifications push (Android 13+), demandées à la connexion. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="MON MOOD."
         android:name="${applicationName}"
