@@ -42,27 +42,29 @@ class LandOnScreen extends ConsoleLanding {
   final ConsoleTab tab;
 }
 
-/// Livreur → « Mes livraisons » ; caissier → paiements (captures à vérifier au lot 10.5) ; manager et super
+/// Livreur → « Mes livraisons » ; caissier → captures de paiement à vérifier (lot 10.5) ; manager et super
 /// administrateur → Accueil. Un compte qui gère les commandes reste sur l'Accueil.
 ConsoleLanding consoleLandingFor(Set<String> permissions) {
   final managesOrders = permissions.contains('orders.manage');
   if (!managesOrders && permissions.contains('deliveries.manage')) return const LandOnTab(ConsoleTab.deliveries);
-  if (!managesOrders && permissions.contains('payments.record')) return const LandOnScreen('/admin/paiements');
+  if (!managesOrders && permissions.contains('payments.record')) return const LandOnScreen('/admin/captures');
   final tabs = visibleConsoleTabs(permissions);
   return LandOnTab(tabs.first);
 }
 
 /// Groupes du menu « Plus » (maquette ADM-M-Plus).
 const consoleMenuGroups = <(String, List<String>)>[
-  ('Ventes', ['/admin/paiements', '/admin/clients']),
+  ('Ventes', ['/admin/captures', '/admin/paiements', '/admin/clients']),
   ('Catalogue', ['/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation']),
   ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/notifications']),
-  ('Administration', ['/admin/utilisateurs', '/admin/parametres', '/admin/donnees-test']),
+  ('Administration', ['/admin/utilisateurs', '/admin/parametres', '/admin/paiement-mobile', '/admin/donnees-test']),
 ];
 
 /// Description courte de chaque entrée du menu « Plus ».
 const consoleMenuHints = <String, String>{
+  '/admin/captures': 'Paiements mobiles à vérifier',
   '/admin/paiements': 'Encaissements, reçus, journal',
+  '/admin/paiement-mobile': 'Numéros Orange Money et Moov Money',
   '/admin/clients': 'Fiches, historique, suspension',
   '/admin/avis': 'Modération',
   '/admin/guides-tailles': 'Tableaux affichés sur les fiches',

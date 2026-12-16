@@ -1,0 +1,154 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/design_system/components/mm_toast.dart';
+import 'package:monmood/features/orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
+import 'package:monmood/features/payments/admin_payment_proofs_page.dart';
+import 'package:monmood/features/payments/mobile_money.dart';
+import 'package:monmood/features/payments/mobile_money_widgets.dart';
+
+class _Repo extends Mock implements MobileMoneyRepository {}
+
+const _methods = [
+  MobileMoneyMethod(
+    code: 'orange_money',
+    enabled: true,
+    number: '+22667402044',
+    holder: 'KOURA Toussaint',
+    ussd: '*144*2#',
+  ),
+  MobileMoneyMethod(
+    code: 'moov_money',
+    enabled: true,
+    number: '+22671222228',
+    holder: 'KOURA Toussaint',
+    ussd: '*555#',
+  ),
+];
+
+void main() {
+  setUpAll(() => registerFallbackValue(Uint8List(0)));
+  tearDown(MmToast.hide);
+
+  test('numéro local lisible', () {
+    expect(_methods.first.localNumber, '67 40 20 44');
+    expect(_methods.last.label, 'Moov Money');
+  });
+
+  testWidgets('client : numéros, code à composer, envoi de la capture', (tester) async {
+    final repo = _Repo();
+    final dialed = <Uri>[];
+    when(repo.methods).thenAnswer((_) async => _methods);
+    when(() => repo.proofs('o1')).thenAnswer((_) async => const []);
+    when(
+      () => repo.submit(
+        orderId: any(named: 'orderId'),
+        method: any(named: 'method'),
+        amountFcfa: any(named: 'amountFcfa'),
+        bytes: any(named: 'bytes'),
+        extension: any(named: 'extension'),
+      ),
+    ).thenAnswer((_) async {});
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          mobileMoneyRepositoryProvider.overrideWithValue(repo),
+          externalLinkLauncherProvider.overrideWithValue((u) async {
+            dialed.add(u);
+            return true;
+          }),
+          proofPickerProvider.overrideWithValue(
+            ({required camera}) async => (bytes: Uint8List.fromList(_png), extension: 'png'),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MobileMoneyPayment(orderId: 'o1', amountFcfa: 6000, orderNumber: 'MM-000001'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('67 40 20 44'), findsOneWidget);
+    expect(find.text('71 22 22 28'), findsOneWidget);
+    expect(find.text('au nom de KOURA Toussaint'), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey('dial-orange_money')));
+    expect(dialed.single.toString(), startsWith('tel:'));
+    await tester.tap(find.byKey(const ValueKey('send-proof')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('proof-send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajoutez la capture de la transaction.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('proof-gallery')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('proof-send')));
+    await tester.pumpAndSettle();
+    verify(
+      () => repo.submit(
+        orderId: 'o1',
+        method: 'orange_money',
+        amountFcfa: 6000,
+        bytes: any(named: 'bytes'),
+        extension: 'png',
+      ),
+    ).called(1);
+  });
+
+  testWidgets('console : valider une capture au montant constaté', (tester) async {
+    final repo = _Repo();
+    when(repo.pending).thenAnswer(
+      (_) async => [
+        PendingProof(
+          id: 'p1',
+          orderId: 'o1',
+          number: 'MM-000001',
+          method: 'orange_money',
+          amountFcfa: 6000,
+          customer: 'Awa Zongo',
+          balanceFcfa: 6000,
+          createdAt: DateTime(2026, 12, 16),
+        ),
+      ],
+    );
+    when(() => repo.review('p1', accept: true, amountFcfa: 5000)).thenAnswer((_) async => 'REC-000007');
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          mobileMoneyRepositoryProvider.overrideWithValue(repo),
+          myPermissionsProvider.overrideWith((ref) async => {'payments.record'}),
+        ],
+        child: const MaterialApp(home: AdminPaymentProofsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('MM-000001 · Awa Zongo'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('validate-p1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('validate-amount')), '5000');
+    await tester.tap(find.byKey(const ValueKey('validate-confirm')));
+    await tester.pumpAndSettle();
+    verify(() => repo.review('p1', accept: true, amountFcfa: 5000)).called(1);
+    expect(find.text('Paiement enregistré : reçu REC-000007.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2)); // libération différée du champ de saisie
+  });
+}
+
+const _png = <int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89,
+  0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0, 0x1F, 0x00,
+  0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+  0x42, 0x60, 0x82,
+];
