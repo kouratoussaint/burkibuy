@@ -1,39 +1,45 @@
-import { NAV_ITEMS, visibleNavItems } from './navigation'
+import { NAV_ITEMS, groupedNavItems, navItemFor, visibleNavItems, allowedNavItems } from './navigation'
 
-describe('Menu de l’admin filtré par permissions', () => {
+describe('Menu de la console Web v3 filtré par permissions', () => {
   it('ne montre rien à un compte sans permission', () => {
     expect(visibleNavItems(new Set())).toEqual([])
   })
 
-  it('montre « Utilisateurs & Rôles » seulement avec users.manage', () => {
+  it('montre « Équipe et rôles » seulement avec users.manage', () => {
     const labels = (perms: string[]) => visibleNavItems(new Set(perms)).map((i) => i.label)
-    expect(labels(['orders.read'])).not.toContain('Utilisateurs & Rôles')
-    expect(labels(['users.manage'])).toContain('Utilisateurs & Rôles')
+    expect(labels(['orders.read'])).not.toContain('Équipe et rôles')
+    expect(labels(['users.manage'])).toContain('Équipe et rôles')
   })
 
-  it('ne montre que les modules livrés (boutique d’abord)', () => {
+  it('réunit captures et journal dans « Paiements » et ne montre que les modules livrés', () => {
     const labels = visibleNavItems(
       new Set(['orders.read', 'pricing.read', 'payments.record', 'customers.read', 'stats.read', 'stats.finance']),
     ).map((i) => i.label)
-    expect(labels).toEqual([
-      'Tableau de bord',
-      'Commandes',
-      'Clients',
-      'Captures de paiement',
-      'Paiements',
-    ])
+    expect(labels).toEqual(['Tableau de bord', 'Commandes', 'Paiements', 'Clients'])
     expect(visibleNavItems(new Set(['deliveries.manage'])).map((i) => i.label)).toEqual(['Livraisons'])
   })
 
   it('personnalisation masquée tant qu’elle est en pause', () => {
     const perms = new Set(['catalog.manage', 'zones.manage', 'templates.manage'])
-    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Catalogue', 'Avis clients', 'Accueil et bannières'])
+    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Articles', 'Avis', 'Accueil et bannières'])
     expect(visibleNavItems(perms, { personalization: true }).map((i) => i.label)).toContain('Personnalisation')
   })
 
-  it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » et « Données de test »', () => {
-    expect(NAV_ITEMS).toHaveLength(19)
-    expect(visibleNavItems(new Set(['settings.manage'])).map((i) => i.label)).toEqual(['Paramètres', 'Données de test'])
-    expect(visibleNavItems(new Set(['catalog.manage'])).map((i) => i.label)).toContain('Avis clients')
+  it('range « Données de test » dans Paramètres : page permise, absente du menu', () => {
+    const perms = new Set(['settings.manage'])
+    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Paramètres'])
+    expect(allowedNavItems(perms).map((i) => i.path)).toContain('/donnees-test')
+  })
+
+  it('groupe le menu par métier, dans l’ordre de la maquette', () => {
+    const all = new Set(NAV_ITEMS.flatMap((i) => [...i.anyOf]))
+    const groups = groupedNavItems(visibleNavItems(all)).map((g) => g.group)
+    expect(groups).toEqual(['Pilotage', 'Ventes', 'Catalogue', 'Boutique', 'Administration'])
+  })
+
+  it('retrouve l’entrée d’une page, y compris une sous-page', () => {
+    expect(navItemFor('/catalogue/produits/12')?.label).toBe('Articles')
+    expect(navItemFor('/commandes')?.group).toBe('Ventes')
+    expect(navItemFor('/inconnue')).toBeUndefined()
   })
 })

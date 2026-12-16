@@ -1,63 +1,139 @@
-import { PaymentsSection } from '../payments/PaymentsSection'
-import { PaymentLogo } from '../../components/PaymentLogo'
-import { ProofCard } from '../v2/CapturesPage'
-import { reviewProof } from '../v2/v2Api'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
+import { listCouriers, setDelivery } from '../deliveries/deliveriesApi'
+import { fetchOverview, count, reviewProof } from '../v2/v2Api'
+import { Icon } from '../../ui/Icon'
+import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
+import { money, shortWhen } from '../../ui/format'
 import {
   actionLabel,
-  addNote,
-  CHANGE_LABELS,
-  decideChange,
-  fcfa,
   getOrder,
+  inTab,
   listOrders,
-  type OrderDetail,
-  type OrderStatus,
+  ORDER_TABS,
+  type OrderRow,
+  type OrderTab,
   STATUS_LABELS,
+  statusTone,
+  tabCount,
   transitionOrder,
 } from './ordersApi'
 
-const date = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+/** Paiement d'une ligne : capture à vérifier, payé, partiel ou non payé. */
+function payState(o: OrderRow): { tone: 'orange' | 'ok' | 'warn' | 'mute'; label: string } {
+  if (o.proof_pending) return { tone: 'orange', label: 'Capture à vérifier' }
+  if (o.paid_fcfa >= o.total_fcfa && o.total_fcfa > 0) return { tone: 'ok', label: 'Payé' }
+  if (o.paid_fcfa > 0) return { tone: 'warn', label: `Partiel ${money(o.paid_fcfa, '')}`.trim() }
+  return { tone: 'mute', label: 'Non payé' }
+}
 
-/** Commandes (lot 6.7) : liste filtrable et fiche équipe ; actions contrôlées par le serveur. */
+const whatsappLink = (phone: string | null | undefined) => {
+  const digits = (phone ?? '').replace(/\D/g, '')
+  return digits ? `https://wa.me/${digits}` : null
+}
+
+/**
+ * Commandes (maquette W3-Commandes) : onglets par étape avec compteurs, filtres, sélection et actions groupées,
+ * aperçu de la commande choisie à droite (valider une capture, confirmer) ; ↑ ↓ pour parcourir, Entrée pour ouvrir.
+ */
 export function OrdersPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('orders.read')
-
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
-  const [params] = useSearchParams()
-  const [status, setStatus] = useState<OrderStatus | null>(() => {
-    const s = params.get('statut')
-    return s && s in STATUS_LABELS ? (s as OrderStatus) : null
-  })
-  const [selected, setSelected] = useState<string | null>(params.get('commande'))
-  const [bulk, setBulk] = useState<string | null>(null)
+  const canManage = permissions.has('orders.manage')
+  const canDeliver = permissions.has('deliveries.manage')
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  // Recherche globale (Ctrl K) : /commandes?q=…
+  const [search, setSearch] = useState(() => params.get('q') ?? '')
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
+  const [tab, setTab] = useState<OrderTab>(() => {
+    const s = params.get('statut')
+    if (s === 'received') return 'received'
+    if (s === 'approved') return 'prepare'
+    return (ORDER_TABS.find((t) => t.id === params.get('onglet'))?.id ?? 'all') as OrderTab
+  })
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [message, setMessage] = useState<string | null>(null)
+  const [courierFor, setCourierFor] = useState(false)
+
   const orders = useQuery({
-    queryKey: ['orders', status, query],
-    queryFn: () => listOrders(status, query),
+    queryKey: ['orders', query],
+    queryFn: () => listOrders(null, query, 200),
     enabled: allowed,
   })
+  const overview = useQuery({ queryKey: ['console_overview'], queryFn: fetchOverview, enabled: allowed })
+  const couriers = useQuery({ queryKey: ['couriers'], queryFn: listCouriers, enabled: canDeliver && courierFor })
 
-  const received = (orders.data?.items ?? []).filter((o) => o.status === 'received')
-  const confirmAll = async () => {
-    setBulk('Confirmation en cours…')
-    let done = 0
-    for (const o of received) {
-      try {
-        await transitionOrder(o.id, 'received', 'approved', null)
-        done++
-      } catch {
-        // commande déjà traitée par un autre membre de l'équipe : ignorée
+  const rows = useMemo(() => (orders.data?.items ?? []).filter((o) => inTab(o, tab)), [orders.data, tab])
+  const selected = params.get('commande') ?? rows[0]?.id ?? null
+  const select = (id: string) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set('commande', id)
+      return next
+    })
+
+  // ↑ ↓ pour parcourir, Entrée pour ouvrir la fiche (hors champs de saisie).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (el && (el.closest('input, textarea, select, [role="dialog"]') || el.isContentEditable)) return
+      const i = rows.findIndex((r) => r.id === selected)
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const next = rows[Math.min(Math.max(i + (e.key === 'ArrowDown' ? 1 : -1), 0), rows.length - 1)]
+        if (next) {
+          e.preventDefault()
+          select(next.id)
+        }
+      } else if (e.key === 'Enter' && selected && !el?.closest('button, a')) {
+        void navigate(`/commandes/${selected}`)
       }
     }
-    setBulk(`${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}.`)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const refresh = async (m: string) => {
+    setMessage(m)
     await queryClient.invalidateQueries({ queryKey: ['orders'] })
+    await queryClient.invalidateQueries({ queryKey: ['order'] })
+    await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
   }
+  const picked = rows.filter((r) => checked.has(r.id))
+  const toConfirm = picked.filter((r) => r.status === 'received')
+  const toAssign = picked.filter((r) => r.fulfillment === 'delivery')
+  const bulkConfirm = useMutation({
+    mutationFn: async () => {
+      let done = 0
+      for (const o of toConfirm) {
+        try {
+          await transitionOrder(o.id, 'received', 'approved', null)
+          done++
+        } catch {
+          // déjà traitée par un autre membre de l'équipe : ignorée
+        }
+      }
+      return done
+    },
+    onSuccess: (done) => {
+      setChecked(new Set())
+      return refresh(`${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}.`)
+    },
+  })
+  const bulkAssign = useMutation({
+    mutationFn: async (courierId: string) => {
+      for (const o of toAssign) await setDelivery(o.id, courierId, null)
+      return toAssign.length
+    },
+    onSuccess: (n) => {
+      setCourierFor(false)
+      setChecked(new Set())
+      return refresh(`${n} livraison${n > 1 ? 's' : ''} confiée${n > 1 ? 's' : ''}.`)
+    },
+  })
 
   if (!allowed) {
     return (
@@ -67,362 +143,338 @@ export function OrdersPage() {
     )
   }
   const counts = orders.data?.counts ?? {}
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const proofs = count(overview.data, 'proofs')
+  const toggle = (id: string) =>
+    setChecked((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  const error = orders.error ?? bulkConfirm.error ?? bulkAssign.error
+
   return (
-    <section className="mm-stack">
-      <header className="mm-page-header">
-        <h1>Commandes</h1>
-        {permissions.has('orders.manage') && received.length > 0 && (
-          <button type="button" className="mm-button" onClick={() => void confirmAll()}>
-            Confirmer les {received.length} commande{received.length > 1 ? 's' : ''} reçue
-            {received.length > 1 ? 's' : ''}
-          </button>
-        )}
-      </header>
-      {bulk && (
-        <p className="mm-banner mm-banner--success" role="status">
-          {bulk}
-        </p>
-      )}
-      <form
-        className="mm-row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setQuery(search.trim())
-        }}
-      >
-        <input
-          className="mm-input"
-          aria-label="Rechercher"
-          placeholder="Numéro, client ou téléphone"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          className="mm-input"
-          aria-label="Statut"
-          value={status ?? ''}
-          onChange={(e) => setStatus((e.target.value || null) as OrderStatus | null)}
-        >
-          <option value="">Toutes ({total})</option>
-          {(Object.keys(STATUS_LABELS) as OrderStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]} ({counts[s] ?? 0})
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="mm-button mm-button--secondary">
-          Rechercher
-        </button>
-      </form>
-      {orders.isError && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {orders.error.message}
-        </p>
-      )}
-      <div className="mm-tile mm-table-wrap">
-        <table className="mm-table">
-          <thead>
-            <tr>
-              <th>Commande</th>
-              <th>Client</th>
-              <th>Date</th>
-              <th>Statut</th>
-              <th>Montant</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(orders.data?.items ?? []).map((o) => (
-              <tr
-                key={o.id}
-                aria-selected={o.id === selected}
-                onClick={() => setSelected(o.id)}
-                style={{ cursor: 'pointer' }}
+    <section className="v3-orders">
+      <h1 className="v3-sr">Commandes</h1>
+      <div className="v3-orders__list v3-card v3-card--flush">
+        <div className="v3-tabs" role="tablist" aria-label="Étapes">
+          {ORDER_TABS.map((t) => {
+            const n = tabCount(counts, t.id, proofs)
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={`v3-tab${tab === t.id ? ' is-on' : ''}`}
+                onClick={() => {
+                  setTab(t.id)
+                  setChecked(new Set())
+                }}
               >
-                <td>
-                  {o.number}{' '}
-                  {o.pending_change && <span className="mm-badge mm-badge--warning">Demande en attente</span>}
-                </td>
-                <td>{o.customer_name ?? 'Client sans nom'}</td>
-                <td>{date(o.created_at)}</td>
-                <td>
-                  <span className="mm-badge">{STATUS_LABELS[o.status]}</span>
-                </td>
-                <td>
-                  {fcfa(o.total_fcfa)}{' '}
-                  {o.is_sample_pricing && <span className="mm-badge mm-badge--error">Tarifs fictifs</span>}
-                </td>
-              </tr>
-            ))}
-            {orders.data?.items.length === 0 && (
-              <tr>
-                <td colSpan={5}>Aucune commande.</td>
-              </tr>
+                {t.label}
+                {n != null && <span className="v3-tab__count">{n}</span>}
+              </button>
+            )
+          })}
+        </div>
+        <form
+          className="v3-toolbar v3-orders__filters"
+          onSubmit={(e) => {
+            e.preventDefault()
+            setQuery(search.trim())
+          }}
+        >
+          <label className="v3-input v3-input--sm v3-grow">
+            <Icon name="search" />
+            <input
+              aria-label="Rechercher"
+              placeholder="Numéro, client ou téléphone"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="v3-btn v3-btn--sm">
+            Rechercher
+          </button>
+          {query && (
+            <Chip
+              active
+              onClick={() => {
+                setSearch('')
+                setQuery('')
+              }}
+            >
+              « {query} » ✕
+            </Chip>
+          )}
+        </form>
+        {message && (
+          <p className="mm-banner mm-banner--success v3-orders__msg" role="status">
+            {message}
+          </p>
+        )}
+        {error && (
+          <p className="mm-banner mm-banner--error v3-orders__msg" role="alert">
+            {error.message}
+          </p>
+        )}
+        {picked.length > 0 && (
+          <div className="v3-bulk" role="region" aria-label="Actions groupées">
+            <b>
+              {picked.length} sélectionnée{picked.length > 1 ? 's' : ''}
+            </b>
+            <span className="v3-grow" />
+            {canManage && toConfirm.length > 0 && (
+              <button
+                type="button"
+                className="v3-btn v3-btn--primary v3-btn--sm"
+                disabled={bulkConfirm.isPending}
+                onClick={() => bulkConfirm.mutate()}
+              >
+                <Icon name="check" size={14} stroke={2.5} />
+                Confirmer {toConfirm.length > 1 ? `les ${toConfirm.length}` : ''}
+              </button>
             )}
-          </tbody>
-        </table>
+            {canDeliver && toAssign.length > 0 && !courierFor && (
+              <button type="button" className="v3-btn v3-btn--ghostdark v3-btn--sm" onClick={() => setCourierFor(true)}>
+                <Icon name="truck" size={14} />
+                Confier à un livreur
+              </button>
+            )}
+            {courierFor && (
+              <select
+                className="v3-select-dark"
+                aria-label="Livreur"
+                defaultValue=""
+                disabled={bulkAssign.isPending}
+                onChange={(e) => e.target.value && bulkAssign.mutate(e.target.value)}
+              >
+                <option value="">{couriers.isLoading ? 'Chargement…' : 'Choisir le livreur'}</option>
+                {(couriers.data ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button type="button" className="v3-btn v3-btn--ghostdark v3-btn--sm" onClick={() => setChecked(new Set())}>
+              Tout désélectionner
+            </button>
+          </div>
+        )}
+        <div className="v3-orders__head" aria-hidden="true">
+          <span>Commande</span>
+          <span>Client</span>
+          <span className="v3-num">Total</span>
+          <span>Paiement</span>
+          <span>Étape</span>
+        </div>
+        <ul className="v3-orders__rows" aria-label="Commandes">
+          {rows.map((o) => {
+            const pay = payState(o)
+            const on = o.id === selected
+            return (
+              <li key={o.id} className={`v3-orow${on ? ' is-on' : ''}`} aria-current={on ? 'true' : undefined}>
+                <input
+                  type="checkbox"
+                  className="v3-check"
+                  aria-label={`Sélectionner ${o.number}`}
+                  checked={checked.has(o.id)}
+                  onChange={() => toggle(o.id)}
+                />
+                <button
+                  type="button"
+                  className="v3-orow__main"
+                  onClick={() => select(o.id)}
+                  onDoubleClick={() => void navigate(`/commandes/${o.id}`)}
+                >
+                  <span className="v3-orow__num">
+                    <b>{o.number}</b>
+                    <small>{shortWhen(o.created_at)}</small>
+                  </span>
+                  <span className="v3-orow__cust">
+                    <Avatar name={o.customer_name} size={30} />
+                    <span>
+                      <b>{o.customer_name ?? 'Client sans nom'}</b>
+                      <small>
+                        {o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : 'Retrait boutique'}
+                        {o.pending_change ? ' · demande en attente' : ''}
+                      </small>
+                    </span>
+                  </span>
+                  <b className="v3-num">{money(o.total_fcfa)}</b>
+                  <span className="v3-orow__pay">
+                    <PayMethod method={o.pay_method} size={24} />
+                    <Pill tone={pay.tone}>{pay.label}</Pill>
+                  </span>
+                  <span>
+                    <Pill tone={statusTone(o.status)}>{STATUS_LABELS[o.status]}</Pill>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+          {orders.isLoading && <li className="v3-empty">Chargement…</li>}
+          {orders.data && rows.length === 0 && <li className="v3-empty">Aucune commande dans cet onglet.</li>}
+        </ul>
+        <div className="v3-orders__foot">
+          {rows.length} commande{rows.length > 1 ? 's' : ''}
+          <span className="v3-grow" />
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd> pour parcourir · <Kbd>Entrée</Kbd> pour ouvrir
+        </div>
       </div>
-      {selected && <OrderPanel key={selected} id={selected} />}
+      {selected ? (
+        <OrderPreview key={selected} id={selected} onDone={refresh} />
+      ) : (
+        <aside className="v3-preview v3-preview--empty">Choisissez une commande.</aside>
+      )}
     </section>
   )
 }
 
-function OrderPanel(props: { id: string }) {
-  const { permissions } = useSession()
-  const queryClient = useQueryClient()
-  const order = useQuery({ queryKey: ['order', props.id], queryFn: () => getOrder(props.id) })
-  const [message, setMessage] = useState<string | null>(null)
-  const [reason, setReason] = useState('')
-  const [note, setNote] = useState('')
-  const refresh = async (m: string) => {
-    setMessage(m)
-    setReason('')
-    await queryClient.invalidateQueries({ queryKey: ['order', props.id] })
-    await queryClient.invalidateQueries({ queryKey: ['orders'] })
-  }
-  const transition = useMutation({
-    mutationFn: (v: { o: OrderDetail; to: OrderStatus }) =>
-      transitionOrder(v.o.id, v.o.status, v.to, reason.trim() || null),
-    onSuccess: (_, v) => refresh(`Commande : ${STATUS_LABELS[v.to]}.`),
-  })
-  const decide = useMutation({
-    mutationFn: (v: { id: string; accept: boolean }) => decideChange(v.id, v.accept, reason.trim() || null),
-    onSuccess: (_, v) => refresh(v.accept ? 'Demande acceptée.' : 'Demande refusée.'),
-  })
-  const saveNote = useMutation({
-    mutationFn: () => addNote(props.id, note.trim()),
-    onSuccess: async () => {
-      setNote('')
-      await refresh('Note ajoutée.')
-    },
-  })
+/** Aperçu à droite : l'essentiel de la commande et les actions du moment (maquette W3-Commandes). */
+function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promise<void> }) {
+  const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) })
   const review = useMutation({
     mutationFn: (v: { id: string; accept: boolean; amount?: number; reason?: string }) =>
       reviewProof(v.id, v.accept, v.amount, v.reason),
     onSuccess: (r, v) =>
-      refresh(
+      onDone(
         v.accept
           ? `Paiement enregistré : reçu ${String(r.receipt_number ?? '')}.`
           : 'Capture refusée ; le client est prévenu.',
       ),
   })
-  const error = transition.error ?? decide.error ?? saveNote.error ?? review.error
-  if (order.isError) {
+  const transition = useMutation({
+    mutationFn: (v: { from: OrderRow['status']; to: OrderRow['status'] }) => transitionOrder(id, v.from, v.to, null),
+    onSuccess: (_, v) => onDone(`Commande : ${STATUS_LABELS[v.to]}.`),
+  })
+
+  if (order.isError)
     return (
-      <p className="mm-banner mm-banner--error" role="alert">
-        {order.error.message}
-      </p>
-    )
-  }
-  const o = order.data
-  if (!o) return <p>Chargement…</p>
-  return (
-    <div className="mm-tile mm-stack" aria-label={`Commande ${o.number}`}>
-      <h2>
-        {o.number} · {STATUS_LABELS[o.status]}
-      </h2>
-      <p className="mm-muted">Passée le {date(o.created_at)}</p>
-      {o.is_sample_pricing && (
-        <p className="mm-banner mm-banner--warning" role="alert">
-          Tarifs fictifs (grille d’essai) : ce prix n’est pas un prix de vente.
-        </p>
-      )}
-      {message && (
-        <p className="mm-banner mm-banner--success" role="status">
-          {message}
-        </p>
-      )}
-      {error && (
+      <aside className="v3-preview">
         <p className="mm-banner mm-banner--error" role="alert">
-          {error.message}
+          {order.error.message}
         </p>
-      )}
-      <h3>Client</h3>
-      <p>
-        {o.contact_phone === null
-          ? 'Compte supprimé : commande gardée sans données personnelles.'
-          : `${o.customer?.name ?? 'Client sans nom'} · ${o.customer?.email ?? ''} · contact : ${o.contact_phone}`}
-        {o.customer?.id && permissions.has('customers.read') && (
-          <>
-            {' · '}
-            <Link to={`/clients?client=${o.customer.id}`}>Fiche client</Link>
-          </>
-        )}
-      </p>
-      <h3>Articles</h3>
-      <ul>
-        {o.items.map((i) => (
-          <li key={i.id}>
-            <strong>{i.title}</strong> ({i.product_name}
-            {i.creation_version_id ? `, création v${i.version_no ?? '?'}` : ', modèle'}) —{' '}
-            {i.lines.map((l) => `${[l.size, l.color_name].filter(Boolean).join(' · ')} × ${l.quantity}`).join(', ')} —{' '}
-            {fcfa(i.total_fcfa)}
-          </li>
-        ))}
-      </ul>
-      <p>
-        {o.fulfillment === 'delivery'
-          ? `Livraison : ${[o.address?.label, o.address?.city, o.address?.district, o.address?.landmark].filter(Boolean).join(' · ')} (${fcfa(o.delivery_fee_fcfa)})`
-          : `Retrait : ${o.pickup_place ?? 'à la boutique'}`}
-        {o.note && ` · Note du client : ${o.note}`}
-      </p>
-      <p>
-        <strong>Total : {fcfa(o.total_fcfa)}</strong> · paiement à la réception
-      </p>
-      <PaymentsSection
-        orderId={o.id}
-        status={o.status}
-        payments={o.payments}
-        paid={o.paid_fcfa}
-        balance={o.balance_fcfa ?? Math.max(o.total_fcfa - o.paid_fcfa, 0)}
-        onChanged={() => void queryClient.invalidateQueries({ queryKey: ['order', o.id] })}
-      />
-      {o.proofs && o.proofs.length > 0 && (
-        <>
-          <h3>Captures de paiement</h3>
-          <div className="mm-media-grid">
-            {o.proofs.map((p) =>
-              p.status === 'pending' && o.can_review_proofs ? (
-                <ProofCard
-                  key={p.id}
-                  proof={p}
-                  title={`Envoyée le ${date(p.created_at)}`}
-                  busy={review.isPending}
-                  onReview={(accept, amount, why) => review.mutate({ id: p.id, accept, amount, reason: why })}
-                />
-              ) : (
-                <p key={p.id} className="mm-card">
-                  <PaymentLogo method={p.method} />
-                  {fcfa(p.amount_fcfa)} déclarés ·{' '}
-                  {p.status === 'validated'
-                    ? 'validée'
-                    : p.status === 'rejected'
-                      ? `refusée : ${p.reject_reason ?? ''}`
-                      : 'à vérifier'}
-                  {p.reviewer && ` · par ${p.reviewer}`}
-                </p>
-              ),
-            )}
-          </div>
-        </>
-      )}
-      <label className="mm-field">
-        <span>Message pour le client (facultatif ; obligatoire pour une correction, une annulation ou un refus)</span>
-        <textarea
-          className="mm-input"
-          maxLength={200}
-          rows={2}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <small className="mm-muted">Visible par le client dans son suivi et dans la notification.</small>
-      </label>
-      {o.quick_messages && o.quick_messages.length > 0 && (
-        <div className="mm-row" aria-label="Messages rapides">
-          {o.quick_messages.map((q) => (
-            <button key={q} type="button" className="mm-button mm-button--secondary" onClick={() => setReason(q)}>
-              {q}
-            </button>
-          ))}
+      </aside>
+    )
+  const o = order.data
+  if (!o) return <aside className="v3-preview v3-preview--empty">Chargement…</aside>
+  const balance = o.balance_fcfa ?? Math.max(o.total_fcfa - o.paid_fcfa, 0)
+  const pendingProof = o.can_review_proofs ? o.proofs?.find((p) => p.status === 'pending') : undefined
+  const next = o.transitions.find(
+    (t) => !['cancelled', 'correction_requested'].includes(t.to_status) && !t.blocked_reason && !t.requires_comment,
+  )
+  const wa = whatsappLink(o.customer?.whatsapp ?? o.contact_phone)
+  const err = review.error ?? transition.error
+
+  return (
+    <aside className="v3-preview" aria-label={`Aperçu de ${o.number}`}>
+      <div className="v3-preview__hero">
+        <div className="v3-row">
+          <b className="v3-preview__num">{o.number}</b>
+          <span className="v3-grow" />
+          <Link to={`/commandes/${o.id}`} className="v3-btn v3-btn--white v3-btn--sm">
+            Ouvrir
+            <Icon name="chev" size={14} />
+          </Link>
         </div>
-      )}
-      {o.change_requests.length > 0 && (
-        <>
-          <h3>Demandes de modification</h3>
-          <ul>
-            {o.change_requests.map((r) => (
-              <li key={r.id}>
-                <span className="mm-badge">{CHANGE_LABELS[r.status]}</span> {r.message}
-                {r.proposed_version_no !== null &&
-                  ` — version ${r.proposed_version_no} proposée, écart ${fcfa(r.price_delta_fcfa ?? 0)}`}
-                {r.decision_note && ` — réponse : ${r.decision_note}`}
-                {r.status === 'pending' && o.can_decide_changes && (
-                  <span className="mm-row">
-                    <button
-                      type="button"
-                      className="mm-button"
-                      disabled={decide.isPending}
-                      onClick={() => decide.mutate({ id: r.id, accept: true })}
-                    >
-                      Accepter
-                    </button>
-                    <button
-                      type="button"
-                      className="mm-button mm-button--secondary"
-                      disabled={decide.isPending || !reason.trim()}
-                      onClick={() => decide.mutate({ id: r.id, accept: false })}
-                    >
-                      Refuser (motif requis)
-                    </button>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {o.transitions.length > 0 && (
-        <div className="mm-row">
-          {o.transitions.map((t) => (
-            <button
-              key={t.to_status}
-              type="button"
-              className={t.to_status === 'cancelled' ? 'mm-button mm-button--secondary' : 'mm-button'}
-              title={t.blocked_reason ?? undefined}
-              disabled={transition.isPending || t.blocked_reason !== null || (t.requires_comment && !reason.trim())}
-              onClick={() => transition.mutate({ o, to: t.to_status })}
-            >
-              {actionLabel(t.to_status)}
-            </button>
-          ))}
+        <div className="v3-preview__total">
+          <b>{money(o.total_fcfa)}</b>
+          <span>
+            Payé {money(o.paid_fcfa)} · reste {money(balance)}
+          </span>
         </div>
-      )}
-      {o.transitions.some((t) => t.blocked_reason) && (
-        <p className="mm-muted">{o.transitions.find((t) => t.blocked_reason)?.blocked_reason}</p>
-      )}
-      <h3>Notes internes</h3>
-      <ul>
-        {o.notes.map((n) => (
-          <li key={n.id}>
-            {n.body}{' '}
-            <small className="mm-muted">
-              — {n.author ?? 'Équipe'}, {date(n.created_at)}
-            </small>
-          </li>
-        ))}
-      </ul>
-      <div className="mm-row">
-        <input
-          className="mm-input"
-          aria-label="Nouvelle note"
-          placeholder="Note non visible du client"
-          maxLength={1000}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <button
-          type="button"
-          className="mm-button mm-button--secondary"
-          disabled={!note.trim() || saveNote.isPending}
-          onClick={() => saveNote.mutate()}
-        >
-          Ajouter la note
-        </button>
       </div>
-      <h3>Historique</h3>
-      <ul>
-        {[...o.events].reverse().map((e, i) => (
-          <li key={i}>
-            {e.comment ?? STATUS_LABELS[e.to_status]}{' '}
-            {e.comment && o.step_messages.some((m) => m.to_status === e.to_status && m.message === e.comment) && (
-              <span className="mm-badge">Vu par le client</span>
-            )}{' '}
-            <small className="mm-muted">
-              — {STATUS_LABELS[e.to_status]}, {date(e.created_at)}
-            </small>
-          </li>
-        ))}
-      </ul>
-    </div>
+      <div className="v3-preview__body">
+        {err && (
+          <p className="mm-banner mm-banner--error" role="alert">
+            {err.message}
+          </p>
+        )}
+        <div className="v3-person">
+          <Avatar name={o.customer?.name} size={40} />
+          <span className="v3-grow">
+            <b>{o.contact_phone === null ? 'Compte supprimé' : (o.customer?.name ?? 'Client sans nom')}</b>
+            <small>{o.contact_phone ?? ''}</small>
+          </span>
+          {wa && (
+            <a className="v3-round v3-round--green" href={wa} target="_blank" rel="noreferrer" title="WhatsApp">
+              <Icon name="chat" size={16} label="Écrire sur WhatsApp" />
+            </a>
+          )}
+        </div>
+        {pendingProof && (
+          <div className="v3-alert">
+            <PayMethod method={pendingProof.method} size={34} />
+            <span>
+              <b>Capture reçue</b>
+              <small>
+                {money(pendingProof.amount_fcfa)} déclarés · reste {money(balance)}
+              </small>
+            </span>
+          </div>
+        )}
+        {pendingProof && (
+          <div className="v3-row v3-row--2">
+            <button
+              type="button"
+              className="v3-btn v3-btn--primary v3-btn--sm"
+              disabled={review.isPending}
+              onClick={() => review.mutate({ id: pendingProof.id, accept: true, amount: pendingProof.amount_fcfa })}
+            >
+              <Icon name="check" size={14} stroke={2.5} />
+              Valider {money(pendingProof.amount_fcfa)}
+            </button>
+            <Link to={`/commandes/${o.id}`} className="v3-btn v3-btn--sm">
+              Vérifier en détail
+            </Link>
+          </div>
+        )}
+        <div className="v3-preview__items">
+          <b>Articles ({o.items.reduce((a, i) => a + i.quantity, 0)})</b>
+          {o.items.map((i) => (
+            <div key={i.id} className="v3-line">
+              <span className="v3-grow">
+                <b>{i.title}</b>
+                <small>
+                  {i.lines
+                    .map((l) => [l.color_name, l.size].filter(Boolean).join(' · ') + ` × ${l.quantity}`)
+                    .join(', ')}
+                </small>
+              </span>
+              <b>{money(i.total_fcfa)}</b>
+            </div>
+          ))}
+        </div>
+        <p className="v3-preview__where">
+          <Icon name={o.fulfillment === 'delivery' ? 'pin' : 'bag'} size={16} />
+          {o.fulfillment === 'delivery'
+            ? [o.address?.city, o.address?.district, o.address?.landmark].filter(Boolean).join(' · ') || 'Livraison'
+            : `Retrait : ${o.pickup_place ?? 'à la boutique'}`}
+        </p>
+        {o.delivery?.courier_name && (
+          <p className="v3-preview__where">
+            <Icon name="truck" size={16} />
+            Livreur : {o.delivery.courier_name}
+          </p>
+        )}
+      </div>
+      {next && (
+        <div className="v3-preview__foot">
+          <button
+            type="button"
+            className="v3-btn v3-btn--dark v3-btn--block"
+            disabled={transition.isPending}
+            onClick={() => transition.mutate({ from: o.status, to: next.to_status })}
+          >
+            <Icon name="check" size={16} stroke={2.5} />
+            {actionLabel(next.to_status)}
+          </button>
+        </div>
+      )}
+    </aside>
   )
 }

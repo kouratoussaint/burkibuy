@@ -1,0 +1,17 @@
+import { initialsOf, money } from './format'
+
+describe('Formats de la console v3', () => {
+  it('donne deux initiales, même avec un seul mot', () => {
+    expect(initialsOf('Awa Zongo')).toBe('AZ')
+    expect(initialsOf('Mariam Ouédraogo Sanou')).toBe('MS')
+    expect(initialsOf('moussa')).toBe('MO')
+    expect(initialsOf('  ')).toBe('?')
+    expect(initialsOf(null)).toBe('?')
+  })
+
+  it('écrit les montants avec des espaces simples', () => {
+    expect(money(9000)).toBe('9 000 F')
+    expect(money(1948000, 'FCFA')).toBe('1 948 000 FCFA')
+    expect(money(null)).toBe('—')
+  })
+})

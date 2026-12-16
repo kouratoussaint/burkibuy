@@ -7,8 +7,8 @@ const TASKS = [
   { key: 'to_prepare', label: 'À préparer', to: '/commandes?statut=approved' },
   { key: 'ready', label: 'Prêtes', to: '/commandes' },
   { key: 'unassigned', label: 'Sans livreur', to: '/livraisons' },
-  { key: 'proofs', label: 'Captures à vérifier', to: '/captures' },
-  { key: 'low_stock', label: 'Stock bas', to: '/catalogue' },
+  { key: 'proofs', label: 'Captures à vérifier', to: '/paiements' },
+  { key: 'low_stock', label: 'Stock bas', to: '/stock' },
 ] as const
 
 /** « À traiter » et montants du jour (lot 10.8), comme l'accueil de la console Android. */

@@ -57,16 +57,22 @@ const rowSchema = z.object({
   customer_name: z.string().nullable(),
   articles: z.number(),
   pending_change: z.boolean(),
+  // Console v3 (même RPC que la console Android) : ville, vignettes, payé, moyen de paiement, capture en attente.
+  city: z.string().nullable().optional(),
+  thumbs: z.array(z.string()).default([]),
+  paid_fcfa: z.number().default(0),
+  pay_method: z.string().nullable().default(null),
+  proof_pending: z.boolean().default(false),
 })
 export type OrderRow = z.infer<typeof rowSchema>
 
 const listSchema = z.object({ items: z.array(rowSchema), counts: z.record(z.string(), z.number()) })
 
-export async function listOrders(status: OrderStatus | null, search: string) {
+export async function listOrders(status: OrderStatus | null, search: string, limit = 100) {
   const { data, error } = await supabase.rpc('admin_list_orders', {
     p_status: status,
     p_search: search || null,
-    p_limit: 100,
+    p_limit: limit,
   })
   if (error) throw new Error(toFrench(error))
   return listSchema.parse(data)
@@ -147,6 +153,20 @@ const detailSchema = z.object({
     .default(null),
   can_review_proofs: z.boolean().default(false),
   quick_messages: z.array(z.string()).nullable().default(null),
+  // Livraison : livreur, date prévue et livreurs proposables (deliveries.manage).
+  delivery: z
+    .object({
+      courier_id: z.string().nullable(),
+      courier_name: z.string().nullable(),
+      date: z.string().nullable(),
+      can_assign: z.boolean().default(false),
+      couriers: z
+        .array(z.object({ id: z.string(), name: z.string() }))
+        .nullable()
+        .default([]),
+    })
+    .nullable()
+    .optional(),
   step_messages: z
     .array(z.object({ to_status: statusSchema, message: z.string(), at: z.string(), author: z.string().nullable() }))
     .default([]),
@@ -177,4 +197,96 @@ export async function decideChange(requestId: string, accept: boolean, note: str
 export async function addNote(orderId: string, body: string) {
   const { error } = await supabase.rpc('add_order_note', { p_order_id: orderId, p_body: body })
   if (error) throw new Error(toFrench(error))
+}
+
+/** Teinte de la pastille d'étape (maquette W3). */
+export function statusTone(status: OrderStatus): 'ok' | 'warn' | 'bad' | 'info' | 'mute' {
+  if (status === 'received' || status === 'correction_requested' || status === 'delivery_failed') return 'warn'
+  if (status === 'cancelled' || status === 'returned') return 'bad'
+  if (['ready', 'ready_for_pickup', 'delivered', 'collected', 'closed'].includes(status)) return 'ok'
+  return 'info'
+}
+
+/** Onglets de la liste des commandes (maquette W3-Commandes) : regroupent plusieurs étapes. */
+export const ORDER_TABS = [
+  { id: 'all', label: 'Toutes', statuses: null },
+  { id: 'received', label: 'Reçues', statuses: ['received'] },
+  { id: 'proofs', label: 'Captures', statuses: null },
+  {
+    id: 'prepare',
+    label: 'À préparer',
+    statuses: [
+      'approved',
+      'production_preparation',
+      'in_production',
+      'quality_control',
+      'technical_check',
+      'human_review',
+      'correction_requested',
+    ],
+  },
+  {
+    id: 'delivery',
+    label: 'Prêtes et en livraison',
+    statuses: ['ready', 'ready_for_pickup', 'out_for_delivery', 'delivery_failed'],
+  },
+  { id: 'done', label: 'Terminées', statuses: ['delivered', 'collected', 'closed'] },
+  { id: 'cancelled', label: 'Annulées', statuses: ['cancelled', 'returned'] },
+] as const satisfies readonly { id: string; label: string; statuses: readonly OrderStatus[] | null }[]
+export type OrderTab = (typeof ORDER_TABS)[number]['id']
+
+/** Une commande appartient-elle à l'onglet ? (« Captures » : une capture attend d'être vérifiée.) */
+export function inTab(row: Pick<OrderRow, 'status' | 'proof_pending'>, tab: OrderTab): boolean {
+  if (tab === 'all') return true
+  if (tab === 'proofs') return row.proof_pending
+  const t = ORDER_TABS.find((x) => x.id === tab)
+  return !!t?.statuses && (t.statuses as readonly OrderStatus[]).includes(row.status)
+}
+
+/** Nombre de commandes d'un onglet, d'après les compteurs par étape renvoyés par le serveur. */
+export function tabCount(counts: Record<string, number>, tab: OrderTab, proofs: number | null): number | null {
+  if (tab === 'proofs') return proofs
+  const t = ORDER_TABS.find((x) => x.id === tab)
+  if (!t) return null
+  if (!t.statuses) return Object.values(counts).reduce((a, b) => a + b, 0)
+  return (t.statuses as readonly OrderStatus[]).reduce((a, s) => a + (counts[s] ?? 0), 0)
+}
+
+/** Étapes montrées dans le bandeau, regroupant les statuts internes (même lecture que l'application). */
+export function orderSteps(o: Pick<OrderDetail, 'status' | 'fulfillment' | 'events'>) {
+  const pickup = o.fulfillment === 'pickup'
+  const groups: { label: string; statuses: OrderStatus[] }[] = [
+    { label: 'Reçue', statuses: ['received'] },
+    {
+      label: 'Confirmée',
+      statuses: [
+        'approved',
+        'technical_check',
+        'human_review',
+        'correction_requested',
+        'production_preparation',
+        'in_production',
+        'quality_control',
+      ],
+    },
+    { label: 'Prête', statuses: ['ready', 'ready_for_pickup'] },
+    ...(pickup ? [] : [{ label: 'En livraison', statuses: ['out_for_delivery', 'delivery_failed'] as OrderStatus[] }]),
+    { label: pickup ? 'Retirée' : 'Livrée', statuses: ['delivered', 'collected', 'closed'] },
+  ]
+  const current = groups.findIndex((g) => g.statuses.includes(o.status))
+  return groups.map((g, i) => {
+    const event = o.events.find((e) => g.statuses.includes(e.to_status))
+    return {
+      label: g.label,
+      at: event ? new Date(event.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+      state:
+        current < 0
+          ? ('todo' as const)
+          : i < current
+            ? ('done' as const)
+            : i === current
+              ? ('now' as const)
+              : ('todo' as const),
+    }
+  })
 }

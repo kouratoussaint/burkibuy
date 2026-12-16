@@ -17,6 +17,15 @@ export const fetchOverview = () => rpc('console_overview', undefined, overviewSc
 export const count = (o: Overview | undefined, key: string) =>
   typeof o?.[key] === 'number' ? (o[key] as number) : null
 
+// --- En-tête de la console : nom, rôles, retours ouverts (console v3) ---------------------------------------------
+const headerSchema = z.object({
+  name: z.string().nullable(),
+  roles: z.array(z.string()),
+  returns_open: z.number().nullable().optional(),
+})
+export type ConsoleHeader = z.infer<typeof headerSchema>
+export const fetchConsoleHeader = () => rpc('console_header', undefined, headerSchema)
+
 // --- Captures de paiement --------------------------------------------------------------------------------
 const proofSchema = z.object({
   id: z.string(),

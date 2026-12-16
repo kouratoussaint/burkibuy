@@ -21,8 +21,9 @@ export function CustomersPage() {
   const allowed = permissions.has('customers.read')
   const [params, setParams] = useSearchParams()
   const selected = params.get('client')
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
+  // Recherche globale (Ctrl K) : /clients?q=…
+  const [search, setSearch] = useState(() => params.get('q') ?? '')
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
   const [sort, setSort] = useState<CustomerSort>('recent')
   const [page, setPage] = useState(0)
   const list = useQuery({

@@ -99,7 +99,8 @@ function useDebounced(value: string, ms = 350) {
 function ProductsTab() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [searchInput, setSearchInput] = useState('')
+  // Recherche globale (Ctrl K) : /catalogue?q=…
+  const [searchInput, setSearchInput] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '')
   const search = useDebounced(searchInput)
   const [statusFilter, setStatusFilter] = useState<PublicationStatus | 'all'>('all')
   // La page revient à 1 dès que la recherche ou le filtre change (sans effet de bord).

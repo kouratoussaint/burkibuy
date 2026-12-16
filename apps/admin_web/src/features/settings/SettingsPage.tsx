@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -57,6 +58,10 @@ export function SettingsPage() {
     <section className="mm-stack">
       <header className="mm-page-header">
         <h1>Paramètres</h1>
+        {/* Données de test : rangées dans Paramètres (console Web v3). */}
+        <Link to="/donnees-test" className="mm-button mm-button--secondary v3-btn-link">
+          Données de test
+        </Link>
       </header>
       {saved && (
         <p className="mm-banner mm-banner--success" role="status">
