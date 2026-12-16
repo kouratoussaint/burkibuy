@@ -231,6 +231,10 @@ class _CustomerTile extends StatelessWidget {
                             style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
+                        if (c.isGuest) ...[
+                          const SizedBox(width: 6),
+                          const MmStatusPill(label: 'Invité', kind: MmPillKind.info),
+                        ],
                         if (c.suspended) ...[const SizedBox(width: 6), const SuspendedBadge()],
                       ],
                     ),

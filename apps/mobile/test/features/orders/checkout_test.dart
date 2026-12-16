@@ -11,10 +11,14 @@ import 'package:monmood/features/orders/presentation/checkout_page.dart';
 import 'package:monmood/features/orders/presentation/my_orders_section.dart';
 import 'package:monmood/features/profile/data/profile_repository.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:monmood/core/supabase/providers.dart' show isGuestProvider;
+import 'package:monmood/features/auth/presentation/guest_widgets.dart';
 
 class _Orders extends Mock implements OrdersRepository {}
 
 class _Carts extends Mock implements CartRepository {}
+
+class _Profiles extends Mock implements ProfileRepository {}
 
 final _cart = Cart.fromJson({
   'items': [
@@ -121,6 +125,98 @@ void main() {
       ),
     ).called(1);
     expect(find.text('Commande MM-000001 reçue'), findsOneWidget);
+  });
+
+  testWidgets('sans compte : coordonnées et adresse saisies, enregistrées avant la commande ; compte proposé', (
+    tester,
+  ) async {
+    registerFallbackValue(const Address(label: '', city: ''));
+    final profiles = _Profiles();
+    when(
+      () => profiles.updateProfile(
+        firstName: any(named: 'firstName'),
+        lastName: any(named: 'lastName'),
+        whatsapp: any(named: 'whatsapp'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => profiles.saveAddress(any(), makeDefault: any(named: 'makeDefault'))).thenAnswer((_) async => 'a9');
+    when(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: any(named: 'fulfillment'),
+        addressId: any(named: 'addressId'),
+        note: any(named: 'note'),
+        expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
+      ),
+    ).thenAnswer((_) async => (id: 'o9', number: 'MM-000009', totalFcfa: 7312, replayed: false));
+    tester.view.physicalSize = const Size(1080, 4400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ordersRepositoryProvider.overrideWithValue(orders),
+          cartRepositoryProvider.overrideWithValue(carts),
+          profileRepositoryProvider.overrideWithValue(profiles),
+          addressesProvider.overrideWith((ref) async => const <Address>[]),
+          profileProvider.overrideWith((ref) async => const Profile()),
+          citiesProvider.overrideWith((ref) async => const <String>[]),
+          isGuestProvider.overrideWithValue(true),
+        ],
+        child: const MaterialApp(home: CheckoutPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pas besoin de compte', findRichText: true), findsOneWidget);
+    expect(tester.widget<PillButton>(find.byType(PillButton)).onPressed, isNull, reason: 'coordonnées manquantes');
+    await tester.enterText(find.byKey(const ValueKey('checkout-name')), 'Awa Zongo');
+    await tester.enterText(find.byKey(const ValueKey('checkout-phone')), '70 12 34 56');
+    await tester.enterText(find.byKey(const ValueKey('checkout-city')), 'Ouagadougou');
+    await tester.enterText(find.byKey(const ValueKey('checkout-place')), 'Gounghin, près du marché');
+    await tester.pumpAndSettle();
+    expect(total(tester), '7 312 FCFA');
+    await tester.tap(validate());
+    await tester.pumpAndSettle();
+    verify(() => profiles.updateProfile(firstName: 'Awa', lastName: 'Zongo', whatsapp: '+22670123456')).called(1);
+    final saved = verify(() => profiles.saveAddress(captureAny(), makeDefault: true)).captured.single as Address;
+    expect((saved.city, saved.district, saved.landmark), ('Ouagadougou', 'Gounghin', 'près du marché'));
+    verify(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: Fulfillment.delivery,
+        addressId: 'a9',
+        note: any(named: 'note'),
+        expectedTotalFcfa: 7312,
+      ),
+    ).called(1);
+    expect(find.text('Commande MM-000009 reçue'), findsOneWidget);
+    expect(find.byType(GuestAccountOffer), findsOneWidget);
+    expect(find.text('Créez votre compte'), findsOneWidget);
+  });
+
+  testWidgets('fonction réservée : un invité voit la proposition de compte', (tester) async {
+    var allowed = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [isGuestProvider.overrideWithValue(true)],
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) => TextButton(
+              onPressed: () async =>
+                  allowed = await requireAccount(context, ref, 'Créez un compte pour publier un avis.'),
+              child: const Text('Donner mon avis'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Donner mon avis'));
+    await tester.pumpAndSettle();
+    expect(find.text('Créez un compte pour publier un avis.'), findsOneWidget);
+    expect(find.text('Créer un compte'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(allowed, isFalse);
   });
 
   testWidgets('retrait sans frais ; nouvel essai après un refus avec la même clé', (tester) async {

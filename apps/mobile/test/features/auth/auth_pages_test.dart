@@ -8,6 +8,8 @@ import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/design_system/theme.dart';
 import 'package:monmood/features/auth/data/auth_repository.dart';
 import 'package:monmood/features/auth/presentation/sign_in_page.dart';
+import 'package:monmood/features/auth/presentation/splash_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:monmood/features/auth/presentation/sign_up_page.dart';
 import 'package:monmood/features/auth/presentation/verify_email_page.dart';
 
@@ -20,7 +22,14 @@ Future<List<String>> _pump(WidgetTester tester, Widget page, AuthRepository repo
     initialLocation: '/test',
     routes: [
       GoRoute(path: '/test', builder: (_, _) => page),
-      for (final path in [Routes.home, Routes.signIn, Routes.signUp, Routes.verifyEmail, Routes.forgotPassword])
+      for (final path in [
+        Routes.home,
+        Routes.signIn,
+        Routes.signUp,
+        Routes.verifyEmail,
+        Routes.forgotPassword,
+        Routes.onboarding,
+      ])
         GoRoute(
           path: path,
           builder: (_, state) {
@@ -44,6 +53,54 @@ Future<List<String>> _pump(WidgetTester tester, Widget page, AuthRepository repo
 void main() {
   late _MockAuth repo;
   setUp(() => repo = _MockAuth());
+
+  group('Sans compte', () {
+    testWidgets('sans session : le splash ouvre une session invitée puis la boutique', (tester) async {
+      SharedPreferences.setMockInitialValues({onboardingSeenKey: true});
+      when(() => repo.currentSession).thenReturn(null);
+      when(repo.signInAsGuest).thenAnswer((_) async {});
+      final visited = await _pump(tester, const SplashPage(minDuration: Duration.zero), repo);
+      verify(repo.signInAsGuest).called(1);
+      expect(visited, [Routes.home]);
+    });
+
+    testWidgets('session invitée impossible (hors connexion) : écran de connexion', (tester) async {
+      SharedPreferences.setMockInitialValues({onboardingSeenKey: true});
+      when(() => repo.currentSession).thenReturn(null);
+      when(repo.signInAsGuest).thenThrow(const AuthFailure('Connexion impossible.'));
+      final visited = await _pump(tester, const SplashPage(minDuration: Duration.zero), repo);
+      expect(visited, [Routes.signIn]);
+    });
+
+    testWidgets('connexion depuis une session invitée : « Continuer sans compte »', (tester) async {
+      await tester.pumpWidget(const SizedBox());
+      final visited = <String>[];
+      final router = GoRouter(
+        initialLocation: '/test',
+        routes: [
+          GoRoute(path: '/test', builder: (_, _) => const SignInPage()),
+          GoRoute(
+            path: Routes.home,
+            builder: (_, s) {
+              visited.add(s.uri.toString());
+              return const Scaffold(body: Text('boutique'));
+            },
+          ),
+        ],
+      );
+      await tester.binding.setSurfaceSize(const Size(400, 1400));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(repo), isGuestProvider.overrideWithValue(true)],
+          child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('continue-as-guest')));
+      await tester.pumpAndSettle();
+      expect(visited, [Routes.home]);
+    });
+  });
 
   group('Connexion', () {
     testWidgets('affiche les erreurs de saisie sans appeler le serveur', (tester) async {

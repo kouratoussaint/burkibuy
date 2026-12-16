@@ -23,6 +23,7 @@ import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import 'order_tracking_widgets.dart';
 import '../../payments/mobile_money_widgets.dart';
 import '../../returns/returns_widgets.dart';
+import '../../auth/presentation/guest_widgets.dart' show requireAccount;
 
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
@@ -327,7 +328,13 @@ class _OrderView extends ConsumerWidget {
                   child: TextButton.icon(
                     icon: const Icon(Icons.star_outline, color: reviewStarColor),
                     label: const Text('Donner mon avis'),
-                    onPressed: busy ? null : () => _review(context, ref, i),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (await requireAccount(context, ref, 'Créez un compte pour publier un avis.')) {
+                              if (context.mounted) await _review(context, ref, i);
+                            }
+                          },
                   ),
                 ),
               const SizedBox(height: MmSpace.s2),

@@ -14,6 +14,7 @@ import '../orders/presentation/order_detail_page.dart' show externalLinkLauncher
 import '../payments/mobile_money_widgets.dart' show proofPickerProvider, PickedProof;
 import 'returns.dart';
 import '../payments/payment_logos.dart';
+import '../auth/presentation/guest_widgets.dart' show requireAccount;
 
 /// Centre d'aide (lot 10.7) : questions fréquentes (réglables), contact WhatsApp, conditions.
 class HelpCenterPage extends ConsumerWidget {
@@ -320,13 +321,19 @@ class OrderReturnsSection extends ConsumerWidget {
               ),
               icon: const Icon(Icons.assignment_return_outlined),
               label: const Text('Retourner un article'),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                backgroundColor: MmColors.tile,
-                builder: (_) => ReturnRequestSheet(order: order),
-              ),
+              onPressed: () async {
+                if (!await requireAccount(context, ref, 'Créez un compte pour demander un retour ou un échange.')) {
+                  return;
+                }
+                if (!context.mounted) return;
+                await showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  backgroundColor: MmColors.tile,
+                  builder: (_) => ReturnRequestSheet(order: order),
+                );
+              },
             ),
           if (_received)
             const Text(

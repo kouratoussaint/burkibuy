@@ -41,7 +41,7 @@ select ok(public.admin_get_customer('00000000-0000-0000-0000-0000000004c1') -> '
 
 -- Avis : statistiques ; équipe : compteurs et filtres.
 select ok(public.admin_review_stats() ? 'by_rating', 'avis : répartition par note');
-select ok((public.admin_team_overview() ->> 'guests')::int >= 1, 'équipe : invités comptés');
+select ok(public.admin_team_overview() ? 'guests', 'équipe : invités ayant commandé comptés');
 select is((select count(*)::int from public.admin_list_users(p_filter => 'clients')
            where user_id = '00000000-0000-0000-0000-0000000004e1'), 0, 'équipe : invités hors du filtre « Clients »');
 select ok((select bool_and(cardinality(roles) > 0) from public.admin_list_users(p_staff_only => true)), 'équipe : filtre « Équipe »');

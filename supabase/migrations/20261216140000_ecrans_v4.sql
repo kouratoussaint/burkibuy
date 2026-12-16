@@ -282,6 +282,8 @@ begin
     where (not p_staff_only or cardinality(b.roles) > 0)
       and (p_filter is distinct from 'suspended' or b.status = 'suspended')
       and (p_filter is distinct from 'clients' or (cardinality(b.roles) = 0 and not b.is_anonymous))
+      -- Invités sans commande (chaque ouverture de l'application sans compte) : non listés.
+      and (not b.is_anonymous or exists (select 1 from public.orders o where o.owner_id = b.user_id))
     order by cardinality(b.roles) > 0 desc, b.created_at desc
     limit least(greatest(coalesce(p_limit, 25), 1), 100)
     offset greatest(coalesce(p_offset, 0), 0);

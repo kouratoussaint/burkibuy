@@ -40,9 +40,11 @@ class CustomerRow {
     this.name,
     this.email,
     this.whatsapp,
+    this.isGuest = false,
   });
 
   factory CustomerRow.fromJson(Map<String, dynamic> j) => CustomerRow(
+    isGuest: j['is_guest'] as bool? ?? false,
     id: j['id'] as String,
     name: j['name'] as String?,
     email: j['email'] as String?,
@@ -53,6 +55,9 @@ class CustomerRow {
   );
 
   final String id;
+
+  /// Client ayant commandé sans compte (session invitée).
+  final bool isGuest;
   final String? name;
   final String? email;
   final String? whatsapp;

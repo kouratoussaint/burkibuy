@@ -15,6 +15,7 @@ import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../payments/payment_logos.dart';
+import '../../../auth/presentation/guest_widgets.dart' show requireAccount;
 
 /// Blocs de la fiche article v2 (lot 10.4, maquette V2-Article).
 
@@ -272,6 +273,7 @@ class _BackInStockButtonState extends ConsumerState<BackInStockButton> {
       onPressed: _busy
           ? null
           : () async {
+              if (!await requireAccount(context, ref, 'Créez un compte pour être prévenu du retour en stock.')) return;
               setState(() => _busy = true);
               final repo = ref.read(shopRepositoryProvider);
               try {

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../auth/presentation/guest_widgets.dart';
+
 import '../../cart/presentation/cart_page.dart';
 import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
@@ -64,6 +66,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   /// Après connexion, propose « Compléter mon profil » une fois par lancement
   /// (« Plus tard » est permis ; le profil sera exigé avant la première commande).
   void _maybeRemindProfile() {
+    // Invité : ni conditions à réaccepter ni profil à compléter (coordonnées demandées à la commande).
+    if (ref.read(isGuestProvider)) return;
     final profile = ref.read(profileProvider).value;
     // Nouvelle version des conditions : acceptation exigée avant tout (lot 9.3).
     final terms = ref.read(currentTermsVersionProvider).value;
@@ -222,6 +226,7 @@ class _ProfileTab extends ConsumerWidget {
     final isStaff = permissions.value?.isNotEmpty ?? false;
     final profile = ref.watch(profileProvider).value;
     final fullName = [profile?.firstName, profile?.lastName].whereType<String>().join(' ').trim();
+    if (ref.watch(isGuestProvider)) return const _GuestProfileTab();
 
     return ListView(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
@@ -316,7 +321,8 @@ class _ProfileTab extends ConsumerWidget {
           onPressed: () async {
             await ref.read(pushServiceProvider).beforeSignOut();
             await ref.read(authRepositoryProvider).signOut();
-            if (context.mounted) context.go(Routes.signIn);
+            // Retour à la boutique, en invité (le splash ouvre une nouvelle session sans compte).
+            if (context.mounted) context.go(Routes.splash);
           },
         ),
         const SizedBox(height: MmSpace.s2),
@@ -331,6 +337,39 @@ class _ProfileTab extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Onglet Compte d'un invité (maquette V4-Compte-invite).
+class _GuestProfileTab extends StatelessWidget {
+  const _GuestProfileTab();
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(MmSizes.pageGutter),
+    children: [
+      const GuestAccountHeader(),
+      const SizedBox(height: MmSpace.s4),
+      MmTile(
+        padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
+        children: [
+          _MenuRow(icon: Icons.search, label: 'Retrouver ma commande', onTap: () => context.push(Routes.findOrder)),
+          _MenuRow(
+            icon: Icons.notifications_none_rounded,
+            label: 'Notifications',
+            onTap: () => context.push(NotificationPreferencesPage.route),
+          ),
+          _MenuRow(icon: Icons.help_outline, label: 'Aide et contact', onTap: () => context.push(HelpCenterPage.route)),
+          _MenuRow(
+            icon: Icons.policy_outlined,
+            label: 'Conditions et confidentialité',
+            onTap: () => context.push(LegalIndexPage.route),
+          ),
+        ],
+      ),
+      const SizedBox(height: MmSpace.s4),
+      const GuestLockedFeatures(),
+    ],
+  );
 }
 
 class _MenuRow extends StatelessWidget {
