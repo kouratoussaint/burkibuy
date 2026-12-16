@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/design_system/components/mm_tile.dart';
 import 'package:monmood/design_system/theme.dart';
 import 'package:monmood/design_system/tokens.g.dart';
@@ -197,4 +200,58 @@ void main() {
       expect(find.text('Localité'), findsOneWidget);
     });
   });
+
+  testWidgets('changement de compte (invité puis vrai compte) : le formulaire attend le vrai profil (D70)', (
+    tester,
+  ) async {
+    final repo = _ProfileRepoSwitch();
+    final real = Completer<Profile>();
+    repo.next = Future.value(const Profile(id: 'invite'));
+    await tester.binding.setSurfaceSize(const Size(360, 1400));
+    final container = ProviderContainer(
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(repo),
+        currentUserIdProvider.overrideWith((ref) => ref.watch(_uid)),
+      ],
+    );
+    addTearDown(container.dispose);
+    // Profil de l'invité déjà en mémoire, puis connexion au vrai compte pendant que la page s'ouvre.
+    await container.read(profileProvider.future);
+    final keep = container.listen(profileProvider, (_, _) {});
+    addTearDown(keep.close);
+    repo.next = real.future;
+    container.read(_uid.notifier).set('vrai');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(theme: MmTheme.light(), home: const CompleteProfilePage()),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsWidgets, reason: 'pas de formulaire vide pré-rempli');
+    real.complete(const Profile(id: 'vrai', lastName: 'Ouédraogo', firstName: 'Awa', whatsapp: '+22670000000'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ouédraogo'), findsOneWidget);
+    expect(find.text('Awa'), findsOneWidget);
+  });
+}
+
+class _Uid extends Notifier<String?> {
+  @override
+  String? build() => 'invite';
+  void set(String? v) => state = v;
+}
+
+final _uid = NotifierProvider<_Uid, String?>(_Uid.new);
+
+class _ProfileRepoSwitch extends Fake implements ProfileRepository {
+  late Future<Profile> next;
+  @override
+  Future<Profile> fetchProfile() => next;
+  @override
+  Future<List<Address>> listAddresses() async => const [];
+  @override
+  Future<List<String>> cities() async => const [];
+  @override
+  Future<String?> avatarUrl(String? path) async => null;
 }

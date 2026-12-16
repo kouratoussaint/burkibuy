@@ -68,7 +68,12 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   void _maybeRemindProfile() {
     // Invité : ni conditions à réaccepter ni profil à compléter (coordonnées demandées à la commande).
     if (ref.read(isGuestProvider)) return;
-    final profile = ref.read(profileProvider).value;
+    // Changement de compte (invité puis vrai compte) : attendre le profil du compte connecté, jamais celui de la
+    // session précédente encore en mémoire (D70).
+    final state = ref.read(profileProvider);
+    if (state.isLoading) return;
+    final profile = state.value;
+    if (profile?.id != null && profile!.id != ref.read(currentUserIdProvider)) return;
     // Nouvelle version des conditions : acceptation exigée avant tout (lot 9.3).
     final terms = ref.read(currentTermsVersionProvider).value;
     if (!_termsShown && profile != null && terms != null && profile.termsVersion != terms) {

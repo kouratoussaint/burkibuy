@@ -34,6 +34,7 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
   DialCode _dial = dialCodes.first;
   bool _hasAddress = false;
   bool _prefilled = false;
+  String? _prefilledFor;
   bool _saving = false;
   bool _uploading = false;
   String? _avatarUrl;
@@ -50,6 +51,7 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
 
   Future<void> _prefill(Profile p) async {
     _prefilled = true;
+    _prefilledFor = p.id;
     _firstName.text = p.firstName ?? '';
     _lastName.text = p.lastName ?? '';
     final (dial, local) = splitE164(p.whatsapp);
@@ -128,11 +130,14 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
-    if (profile.hasValue && !_prefilled) _prefill(profile.requireValue);
+    // Pré-remplir avec le profil frais du compte connecté, pas celui d'une session précédente (D70).
+    if (profile.hasValue && !profile.isLoading && (!_prefilled || profile.requireValue.id != _prefilledFor)) {
+      _prefill(profile.requireValue);
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Compléter mon profil')),
-      body: profile.isLoading && !_prefilled
+      body: (profile.isLoading || !profile.hasValue) && !_prefilled
           ? const Center(child: CircularProgressIndicator(color: MmColors.primary))
           : Form(
               key: _form,

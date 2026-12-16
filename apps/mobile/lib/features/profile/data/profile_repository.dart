@@ -3,9 +3,18 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Profile {
-  const Profile({this.firstName, this.lastName, this.whatsapp, this.avatarPath, this.completedAt, this.termsVersion});
+  const Profile({
+    this.id,
+    this.firstName,
+    this.lastName,
+    this.whatsapp,
+    this.avatarPath,
+    this.completedAt,
+    this.termsVersion,
+  });
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+    id: j['id'] as String?,
     firstName: j['first_name'] as String?,
     lastName: j['last_name'] as String?,
     whatsapp: j['whatsapp_e164'] as String?,
@@ -14,6 +23,9 @@ class Profile {
     termsVersion: j['terms_version'] as String?,
   );
 
+  /// Compte auquel appartient ce profil : évite d'utiliser celui de la session précédente pendant un changement
+  /// de compte (invité puis vrai compte, D70).
+  final String? id;
   final String? firstName;
   final String? lastName;
   final String? whatsapp;
@@ -111,7 +123,7 @@ class ProfileRepository {
   Future<Profile> fetchProfile() => _guard(() async {
     final row = await _client
         .from('profiles')
-        .select('first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at, terms_version')
+        .select('id, first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at, terms_version')
         .eq('id', _uid)
         .single();
     return Profile.fromJson(row);

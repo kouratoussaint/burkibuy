@@ -71,3 +71,9 @@ Non repris des maquettes (pas de données serveur pour les alimenter, rien inven
 | D68 | Ordre de l'identité | « Nom Prénom » partout : toutes les fonctions serveur qui assemblent un nom (listes, fiches, reçus, rapports, console, livreur), l'application, la console Web et la console Android ; formulaires « Nom » puis « Prénom ». Exceptions gardées : avis publics (prénom + initiale du nom, protection de la vie privée), carte du livreur côté client (prénom seul) et salutation de la console Android (prénom) | — |
 | D69 | Coordonnées d'un invité | Seul le numéro WhatsApp est obligatoire. Champ « Nom et prénom (facultatif) » : un seul mot passe (rangé dans le nom), plusieurs mots = nom puis prénom. Profil complet = WhatsApp + au moins une partie de l'identité. Compte : nom obligatoire, prénom facultatif | — |
 
+## Session invitée (16/12/2026, retour : « compte créé » signalé, profil vide après connexion)
+
+| # | Sujet | Décision | Modifiable |
+| --- | --- | --- | --- |
+| D70 | Session invitée sans bruit | La session invitée (D51) reste, mais n'est plus annoncée comme une inscription : la notification équipe « Nouveau client » part à l'inscription directe ou quand l'invité crée vraiment son compte (e-mail confirmé), plus à l'ouverture de la session. Après connexion à un vrai compte, l'application attend le profil de ce compte avant de juger s'il est complet ou de pré-remplir « Compléter mon profil » (corrige le profil vu vide). La suppression complète de la session invitée reste possible si un autre défaut apparaît | — |
+

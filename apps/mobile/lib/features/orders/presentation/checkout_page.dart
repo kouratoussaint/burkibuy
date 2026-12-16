@@ -164,7 +164,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final mode = _mode ?? (modes.isEmpty ? null : modes.first);
     final list = addresses.value ?? const <Address>[];
     final profileState = ref.watch(profileProvider);
-    final withContact = profileState.hasValue && CheckoutPage.needsContact(profileState.value);
+    final withContact =
+        profileState.hasValue && !profileState.isLoading && CheckoutPage.needsContact(profileState.value);
     final contactOk = !withContact || validateLocalNumber(_phone.text, dialCodes.first) == null;
     final withAddress = mode == Fulfillment.delivery && !addresses.isLoading && list.isEmpty;
     final saved =
