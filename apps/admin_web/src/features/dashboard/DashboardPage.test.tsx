@@ -64,7 +64,7 @@ describe('Tableau de bord v3', () => {
     vi.clearAllMocks()
     api.getDashboard.mockResolvedValue(full)
     v2.fetchOverview.mockResolvedValue({ to_confirm: 3, proofs: 2, low_stock: 1 })
-    v2.fetchConsoleHeader.mockResolvedValue({ name: 'Moussa Koura', roles: ['Administrateur'], returns_open: null })
+    v2.fetchConsoleHeader.mockResolvedValue({ name: 'Koura Moussa', roles: ['Administrateur'], returns_open: null })
     pay.getJournal.mockResolvedValue({
       items: [],
       total_fcfa: 4000,
@@ -84,7 +84,7 @@ describe('Tableau de bord v3', () => {
     permissions.add('stats.read')
     permissions.add('payments.record')
     renderPage()
-    expect(await screen.findByText('Bonjour Moussa, voici le travail du jour')).toBeTruthy()
+    expect(await screen.findByText('Bonjour Koura Moussa, voici le travail du jour')).toBeTruthy()
     await screen.findByText('Sur la période : du 09/12 au 15/12')
     expect(screen.getByRole('link', { name: /Commandes à confirmer/ }).getAttribute('href')).toBe(
       '/commandes?onglet=received',

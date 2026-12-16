@@ -141,7 +141,8 @@ void main() {
       expect(find.text('Adresse de livraison'), findsOneWidget);
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
-      expect(find.text('Indiquez votre prénom.'), findsOneWidget);
+      expect(find.text('Indiquez votre nom.'), findsOneWidget);
+      expect(find.text('Indiquez votre prénom.'), findsNothing, reason: 'prénom facultatif');
       verifyNever(
         () => repo.updateProfile(
           firstName: any(named: 'firstName'),
@@ -167,15 +168,16 @@ void main() {
       when(() => repo.saveAddress(any(), makeDefault: any(named: 'makeDefault'))).thenAnswer((_) async => 'a1');
       await pump(tester, const CompleteProfilePage());
       final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'Awa');
-      await tester.enterText(fields.at(1), 'Ouédraogo');
+      // Nom puis prénom (D68).
+      await tester.enterText(fields.at(0), 'Ouédraogo');
+      await tester.enterText(fields.at(1), 'Awa');
       await tester.enterText(fields.at(2), '70 00 00 00');
       await tester.enterText(fields.at(3), 'Ouagadougou');
       await tester.enterText(fields.at(4), 'Tampouy');
       await tester.enterText(fields.at(6), 'Près du marché');
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
-      verify(() => repo.updateProfile(firstName: 'Awa', lastName: 'Ouédraogo', whatsapp: '+22670000000')).called(1);
+      verify(() => repo.updateProfile(lastName: 'Ouédraogo', firstName: 'Awa', whatsapp: '+22670000000')).called(1);
       final saved = verify(() => repo.saveAddress(captureAny(), makeDefault: true)).captured.single as Address;
       expect(saved.city, 'Ouagadougou');
       expect(saved.landmark, 'Près du marché');

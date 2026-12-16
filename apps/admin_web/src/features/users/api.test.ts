@@ -33,7 +33,7 @@ describe('API Utilisateurs & Rôles', () => {
   })
 
   it('affiche le nom complet, sinon l’e-mail', () => {
-    expect(displayName({ first_name: 'Awa', last_name: 'Zongo', email: 'a@b.bf' })).toBe('Awa Zongo')
+    expect(displayName({ first_name: 'Awa', last_name: 'Zongo', email: 'a@b.bf' })).toBe('Zongo Awa')
     expect(displayName({ first_name: null, last_name: null, email: 'a@b.bf' })).toBe('a@b.bf')
   })
 

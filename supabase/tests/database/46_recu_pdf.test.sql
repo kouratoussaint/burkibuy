@@ -27,7 +27,7 @@ select is((public.get_receipt('71000000-0000-0000-0000-0000000000a1') ->> 'paid_
 select is((public.get_receipt('71000000-0000-0000-0000-0000000000a2') ->> 'paid_fcfa')::int, 9000, 'payé aujourd''hui');
 select is(public.get_receipt('71000000-0000-0000-0000-0000000000a1') -> 'shop' ->> 'whatsapp', '+22670000000',
   'en-tête : WhatsApp de la boutique');
-select is(public.get_receipt('71000000-0000-0000-0000-0000000000a1') -> 'order' ->> 'customer', 'Awa Zongo', 'nom du client');
+select is(public.get_receipt('71000000-0000-0000-0000-0000000000a1') -> 'order' ->> 'customer', 'Zongo Awa', 'nom du client');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000007d1","role":"authenticated"}';
 select throws_ok($$select public.get_receipt('71000000-0000-0000-0000-0000000000a1')$$, 'P0002', 'Reçu introuvable.',

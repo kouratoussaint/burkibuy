@@ -63,3 +63,11 @@ Non repris des maquettes (pas de données serveur pour les alimenter, rien inven
 | D65 | Exports | Excel (.xlsx, montants en nombres, en-tête figé) et PDF (logo, numéros de page, ligne de total) pour : commandes (onglet affiché), journal des encaissements, clients (toutes les pages), stock, articles, livraisons et rapport commandé / encaissé du tableau de bord (CSV gardé). Console Web : téléchargement ; console Android : feuille de partage du téléphone. Choix du formulaire : Web et Android | — |
 | D66 | Reçu PDF | Chaque encaissement a un « Reçu PDF » (A5) : côté client (suivi de commande) et côté équipe (fiche commande, journal ; Web et Android). Contenu par `get_receipt` (client de la commande ou équipe) : logo, nom et WhatsApp de la boutique (choix du formulaire ; RCCM, IFU et adresse non fournis, absents), numéro, date, client, commande, moyen, référence, montant reçu, articles, total, payé et reste à la date du reçu ; « ANNULÉ » sur un encaissement annulé. Intégré sans maquette (choix du formulaire) | — |
 | D67 | Logo des reçus | Version fond blanc reçue le 13/12/2026 à 22 h (`docs/brand/logo-fond-blanc.png`, copiée sans retouche), au lieu de la version transparente, sur les reçus PDF Web et Android (choix du porteur de projet). Le reste de l'application et les exports de listes gardent le logo transparent | Remplacer `logo-fond-blanc.png` et ses copies |
+
+## Identité (16/12/2026, demande : « c'est nom et prénom, pas le contraire » ; « seul le numéro est obligatoire »)
+
+| # | Sujet | Décision | Modifiable |
+| --- | --- | --- | --- |
+| D68 | Ordre de l'identité | « Nom Prénom » partout : toutes les fonctions serveur qui assemblent un nom (listes, fiches, reçus, rapports, console, livreur), l'application, la console Web et la console Android ; formulaires « Nom » puis « Prénom ». Exceptions gardées : avis publics (prénom + initiale du nom, protection de la vie privée), carte du livreur côté client (prénom seul) et salutation de la console Android (prénom) | — |
+| D69 | Coordonnées d'un invité | Seul le numéro WhatsApp est obligatoire. Champ « Nom et prénom (facultatif) » : un seul mot passe (rangé dans le nom), plusieurs mots = nom puis prénom. Profil complet = WhatsApp + au moins une partie de l'identité. Compte : nom obligatoire, prénom facultatif | — |
+

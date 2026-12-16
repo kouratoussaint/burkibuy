@@ -82,7 +82,7 @@ void main() {
   group('Données et erreurs', () {
     test('lit une ligne de admin_list_users', () {
       final u = AdminUser.fromJson(_row(status: 'suspended'));
-      expect(u.displayName, 'Awa Zongo');
+      expect(u.displayName, 'Zongo Awa');
       expect(u.active, isFalse);
       expect(u.roles, ['caissier']);
     });
@@ -131,7 +131,7 @@ void main() {
         ),
       ).thenAnswer((_) async => [AdminUser.fromJson(_row(status: 'suspended', total: 1))]);
       await pump(tester);
-      expect(find.text('Awa Zongo'), findsOneWidget);
+      expect(find.text('Zongo Awa'), findsOneWidget);
       expect(find.descendant(of: find.byType(RolePill), matching: find.text('Caissier')), findsOneWidget);
       expect(find.text('Suspendu'), findsOneWidget);
       expect(find.text('Charger plus'), findsNothing);

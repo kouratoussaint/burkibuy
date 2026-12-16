@@ -35,7 +35,11 @@ export async function listUsers(params: { search: string; staffOnly: boolean; pa
 }
 
 export async function listRoles(): Promise<Role[]> {
-  const { data, error } = await supabase.from('roles').select('code, name, description').eq('active', true).order('name')
+  const { data, error } = await supabase
+    .from('roles')
+    .select('code, name, description')
+    .eq('active', true)
+    .order('name')
   if (error) throw new Error(toFrench(error))
   return z.array(roleSchema).parse(data ?? [])
 }
@@ -51,6 +55,6 @@ export async function setProfileStatus(userId: string, status: 'active' | 'suspe
 }
 
 export function displayName(u: Pick<AdminUser, 'first_name' | 'last_name' | 'email'>): string {
-  const name = [u.first_name, u.last_name].filter(Boolean).join(' ')
+  const name = [u.last_name, u.first_name].filter(Boolean).join(' ')
   return name || u.email || '—'
 }

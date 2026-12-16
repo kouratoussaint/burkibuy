@@ -71,7 +71,7 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is((select public.admin_list_orders() -> 'items' -> 0 ->> 'customer_name'), 'Awa Zongo', 'Liste : nom du client');
+select is((select public.admin_list_orders() -> 'items' -> 0 ->> 'customer_name'), 'Zongo Awa', 'Liste : nom du client');
 select is((select public.admin_list_orders(p_search => 'zongo') -> 'items' -> 0 ->> 'number'), 'MM-000001', 'Recherche par nom');
 select is((select jsonb_array_length(public.admin_list_orders(p_status => 'cancelled') -> 'items')), 0, 'Filtre par statut');
 select is((select public.admin_list_orders() -> 'counts' ->> 'received'), '1', 'Compteurs par statut');

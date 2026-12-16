@@ -58,16 +58,16 @@ select public.record_payment(id, 4000, 'cash', gen_random_uuid()) from o1;
 
 select is((public.admin_list_customers() ->> 'total')::int, 3, 'Trois clients ; l''équipe est exclue');
 select is((select jsonb_agg(x ->> 'name') from jsonb_array_elements(public.admin_list_customers() -> 'items') x),
-  '["Issa Kaboré", "Awa Zongo", null]'::jsonb, 'Tri par défaut : dernière commande, puis les comptes sans commande');
+  '["Kaboré Issa", "Zongo Awa", null]'::jsonb, 'Tri par défaut : dernière commande, puis les comptes sans commande');
 select is((select jsonb_agg(x ->> 'name') from jsonb_array_elements(public.admin_list_customers(null, 'amount') -> 'items') x),
-  '["Awa Zongo", "Issa Kaboré", null]'::jsonb, 'Tri par montant commandé');
+  '["Zongo Awa", "Kaboré Issa", null]'::jsonb, 'Tri par montant commandé');
 select is((select jsonb_agg(x ->> 'name') from jsonb_array_elements(public.admin_list_customers(null, 'name') -> 'items') x),
-  '["Issa Kaboré", "Awa Zongo", null]'::jsonb, 'Tri par nom de famille');
+  '["Kaboré Issa", "Zongo Awa", null]'::jsonb, 'Tri par nom de famille');
 select throws_ok($$select public.admin_list_customers(null, 'x')$$, '22023', 'Tri inconnu.', 'Tri inconnu refusé');
 select is((public.admin_list_customers('zongo') -> 'items' -> 0 ->> 'email'), 'awa@test.bf', 'Recherche par nom');
-select is((public.admin_list_customers('70 00 00 02') -> 'items' -> 0 ->> 'name'), 'Issa Kaboré',
+select is((public.admin_list_customers('70 00 00 02') -> 'items' -> 0 ->> 'name'), 'Kaboré Issa',
   'Recherche par WhatsApp, espaces ignorés');
-select is((public.admin_list_customers('MM-000003') -> 'items' -> 0 ->> 'name'), 'Issa Kaboré',
+select is((public.admin_list_customers('MM-000003') -> 'items' -> 0 ->> 'name'), 'Kaboré Issa',
   'Recherche par numéro de commande');
 select is((public.admin_list_customers('ali') ->> 'total')::int, 0, 'Un membre de l''équipe n''est pas listé');
 
@@ -78,7 +78,7 @@ select is((select (x ->> 'orders_count', x ->> 'cancelled_count', x ->> 'ordered
 
 create temp table f on commit drop as select public.admin_get_customer('00000000-0000-0000-0000-0000000000c1') as r;
 select is((select (r ->> 'name', r ->> 'whatsapp', r ->> 'status', r ->> 'is_staff', r ->> 'can_manage')::text from f),
-  '("Awa Zongo",+22670000001,active,false,true)', 'Fiche : identité, statut, droits');
+  '("Zongo Awa",+22670000001,active,false,true)', 'Fiche : identité, statut, droits');
 select is((select jsonb_array_length(r -> 'addresses') from f), 1, 'Fiche : adresses');
 select is((select (r -> 'orders' -> 0 ->> 'number', r -> 'orders' -> 0 ->> 'status', r -> 'orders' -> 1 ->> 'paid_fcfa',
                    r -> 'orders' -> 1 ->> 'articles')::text from f),
