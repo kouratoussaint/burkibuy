@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { fcfa, type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
 import { DEFINITIONS, dm, getDashboard, getOrdersReport, iso, reportToCsv, type Dashboard } from './dashboardApi'
+import { TodoPanel } from '../v2/TodoPanel'
 
 const PERIODS = {
   today: 'Aujourd’hui',
@@ -52,6 +53,7 @@ export function DashboardPage() {
       <header className="mm-page-header">
         <h1>Tableau de bord</h1>
       </header>
+      <TodoPanel />
       <div className="mm-row" role="group" aria-label="Période">
         {Object.entries(PERIODS).map(([k, l]) => (
           <button

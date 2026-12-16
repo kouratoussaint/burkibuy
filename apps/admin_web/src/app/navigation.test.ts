@@ -15,18 +15,25 @@ describe('Menu de l’admin filtré par permissions', () => {
     const labels = visibleNavItems(
       new Set(['orders.read', 'pricing.read', 'payments.record', 'customers.read', 'stats.read', 'stats.finance']),
     ).map((i) => i.label)
-    expect(labels).toEqual(['Tableau de bord', 'Commandes', 'Tarification', 'Clients', 'Paiements'])
+    expect(labels).toEqual([
+      'Tableau de bord',
+      'Commandes',
+      'Tarification',
+      'Clients',
+      'Captures de paiement',
+      'Paiements',
+    ])
     expect(visibleNavItems(new Set(['deliveries.manage'])).map((i) => i.label)).toEqual(['Livraisons'])
   })
 
   it('personnalisation masquée tant qu’elle est en pause', () => {
     const perms = new Set(['catalog.manage', 'zones.manage', 'templates.manage'])
-    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Catalogue', 'Avis clients'])
+    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Catalogue', 'Avis clients', 'Accueil et bannières'])
     expect(visibleNavItems(perms, { personalization: true }).map((i) => i.label)).toContain('Personnalisation')
   })
 
   it('reprend les 14 entrées de la maquette du tableau de bord Web, plus « Avis clients » et « Données de test »', () => {
-    expect(NAV_ITEMS).toHaveLength(16)
+    expect(NAV_ITEMS).toHaveLength(19)
     expect(visibleNavItems(new Set(['settings.manage'])).map((i) => i.label)).toEqual(['Paramètres', 'Données de test'])
     expect(visibleNavItems(new Set(['catalog.manage'])).map((i) => i.label)).toContain('Avis clients')
   })

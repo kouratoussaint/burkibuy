@@ -32,6 +32,9 @@ import { NotificationsAdminPage } from './features/notifications/NotificationsAd
 import { OrdersPage } from './features/orders/OrdersPage'
 import { PricingPage } from './features/pricing/PricingPage'
 import { UsersPage } from './features/users/UsersPage'
+import { BannersPage } from './features/v2/BannersPage'
+import { CapturesPage } from './features/v2/CapturesPage'
+import { ReturnsPage } from './features/v2/ReturnsPage'
 import { isConfigured } from './lib/supabase'
 
 const queryClient = new QueryClient({
@@ -62,6 +65,9 @@ const router = createBrowserRouter([
       { path: 'paiements', element: <PaymentsPage /> },
       { path: 'clients', element: <CustomersPage /> },
       { path: 'tableau-de-bord', element: <DashboardPage /> },
+      { path: 'captures', element: <CapturesPage /> },
+      { path: 'retours', element: <ReturnsPage /> },
+      { path: 'accueil-boutique', element: <BannersPage /> },
       { index: true, element: <HomeRedirect /> },
       ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({
         path: i.path.slice(1),
