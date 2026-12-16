@@ -223,6 +223,9 @@ class MyReview {
 
 typedef OrderEvent = ({String toStatus, String? comment, DateTime at});
 
+/// Message de l'équipe au client, donné au changement d'étape (maquettes v5).
+typedef StepMessage = ({String toStatus, String message, DateTime at, String? author});
+
 class ChangeRequestView {
   const ChangeRequestView({
     required this.id,
@@ -282,6 +285,7 @@ class OrderDetail {
     this.estimatedDeliveryAt,
     this.leadHours,
     this.thumbs = const {},
+    this.stepMessages = const [],
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -315,6 +319,15 @@ class OrderDetail {
           : null,
       estimatedDeliveryAt: eta is String ? DateTime.parse(eta).toLocal() : null,
       leadHours: (j['lead_hours'] as num?)?.toInt(),
+      stepMessages: [
+        for (final m in (j['step_messages'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (
+            toStatus: m['to_status'] as String,
+            message: m['message'] as String,
+            at: DateTime.parse(m['at'] as String),
+            author: m['author'] as String?,
+          ),
+      ],
       thumbs: {
         for (final e in ((j['thumbs'] as Map?) ?? const {}).entries)
           if (e.value is String) e.key as String: e.value as String,
@@ -375,6 +388,13 @@ class OrderDetail {
   final bool canCancel;
   final bool canRequestChange;
   final List<OrderItemDetail> items;
+
+  /// Messages de l'équipe par étape, du plus ancien au plus récent.
+  final List<StepMessage> stepMessages;
+
+  /// Dernier message de l'équipe pour l'étape en cours.
+  StepMessage? get currentMessage => stepMessages.where((m) => m.toStatus == status).lastOrNull;
+
   final List<OrderEvent> events;
   final List<ChangeRequestView> changeRequests;
 }
@@ -396,6 +416,7 @@ class OrderSummary {
     this.proofPending = false,
     this.reviewed = false,
     this.city,
+    this.lastMessage,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> j) => OrderSummary(
@@ -404,6 +425,7 @@ class OrderSummary {
     proofPending: j['proof_pending'] as bool? ?? false,
     reviewed: j['reviewed'] as bool? ?? false,
     city: j['city'] as String?,
+    lastMessage: j['last_message'] as String?,
     id: j['id'] as String,
     number: j['number'] as String,
     status: j['status'] as String,
@@ -435,6 +457,9 @@ class OrderSummary {
   /// Tous les articles ont déjà un avis.
   final bool reviewed;
   final String? city;
+
+  /// Message de l'équipe pour l'étape en cours.
+  final String? lastMessage;
 
   int get balanceFcfa => status == 'cancelled' ? 0 : (totalFcfa - paidFcfa).clamp(0, totalFcfa);
 }

@@ -129,6 +129,27 @@ const detailSchema = z.object({
   paid_fcfa: z.number().default(0),
   balance_fcfa: z.number().optional(),
   payments: z.array(paymentSchema).default([]),
+  // Captures de paiement de la commande (payments.record), messages rapides et messages au client (v5).
+  proofs: z
+    .array(
+      z.object({
+        id: z.string(),
+        method: z.enum(['orange_money', 'moov_money']),
+        amount_fcfa: z.number(),
+        image_path: z.string().nullable(),
+        status: z.enum(['pending', 'validated', 'rejected']),
+        reject_reason: z.string().nullable(),
+        created_at: z.string(),
+        reviewer: z.string().nullable().optional(),
+      }),
+    )
+    .nullable()
+    .default(null),
+  can_review_proofs: z.boolean().default(false),
+  quick_messages: z.array(z.string()).nullable().default(null),
+  step_messages: z
+    .array(z.object({ to_status: statusSchema, message: z.string(), at: z.string(), author: z.string().nullable() }))
+    .default([]),
 })
 export type OrderDetail = z.infer<typeof detailSchema>
 

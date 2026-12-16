@@ -173,6 +173,27 @@ class MyOrderCard extends ConsumerWidget {
                           MmStatusPill(label: orderStatusLabel(o.status), kind: _pill(o.status)),
                         ],
                       ),
+                      // Message de la boutique pour l'étape en cours (maquette V5-Commandes-message).
+                      if (o.lastMessage case final m?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.chat_bubble_outline, size: 13, color: Color(0xFF9A3412)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  m,
+                                  key: ValueKey('last-message-${o.id}'),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 10),
                       Row(
                         children: [

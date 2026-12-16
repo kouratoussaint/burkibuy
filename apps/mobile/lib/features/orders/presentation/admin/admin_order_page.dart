@@ -19,6 +19,7 @@ import '../../data/orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
 import 'admin_orders_page.dart';
 import 'console_v3_widgets.dart';
+import 'order_message_widgets.dart';
 import '../../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 
 final adminOrderProvider = FutureProvider.autoDispose.family<AdminOrderDetail, String>(
@@ -83,11 +84,31 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
       );
       if (comment == null) return;
     }
+    if (comment == null) {
+      if (!mounted) return;
+      // Changement d'étape : message facultatif pour le client (maquette ADM5-Etape-message).
+      final r = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: MmColors.tile,
+        builder: (_) => StepMessageSheet(
+          title: transitionActionLabel(t.toStatus),
+          subtitle: '${d.order.number} · ${d.customerName ?? 'Client'}',
+          statusLabel: orderStatusLabel(t.toStatus),
+          quickMessages: d.quickMessages,
+        ),
+      );
+      if (r == null) return;
+      comment = r.isEmpty ? null : r;
+    }
     await _run(
       () => ref
           .read(adminOrdersRepositoryProvider)
           .transition(d.order.id, from: d.order.status, to: t.toStatus, comment: comment),
-      'Commande : ${staffStatusLabel(t.toStatus)}.',
+      comment == null
+          ? 'Commande : ${staffStatusLabel(t.toStatus)}.'
+          : 'Commande : ${staffStatusLabel(t.toStatus)} ; client prévenu.',
     );
   }
 
@@ -346,6 +367,8 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   row('Total', fcfa(o.totalFcfa), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 ],
               ),
+              if (d.proofs.isNotEmpty)
+                OrderProofsCard(detail: d, onChanged: () => ref.invalidate(adminOrderProvider(widget.orderId))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: PaymentsTile(
@@ -396,11 +419,13 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  e.comment ?? staffStatusLabel(e.toStatus),
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                                Text('${staffStatusLabel(e.toStatus)} · ${_date(e.at)}', style: muted),
+                                Text(staffStatusLabel(e.toStatus), style: const TextStyle(fontWeight: FontWeight.w600)),
+                                Text(_date(e.at), style: muted),
+                                if (e.comment case final c?)
+                                  if (o.stepMessages.any((m) => m.toStatus == e.toStatus && m.message == c))
+                                    ClientMessageBox(message: c, key: ValueKey('seen-${e.at.microsecondsSinceEpoch}'))
+                                  else
+                                    Text(c, style: muted),
                               ],
                             ),
                           ),

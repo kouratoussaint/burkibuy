@@ -54,6 +54,8 @@ export function CapturesPage() {
           <ProofCard
             key={p.id}
             proof={p}
+            title={`${p.number} · ${p.customer}`}
+            detail={`reste ${fcfa(p.balance_fcfa)}`}
             busy={review.isPending}
             onReview={(accept, amount, reason) => review.mutate({ proof: p, accept, amount, reason })}
           />
@@ -63,8 +65,11 @@ export function CapturesPage() {
   )
 }
 
-function ProofCard(props: {
-  proof: PendingProof
+/** Capture à vérifier : image, montant constaté, valider ou refuser (écran Captures et fiche commande). */
+export function ProofCard(props: {
+  proof: Pick<PendingProof, 'id' | 'method' | 'amount_fcfa' | 'image_path'>
+  title: string
+  detail?: string
   busy: boolean
   onReview: (accept: boolean, amount?: number, reason?: string) => void
 }) {
@@ -77,13 +82,12 @@ function ProofCard(props: {
     enabled: !!p.image_path,
   })
   return (
-    <article className="mm-card mm-stack" aria-label={`Capture ${p.number}`}>
-      <strong>
-        {p.number} · {p.customer}
-      </strong>
+    <article className="mm-card mm-stack" aria-label={`Capture ${props.title}`}>
+      <strong>{props.title}</strong>
       <span className="mm-muted">
         <PaymentLogo method={p.method} />
-        {METHOD_NAMES[p.method]} · déclaré {fcfa(p.amount_fcfa)} · reste {fcfa(p.balance_fcfa)}
+        {METHOD_NAMES[p.method]} · déclaré {fcfa(p.amount_fcfa)}
+        {props.detail && ` · ${props.detail}`}
       </span>
       {url.data ? (
         <a href={url.data} target="_blank" rel="noreferrer">

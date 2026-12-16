@@ -52,7 +52,7 @@ create temp table o on commit drop as
 select (public.place_order(gen_random_uuid(), 'pickup') ->> 'id')::uuid as id;
 
 -- Suivi ------------------------------------------------------------------------------------------
-select is((select public.get_order(id) - 'items' - 'events' - 'change_requests' - 'created_at' - 'id' - 'payments' - 'paid_fcfa' - 'balance_fcfa' - 'thumbs' - 'courier' - 'lead_hours' - 'estimated_delivery_at' from o),
+select is((select public.get_order(id) - 'items' - 'events' - 'change_requests' - 'created_at' - 'id' - 'payments' - 'paid_fcfa' - 'balance_fcfa' - 'thumbs' - 'courier' - 'lead_hours' - 'estimated_delivery_at' - 'step_messages' from o),
   '{"number":"MM-000001","status":"received","fulfillment":"pickup","address":null,"contact_phone":"+22670000001",
     "note":null,"items_total_fcfa":6312,"delivery_fee_fcfa":0,"total_fcfa":6312,"is_sample_pricing":true,
     "pickup_place":null,"delivery_date":null,"can_cancel":true,"can_request_change":true}'::jsonb,

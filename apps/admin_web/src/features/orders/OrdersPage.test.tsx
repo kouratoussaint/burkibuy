@@ -73,6 +73,20 @@ const detail: OrderDetail = {
   paid_fcfa: 0,
   balance_fcfa: 18000,
   payments: [],
+  proofs: [
+    {
+      id: 'pf1',
+      method: 'orange_money',
+      amount_fcfa: 6312,
+      image_path: null,
+      status: 'pending',
+      reject_reason: null,
+      created_at: '2026-12-15T11:00:00Z',
+    },
+  ],
+  can_review_proofs: true,
+  quick_messages: ['Votre article part en impression.'],
+  step_messages: [],
 }
 
 function renderPage() {
@@ -136,15 +150,24 @@ describe('Commandes (lot 6.7)', () => {
     fireEvent.click(await screen.findByText('Awa Zongo'))
     const panel = await screen.findByLabelText('Commande MM-000001')
     const p = within(panel)
+    // Capture jointe à la commande : visible et à décider depuis la fiche.
+    expect(p.getByText('Captures de paiement')).toBeTruthy()
+    expect(p.getByRole('button', { name: 'Valider et émettre le reçu' })).toBeTruthy()
+    // Message rapide : remplit le message pour le client.
+    fireEvent.click(p.getByRole('button', { name: 'Votre article part en impression.' }))
+    expect((p.getByLabelText(/Message pour le client/) as HTMLTextAreaElement).value).toBe(
+      'Votre article part en impression.',
+    )
+    fireEvent.change(p.getByLabelText(/Message pour le client/), { target: { value: '' } })
     expect((p.getByRole('button', { name: 'Confirmer la commande' }) as HTMLButtonElement).disabled).toBe(true)
     expect((p.getByRole('button', { name: 'Demander une correction' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(p.getByLabelText('Motif (correction, annulation, refus)'), { target: { value: 'Image floue' } })
+    fireEvent.change(p.getByLabelText(/Message pour le client/), { target: { value: 'Image floue' } })
     fireEvent.click(p.getByRole('button', { name: 'Demander une correction' }))
     await waitFor(() =>
       expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'human_review', 'correction_requested', 'Image floue'),
     )
 
-    fireEvent.change(p.getByLabelText('Motif (correction, annulation, refus)'), { target: { value: 'Indisponible' } })
+    fireEvent.change(p.getByLabelText(/Message pour le client/), { target: { value: 'Indisponible' } })
     fireEvent.click(p.getByRole('button', { name: 'Refuser (motif requis)' }))
     await waitFor(() =>
       expect(api.decideChange).toHaveBeenCalledWith('72000000-0000-4000-8000-000000000001', false, 'Indisponible'),
