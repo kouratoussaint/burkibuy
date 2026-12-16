@@ -7,7 +7,7 @@ import { LegalPage } from './LegalPage'
 describe('Pages publiques des textes juridiques (lot 9.3)', () => {
   it('les trois textes sont publiés à la même version', () => {
     const versions = new Set(Object.values(LEGAL_DOCS).map((d) => d.version))
-    expect(versions).toEqual(new Set(['2026-12-15']))
+    expect(versions).toEqual(new Set(['2026-12-16']))
   })
 
   it('politique de confidentialité : titre, version, tableau et contact', () => {
@@ -17,7 +17,7 @@ describe('Pages publiques des textes juridiques (lot 9.3)', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Politique de confidentialité' })).toBeTruthy()
-    expect(screen.getByText('Version du 15/12/2026')).toBeTruthy()
+    expect(screen.getByText('Version du 16/12/2026')).toBeTruthy()
     expect(screen.getAllByRole('table').length).toBeGreaterThan(0)
     expect(screen.getByText(/ARCOD\)/)).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'Suppression de compte' })[0]!.getAttribute('href')).toBe(

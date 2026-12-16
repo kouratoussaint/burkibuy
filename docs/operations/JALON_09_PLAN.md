@@ -14,7 +14,7 @@ lancement par l'utilisateur.
 | 9.2 | Suppression de compte depuis l'application (exigence Google Play) | Décision prise : « Anonymiser » |
 | 9.3 | CGU et politique de confidentialité : écrans dans l'application, page web publique (adresse demandée par Google Play), nouvelle acceptation à chaque version | Textes rédigés le 15/12/2026 (à relire par un juriste, J1) ; formalités auprès de l'ARCOD (J2) |
 | 9.4 | Performance et usage hors ligne sur appareil modeste (Itel, Android 12) : démarrage, défilement de la boutique, poids des photos, réseau lent | Mesures sur l'Itel |
-| 9.5 | Publication Google Play : paquet AAB signé, fiche (textes, captures, icône), test fermé | Compte Google Play Console (T6), identifiant définitif de l'application (provisoire `bf.monmood.app`) |
+| 9.5 | Publication Google Play : paquet AAB signé, fiche (textes, captures, icône), test fermé | Compte Google Play Console (T6), identifiant de l'application `com.fasosoft.monmood` (fixé le 16/12) |
 | 9.6 | Production : projet Supabase de production (plan payant), migrations, SMTP Brevo (SPF, DKIM), admin Web chez FasoSoft (sous-domaine), canaux de notification, sauvegardes, pas de données de test | T2 (plan payant), T7 (sous-domaine), fichier Firebase, clés des fournisseurs |
 | 9.7 | Pilote et lancement : premières commandes réelles accompagnées, corrections, validation du lancement | 9.2 à 9.6 |
 

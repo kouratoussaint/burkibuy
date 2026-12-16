@@ -1,4 +1,4 @@
-package bf.monmood.monmood
+package com.fasosoft.monmood
 
 import io.flutter.embedding.android.FlutterActivity
 

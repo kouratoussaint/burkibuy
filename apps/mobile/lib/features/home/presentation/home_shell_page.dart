@@ -26,6 +26,7 @@ import '../../legal/terms_update_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
+import '../../../core/push/push_service.dart';
 
 /// Coquille de l'espace client (v2, D27) : Accueil, Catégories, Panier (avec le nombre d'articles),
 /// Commandes, Compte ; « Créer » seulement si la personnalisation est active (D20).
@@ -284,6 +285,7 @@ class _ProfileTab extends ConsumerWidget {
           variant: MmButtonVariant.danger,
           icon: Icons.logout,
           onPressed: () async {
+            await ref.read(pushServiceProvider).beforeSignOut();
             await ref.read(authRepositoryProvider).signOut();
             if (context.mounted) context.go(Routes.signIn);
           },

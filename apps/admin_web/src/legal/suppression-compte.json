@@ -1,7 +1,7 @@
 {
   "id": "suppression-compte",
   "title": "Suppression de compte",
-  "version": "2026-12-15",
+  "version": "2026-12-16",
   "blocks": [
     {
       "type": "p",

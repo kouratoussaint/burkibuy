@@ -32,7 +32,7 @@ void main() {
 
   test('gras et dates', () {
     expect(legalSpans('a **b** c'), [('a ', false), ('b', true), (' c', false)]);
-    expect(legalVersionDate('2026-12-15'), '15/12/2026');
+    expect(legalVersionDate('2026-12-16'), '16/12/2026');
   });
 
   testWidgets('lecture d’un texte : titre, version, sections, listes et tableau', (tester) async {
@@ -49,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Politique de confidentialité'), findsWidgets);
-    expect(find.text('Version du 15/12/2026'), findsOneWidget);
+    expect(find.text('Version du 16/12/2026'), findsOneWidget);
     expect(find.text('7. Vos droits'), findsOneWidget);
     expect(find.textContaining('Exécution du contrat'), findsWidgets);
   });

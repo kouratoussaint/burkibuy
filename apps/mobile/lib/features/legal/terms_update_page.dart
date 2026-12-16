@@ -12,6 +12,7 @@ import '../profile/data/profile_repository.dart';
 import '../profile/presentation/profile_providers.dart';
 import 'legal_document.dart';
 import 'legal_page.dart';
+import '../../core/push/push_service.dart';
 
 /// Nouvelle version des CGU et de la politique de confidentialité : acceptation exigée pour continuer (lot 9.3).
 class TermsUpdatePage extends ConsumerStatefulWidget {
@@ -93,6 +94,7 @@ class _TermsUpdatePageState extends ConsumerState<TermsUpdatePage> {
               child: TextButton(
                 onPressed: () async {
                   try {
+                    await ref.read(pushServiceProvider).beforeSignOut();
                     await ref.read(authRepositoryProvider).signOut();
                   } on AuthFailure catch (_) {}
                   if (context.mounted) context.go(widget.signInRoute);

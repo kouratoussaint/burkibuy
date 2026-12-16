@@ -1,7 +1,7 @@
 ---
 id: cgu
 title: Conditions générales d'utilisation et de vente
-version: 2026-12-15
+version: 2026-12-16
 ---
 
 # Conditions générales d'utilisation et de vente
@@ -12,10 +12,12 @@ Bienvenue sur MON MOOD. Ces conditions encadrent l'utilisation de l'application 
 
 L'application et la boutique MON MOOD. sont éditées et exploitées par FasoSoft.
 
-- Forme juridique, capital, numéro RCCM et IFU : [À COMPLÉTER]
-- Adresse du siège : [À COMPLÉTER], Burkina Faso
+- RCCM : BFBBD2018A1313 · IFU : 00110118X
+- Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
+- Adresse postale : 01 BP 1462 Bobo-Dioulasso 01
 - E-mail : contact@fasosoft.com
 - Téléphone et WhatsApp : +226 67 40 20 44
+- Site web : www.fasosoft.com
 
 Dans ces conditions, « nous », « la boutique » ou « MON MOOD. » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application.
 
@@ -56,27 +58,28 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 
 ## 7. Livraison et retrait
 
-- **Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Un livreur peut vous appeler ou vous écrire sur WhatsApp. La date prévue s'affiche dans le suivi dès qu'elle est fixée.
+- **Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 24 heures à Bobo-Dioulasso, 48 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi.
 - **Retrait** : au lieu indiqué dans l'application, quand la commande est « Prête au retrait ».
 - Les délais sont indicatifs. En cas d'absence ou si vous êtes injoignable, la livraison peut être reprogrammée. Après plusieurs tentatives sans succès, la commande peut être annulée.
 - Vérifiez vos articles à la réception et signalez immédiatement tout problème visible au livreur ou à la boutique.
 
 ## 8. Paiement
 
-- Le paiement se fait à la réception, à la livraison ou au retrait : en espèces, par Orange Money, par Moov Money ou par un autre moyen accepté par la boutique.
+- Vous pouvez payer à la réception (livraison ou retrait) en espèces, par Orange Money, par Moov Money ou par un autre moyen accepté par la boutique.
+- Vous pouvez aussi payer à l'avance par Orange Money ou Moov Money, aux numéros marchands affichés dans l'application, puis envoyer la capture de la transaction (photo ou image). La boutique vérifie la capture : le paiement est enregistré et un reçu vous est remis, ou la capture est refusée avec un motif. N'envoyez jamais votre code secret : la boutique ne vous le demandera jamais.
 - Un paiement peut se faire en plusieurs fois, jusqu'au total de la commande. Chaque paiement donne lieu à un reçu numéroté, visible dans le suivi de la commande.
 - La commande est soldée et clôturée lorsque le total est payé.
 
 ## 9. Retours, échanges et réclamations
 
-Proposition à valider par la boutique : [À COMPLÉTER ou confirmer]
-
-- Vous disposez de 7 jours après la réception pour signaler un article défectueux, non conforme à la commande ou de mauvaise taille.
-- L'article doit être rendu non porté, non lavé, avec ses étiquettes.
-- Un article défectueux ou non conforme est échangé ou remboursé, et les frais sont à la charge de la boutique. Pour un échange de taille, les frais de livraison du nouvel envoi peuvent être à votre charge.
-- Pour toute réclamation, contactez-nous par WhatsApp au +226 67 40 20 44 ou à contact@fasosoft.com, en indiquant votre numéro de commande.
-
-Ces dispositions ne privent pas le client des droits que lui reconnaît la loi n° 016-2017/AN portant organisation de la concurrence au Burkina Faso, notamment le droit à l'information, à la facture et à la garantie.
+- **Délai** : vous disposez de 7 jours à compter de la réception pour demander un retour ou un échange, depuis l'application (Commandes → la commande → « Retourner un article ») ou par WhatsApp.
+- **Motifs acceptés** : article défectueux, article non conforme à la commande (modèle, couleur, taille), taille qui ne convient pas.
+- **État de l'article** : non porté, non lavé, avec ses étiquettes et, le cas échéant, son emballage.
+- **Exclusions** : pour des raisons d'hygiène, les sous-vêtements, maillots de bain et articles portés près du corps dont l'emballage a été ouvert ne sont ni repris ni échangés, sauf défaut. Les articles personnalisés ne sont repris qu'en cas de défaut.
+- **Article défectueux ou non conforme** : échange ou remboursement au choix, frais de retour et de nouvel envoi à la charge de la boutique.
+- **Échange de taille** : gratuit si l'article est rapporté à la boutique ; en cas de livraison, les frais du nouvel envoi sont à votre charge.
+- **Remboursement** : par le moyen de paiement utilisé (espèces, Orange Money ou Moov Money), dans les 7 jours suivant la réception et le contrôle de l'article retourné.
+- **Réclamation** : la boutique répond à toute demande dans les 48 heures ouvrées. Contact : WhatsApp au +226 67 40 20 44 ou contact@fasosoft.com, avec votre numéro de commande.
 
 ## 10. Avis clients
 
