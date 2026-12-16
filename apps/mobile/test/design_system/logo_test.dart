@@ -11,6 +11,12 @@ void main() {
     expect(asset, orderedEquals(official));
   });
 
+  test('le logo des reçus est la version fond blanc fournie, sans retouche (D67)', () {
+    final original = File('../../docs/brand/logo-fond-blanc.png').readAsBytesSync();
+    expect(File('assets/brand/logo-fond-blanc.png').readAsBytesSync(), original);
+    expect(File('../admin_web/src/assets/brand/logo-fond-blanc.png').readAsBytesSync(), original);
+  });
+
   testWidgets('logo affiché avec son nom pour les lecteurs d\'écran', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

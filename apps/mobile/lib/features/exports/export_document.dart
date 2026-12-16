@@ -189,12 +189,15 @@ const _line = PdfColor.fromInt(0xFFE5E7EB);
 
 /// Polices de l'application (Inter pour le texte, Poppins pour les titres) et logo officiel, lus une fois.
 class PdfKit {
-  PdfKit._(this.regular, this.semi, this.title, this.logo);
+  PdfKit._(this.regular, this.semi, this.title, this.logo, this.receiptLogo);
 
   final pw.Font regular;
   final pw.Font semi;
   final pw.Font title;
   final pw.MemoryImage logo;
+
+  /// Reçus : logo officiel version fond blanc (choix du 16/12/2026, D67), fichier reçu tel quel.
+  final pw.MemoryImage receiptLogo;
 
   static PdfKit? _cache;
   static Future<PdfKit> load() async {
@@ -203,11 +206,13 @@ class PdfKit {
     final semi = await rootBundle.load('assets/fonts/Inter-SemiBold.ttf');
     final title = await rootBundle.load('assets/fonts/Poppins-Bold.ttf');
     final logo = await rootBundle.load('assets/brand/logo.png');
+    final receiptLogo = await rootBundle.load('assets/brand/logo-fond-blanc.png');
     return _cache = PdfKit._(
       pw.Font.ttf(regular),
       pw.Font.ttf(semi),
       pw.Font.ttf(title),
       pw.MemoryImage(logo.buffer.asUint8List(logo.offsetInBytes, logo.lengthInBytes)),
+      pw.MemoryImage(receiptLogo.buffer.asUint8List(receiptLogo.offsetInBytes, receiptLogo.lengthInBytes)),
     );
   }
 

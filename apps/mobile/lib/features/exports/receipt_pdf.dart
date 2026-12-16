@@ -138,7 +138,7 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Image(kit.logo, height: 42),
+                  pw.Image(kit.receiptLogo, height: 42),
                   pw.Spacer(),
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.end,

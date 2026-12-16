@@ -6,6 +6,10 @@
 - `logo-email.png` : même image **seulement redimensionnée** (468 px de large, soit 156 px affichés × 3 pour les écrans haute densité) pour alléger les e-mails (le fichier de référence pèse 1,2 Mo).
 - Règle du dossier : le logo n'est ni redessiné, ni recoloré, ni recadré.
 
+- `logo-fond-blanc.png` : version à fond blanc reçue le 13/12/2026 à 22 h (même dessin), gardée telle quelle.
+  Utilisée sur les reçus PDF (choix du porteur de projet le 16/12/2026, D67). Copies identiques :
+  `apps/admin_web/src/assets/brand/logo-fond-blanc.png`, `apps/mobile/assets/brand/logo-fond-blanc.png`.
+
 ## Usage
 
 - Fond clair : logo affiché directement.
