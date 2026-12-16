@@ -259,6 +259,33 @@ class ProductCardSkeleton extends StatelessWidget {
   );
 }
 
+/// Grille de chargement : cartes squelettes de la même taille que les vraies (pas de saut à l'affichage).
+class ProductGridSkeleton extends StatelessWidget {
+  const ProductGridSkeleton({super.key, this.count = 4, this.sliver = false});
+
+  final int count;
+  final bool sliver;
+
+  @override
+  Widget build(BuildContext context) {
+    final delegate = ProductGridDelegate(scaler: MediaQuery.textScalerOf(context));
+    if (sliver) {
+      return SliverGrid(
+        gridDelegate: delegate,
+        delegate: SliverChildBuilderDelegate((_, _) => const ProductCardSkeleton(), childCount: count),
+      );
+    }
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      gridDelegate: delegate,
+      itemCount: count,
+      itemBuilder: (_, _) => const ProductCardSkeleton(),
+    );
+  }
+}
+
 /// Grille v2 : deux colonnes de cartes de même hauteur, calculée avec la taille de texte.
 class ProductGridDelegate extends SliverGridDelegate {
   const ProductGridDelegate({required this.scaler, this.spacing = MmSpace.s2, this.columns = 2});

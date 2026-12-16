@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
-import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/notifications_repository.dart';
 import 'admin_notifications_page.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.watch(supabaseClientProvider)),
@@ -96,11 +96,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         ],
       ),
       body: switch (notifications) {
-        AsyncError() when notifications.value == null => const Padding(
-          padding: EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(kind: MmBannerKind.error, message: 'Chargement des notifications impossible.'),
+        AsyncError(:final error) when notifications.value == null => MmErrorState(
+          message: 'Chargement des notifications impossible.',
+          offline: mmIsOffline(error),
+          onRetry: () => ref.invalidate(notificationsProvider),
         ),
-        _ when notifications.value == null => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+        _ when notifications.value == null => const MmListSkeleton(),
         _ => ListView(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           children: [
@@ -128,14 +129,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               ),
             const SizedBox(height: MmSpace.s2),
             if (list.isEmpty)
-              MmTile(
-                children: [
-                  Text('Aucune notification.', style: text.bodyMedium),
-                  Text(
-                    'Vous serez prévenu ici à chaque étape de vos commandes.',
-                    style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
-                  ),
-                ],
+              const MmEmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: 'Aucune notification',
+                message: 'Vous serez prévenu ici à chaque étape de vos commandes.',
               ),
             for (final entry in groups.entries) ...[
               Text(entry.key, style: text.titleMedium),

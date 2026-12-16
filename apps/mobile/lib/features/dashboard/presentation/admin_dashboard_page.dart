@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_v2.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_tile.dart';
@@ -82,7 +83,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
         body: Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           child: perms.isLoading
-              ? const Center(child: CircularProgressIndicator(color: MmColors.primary))
+              ? const MmListSkeleton()
               : const MmBanner(
                   kind: MmBannerKind.info,
                   message: 'Cette page demande la permission « Tableaux de bord » ou « Commandes ».',

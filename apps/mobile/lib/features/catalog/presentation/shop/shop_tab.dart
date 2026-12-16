@@ -5,14 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/features.dart';
-import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/tokens.g.dart';
-import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
 import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
+import '../../../../design_system/components/mm_v2.dart';
 
 /// Boutique, design A (D21) : recherche toujours visible, onglets de catégories, pastilles de tri et de
 /// filtres (promotion, taille, couleur), nombre d'articles, grille sur fond gris clair. Recherche et filtres
@@ -232,21 +231,18 @@ class _ShopTabState extends ConsumerState<ShopTab> {
             ...switch (catalog) {
               AsyncData(:final value) => _results(context, value, filter),
               AsyncError(:final error) => [
-                SliverPadding(
-                  padding: const EdgeInsets.all(MmSizes.pageGutter),
-                  sliver: SliverToBoxAdapter(
-                    child: MmBanner(
-                      kind: MmBannerKind.error,
-                      message: error is CatalogFailure
-                          ? error.message
-                          : 'Catalogue indisponible. Tirez pour réessayer.',
-                    ),
+                SliverToBoxAdapter(
+                  child: MmErrorState(
+                    message: mmErrorMessage(error, 'Catalogue indisponible.'),
+                    offline: mmIsOffline(error),
+                    onRetry: () => ref.invalidate(shopCatalogProvider),
                   ),
                 ),
               ],
               _ => [
-                const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                const SliverPadding(
+                  padding: EdgeInsets.all(MmSizes.pageGutter),
+                  sliver: ProductGridSkeleton(count: 6, sliver: true),
                 ),
               ],
             },

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_v2.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_text_field.dart';
@@ -120,7 +121,7 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
                 ],
               ],
             ),
-            _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+            _ => const MmListSkeleton(),
           },
         ],
       ),

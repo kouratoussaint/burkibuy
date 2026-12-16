@@ -24,6 +24,7 @@ import '../../../personalization/presentation/templates_providers.dart';
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
+import '../../../../design_system/components/mm_v2.dart';
 
 /// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
 /// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
@@ -72,8 +73,14 @@ class _ProductPageState extends ConsumerState<ProductPage> {
         body: Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           child: catalog.isLoading
-              ? const Center(child: CircularProgressIndicator(color: MmColors.primary))
-              : const MmBanner(kind: MmBannerKind.info, message: 'Ce produit n\'est plus disponible.'),
+              ? const MmListSkeleton(rows: 3, padding: EdgeInsets.zero)
+              : MmEmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Article indisponible',
+                  message: 'Cet article n\'est plus proposé par la boutique.',
+                  actionLabel: 'Retour',
+                  onAction: () => Navigator.of(context).maybePop(),
+                ),
         ),
       );
     }

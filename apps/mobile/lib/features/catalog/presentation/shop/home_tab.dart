@@ -6,16 +6,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/features.dart';
 import '../../../notifications/presentation/notifications_page.dart';
-import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_logo.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../personalization/presentation/collections_page.dart';
-import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
 import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
+import '../../../../design_system/components/mm_v2.dart';
 
 /// Accueil client, design A « Marché » retenu (D21) : en-tête blanc (logo, favoris, notifications), recherche,
 /// raccourcis ronds (promotions, nouveautés, catégories), bannière « Ventes flash » avec compte à rebours,
@@ -81,20 +80,13 @@ class HomeTab extends ConsumerWidget {
                 ..._sections(context, value, personalization, bestIds, openFilter),
               ],
               AsyncError(:final error) => [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: MmBanner(
-                    kind: MmBannerKind.error,
-                    message: error is CatalogFailure ? error.message : 'Catalogue indisponible. Tirez pour réessayer.',
-                  ),
+                MmErrorState(
+                  message: mmErrorMessage(error, 'Catalogue indisponible.'),
+                  offline: mmIsOffline(error),
+                  onRetry: () => ref.invalidate(shopCatalogProvider),
                 ),
               ],
-              _ => [
-                const Padding(
-                  padding: EdgeInsets.all(MmSpace.s6),
-                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-                ),
-              ],
+              _ => [const SizedBox(height: MmSpace.s4), const ProductGridSkeleton(count: 6)],
             },
           ],
         ),

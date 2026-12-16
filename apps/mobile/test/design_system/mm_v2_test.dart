@@ -127,4 +127,31 @@ void main() {
       });
     }
   });
+
+  group('États v2', () {
+    testWidgets('erreur hors connexion : message et « Réessayer »', (tester) async {
+      var retried = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MmErrorState(message: 'Connexion impossible.', offline: true, onRetry: () => retried++),
+          ),
+        ),
+      );
+      expect(find.text('Pas de connexion'), findsOneWidget);
+      await tester.tap(find.text('Réessayer'));
+      expect(retried, 1);
+      expect(mmIsOffline(Exception('x')), isFalse);
+    });
+
+    testWidgets('liste en chargement : squelettes, sans débordement', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: MmListSkeleton())),
+        ),
+      );
+      expect(find.byType(MmSkeleton), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
