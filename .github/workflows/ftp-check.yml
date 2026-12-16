@@ -1,0 +1,30 @@
+name: ftp-check
+
+# Vérification avant publication de la console web : connexion FTP et contenu du dossier cible (FTP_TARGET_DIR),
+# sans rien envoyer ni supprimer. Le chemin lui-même reste masqué par GitHub s'il est enregistré comme secret ;
+# il s'affiche s'il est enregistré comme variable (Settings → Environments → staging → Variables).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Dossier de déploiement
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - run: sudo apt-get install -y -qq lftp >/dev/null
+      - name: Connexion et contenu du dossier
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          TARGET: ${{ vars.FTP_TARGET_DIR || secrets.FTP_TARGET_DIR }}
+          TARGET_VAR: ${{ vars.FTP_TARGET_DIR }}
+        run: |
+          if [ -n "$TARGET_VAR" ]; then echo "Dossier (variable) : $TARGET_VAR"; else echo "Dossier : enregistré comme secret (masqué par GitHub)"; fi
+          echo "Profondeur du chemin : $(echo "$TARGET" | tr -cd '/' | wc -c) niveau(x) de « / »"
+          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ssl:verify-certificate no; set net:max-retries 1; pwd; cd \"$TARGET\" && echo 'DOSSIER TROUVÉ' && cls -1a --sort=name; bye" 2>&1 \
+            | sed "s#$TARGET#<dossier cible>#g" | head -80
