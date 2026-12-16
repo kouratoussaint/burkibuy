@@ -65,6 +65,68 @@ class ShopRepository {
     return [for (final r in rows) r is Map ? r.values.first as String : r as String];
   }
 
+  // --- Fiche article (lot 10.4) ---------------------------------------------------------------------------
+
+  Future<List<SizeGuide>> sizeGuides() async {
+    final rows = await _client.from('size_guides').select();
+    return [for (final r in rows) SizeGuide.fromJson(r)];
+  }
+
+  /// Variantes au stock faible (5 ou moins) : identifiant → quantité restante.
+  Future<Map<String, int>> lowStock(String productId) async {
+    final rows = await _client.rpc<List<dynamic>>('product_low_stock', params: {'p_product_id': productId});
+    return {
+      for (final r in rows.cast<Map<String, dynamic>>()) r['variant_id'] as String: (r['remaining'] as num).toInt(),
+    };
+  }
+
+  /// Alertes de l'utilisateur : clés « produit:type[:variante] ».
+  Future<Set<String>> myAlerts() async {
+    final rows = await _client.from('product_alerts').select('product_id, variant_id, kind');
+    return {for (final r in rows) alertKey(r['product_id'] as String, r['kind'] as String, r['variant_id'] as String?)};
+  }
+
+  static String alertKey(String productId, String kind, [String? variantId]) => [productId, kind, ?variantId].join(':');
+
+  Future<void> addAlert(String productId, String kind, {String? variantId}) async {
+    try {
+      await _client.from('product_alerts').insert({'product_id': productId, 'kind': kind, 'variant_id': variantId});
+    } on PostgrestException catch (e) {
+      if (e.code != '23505') throw mapCatalogError(e); // déjà suivie : rien à faire
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
+  Future<void> removeAlert(String productId, String kind, {String? variantId}) async {
+    try {
+      var q = _client.from('product_alerts').delete().eq('product_id', productId).eq('kind', kind);
+      q = variantId == null ? q.isFilter('variant_id', null) : q.eq('variant_id', variantId);
+      await q;
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
+  /// Délais de livraison publics : par ville (heures) et délai par défaut.
+  Future<({Map<String, int> byCity, int fallback})> deliveryLeadHours() async {
+    final rows = await _client.from('app_settings').select('key, value').inFilter('key', [
+      'delivery.lead_hours',
+      'delivery.default_lead_hours',
+    ]);
+    var byCity = <String, int>{};
+    var fallback = 48;
+    for (final r in rows) {
+      final v = r['value'];
+      if (r['key'] == 'delivery.lead_hours' && v is Map) {
+        byCity = {for (final e in v.entries) e.key as String: (e.value as num).toInt()};
+      } else if (r['key'] == 'delivery.default_lead_hours' && v is num) {
+        fallback = v.toInt();
+      }
+    }
+    return (byCity: byCity, fallback: fallback);
+  }
+
   /// Bannières de l'accueil en cours (la base filtre la période et l'activation pour les clients).
   Future<List<HomeBanner>> banners() async {
     final rows = await _client.from('home_banners').select().eq('active', true).order('position');

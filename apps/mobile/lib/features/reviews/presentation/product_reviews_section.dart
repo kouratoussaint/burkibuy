@@ -7,13 +7,22 @@ import '../data/reviews_repository.dart';
 import 'review_widgets.dart';
 
 /// Avis clients sur la fiche article (lot 7.3) : moyenne, répartition des notes, derniers avis.
-class ProductReviewsSection extends ConsumerWidget {
+class ProductReviewsSection extends ConsumerStatefulWidget {
   const ProductReviewsSection({super.key, required this.productId});
 
   final String productId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductReviewsSection> createState() => _ProductReviewsSectionState();
+}
+
+class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
+  /// Filtre par note (lot 10.4) : null = tous les avis.
+  int? _star;
+
+  @override
+  Widget build(BuildContext context) {
+    final productId = widget.productId;
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final async = ref.watch(productReviewsProvider(productId));
@@ -45,8 +54,35 @@ class ProductReviewsSection extends ConsumerWidget {
           ),
           const SizedBox(height: MmSpace.s2),
           for (var star = 5; star >= 1; star--) _DistributionRow(star: star, reviews: reviews),
+          const SizedBox(height: MmSpace.s2),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: MmSpace.s2,
+              children: [
+                ChoiceChip(
+                  label: const Text('Tous'),
+                  selected: _star == null,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _star = null),
+                ),
+                for (var star = 5; star >= 1; star--)
+                  if ((reviews.distribution[star] ?? 0) > 0)
+                    ChoiceChip(
+                      key: ValueKey('review-filter-$star'),
+                      avatar: const Icon(Icons.star, size: 14, color: reviewStarColor),
+                      label: Text('$star (${reviews.distribution[star]})'),
+                      selected: _star == star,
+                      showCheckmark: false,
+                      onSelected: (on) => setState(() => _star = on ? star : null),
+                    ),
+              ],
+            ),
+          ),
           const Divider(height: MmSpace.s5),
-          for (final r in reviews.items) ...[
+          if (_star != null && !reviews.items.any((r) => r.rating == _star))
+            Text('Aucun avis à $_star étoile${_star! > 1 ? 's' : ''} parmi les derniers avis.', style: muted),
+          for (final r in reviews.items.where((r) => _star == null || r.rating == _star)) ...[
             Row(
               children: [
                 RatingStars(rating: r.rating.toDouble(), size: 14),
