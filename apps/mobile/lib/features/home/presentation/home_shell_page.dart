@@ -28,6 +28,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../core/push/push_service.dart';
 import '../../notifications/presentation/notification_preferences_page.dart';
+import '../../catalog/presentation/shop/search_page.dart';
 
 /// Coquille de l'espace client (v2, D27) : Accueil, Catégories, Panier (avec le nombre d'articles),
 /// Commandes, Compte ; « Créer » seulement si la personnalisation est active (D20).
@@ -80,6 +81,26 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     });
   }
 
+  /// Recherche plein écran : le terme ou la catégorie choisis s'affichent dans l'onglet Catégories.
+  Future<void> _openSearch() async {
+    final filter = ref.read(shopFilterProvider);
+    final r = await Navigator.of(context).push<SearchResult>(
+      MaterialPageRoute(
+        builder: (_) =>
+            SearchPage(initial: filter.query, onOpenProduct: (p) => context.push(ProductPage.routeFor(p.id))),
+      ),
+    );
+    if (r == null || !mounted) return;
+    ref
+        .read(shopFilterProvider.notifier)
+        .set(
+          r.categoryId != null
+              ? ShopFilter(categoryId: r.categoryId, sort: filter.sort)
+              : filter.copyWith(query: r.query, categoryId: () => null),
+        );
+    setState(() => _tab = 1);
+  }
+
   void _onBack() {
     if (_tab != 0) {
       setState(() => _tab = 0);
@@ -113,17 +134,13 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           ref.read(shopFilterProvider.notifier).set(filter);
           setState(() => _tab = 1);
         },
-        onSearch: () {
-          ref.read(shopFilterProvider.notifier).set(const ShopFilter());
-          ref.read(shopSearchFocusProvider.notifier).request();
-          setState(() => _tab = 1);
-        },
+        onSearch: _openSearch,
         onCreate: () {
           setState(() => _tab = 1);
           if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      1 => const ShopTab(),
+      1 => ShopTab(onSearch: _openSearch),
       2 => CreateTab(
         onCreateFree: () {
           setState(() => _tab = 1);

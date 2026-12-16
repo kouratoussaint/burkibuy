@@ -23,6 +23,58 @@ class ShopRepository {
 
   String publicUrl(String path) => _client.storage.from(catalogBucket).getPublicUrl(path);
 
+  // --- Recherche et accueil (lot 10.3) -------------------------------------------------------------------
+
+  static const _recentSearchesKey = 'shop.search.recent.v1';
+  static const _recentlyViewedKey = 'shop.viewed.recent.v1';
+
+  /// Recherches récentes, gardées sur le téléphone seulement (8 au plus, la plus récente d'abord).
+  Future<List<String>> recentSearches() async => (await _prefs).getStringList(_recentSearchesKey) ?? const [];
+
+  Future<void> addRecentSearch(String term) async {
+    final t = term.trim();
+    if (t.length < 2) return;
+    final prefs = await _prefs;
+    final list = [t, ...(prefs.getStringList(_recentSearchesKey) ?? const <String>[]).where((x) => x != t)];
+    await prefs.setStringList(_recentSearchesKey, list.take(8).toList());
+  }
+
+  Future<void> clearRecentSearches() async => (await _prefs).remove(_recentSearchesKey);
+
+  /// Articles vus récemment (12 au plus), sur le téléphone seulement.
+  Future<List<String>> recentlyViewed() async => (await _prefs).getStringList(_recentlyViewedKey) ?? const [];
+
+  Future<void> addRecentlyViewed(String productId) async {
+    final prefs = await _prefs;
+    final list = [
+      productId,
+      ...(prefs.getStringList(_recentlyViewedKey) ?? const <String>[]).where((x) => x != productId),
+    ];
+    await prefs.setStringList(_recentlyViewedKey, list.take(12).toList());
+  }
+
+  /// Compte anonyme du terme (tendances) ; une erreur est sans conséquence.
+  Future<void> logSearch(String term) async {
+    try {
+      await _client.rpc<dynamic>('log_search', params: {'p_term': term});
+    } catch (_) {}
+  }
+
+  Future<List<String>> trendingSearches() async {
+    final rows = await _client.rpc<List<dynamic>>('trending_searches', params: {'p_limit': 8});
+    return [for (final r in rows) r is Map ? r.values.first as String : r as String];
+  }
+
+  /// Bannières de l'accueil en cours (la base filtre la période et l'activation pour les clients).
+  Future<List<HomeBanner>> banners() async {
+    final rows = await _client.from('home_banners').select().eq('active', true).order('position');
+    final now = DateTime.now();
+    return [
+      for (final r in rows)
+        if (HomeBanner.fromJson(r) case final b when b.isLive(now)) b,
+    ];
+  }
+
   /// Dernier catalogue conservé sur le téléphone, s'il existe.
   Future<ShopCatalog?> cachedCatalog() async {
     final raw = (await _prefs).getString(cacheKey);

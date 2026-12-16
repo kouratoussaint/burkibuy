@@ -17,7 +17,10 @@ import '../../../../design_system/components/mm_v2.dart';
 /// filtres (promotion, taille, couleur), nombre d'articles, grille sur fond gris clair. Recherche et filtres
 /// appliqués sur le téléphone : ils fonctionnent aussi hors connexion.
 class ShopTab extends ConsumerStatefulWidget {
-  const ShopTab({super.key});
+  const ShopTab({super.key, this.onSearch});
+
+  /// Ouvre la recherche plein écran (lot 10.3) ; sans elle, le champ se tape directement.
+  final VoidCallback? onSearch;
 
   @override
   ConsumerState<ShopTab> createState() => _ShopTabState();
@@ -55,9 +58,16 @@ class _ShopTabState extends ConsumerState<ShopTab> {
     final filter = ref.watch(shopFilterProvider);
     final text = Theme.of(context).textTheme;
     ref.listen(shopSearchFocusProvider, (_, _) => _searchFocus.requestFocus());
+    // Terme choisi dans la recherche plein écran : affiché dans le champ.
+    ref.listen(shopFilterProvider, (_, f) {
+      if (_search.text != f.query) _search.text = f.query;
+    });
 
     final c = catalog.value;
-    final count = c == null ? 0 : filter.apply(c, forSaleOnly: !personalizationEnabled(ref)).length;
+    final popularity = ref.watch(salesCountsProvider).value;
+    final count = c == null
+        ? 0
+        : filter.apply(c, forSaleOnly: !personalizationEnabled(ref), popularity: popularity).length;
     Widget pill(String label, {required bool on, VoidCallback? onTap, bool dropdown = false, String? tooltip}) {
       final chip = Material(
         color: on ? MmColors.ink : MmColors.tile,
@@ -112,6 +122,9 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                             key: const ValueKey('shop-search'),
                             controller: _search,
                             focusNode: _searchFocus,
+                            // Recherche plein écran (10.3) quand la coque la fournit.
+                            readOnly: widget.onSearch != null,
+                            onTap: widget.onSearch,
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
                               hintText: 'Rechercher un article',
@@ -153,7 +166,9 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                           tooltip: 'Filtres',
                           icon: Badge(
                             isLabelVisible: filter.hasExtraFilters,
+                            label: Text('${filter.extraFilterCount}'),
                             backgroundColor: MmColors.primary,
+                            textColor: MmColors.onPrimary,
                             child: const Icon(Icons.tune, color: MmColors.ink),
                           ),
                           onPressed: c != null ? () => _openFilters(c, filter) : null,
@@ -282,7 +297,11 @@ class _ShopTabState extends ConsumerState<ShopTab> {
   }
 
   List<Widget> _results(BuildContext context, ShopCatalog catalog, ShopFilter filter) {
-    final products = filter.apply(catalog, forSaleOnly: !personalizationEnabled(ref));
+    final products = filter.apply(
+      catalog,
+      forSaleOnly: !personalizationEnabled(ref),
+      popularity: ref.watch(salesCountsProvider).value,
+    );
     if (products.isEmpty) {
       return [
         SliverPadding(
@@ -445,6 +464,30 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ],
               ),
             ],
+            const SizedBox(height: MmSpace.s4),
+            Text('Prix', style: text.titleSmall),
+            const SizedBox(height: MmSpace.s2),
+            Wrap(
+              spacing: MmSpace.s2,
+              runSpacing: MmSpace.s2,
+              children: [
+                for (final (label, min, max) in const [
+                  ('Moins de 5 000', null, 5000),
+                  ('5 000 – 10 000', 5000, 10000),
+                  ('10 000 – 20 000', 10000, 20000),
+                  ('Plus de 20 000', 20000, null),
+                ])
+                  ChoiceChip(
+                    label: Text('$label FCFA'),
+                    selected: _f.minPrice == min && _f.maxPrice == max && (min != null || max != null),
+                    showCheckmark: false,
+                    selectedColor: MmColors.primary,
+                    onSelected: (on) => setState(
+                      () => _f = _f.copyWith(minPrice: () => on ? min : null, maxPrice: () => on ? max : null),
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: MmSpace.s3),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -468,7 +511,14 @@ class _FilterSheetState extends State<_FilterSheet> {
               variant: MmButtonVariant.text,
               onPressed: () => Navigator.pop(
                 context,
-                _f.copyWith(size: () => null, color: () => null, availableOnly: false, promoOnly: false),
+                _f.copyWith(
+                  size: () => null,
+                  color: () => null,
+                  availableOnly: false,
+                  promoOnly: false,
+                  minPrice: () => null,
+                  maxPrice: () => null,
+                ),
               ),
             ),
           ],

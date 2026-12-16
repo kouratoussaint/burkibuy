@@ -56,7 +56,7 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
 const consoleMenuGroups = <(String, List<String>)>[
   ('Ventes', ['/admin/paiements', '/admin/clients']),
   ('Catalogue', ['/admin/avis', '/admin/tarification', '/admin/personnalisation']),
-  ('Boutique en ligne', ['/admin/notifications']),
+  ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/notifications']),
   ('Administration', ['/admin/utilisateurs', '/admin/parametres', '/admin/donnees-test']),
 ];
 
@@ -68,6 +68,7 @@ const consoleMenuHints = <String, String>{
   '/admin/tarification': 'Règles de prix',
   '/admin/personnalisation': 'Zones et modèles',
   '/admin/notifications': 'Modèles, envois',
+  '/admin/accueil-boutique': 'Bannières de l\'accueil',
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/parametres': 'Livraison, numéros, boutique',
   '/admin/donnees-test': 'Articles de test',

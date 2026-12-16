@@ -111,3 +111,39 @@ final bestSellersProvider = FutureProvider.autoDispose<List<String>>((ref) async
     return const <String>[];
   }
 });
+
+/// Recherches récentes (téléphone).
+final recentSearchesProvider = FutureProvider.autoDispose<List<String>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).recentSearches();
+  } catch (_) {
+    return const <String>[];
+  }
+});
+
+/// Recherches tendances (anonymes, serveur) ; vide hors connexion.
+final trendingSearchesProvider = FutureProvider.autoDispose<List<String>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).trendingSearches();
+  } catch (_) {
+    return const <String>[];
+  }
+});
+
+/// Articles vus récemment (téléphone), du plus récent au plus ancien.
+final recentlyViewedProvider = FutureProvider.autoDispose<List<String>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).recentlyViewed();
+  } catch (_) {
+    return const <String>[];
+  }
+});
+
+/// Bannières de l'accueil ; vide hors connexion.
+final homeBannersProvider = FutureProvider.autoDispose<List<HomeBanner>>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).banners();
+  } catch (_) {
+    return const <HomeBanner>[];
+  }
+});

@@ -347,7 +347,8 @@ enum ShopSort {
   relevance('Pertinence'),
   newest('Nouveautés'),
   priceAsc('Prix croissant'),
-  priceDesc('Prix décroissant');
+  priceDesc('Prix décroissant'),
+  popular('Les plus vendus');
 
   const ShopSort(this.label);
   final String label;
@@ -362,6 +363,8 @@ class ShopFilter {
     this.availableOnly = false,
     this.promoOnly = false,
     this.sort = ShopSort.relevance,
+    this.minPrice,
+    this.maxPrice,
   });
 
   final String query;
@@ -374,7 +377,21 @@ class ShopFilter {
   final bool promoOnly;
   final ShopSort sort;
 
-  bool get hasExtraFilters => size != null || color != null || availableOnly || promoOnly;
+  /// Fourchette de prix (FCFA, prix actuel le plus bas de l'article).
+  final int? minPrice;
+  final int? maxPrice;
+
+  bool get hasExtraFilters =>
+      size != null || color != null || availableOnly || promoOnly || minPrice != null || maxPrice != null;
+
+  /// Nombre de filtres actifs (pastille du bouton Filtres).
+  int get extraFilterCount => [
+    size != null,
+    color != null,
+    availableOnly,
+    promoOnly,
+    minPrice != null || maxPrice != null,
+  ].where((x) => x).length;
 
   ShopFilter copyWith({
     String? query,
@@ -384,6 +401,8 @@ class ShopFilter {
     bool? availableOnly,
     bool? promoOnly,
     ShopSort? sort,
+    int? Function()? minPrice,
+    int? Function()? maxPrice,
   }) => ShopFilter(
     query: query ?? this.query,
     categoryId: categoryId != null ? categoryId() : this.categoryId,
@@ -392,10 +411,19 @@ class ShopFilter {
     availableOnly: availableOnly ?? this.availableOnly,
     promoOnly: promoOnly ?? this.promoOnly,
     sort: sort ?? this.sort,
+    minPrice: minPrice != null ? minPrice() : this.minPrice,
+    maxPrice: maxPrice != null ? maxPrice() : this.maxPrice,
   );
 
-  /// [forSaleOnly] : boutique (D20) — les articles sans prix ne sont pas montrés.
-  List<ShopProduct> apply(ShopCatalog catalog, {DateTime? now, bool forSaleOnly = false}) {
+  /// [forSaleOnly] : boutique (D20) — les articles sans prix ne sont pas montrés. [popularity] : ventes par
+  /// article (tri « Les plus vendus »). La recherche tolère les accents, l'ordre des mots et les fautes de frappe ;
+  /// en tri « Pertinence », les articles dont le nom correspond passent en premier.
+  List<ShopProduct> apply(
+    ShopCatalog catalog, {
+    DateTime? now,
+    bool forSaleOnly = false,
+    Map<String, int>? popularity,
+  }) {
     final at = now ?? DateTime.now();
     final words = foldText(query).split(' ').where((w) => w.isNotEmpty).toList();
     final childOf = <String, String?>{for (final c in catalog.categories) c.id: c.parentId};
@@ -408,6 +436,7 @@ class ShopFilter {
       return false;
     }
 
+    final scores = <String, double>{};
     final out = catalog.products.where((p) {
       if (forSaleOnly && !p.hasPrice) return false;
       if (promoOnly && !p.onPromo(at)) return false;
@@ -415,9 +444,22 @@ class ShopFilter {
       if (availableOnly && !p.hasAvailableVariant) return false;
       if (size != null && !p.sizes.any((s) => s.toLowerCase() == size!.toLowerCase())) return false;
       if (color != null && !p.colors.any((c) => c.name.toLowerCase() == color!.toLowerCase())) return false;
+      if (minPrice != null || maxPrice != null) {
+        final price = p.fromPrice(at)?.current;
+        if (price == null) return false;
+        if (minPrice != null && price < minPrice!) return false;
+        if (maxPrice != null && price > maxPrice!) return false;
+      }
       if (words.isEmpty) return true;
-      final haystack = foldText('${p.name} ${p.description ?? ''} ${catalog.categoryById(p.categoryId)?.name ?? ''}');
-      return words.every(haystack.contains);
+      final score = searchScore(
+        words,
+        name: p.name,
+        category: catalog.categoryById(p.categoryId)?.name ?? '',
+        description: p.description ?? '',
+      );
+      if (score <= 0) return false;
+      scores[p.id] = score;
+      return true;
     }).toList();
     // Articles sans prix toujours en fin de liste, quel que soit le sens du tri.
     int byPrice(ShopProduct a, ShopProduct b, {required bool asc}) {
@@ -428,7 +470,7 @@ class ShopFilter {
 
     switch (sort) {
       case ShopSort.relevance:
-        break;
+        if (scores.isNotEmpty) out.sort((a, b) => scores[b.id]!.compareTo(scores[a.id]!));
       case ShopSort.newest:
         final epoch = DateTime.fromMillisecondsSinceEpoch(0);
         out.sort((a, b) => (b.publishedAt ?? epoch).compareTo(a.publishedAt ?? epoch));
@@ -436,10 +478,133 @@ class ShopFilter {
         out.sort((a, b) => byPrice(a, b, asc: true));
       case ShopSort.priceDesc:
         out.sort((a, b) => byPrice(a, b, asc: false));
+      case ShopSort.popular:
+        final pop = popularity ?? const <String, int>{};
+        out.sort((a, b) => (pop[b.id] ?? 0).compareTo(pop[a.id] ?? 0));
     }
     return out;
   }
 }
 
+/// Distance d'édition (Damerau simplifiée : insertion, suppression, substitution, inversion de deux lettres).
+int editDistance(String a, String b, {int max = 3}) {
+  if ((a.length - b.length).abs() > max) return max + 1;
+  var prev2 = <int>[];
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+    var rowMin = cur[0];
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var v = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost].reduce((x, y) => x < y ? x : y);
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+        v = v < prev2[j - 2] + 1 ? v : prev2[j - 2] + 1;
+      }
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/// Correspondance d'un mot recherché avec un mot du texte : 3 exact, 2 début de mot, 1 faute de frappe
+/// tolérée (1 erreur dès 4 lettres, 2 dès 8), 0 sinon.
+double _wordMatch(String word, String token) {
+  if (token == word) return 3;
+  if (token.startsWith(word) || (word.length >= 3 && token.contains(word))) return 2;
+  if (word.length < 4) return 0;
+  final allowed = word.length >= 8 ? 2 : 1;
+  final candidate = token.length > word.length + allowed ? token.substring(0, word.length) : token;
+  return editDistance(word, candidate, max: allowed) <= allowed ? 1 : 0;
+}
+
+/// Pertinence d'un article pour les mots recherchés (déjà repliés) ; 0 si un mot ne correspond nulle part.
+/// Le nom pèse plus que la catégorie, qui pèse plus que la description.
+double searchScore(List<String> words, {required String name, String category = '', String description = ''}) {
+  final fields = [
+    (tokens: foldText(name).split(' '), weight: 3.0),
+    (tokens: foldText(category).split(' '), weight: 2.0),
+    (tokens: foldText(description).split(' '), weight: 1.0),
+  ];
+  var total = 0.0;
+  for (final w in words) {
+    var best = 0.0;
+    for (final f in fields) {
+      for (final t in f.tokens) {
+        if (t.isEmpty) continue;
+        final m = _wordMatch(w, t) * f.weight;
+        if (m > best) best = m;
+      }
+    }
+    if (best == 0) return 0;
+    total += best;
+  }
+  return total;
+}
+
 /// Texte en minuscules, sans accents ni ponctuation : « Écharpe-été » → « echarpe ete ».
 String foldText(String input) => slugify(input).replaceAll('-', ' ');
+
+/// Bannière de l'accueil (lot 10.3), réglée par l'équipe dans la console.
+class HomeBanner {
+  const HomeBanner({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.imagePath,
+    this.background = '#FF7A00',
+    this.linkKind = 'none',
+    this.linkValue,
+    this.startsAt,
+    this.endsAt,
+    this.position = 0,
+    this.active = true,
+  });
+
+  factory HomeBanner.fromJson(Map<String, dynamic> j) => HomeBanner(
+    id: j['id'] as String,
+    title: j['title'] as String,
+    subtitle: j['subtitle'] as String?,
+    imagePath: j['image_path'] as String?,
+    background: j['background'] as String? ?? '#FF7A00',
+    linkKind: j['link_kind'] as String? ?? 'none',
+    linkValue: j['link_value'] as String?,
+    startsAt: j['starts_at'] == null ? null : DateTime.parse(j['starts_at'] as String),
+    endsAt: j['ends_at'] == null ? null : DateTime.parse(j['ends_at'] as String),
+    position: (j['position'] as num?)?.toInt() ?? 0,
+    active: j['active'] as bool? ?? true,
+  );
+
+  final String id;
+  final String title;
+  final String? subtitle;
+  final String? imagePath;
+  final String background;
+
+  /// none, category, product, promo, newest.
+  final String linkKind;
+  final String? linkValue;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final int position;
+  final bool active;
+
+  bool isLive(DateTime now) =>
+      active && (startsAt == null || !startsAt!.isAfter(now)) && (endsAt == null || endsAt!.isAfter(now));
+
+  Map<String, dynamic> toRow() => {
+    'title': title,
+    'subtitle': subtitle,
+    'image_path': imagePath,
+    'background': background,
+    'link_kind': linkKind,
+    'link_value': linkValue,
+    'starts_at': startsAt?.toUtc().toIso8601String(),
+    'ends_at': endsAt?.toUtc().toIso8601String(),
+    'position': position,
+    'active': active,
+  };
+}
