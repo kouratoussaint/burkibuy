@@ -455,3 +455,76 @@ class MmBottomNav extends StatelessWidget {
     ),
   );
 }
+
+/// État d'erreur v2 : message clair et « Réessayer » (connexion, serveur).
+class MmErrorState extends StatelessWidget {
+  const MmErrorState({super.key, required this.message, this.onRetry, this.offline = false});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  /// Icône « hors connexion » plutôt que l'alerte générique.
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) => MmEmptyState(
+    icon: offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
+    title: offline ? 'Pas de connexion' : 'Un problème est survenu',
+    message: message,
+    actionLabel: onRetry == null ? null : 'Réessayer',
+    onAction: onRetry,
+  );
+}
+
+/// Liste en cours de chargement : lignes squelettes (vignette, deux lignes de texte).
+class MmListSkeleton extends StatelessWidget {
+  const MmListSkeleton({super.key, this.rows = 6, this.thumbnail = true, this.padding = const EdgeInsets.all(16)});
+
+  final int rows;
+  final bool thumbnail;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: Column(
+      spacing: 14,
+      children: [
+        for (var i = 0; i < rows; i++)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              children: [
+                if (thumbnail) ...[const MmSkeleton(width: 52, height: 52, radius: 10), const SizedBox(width: 12)],
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (_, c) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        MmSkeleton(width: c.maxWidth * (i.isEven ? .7 : .55)),
+                        MmSkeleton(width: c.maxWidth * .4, height: 10),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Message d'erreur lisible : celui de l'application s'il en porte un, sinon [fallback].
+String mmErrorMessage(Object error, String fallback) {
+  try {
+    final m = (error as dynamic).message;
+    if (m is String && m.isNotEmpty) return m;
+  } catch (_) {}
+  return fallback;
+}
+
+/// Vrai pour une erreur de réseau (message « connexion »), pour choisir l'icône.
+bool mmIsOffline(Object error) => mmErrorMessage(error, '').toLowerCase().contains('connexion');

@@ -136,7 +136,7 @@ void main() {
 
   testWidgets('panier vide', (tester) async {
     await pump(tester, Cart.empty);
-    expect(find.text('Votre panier est vide.'), findsOneWidget);
+    expect(find.text('Votre panier est vide'), findsOneWidget);
   });
 
   testWidgets('lignes chiffrées, motif d’une ligne non chiffrée, total et commande inactive', (tester) async {

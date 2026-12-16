@@ -17,6 +17,7 @@ import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/data/quote_repository.dart';
 import '../../pricing/presentation/quote_widgets.dart';
 import '../data/cart_repository.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) => CartRepository(ref.watch(supabaseClientProvider)));
 final cartProvider = FutureProvider.autoDispose<Cart>((ref) => ref.watch(cartRepositoryProvider).get());
@@ -37,10 +38,13 @@ class CartPage extends StatelessWidget {
 
 /// Contenu du panier, aussi affiché dans l'onglet Panier. Les prix viennent du serveur.
 class CartView extends ConsumerStatefulWidget {
-  const CartView({super.key, this.title});
+  const CartView({super.key, this.title, this.onBrowse});
 
   /// Titre de page (onglet Panier) ; absent sous une barre d'application.
   final String? title;
+
+  /// Panier vide : ouvrir la boutique.
+  final VoidCallback? onBrowse;
 
   @override
   ConsumerState<CartView> createState() => _CartViewState();
@@ -94,23 +98,17 @@ class _CartViewState extends ConsumerState<CartView> {
                     ),
                   ],
                   switch (cart) {
-                    AsyncError(:final error) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        MmBanner(
-                          kind: MmBannerKind.error,
-                          message: error is CatalogFailure ? error.message : 'Chargement du panier impossible.',
-                        ),
-                        TextButton(onPressed: () => ref.invalidate(cartProvider), child: const Text('Réessayer')),
-                      ],
+                    AsyncError(:final error) => MmErrorState(
+                      message: mmErrorMessage(error, 'Chargement du panier impossible.'),
+                      offline: mmIsOffline(error),
+                      onRetry: () => ref.invalidate(cartProvider),
                     ),
-                    AsyncData(:final value) when value.items.isEmpty => MmTile(
-                      title: 'Panier',
-                      icon: Icons.shopping_bag_outlined,
-                      children: [
-                        const Text('Votre panier est vide.'),
-                        Text('Ajoutez un article depuis sa fiche avec « Ajouter au panier ».', style: muted),
-                      ],
+                    AsyncData(:final value) when value.items.isEmpty => MmEmptyState(
+                      icon: Icons.shopping_cart_outlined,
+                      title: 'Votre panier est vide',
+                      message: 'Parcourez la boutique et ajoutez vos articles préférés.',
+                      actionLabel: widget.onBrowse == null ? null : 'Découvrir la boutique',
+                      onAction: widget.onBrowse,
                     ),
                     AsyncData(:final value) => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,10 +189,7 @@ class _CartViewState extends ConsumerState<CartView> {
                           ),
                       ],
                     ),
-                    _ => const Padding(
-                      padding: EdgeInsets.all(MmSpace.s6),
-                      child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-                    ),
+                    _ => const MmListSkeleton(rows: 3, padding: EdgeInsets.zero),
                   },
                 ],
               ),

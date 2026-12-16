@@ -16,6 +16,7 @@ import '../../notifications/presentation/notifications_page.dart' show notificat
 import '../../reviews/presentation/review_widgets.dart';
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
@@ -163,19 +164,17 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
               ],
             ),
       body: switch (detail) {
-        AsyncError(:final error) when o == null => Padding(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(
-            kind: MmBannerKind.error,
-            message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-          ),
+        AsyncError(:final error) when o == null => MmErrorState(
+          message: mmErrorMessage(error, 'Chargement impossible.'),
+          offline: mmIsOffline(error),
+          onRetry: () => ref.invalidate(orderDetailProvider(widget.orderId)),
         ),
         _ when o != null => RefreshIndicator(
           color: MmColors.primary,
           onRefresh: () => ref.refresh(orderDetailProvider(widget.orderId).future),
           child: _OrderView(order: o, busy: _busy, run: _run),
         ),
-        _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+        _ => const MmListSkeleton(rows: 4),
       },
     );
   }

@@ -129,7 +129,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      3 => const CartView(title: 'Panier'),
+      3 => CartView(title: 'Panier', onBrowse: () => setState(() => _tab = 1)),
       4 => const _OrdersTab(),
       _ => const _ProfileTab(),
     };
