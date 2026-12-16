@@ -18,3 +18,15 @@ Consigne : « si y a une décision à prendre prends la meilleure ; si nécessai
 | D42 | Suivi des plantages | Journal dans Supabase (`report_app_error`) au lieu de Crashlytics : sans son plugin Gradle, vérifiable seulement sur un téléphone, Crashlytics fait planter l'application au démarrage | — |
 | D43 | Démarrage | Firebase démarre en parallèle de l'accueil | — |
 | D44 | Hors périmètre de cette nuit | Photos dans les avis ; glisser-déposer des livraisons sur le Web ; mesures sur l'Itel (téléphone absent) | Lots ultérieurs |
+
+## Corrections du 16/12/2026 (matin, demandées et validées)
+
+| # | Sujet | Décision | Modifiable |
+| --- | --- | --- | --- |
+| D45 | Codes mobile money | Syntaxes fournies : Orange `*144*2*1*{numero}*{montant}#`, Moov `*555*2*1*{numero}*{montant}#`. Numéro (8 chiffres) et montant de la commande remplacés dans l'application ; le client appuie et le téléphone compose. Remplace D37 | Console « Paiement mobile » |
+| D46 | Tarification | Masquée avec la personnalisation (`features.personalization`) : sans personnalisation, les prix se règlent sur l'article. Code gardé | Réglage `features.personalization` |
+| D47 | Variantes | Bouton « Créer les tailles S à XXXXL » (Android et Web), couleur commune facultative, tailles déjà présentes ignorées, SKU automatique | — |
+| D48 | Rôles | Administrateur, Gérant(e), Vendeur(se) (nouveau : commandes, stock, clients, encaissement), Caissier(ère), Livreur. Designer et Production désactivés (gardés pour l'historique, plus attribuables) ; leurs titulaires passent Vendeur(se) | Console « Équipe et rôles » |
+| D49 | Console v3 | Maquettes ADM3 validées et intégrées sur Android : fiche commande, commandes, articles et catégories en tuiles, paiements, clients, menu Plus en tuiles. La console Web garde sa présentation | — |
+| D50 | Logos Orange Money et Moov Money | Marques déposées : pas redessinés. Pastilles de couleur « OM » / « MV » en attendant les fichiers officiels | À remplacer à réception des fichiers |
+
