@@ -37,7 +37,7 @@ const TODO: readonly { key: string; label: string; icon: IconName; tone: TodoTon
   { key: 'proofs', label: 'Captures à vérifier', icon: 'wallet', tone: 'amber', to: '/paiements' },
   { key: 'to_prepare', label: 'À préparer', icon: 'shirt', tone: 'blue', to: '/commandes?onglet=prepare' },
   { key: 'unassigned', label: 'Livraisons sans livreur', icon: 'truck', tone: 'red', to: '/livraisons' },
-  { key: 'low_stock', label: 'Variantes en stock bas', icon: 'grid', tone: 'violet', to: '/stock' },
+  { key: 'low_stock', label: 'Articles en stock bas', icon: 'grid', tone: 'violet', to: '/stock' },
   { key: 'returns_open', label: 'Retours à traiter', icon: 'ret', tone: 'grey', to: '/retours' },
 ]
 
@@ -284,15 +284,13 @@ function Body({
               Stock en alerte ({d.stock_alerts.count})
             </CardTitle>
             {d.stock_alerts.items.length === 0 ? (
-              <p className="v3-hint">Aucune variante sous son seuil.</p>
+              <p className="v3-hint">Aucun article sous son seuil.</p>
             ) : (
               d.stock_alerts.items.map((a) => (
-                <div key={a.sku} className="v3-line">
+                <div key={a.product_name} className="v3-line">
                   <span className="v3-grow">
                     <b>{a.product_name}</b>
-                    <small>
-                      {[a.color_name, a.size].filter(Boolean).join(' · ')} · {a.sku}
-                    </small>
+                    <small>seuil {a.threshold}</small>
                   </span>
                   {a.available < 0 ? (
                     <span className="v3-pill v3-pill--bad">manque {-a.available}</span>

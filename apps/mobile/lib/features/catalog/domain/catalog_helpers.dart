@@ -76,45 +76,58 @@ String? normalizeHex(String input) {
   return RegExp(r'^[0-9A-F]{6}$').hasMatch(v) ? '#$v' : null;
 }
 
-// --- Tailles, couleurs et stock à la création (D72) ----------------------------
-typedef BuilderColor = ({String name, String hex});
+// --- Couleurs, tailles, prix par taille et stock d'un article (D73) --------------
+/// Couleur proposée ; `from` = ancien nom d'une couleur renommée (ses photos la suivent).
+class ColorOption {
+  const ColorOption({required this.name, this.hex, this.from, this.photos = 0});
 
-/// Variante à créer : taille et couleur facultatives, quantité initiale en stock.
-typedef VariantDraft = ({String? size, String? colorName, String? colorHex, int quantity});
+  factory ColorOption.fromJson(Map<String, dynamic> j) => ColorOption(
+    name: j['name'] as String,
+    hex: j['hex'] as String?,
+    from: j['name'] as String,
+    photos: (j['photos'] as num? ?? 0).toInt(),
+  );
 
-Map<String, dynamic> variantDraftJson(VariantDraft d) => {
-  'size': d.size,
-  'color_name': d.colorName,
-  'color_hex': d.colorHex,
-  'quantity': d.quantity,
-};
+  final String name;
+  final String? hex;
+  final String? from;
+  final int photos;
 
-/// Clé d'une case de la grille des quantités (taille × couleur).
-String comboKey(String? size, String? color) => '${size ?? ''}|${(color ?? '').trim().toLowerCase()}';
-
-/// Couleurs nommées, sans doublon (le nom fait foi, casse ignorée).
-List<BuilderColor> cleanColors(List<BuilderColor> colors) {
-  final seen = <String>{};
-  return [
-    for (final c in colors)
-      if (c.name.trim().isNotEmpty && seen.add(c.name.trim().toLowerCase())) (name: c.name.trim(), hex: c.hex),
-  ];
+  Map<String, dynamic> toJson() => {'name': name, 'hex': hex, 'from': from};
 }
 
-/// Une variante par combinaison taille × couleur ; sans taille : une par couleur ; sans couleur : une par taille ;
-/// ni l'un ni l'autre : une variante unique. Mêmes règles que la console Web (helpers.ts).
-List<VariantDraft> builderVariants(List<String> sizes, List<BuilderColor> colors, Map<String, int> quantities) {
-  final ss = sizes.isEmpty ? <String?>[null] : <String?>[...sizes];
-  final named = cleanColors(colors);
-  final cs = named.isEmpty ? <BuilderColor?>[null] : <BuilderColor?>[...named];
-  return [
-    for (final c in cs)
-      for (final s in ss)
-        (
-          size: s,
-          colorName: c?.name,
-          colorHex: c == null ? null : normalizeHex(c.hex),
-          quantity: (quantities[comboKey(s, c?.name)] ?? 0).clamp(0, 100000),
-        ),
-  ];
+class ProductOptions {
+  const ProductOptions({
+    this.colors = const [],
+    this.sizes = const [],
+    this.sizePrices = const {},
+    this.onHand = 0,
+    this.reserved = 0,
+    this.threshold = 0,
+  });
+
+  factory ProductOptions.fromJson(Map<String, dynamic> j) {
+    final st = j['stock'] as Map<String, dynamic>? ?? const {};
+    return ProductOptions(
+      colors: [for (final c in (j['colors'] as List? ?? const [])) ColorOption.fromJson(c as Map<String, dynamic>)],
+      sizes: [for (final s in (j['sizes'] as List? ?? const [])) s as String],
+      sizePrices: {
+        for (final e in (j['size_prices'] as Map? ?? const {}).entries) e.key as String: (e.value as num).toInt(),
+      },
+      onHand: (st['on_hand'] as num? ?? 0).toInt(),
+      reserved: (st['reserved'] as num? ?? 0).toInt(),
+      threshold: (st['reorder_threshold'] as num? ?? 0).toInt(),
+    );
+  }
+
+  final List<ColorOption> colors;
+  final List<String> sizes;
+  final Map<String, int> sizePrices;
+  final int onHand;
+  final int reserved;
+  final int threshold;
+
+  int get available => onHand - reserved;
 }
+
+const builderSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];

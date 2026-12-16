@@ -46,7 +46,7 @@ select public.transition_order(id, 'received', 'approved') from o;
 select public.transition_order(id, 'approved', 'production_preparation') from o;
 select public.set_order_delivery(id, '00000000-0000-0000-0000-0000000000d1', current_date) from o;
 reset role;
-select is((select (on_hand, reserved)::text from public.stock_levels), '(3,0)', 'Stock sorti à la préparation');
+select is((select (on_hand, reserved)::text from public.product_stock), '(3,0)', 'Stock sorti à la préparation');
 
 -- 3. Ali part, livre et encaisse un acompte à la livraison (décision P2 du 15/12/2026).
 set local role authenticated;

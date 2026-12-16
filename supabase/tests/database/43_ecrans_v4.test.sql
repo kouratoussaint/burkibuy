@@ -18,19 +18,22 @@ insert into public.product_variants (id, product_id, sku, size) values
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000004a1","role":"authenticated"}';
 
--- Stock : plusieurs variantes en une opération.
+-- Stock : plusieurs articles en une opération (stock global par article depuis D73).
+insert into public.products (id, slug, name, status) values
+  ('40000000-0000-0000-0000-000000000002', 'tote-v4', 'Tote v4', 'published');
 select is(public.stock_apply_many(
-  '[{"variant_id":"40000000-0000-0000-0000-000000000011","mode":"add","quantity":10},
-    {"variant_id":"40000000-0000-0000-0000-000000000012","mode":"add","quantity":10}]'::jsonb), 2,
-  'stock : ajout sur les deux variantes');
+  '[{"product_id":"40000000-0000-0000-0000-000000000001","mode":"add","quantity":10},
+    {"product_id":"40000000-0000-0000-0000-000000000002","mode":"add","quantity":10}]'::jsonb), 2,
+  'stock : ajout sur les deux articles');
 select is(public.stock_apply_many(
-  '[{"variant_id":"40000000-0000-0000-0000-000000000011","mode":"set","quantity":4},
-    {"variant_id":"40000000-0000-0000-0000-000000000012","mode":"set","quantity":10}]'::jsonb), 1,
-  'stock : inventaire, variante inchangée ignorée');
-select is((select on_hand from public.stock_levels where variant_id = '40000000-0000-0000-0000-000000000011'), 4,
+  '[{"product_id":"40000000-0000-0000-0000-000000000001","mode":"set","quantity":4},
+    {"variant_id":"40000000-0000-0000-0000-000000000012","mode":"set","quantity":4},
+    {"product_id":"40000000-0000-0000-0000-000000000002","mode":"set","quantity":10}]'::jsonb), 1,
+  'stock : inventaire ; quantité déjà juste ignorée (identifiant d''une combinaison accepté)');
+select is((select on_hand from public.product_stock where product_id = '40000000-0000-0000-0000-000000000001'), 4,
   'stock : quantité fixée');
 select is((select count(*)::int from public.stock_movements m
-           where m.variant_id = '40000000-0000-0000-0000-000000000011'), 2, 'stock : chaque réglage est journalisé');
+           where m.product_id = '40000000-0000-0000-0000-000000000001'), 2, 'stock : chaque réglage est journalisé');
 select throws_ok($$select public.stock_apply_many('[{"variant_id":"40000000-0000-0000-0000-000000000011","mode":"x","quantity":1}]')$$,
   '22023', null, 'stock : mode inconnu refusé');
 select throws_ok($$select public.stock_apply_many('[]')$$, '22023', null, 'stock : liste vide refusée');

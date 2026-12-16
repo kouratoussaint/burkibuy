@@ -546,7 +546,7 @@ StatsReport buildReport(Stats s, String periodName) {
   if ((s.stockAlerts ?? 0) > 0) {
     final n = s.stockAlerts!;
     final out = s.stockOut ?? 0;
-    watch.add('$n variante${_s(n)} sous leur seuil${out > 0 ? ', dont $out épuisée${_s(out)}.' : '.'}');
+    watch.add('$n article${_s(n)} sous leur seuil${out > 0 ? ', dont $out épuisé${_s(out)}.' : '.'}');
   }
   if (s.toRelaunch != null && s.toRelaunch!.isNotEmpty) {
     final n = s.toRelaunch!.length;

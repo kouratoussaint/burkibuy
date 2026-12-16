@@ -324,8 +324,8 @@ export function buildReport(s: Stats, periodName: string): Report {
     )
   if (s.stock_alerts && s.stock_alerts.count > 0)
     watch.push(
-      `${s.stock_alerts.count} variante${s.stock_alerts.count > 1 ? 's' : ''} sous leur seuil` +
-        (s.stock_alerts.out > 0 ? `, dont ${s.stock_alerts.out} épuisée${s.stock_alerts.out > 1 ? 's' : ''}.` : '.'),
+      `${s.stock_alerts.count} article${s.stock_alerts.count > 1 ? 's' : ''} sous leur seuil` +
+        (s.stock_alerts.out > 0 ? `, dont ${s.stock_alerts.out} épuisé${s.stock_alerts.out > 1 ? 's' : ''}.` : '.'),
     )
   if (s.to_relaunch && s.to_relaunch.length > 0)
     watch.push(

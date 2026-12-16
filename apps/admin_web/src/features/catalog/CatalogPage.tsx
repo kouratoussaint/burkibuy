@@ -7,24 +7,22 @@ import { useSession } from '../../app/session-context'
 import {
   deleteCategory,
   deleteDraftProduct,
-  listAllVariants,
   listCategories,
   listProducts,
   PRODUCTS_PAGE_SIZE,
   publicUrl,
   saveCategory,
   setProductStatus,
-  setVariantAvailability,
+  optionCounts,
   type Category,
   type ProductRow,
 } from './api'
 import { slugify, STATUS_LABELS, type PublicationStatus } from './helpers'
-import { stockByProduct } from './stockApi'
+import { optionsLabel, stockByProduct } from './stockApi'
 
 const TABS = [
   { id: 'produits', label: 'Produits' },
   { id: 'categories', label: 'Catégories' },
-  { id: 'variantes', label: 'Variantes' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -84,7 +82,6 @@ export function CatalogPage() {
       </nav>
       {tab === 'produits' && <ProductsTab />}
       {tab === 'categories' && <CategoriesTab />}
-      {tab === 'variantes' && <VariantsTab />}
     </section>
   )
 }
@@ -179,7 +176,7 @@ function ProductsTab() {
                 { header: 'Article', value: (p) => p.name, width: 30 },
                 { header: 'Catégorie', value: (p) => p.categories?.name ?? '', width: 16 },
                 { header: 'Statut', value: (p) => STATUS_LABELS[p.status], width: 12 },
-                { header: 'Variantes', value: (p) => p.product_variants[0]?.count ?? 0, width: 10 },
+                { header: 'Couleurs et tailles', value: (p) => optionsLabel(optionCounts(p)), width: 22 },
                 ...(stockMap
                   ? [{ header: 'Disponible', value: (p: ProductRow) => stockMap.get(p.id)?.available ?? 0, width: 11 }]
                   : []),
@@ -224,7 +221,6 @@ function ProductsTab() {
             )}
             {products.data?.rows.map((p) => {
               const thumb = p.product_media[0]?.path
-              const variants = p.product_variants[0]?.count ?? 0
               return (
                 <tr key={p.id}>
                   <td>
@@ -236,9 +232,7 @@ function ProductsTab() {
                       )}
                       <span>
                         <strong>{p.name}</strong>
-                        <span className="mm-muted mm-block">
-                          {variants} variante{variants > 1 ? 's' : ''}
-                        </span>
+                        <span className="mm-muted mm-block">{optionsLabel(optionCounts(p))}</span>
                       </span>
                     </Link>
                   </td>
@@ -259,9 +253,7 @@ function ProductsTab() {
                         >
                           {st.available}
                           {st.alerts > 0 && (
-                            <span className="mm-badge mm-badge--stock-reorder mm-badge--inline">
-                              {st.alerts} alerte{st.alerts > 1 ? 's' : ''}
-                            </span>
+                            <span className="mm-badge mm-badge--stock-reorder mm-badge--inline">stock bas</span>
                           )}
                         </span>
                       )
@@ -585,94 +577,5 @@ function CategoryDialog({
         </div>
       </form>
     </div>
-  )
-}
-
-// -----------------------------------------------------------------------------
-function VariantsTab() {
-  const queryClient = useQueryClient()
-  const [searchInput, setSearchInput] = useState('')
-  const search = useDebounced(searchInput)
-  const variants = useQuery({
-    queryKey: ['catalog', 'variants', search],
-    queryFn: () => listAllVariants(search),
-    placeholderData: keepPreviousData,
-  })
-  const toggle = useMutation({
-    mutationFn: ({ id, available }: { id: string; available: boolean }) =>
-      setVariantAvailability(id, available ? 'available' : 'unavailable'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['catalog', 'variants'] }),
-  })
-  const error = variants.error ?? toggle.error
-
-  return (
-    <>
-      <div className="mm-tile mm-toolbar">
-        <input
-          type="search"
-          className="mm-input"
-          placeholder="Rechercher une référence (SKU)…"
-          aria-label="Rechercher une variante par SKU"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <span className="mm-muted">Les variantes se créent depuis la fiche de chaque produit.</span>
-      </div>
-      {error && (
-        <p role="alert" className="mm-banner mm-banner--error">
-          {error.message}
-        </p>
-      )}
-      <div className="mm-table-wrap">
-        <table className="mm-table">
-          <thead>
-            <tr>
-              <th>Référence (SKU)</th>
-              <th>Produit</th>
-              <th>Taille</th>
-              <th>Couleur</th>
-              <th>Disponibilité</th>
-            </tr>
-          </thead>
-          <tbody>
-            {variants.data?.length === 0 && (
-              <tr>
-                <td colSpan={5}>Aucune variante.</td>
-              </tr>
-            )}
-            {variants.data?.map((v) => (
-              <tr key={v.id}>
-                <td>
-                  <code>{v.sku}</code>
-                </td>
-                <td>
-                  <Link to={`/catalogue/produits/${v.product_id}`}>{v.products.name}</Link>
-                </td>
-                <td>{v.size ?? '—'}</td>
-                <td>
-                  {v.color_hex && <span className="mm-swatch" style={{ background: v.color_hex }} aria-hidden="true" />}
-                  {v.color_name ?? '—'}
-                </td>
-                <td>
-                  <label className="mm-switch">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={v.availability === 'available'}
-                      onChange={(e) => toggle.mutate({ id: v.id, available: e.target.checked })}
-                      aria-label={`Disponibilité de ${v.sku}`}
-                    />
-                    <span className="mm-switch__track" aria-hidden="true" />
-                    <span className="mm-switch__label">
-                      {v.availability === 'available' ? 'Disponible' : 'Indisponible'}
-                    </span>
-                  </label>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
   )
 }

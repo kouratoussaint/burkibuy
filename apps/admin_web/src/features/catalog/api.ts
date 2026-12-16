@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
-import type { MediaKind, PublicationStatus, VariantDraft } from './helpers'
+import type { MediaKind, PublicationStatus } from './helpers'
 
 /**
  * Accès au catalogue (lot 3.1). Les droits sont vérifiés par la base (RLS,
@@ -64,9 +64,20 @@ const productRowSchema = z.object({
   updated_at: z.string(),
   categories: z.object({ name: z.string() }).nullable(),
   product_media: z.array(z.object({ path: z.string(), position: z.number() })),
-  product_variants: z.array(z.object({ count: z.number() })),
+  product_variants: z.array(
+    z.object({ size: z.string().nullable(), color_name: z.string().nullable(), archived_at: z.string().nullable() }),
+  ),
 })
 export type ProductRow = z.infer<typeof productRowSchema>
+
+/** Couleurs et tailles d'un article (combinaisons actives) : « 3 couleurs · 5 tailles ». */
+export function optionCounts(p: Pick<ProductRow, 'product_variants'>): { colors: number; sizes: number } {
+  const active = p.product_variants.filter((v) => !v.archived_at)
+  return {
+    colors: new Set(active.flatMap((v) => (v.color_name ? [v.color_name.toLowerCase()] : []))).size,
+    sizes: new Set(active.flatMap((v) => (v.size ? [v.size.toUpperCase()] : []))).size,
+  }
+}
 
 export const PRODUCTS_PAGE_SIZE = 25
 
@@ -78,7 +89,7 @@ export async function listProducts(params: {
   let query = supabase
     .from('products')
     .select(
-      'id, slug, name, status, category_id, updated_at, categories(name), product_media(path, position), product_variants(count)',
+      'id, slug, name, status, category_id, updated_at, categories(name), product_media(path, position), product_variants(size, color_name, archived_at)',
       { count: 'exact' },
     )
     .order('position')
@@ -218,45 +229,71 @@ export async function setVariantAvailability(id: string, availability: Variant['
 }
 
 /** Une variante s'archive (les commandes futures y feront référence) au lieu d'être supprimée. */
-/** Tailles proposées pour la création automatique des variantes. */
+/** Tailles proposées (cochées dans la fiche). */
 export const AUTO_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'] as const
 
-/** Crée en une fois les variantes de taille ; renvoie le nombre ajouté (tailles existantes ignorées). */
-export async function createSizeVariants(
+// --- Couleurs, tailles, prix par taille et stock de l'article (D73) --------------
+export const optionsSchema = z.object({
+  colors: z.array(z.object({ name: z.string(), hex: z.string().nullable(), photos: z.number().optional() })),
+  sizes: z.array(z.string()),
+  size_prices: z.record(z.string(), z.number()),
+  stock: z.object({ on_hand: z.number(), reserved: z.number(), available: z.number(), reorder_threshold: z.number() }),
+})
+export type ProductOptions = z.infer<typeof optionsSchema>
+export interface ColorInput {
+  name: string
+  hex: string | null
+  /** Ancien nom d'une couleur renommée (ses photos la suivent). */
+  from?: string | null
+}
+
+export async function getProductOptions(productId: string): Promise<ProductOptions> {
+  const { data, error } = await supabase.rpc('product_options', { p_product_id: productId })
+  if (error) throw new Error(toFrench(error))
+  return optionsSchema.parse(data)
+}
+
+export async function setProductOptions(
   productId: string,
-  sizes: readonly string[],
-  colorName?: string,
-): Promise<number> {
-  const { data, error } = await supabase.rpc('create_size_variants', {
+  colors: ColorInput[],
+  sizes: string[],
+  sizePrices: Record<string, number>,
+): Promise<ProductOptions> {
+  const { data, error } = await supabase.rpc('set_product_options', {
     p_product_id: productId,
+    p_colors: colors,
     p_sizes: sizes,
-    p_color_name: colorName || null,
+    p_size_prices: sizePrices,
   })
   if (error) throw new Error(toFrench(error))
-  return z.number().parse(data)
+  return optionsSchema.parse(data)
 }
 
-/** Nouvel article (brouillon) avec ses tailles, couleurs et stock initial, en une transaction (D72). */
-export async function createProductWithVariants(
+/** Nouvel article (brouillon) avec couleurs, tailles, prix par taille et stock de départ, en une transaction. */
+export async function createProductFull(
   product: ProductInput,
-  variants: VariantDraft[],
-): Promise<{ id: string; added: number; units: number }> {
-  const { data, error } = await supabase.rpc('create_product_with_variants', {
+  colors: ColorInput[],
+  sizes: string[],
+  sizePrices: Record<string, number>,
+  stock: number,
+  threshold: number,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('create_product_full', {
     p_product: product,
-    p_variants: variants,
+    p_colors: colors,
+    p_sizes: sizes,
+    p_size_prices: sizePrices,
+    p_stock: stock,
+    p_threshold: threshold,
   })
   if (error) throw new Error(toFrench(error))
-  return z.object({ id: z.string(), added: z.number(), units: z.number() }).parse(data)
+  return z.object({ id: z.string() }).parse(data).id
 }
 
-/** Article existant : ajoute des tailles × couleurs (combinaisons déjà présentes ignorées) et leur stock. */
-export async function addVariants(
-  productId: string,
-  variants: VariantDraft[],
-): Promise<{ added: number; skipped: number; units: number }> {
-  const { data, error } = await supabase.rpc('add_variants', { p_product_id: productId, p_variants: variants })
+/** Photo rattachée à une couleur (null = toutes couleurs). */
+export async function setMediaColor(mediaId: string, color: string | null): Promise<void> {
+  const { error } = await supabase.rpc('set_media_color', { p_media_id: mediaId, p_color: color })
   if (error) throw new Error(toFrench(error))
-  return z.object({ added: z.number(), skipped: z.number(), units: z.number() }).parse(data)
 }
 
 export async function archiveVariant(id: string): Promise<void> {

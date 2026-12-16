@@ -36,8 +36,8 @@ select ok((select bool_and(p.status = 'published' and p.price_fcfa > 0 and p.des
 select is((select count(*)::int from public.products where is_test and promo_price_fcfa is not null), 8, 'Huit articles en promotion');
 select ok((select count(*) from public.product_variants v join public.products p on p.id = v.product_id where p.is_test) >= 100,
   'Variantes taille × couleur');
-select ok((select count(*) from public.stock_levels s join public.product_variants v on v.id = s.variant_id
-           join public.products p on p.id = v.product_id where p.is_test and s.on_hand > 0) > 50, 'Stock de démonstration');
+select is((select count(*)::int from public.product_stock s join public.products p on p.id = s.product_id
+           where p.is_test and s.on_hand between 12 and 34), 20, 'Stock de démonstration : 12 à 34 pièces par article');
 set local role service_role;
 select is((select (public.seed_test_tshirts() ->> 'created')::int), 0, 'Relance : rien n''est recréé');
 reset role;

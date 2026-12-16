@@ -65,7 +65,7 @@ select throws_ok($$select public.void_payment(id, 'Erreur') from public.payments
 reset role;
 select is((select status from public.orders where id = (select id from o1)), 'closed'::public.order_status,
   'Commande livrée et soldée : clôturée');
-select is((select (on_hand, reserved)::text from public.stock_levels), '(7,0)', 'Stock : 1 + 2 pièces sorties');
+select is((select (on_hand, reserved)::text from public.product_stock), '(7,0)', 'Stock : 1 + 2 pièces sorties');
 
 -- Avis d'Awa sur la commande clôturée.
 set local role authenticated;
@@ -91,7 +91,7 @@ select is((select (status, owner_id is null, contact_phone is null, note is null
 select is((select (status, owner_id is null, contact_phone, note is null, address ->> 'landmark', anonymize_when_done)::text
            from public.orders where id = (select id from o2)),
   '(production_preparation,t,+22670000001,t,,t)', 'Commande en cours gardée avec son contact, pour être remise');
-select is((select (on_hand, reserved)::text from public.stock_levels), '(7,0)', 'Stock inchangé : rien n''est annulé');
+select is((select (on_hand, reserved)::text from public.product_stock), '(7,0)', 'Stock inchangé : rien n''est annulé');
 select is((select count(*)::int from public.payments), 2, 'Paiements gardés pour la comptabilité');
 select is((select array_agg(bucket || '/' || path) from private.pending_file_erasure),
   array['avatars/00000000-0000-0000-0000-0000000000c1/photo.webp'], 'Photo de profil à effacer par la tâche serveur');

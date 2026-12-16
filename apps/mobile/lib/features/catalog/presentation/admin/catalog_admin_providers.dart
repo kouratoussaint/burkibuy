@@ -42,3 +42,8 @@ final stockOverviewProvider = FutureProvider.autoDispose.family<List<StockRow>, 
 final stockHistoryProvider = FutureProvider.autoDispose.family<List<StockMovement>, String>(
   (ref, variantId) => ref.watch(stockRepositoryProvider).history(variantId),
 );
+
+/// Couleurs, tailles, prix par taille et stock d'un article (D73).
+final adminOptionsProvider = FutureProvider.autoDispose.family<ProductOptions, String>(
+  (ref, productId) => ref.watch(catalogRepositoryProvider).productOptions(productId),
+);

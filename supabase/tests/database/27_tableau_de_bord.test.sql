@@ -77,8 +77,8 @@ select is((select jsonb_agg(t ->> 'name') from d, jsonb_array_elements(r -> 'top
 select is((select r -> 'top_products' -> 0 ->> 'amount_fcfa' from d), '15000', 'Montant des ventes de l''article');
 select is((select (r -> 'customers' ->> 'new', r -> 'customers' ->> 'buyers')::text from d), '(2,2)',
   'Nouveaux clients et clients acheteurs (équipe exclue)');
-select is((select (r -> 'stock_alerts' ->> 'count', r -> 'stock_alerts' -> 'items' -> 0 ->> 'sku')::text from d),
-  '(1,CA-U)', 'Stock en alerte : la casquette sous son seuil');
+select is((select (r -> 'stock_alerts' ->> 'count', r -> 'stock_alerts' -> 'items' -> 0 ->> 'product_name')::text from d),
+  '(1,Casquette)', 'Stock en alerte : la casquette sous son seuil');
 
 select is((public.admin_dashboard(current_date, current_date) -> 'orders' ->> 'placed'), '2', 'Période d''un jour');
 select throws_ok($$select public.admin_dashboard(current_date, current_date - 1)$$, '22023',

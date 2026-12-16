@@ -1,30 +1,27 @@
-import { ExportMenu } from '../../ui/ExportMenu'
-import { exportName } from '../../lib/exporter'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
+import { exportName } from '../../lib/exporter'
+import { ExportMenu } from '../../ui/ExportMenu'
+import { Icon } from '../../ui/Icon'
+import { Chip, Pill, StatTile, type Tone } from '../../ui/ui'
+import { publicUrl } from './api'
 import {
   ALERT_LABELS,
   MOVEMENT_LABELS,
+  optionsLabel,
   signed,
+  stockApplyMany,
   stockCount,
   stockHistory,
   stockOverview,
   stockReceive,
-  stockApplyMany,
   stockSetThreshold,
   type StockRow,
 } from './stockApi'
-import { Icon } from '../../ui/Icon'
-import { Chip, Pill, StatTile, type Tone } from '../../ui/ui'
 
 type Action = 'receive' | 'count' | 'threshold' | 'history'
-
-/** Pire état d'un groupe de variantes, pour la pastille du produit. */
-function worst(rows: StockRow[]): StockRow['alert'] {
-  for (const a of ['shortage', 'out', 'reorder'] as const) if (rows.some((r) => r.alert === a)) return a
-  return 'ok'
-}
 const TONE: Record<StockRow['alert'], Tone> = { shortage: 'bad', out: 'bad', reorder: 'warn', ok: 'ok' }
 const SHORT: Record<StockRow['alert'], string> = {
   shortage: 'À commander',
@@ -32,20 +29,21 @@ const SHORT: Record<StockRow['alert'], string> = {
   reorder: 'Stock bas',
   ok: 'OK',
 }
-
 type Filter = 'all' | 'low' | 'out'
 
 /**
- * Stock (maquette W3-Stock) : groupé par produit, variantes dépliables ; réglage pour toutes les variantes d'un coup
- * (ajouter ou fixer à) ou une par une. En stock, réservé, disponible (négatif = à commander), seuil d'alerte.
+ * Stock (maquette SG-W-Stock, D73) : une ligne par article — en stock, réservé, disponible (négatif = à commander),
+ * seuil d'alerte, état. Un seul stock par article, quelles que soient la couleur et la taille commandées.
  */
 export function StocksTab() {
   const { permissions } = useSession()
   const canManage = permissions.has('stock.manage')
+  const queryClient = useQueryClient()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const [open, setOpen] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [draft, setDraft] = useState<number | null>(null)
   const [action, setAction] = useState<{ row: StockRow; kind: Action } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   useEffect(() => {
@@ -59,40 +57,37 @@ export function StocksTab() {
     placeholderData: keepPreviousData,
   })
   const rows = useMemo(() => stock.data ?? [], [stock.data])
-  const groups = useMemo(() => {
-    const map = new Map<string, StockRow[]>()
-    for (const r of rows) map.set(r.product_id, [...(map.get(r.product_id) ?? []), r])
-    return [...map.values()].map((variants) => ({
-      id: variants[0]!.product_id,
-      name: variants[0]!.product_name,
-      variants,
-      alert: worst(variants),
-    }))
-  }, [rows])
-  const low = groups.filter((g) => g.alert === 'reorder' || g.alert === 'shortage').length
-  const out = groups.filter((g) => g.alert === 'out').length
-  const shown = groups.filter(
-    (g) => filter === 'all' || (filter === 'out' ? g.alert === 'out' : g.alert === 'reorder' || g.alert === 'shortage'),
-  )
+  const isLow = (r: StockRow) => r.alert === 'reorder' || r.alert === 'shortage'
+  const low = rows.filter(isLow).length
+  const out = rows.filter((r) => r.alert === 'out').length
+  const shown = rows.filter((r) => filter === 'all' || (filter === 'out' ? r.alert === 'out' : isLow(r)))
   const pieces = rows.reduce((a, r) => a + r.on_hand, 0)
-  const variantsLow = rows.filter((r) => r.alert !== 'ok').length
+
+  const count = useMutation({
+    mutationFn: (v: { row: StockRow; quantity: number }) =>
+      stockApplyMany([{ product_id: v.row.product_id, mode: 'set', quantity: v.quantity }], 'Inventaire'),
+    onSuccess: async (_n, v) => {
+      setDraft(null)
+      setMessage(`${v.row.product_name} : stock fixé à ${v.quantity}.`)
+      await refresh()
+    },
+  })
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ['stock'] })
+    await queryClient.invalidateQueries({ queryKey: ['catalog'] })
+    await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
+  }
 
   return (
     <div className="v3-page">
       <div className="v3-kpis">
-        <StatTile icon="grid" tone="blue" label="Pièces en stock" value={pieces} sub={`${rows.length} variantes`} />
-        <StatTile
-          icon="box"
-          tone="amber"
-          label="Variantes à surveiller"
-          value={variantsLow}
-          sub="au seuil ou en dessous"
-        />
-        <StatTile icon="x" tone="red" label="Produits épuisés" value={out} />
-        <StatTile icon="shirt" tone="green" label="Produits suivis" value={groups.length} />
+        <StatTile icon="grid" tone="blue" label="Pièces en stock" value={pieces} sub={`${rows.length} articles`} />
+        <StatTile icon="box" tone="amber" label="Articles en stock bas" value={low} sub="au seuil ou en dessous" />
+        <StatTile icon="x" tone="red" label="Épuisés" value={out} />
+        <StatTile icon="shirt" tone="green" label="Articles suivis" value={rows.length} />
       </div>
       <div className="v3-toolbar">
-        <Chip active={filter === 'all'} count={groups.length} onClick={() => setFilter('all')}>
+        <Chip active={filter === 'all'} count={rows.length} onClick={() => setFilter('all')}>
           Tous
         </Chip>
         <Chip active={filter === 'low'} count={low} onClick={() => setFilter('low')}>
@@ -102,17 +97,16 @@ export function StocksTab() {
           Épuisés
         </Chip>
         <span className="v3-grow" />
+        <span className="v3-hint">Un stock par article · modifications enregistrées dans l’historique</span>
         <ExportMenu
           load={() => ({
             title: 'Stock',
-            subtitle: search ? `recherche « ${search} »` : `${rows.length} variantes`,
+            subtitle: search ? `recherche « ${search} »` : `${shown.length} articles`,
             filename: exportName('stock'),
-            rows: shown.flatMap((g) => g.variants),
+            rows: shown,
             columns: [
-              { header: 'Article', value: (r) => r.product_name, width: 26 },
-              { header: 'Couleur', value: (r) => r.color_name ?? '', width: 12 },
-              { header: 'Taille', value: (r) => r.size ?? '', width: 8 },
-              { header: 'SKU', value: (r) => r.sku, width: 18 },
+              { header: 'Article', value: (r) => r.product_name, width: 28 },
+              { header: 'Couleurs et tailles', value: (r) => optionsLabel(r), width: 22 },
               { header: 'En stock', value: (r) => r.on_hand, width: 10 },
               { header: 'Réservé', value: (r) => r.reserved, width: 10 },
               { header: 'Disponible', value: (r) => r.available, width: 11 },
@@ -126,7 +120,7 @@ export function StocksTab() {
           <input
             type="search"
             aria-label="Rechercher"
-            placeholder="Article, SKU, taille, couleur…"
+            placeholder="Article…"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
@@ -137,229 +131,162 @@ export function StocksTab() {
           {message}
         </p>
       )}
-      {stock.isError && (
+      {(stock.error ?? count.error) && (
         <p role="alert" className="mm-banner mm-banner--error">
-          {stock.error.message}
+          {(stock.error ?? count.error)!.message}
         </p>
       )}
       {stock.isPending && <p>Chargement…</p>}
       {stock.data && shown.length === 0 && (
-        <p className="v3-hint">{search ? 'Aucune variante ne correspond.' : 'Aucun produit ici.'}</p>
+        <p className="v3-hint">{search ? 'Aucun article ne correspond.' : 'Aucun article ici.'}</p>
       )}
-      {shown.map((g) => (
-        <ProductStock
-          key={g.id}
-          name={g.name}
-          variants={g.variants}
-          alert={g.alert}
-          open={open === g.id}
-          canManage={canManage}
-          onToggle={() => setOpen(open === g.id ? null : g.id)}
-          onAction={(row, kind) => setAction({ row, kind })}
-          onSaved={setMessage}
-        />
-      ))}
-      {action && action.kind === 'history' && <HistoryDialog row={action.row} onClose={() => setAction(null)} />}
-      {action && action.kind !== 'history' && (
-        <StockDialog row={action.row} kind={action.kind} onClose={() => setAction(null)} />
-      )}
-    </div>
-  )
-}
-
-function ProductStock({
-  name,
-  variants,
-  alert,
-  open,
-  canManage,
-  onToggle,
-  onAction,
-  onSaved,
-}: {
-  name: string
-  variants: StockRow[]
-  alert: StockRow['alert']
-  open: boolean
-  canManage: boolean
-  onToggle: () => void
-  onAction: (row: StockRow, kind: Action) => void
-  onSaved: (m: string) => void
-}) {
-  const queryClient = useQueryClient()
-  const [draft, setDraft] = useState<Record<string, number>>({})
-  const [bulkMode, setBulkMode] = useState<'add' | 'set'>('add')
-  const [bulkQty, setBulkQty] = useState('')
-  const total = variants.reduce((a, r) => a + r.available, 0)
-  const changed = variants.filter((r) => draft[r.variant_id] !== undefined && draft[r.variant_id] !== r.on_hand)
-  const apply = useMutation({
-    mutationFn: (items: { variant_id: string; mode: 'add' | 'set'; quantity: number }[]) => stockApplyMany(items, null),
-    onSuccess: async (n) => {
-      setDraft({})
-      setBulkQty('')
-      onSaved(`${name} : ${n} variante${n > 1 ? 's' : ''} mise${n > 1 ? 's' : ''} à jour.`)
-      await queryClient.invalidateQueries({ queryKey: ['stock'] })
-      await queryClient.invalidateQueries({ queryKey: ['catalog'] })
-      await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
-    },
-  })
-  const qty = Number(bulkQty)
-  const bulkValid = bulkQty.trim() !== '' && Number.isInteger(qty) && (bulkMode === 'add' ? qty !== 0 : qty >= 0)
-  const value = (r: StockRow) => draft[r.variant_id] ?? r.on_hand
-  const bump = (r: StockRow, d: number) => setDraft((x) => ({ ...x, [r.variant_id]: Math.max(0, value(r) + d) }))
-
-  return (
-    <section className={`v3-card v3-card--flush v3-pstock${open ? ' is-open' : ''}`}>
-      <button type="button" className="v3-pstock__head" aria-expanded={open} onClick={onToggle}>
-        <span className="v3-grow">
-          <b>{name}</b>
-          <small>
-            {variants.length} variante{variants.length > 1 ? 's' : ''}
-          </small>
-        </span>
-        <Pill tone={TONE[alert]}>{SHORT[alert]}</Pill>
-        <b className="v3-pstock__total" title="Disponible (en stock moins réservé)">
-          {total}
-        </b>
-        <Icon name={open ? 'up' : 'down'} />
-      </button>
-      {open && (
-        <div className="v3-pstock__body">
-          {canManage && (
-            <div className="v3-pstock__bulk">
-              <b>Pour toutes les variantes</b>
-              <span className="v3-grow" />
-              <Chip active={bulkMode === 'add'} onClick={() => setBulkMode('add')}>
-                Ajouter
-              </Chip>
-              <Chip active={bulkMode === 'set'} onClick={() => setBulkMode('set')}>
-                Fixer à
-              </Chip>
-              <input
-                className="v3-select v3-pstock__qty"
-                inputMode="numeric"
-                aria-label={
-                  bulkMode === 'add' ? 'Quantité à ajouter à chaque variante' : 'Quantité pour chaque variante'
-                }
-                placeholder={bulkMode === 'add' ? '+ 10' : '10'}
-                value={bulkQty}
-                onChange={(e) => setBulkQty(e.target.value.replace(/[^\d-]/g, ''))}
-              />
-              <button
-                type="button"
-                className="v3-btn v3-btn--primary v3-btn--sm"
-                disabled={!bulkValid || apply.isPending}
-                onClick={() =>
-                  apply.mutate(variants.map((r) => ({ variant_id: r.variant_id, mode: bulkMode, quantity: qty })))
-                }
-              >
-                Appliquer
-              </button>
-            </div>
-          )}
-          <div className="v3-vrow v3-vrow--head" aria-hidden="true">
-            <span>Variante</span>
+      {shown.length > 0 && (
+        <section className="v3-card v3-card--flush sg-stock" aria-label="Stock par article">
+          <div className="sg-row sg-row--head" aria-hidden="true">
+            <span>Article</span>
+            <span className="v3-num">En stock</span>
             <span className="v3-num">Réservé</span>
             <span className="v3-num">Disponible</span>
-            <span>Seuil</span>
-            <span>En stock</span>
+            <span className="v3-num">Seuil</span>
+            <span>État</span>
             <span />
           </div>
-          {variants.map((r) => {
-            const label = [r.color_name, r.size].filter(Boolean).join(' · ') || r.sku
+          {shown.map((r) => {
+            const on = selected === r.product_id
+            const value = on && draft !== null ? draft : r.on_hand
             return (
-              <div key={r.variant_id} className="v3-vrow">
-                <span className="v3-vrow__name">
-                  {r.color_hex && <span className="mm-swatch" style={{ background: r.color_hex }} aria-hidden="true" />}
-                  <b>{label}</b>
-                  <small>{r.sku}</small>
+              <div
+                key={r.product_id}
+                className={`sg-row${on ? ' is-on' : ''}`}
+                onClick={() => {
+                  if (!on) {
+                    setSelected(r.product_id)
+                    setDraft(null)
+                  }
+                }}
+              >
+                <span className="sg-row__name">
+                  {r.thumb_path ? (
+                    <img src={publicUrl(r.thumb_path)} alt="" className="sg-thumb" loading="lazy" />
+                  ) : (
+                    <span className="sg-thumb sg-thumb--empty" aria-hidden="true">
+                      <Icon name="shirt" size={18} />
+                    </span>
+                  )}
+                  <span>
+                    <Link to={`/catalogue/produits/${r.product_id}`} onClick={(e) => e.stopPropagation()}>
+                      <b>{r.product_name}</b>
+                    </Link>
+                    <small>{optionsLabel(r)}</small>
+                  </span>
                 </span>
-                <span className="v3-num">{r.reserved}</span>
-                <span className={`v3-num${r.available <= r.reorder_threshold ? ' v3-warntext' : ''}`}>
-                  {r.available}
-                </span>
-                <span>
+                <span className="v3-num">{r.on_hand}</span>
+                <span className="v3-num v3-muted">{r.reserved}</span>
+                <b className={`v3-num sg-avail${r.available <= r.reorder_threshold ? ' is-low' : ''}`}>{r.available}</b>
+                <span className="v3-num v3-muted">
                   {canManage ? (
-                    <button type="button" className="v3-link v3-link--muted" onClick={() => onAction(r, 'threshold')}>
-                      Seuil {r.reorder_threshold}
+                    <button
+                      type="button"
+                      className="v3-link v3-link--muted"
+                      aria-label={`Seuil d’alerte ${r.product_name} : ${r.reorder_threshold}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setAction({ row: r, kind: 'threshold' })
+                      }}
+                    >
+                      {r.reorder_threshold}
                     </button>
                   ) : (
-                    `Seuil ${r.reorder_threshold}`
+                    r.reorder_threshold
                   )}
                 </span>
                 <span>
-                  {canManage ? (
-                    <span className="v3-stepper" role="group" aria-label={`En stock ${label}`}>
-                      <button type="button" onClick={() => bump(r, -1)} aria-label={`Retirer 1 · ${label}`}>
-                        <Icon name="minus" size={14} />
-                      </button>
-                      <input
-                        inputMode="numeric"
-                        aria-label={`Quantité en stock ${label}`}
-                        value={value(r)}
-                        onChange={(e) =>
-                          setDraft((x) => ({ ...x, [r.variant_id]: Number(e.target.value.replace(/\D/g, '') || 0) }))
-                        }
-                      />
-                      <button type="button" onClick={() => bump(r, 1)} aria-label={`Ajouter 1 · ${label}`}>
-                        <Icon name="plus" size={14} />
-                      </button>
-                    </span>
-                  ) : (
-                    r.on_hand
-                  )}
+                  <Pill tone={TONE[r.alert]}>{SHORT[r.alert]}</Pill>
                 </span>
-                <span className="v3-vrow__end">
-                  <Pill tone={TONE[r.alert]}>{ALERT_LABELS[r.alert]}</Pill>
+                <span className="sg-row__end">
+                  {canManage && on ? (
+                    <>
+                      <span className="v3-stepper" role="group" aria-label={`En stock ${r.product_name}`}>
+                        <button
+                          type="button"
+                          aria-label={`Retirer 1 · ${r.product_name}`}
+                          onClick={() => setDraft(Math.max(0, value - 1))}
+                        >
+                          <Icon name="minus" size={14} />
+                        </button>
+                        <input
+                          inputMode="numeric"
+                          aria-label={`Quantité en stock ${r.product_name}`}
+                          value={value}
+                          onChange={(e) => setDraft(Number(e.target.value.replace(/\D/g, '') || 0))}
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Ajouter 1 · ${r.product_name}`}
+                          onClick={() => setDraft(value + 1)}
+                        >
+                          <Icon name="plus" size={14} />
+                        </button>
+                      </span>
+                      {draft !== null && draft !== r.on_hand && (
+                        <button
+                          type="button"
+                          className="v3-btn v3-btn--primary v3-btn--sm"
+                          disabled={count.isPending}
+                          onClick={() => count.mutate({ row: r, quantity: draft })}
+                        >
+                          Enregistrer
+                        </button>
+                      )}
+                    </>
+                  ) : canManage ? (
+                    <button
+                      type="button"
+                      className="v3-btn v3-btn--sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setAction({ row: r, kind: 'receive' })
+                      }}
+                    >
+                      <Icon name="plus" size={14} />
+                      Réception
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="v3-iconbtn"
-                    onClick={() => onAction(r, 'history')}
                     title="Historique"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setAction({ row: r, kind: 'history' })
+                    }}
                   >
-                    <Icon name="clock" label={`Historique ${r.sku}`} />
+                    <Icon name="clock" label={`Historique ${r.product_name}`} />
                   </button>
                 </span>
               </div>
             )
           })}
-          {canManage && changed.length > 0 && (
-            <div className="v3-pstock__save">
-              <span>
-                {changed.length} variante{changed.length > 1 ? 's' : ''} modifiée{changed.length > 1 ? 's' : ''}{' '}
-                (inventaire)
-              </span>
-              <span className="v3-grow" />
-              <button type="button" className="v3-btn v3-btn--sm" onClick={() => setDraft({})}>
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="v3-btn v3-btn--primary v3-btn--sm"
-                disabled={apply.isPending}
-                onClick={() =>
-                  apply.mutate(
-                    changed.map((r) => ({ variant_id: r.variant_id, mode: 'set' as const, quantity: value(r) })),
-                  )
-                }
-              >
-                Enregistrer
-              </button>
-            </div>
-          )}
-          {apply.error && (
-            <p role="alert" className="mm-banner mm-banner--error v3-pstock__err">
-              {apply.error.message}
-            </p>
-          )}
-        </div>
+        </section>
       )}
-    </section>
+      {action && action.kind === 'history' && <HistoryDialog row={action.row} onClose={() => setAction(null)} />}
+      {action && action.kind !== 'history' && (
+        <StockDialog
+          row={action.row}
+          kind={action.kind}
+          onClose={() => setAction(null)}
+          onSaved={(m) => {
+            setMessage(m)
+            void refresh()
+          }}
+        />
+      )}
+    </div>
   )
 }
 
 const DIALOG_TEXT = {
-  receive: { title: 'Entrée de stock', label: 'Quantité reçue', action: 'Enregistrer l’entrée' },
+  receive: { title: 'Réception', label: 'Quantité reçue', action: 'Ajouter au stock' },
   count: { title: 'Inventaire', label: 'Quantité comptée en stock', action: 'Enregistrer l’inventaire' },
   threshold: {
     title: 'Seuil d’alerte',
@@ -368,7 +295,18 @@ const DIALOG_TEXT = {
   },
 } as const
 
-function StockDialog({ row, kind, onClose }: { row: StockRow; kind: Exclude<Action, 'history'>; onClose: () => void }) {
+/** Réception, inventaire ou seuil d'un article ; aussi utilisé par la fiche article. */
+export function StockDialog({
+  row,
+  kind,
+  onClose,
+  onSaved,
+}: {
+  row: Pick<StockRow, 'product_id' | 'product_name' | 'on_hand' | 'reserved' | 'available' | 'reorder_threshold'>
+  kind: Exclude<Action, 'history'>
+  onClose: () => void
+  onSaved?: (message: string) => void
+}) {
   const queryClient = useQueryClient()
   const initial = kind === 'count' ? row.on_hand : kind === 'threshold' ? row.reorder_threshold : 0
   const [value, setValue] = useState(initial ? String(initial) : '')
@@ -380,13 +318,20 @@ function StockDialog({ row, kind, onClose }: { row: StockRow; kind: Exclude<Acti
   const save = useMutation({
     mutationFn: () =>
       kind === 'receive'
-        ? stockReceive(row.variant_id, n, note)
+        ? stockReceive(row.product_id, n, note)
         : kind === 'count'
-          ? stockCount(row.variant_id, n, note)
-          : stockSetThreshold(row.variant_id, n),
+          ? stockCount(row.product_id, n, note)
+          : stockSetThreshold(row.product_id, n),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['stock'] })
       await queryClient.invalidateQueries({ queryKey: ['catalog'] })
+      onSaved?.(
+        kind === 'receive'
+          ? `${row.product_name} : ${n} pièce${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}.`
+          : kind === 'count'
+            ? `${row.product_name} : stock fixé à ${n}.`
+            : `${row.product_name} : seuil d’alerte à ${n}.`,
+      )
       onClose()
     },
   })
@@ -406,7 +351,7 @@ function StockDialog({ row, kind, onClose }: { row: StockRow; kind: Exclude<Acti
       >
         <h2 id="stock-dialog-title">{text.title}</h2>
         <p className="mm-muted">
-          {row.product_name} · {[row.size, row.color_name].filter(Boolean).join(' · ')} · <code>{row.sku}</code>
+          {row.product_name}
           <br />
           En stock : {row.on_hand} · Réservé : {row.reserved} · Disponible : {row.available}
         </p>
@@ -458,10 +403,16 @@ function StockDialog({ row, kind, onClose }: { row: StockRow; kind: Exclude<Acti
   )
 }
 
-function HistoryDialog({ row, onClose }: { row: StockRow; onClose: () => void }) {
+export function HistoryDialog({
+  row,
+  onClose,
+}: {
+  row: Pick<StockRow, 'product_id' | 'product_name'>
+  onClose: () => void
+}) {
   const history = useQuery({
-    queryKey: ['stock', 'history', row.variant_id],
-    queryFn: () => stockHistory(row.variant_id),
+    queryKey: ['stock', 'history', row.product_id],
+    queryFn: () => stockHistory(row.product_id),
   })
   const fmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
   return (
@@ -473,7 +424,7 @@ function HistoryDialog({ row, onClose }: { row: StockRow; onClose: () => void })
         aria-labelledby="history-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="history-title">Historique · {row.sku}</h2>
+        <h2 id="history-title">Historique · {row.product_name}</h2>
         {history.isError && (
           <p role="alert" className="mm-banner mm-banner--error">
             {history.error.message}
@@ -498,7 +449,11 @@ function HistoryDialog({ row, onClose }: { row: StockRow; onClose: () => void })
                 {history.data.map((m) => (
                   <tr key={m.id}>
                     <td>{fmt.format(new Date(m.created_at))}</td>
-                    <td>{MOVEMENT_LABELS[m.kind]}</td>
+                    <td>
+                      {MOVEMENT_LABELS[m.kind]}
+                      {m.order_number && <small className="mm-muted"> · {m.order_number}</small>}
+                      {m.variant_label && <small className="mm-muted"> · {m.variant_label}</small>}
+                    </td>
                     <td className="mm-num">{signed(m.quantity)}</td>
                     <td className="mm-num">{m.on_hand_after}</td>
                     <td className="mm-num">{m.reserved_after}</td>
