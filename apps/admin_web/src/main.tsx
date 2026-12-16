@@ -32,6 +32,7 @@ import { DashboardPage } from './features/dashboard/DashboardPage'
 import { LegalPage } from './features/legal/LegalPage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
+import { OrderDetailPage } from './features/orders/OrderDetailPage'
 import { PricingPage } from './features/pricing/PricingPage'
 import { UsersPage } from './features/users/UsersPage'
 import { BannersPage } from './features/v2/BannersPage'
@@ -58,6 +59,7 @@ const router = createBrowserRouter(
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
         { path: 'personnalisation', element: <PersonalizationPage /> },
         { path: 'commandes', element: <OrdersPage /> },
+        { path: 'commandes/:id', element: <OrderDetailPage /> },
         { path: 'tarification', element: <PricingPage /> },
         { path: 'notifications', element: <NotificationsAdminPage /> },
         { path: 'avis', element: <ReviewsAdminPage /> },

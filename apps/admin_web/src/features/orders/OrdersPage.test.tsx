@@ -2,129 +2,85 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type OrderDetail } from './ordersApi'
+import { detail, ID } from './fixtures'
 import { OrdersPage } from './OrdersPage'
 
 const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({
-  listOrders: vi.fn(),
-  getOrder: vi.fn(),
-  transitionOrder: vi.fn(),
-  decideChange: vi.fn(),
-  addNote: vi.fn(),
-}))
+const api = vi.hoisted(() => ({ listOrders: vi.fn(), getOrder: vi.fn(), transitionOrder: vi.fn() }))
 vi.mock('./ordersApi', async (orig) => ({ ...(await orig<typeof import('./ordersApi')>()), ...api }))
+const v2 = vi.hoisted(() => ({ fetchOverview: vi.fn(), reviewProof: vi.fn() }))
+vi.mock('../v2/v2Api', async (orig) => ({ ...(await orig<typeof import('../v2/v2Api')>()), ...v2 }))
+const deliveries = vi.hoisted(() => ({ listCouriers: vi.fn(), setDelivery: vi.fn() }))
+vi.mock('../deliveries/deliveriesApi', async (orig) => ({
+  ...(await orig<typeof import('../deliveries/deliveriesApi')>()),
+  ...deliveries,
+}))
 
-const ID = '70000000-0000-4000-8000-000000000001'
-const detail: OrderDetail = {
+const ID2 = '70000000-0000-4000-8000-000000000002'
+const row = (over: Record<string, unknown>) => ({
   id: ID,
   number: 'MM-000001',
-  status: 'human_review',
-  fulfillment: 'pickup',
-  address: null,
-  contact_phone: '+22670000001',
-  note: null,
-  items_total_fcfa: 6312,
-  delivery_fee_fcfa: 0,
-  total_fcfa: 6312,
-  is_sample_pricing: true,
+  status: 'received',
+  fulfillment: 'delivery',
+  total_fcfa: 9000,
   created_at: '2026-12-15T09:30:00Z',
-  pickup_place: null,
-  items: [
-    {
-      id: '71000000-0000-4000-8000-000000000001',
-      title: 'Maillot BF',
-      product_name: 'T-shirt',
-      quantity: 1,
-      total_fcfa: 6312,
-      techniques: { poitrine: 'dtf' },
-      creation_version_id: 'cv1',
-      version_no: 1,
-      lines: [{ size: 'M', color_name: 'Noir', quantity: 1 }],
-    },
-  ],
-  events: [{ to_status: 'received', comment: 'Commande reçue', created_at: '2026-12-15T09:30:00Z' }],
-  change_requests: [
-    {
-      id: '72000000-0000-4000-8000-000000000001',
-      message: 'Sans impression.',
-      status: 'pending',
-      price_delta_fcfa: -3312,
-      proposed_version_no: 2,
-      decision_note: null,
-      created_at: '2026-12-15T10:00:00Z',
-    },
-  ],
-  customer: { name: 'Awa Zongo', whatsapp: '+22670000001', email: 'awa@test.bf' },
-  notes: [],
-  transitions: [
-    { to_status: 'correction_requested', requires_comment: true, blocked_reason: null },
-    {
-      to_status: 'approved',
-      requires_comment: false,
-      blocked_reason: 'Validation après revue humaine (module de revue, jalon 7).',
-    },
-    { to_status: 'cancelled', requires_comment: true, blocked_reason: null },
-  ],
-  can_decide_changes: true,
+  is_sample_pricing: false,
+  customer_name: 'Awa Zongo',
+  articles: 2,
+  pending_change: false,
+  city: 'Ouagadougou',
+  thumbs: [],
   paid_fcfa: 0,
-  balance_fcfa: 18000,
-  payments: [],
-  proofs: [
-    {
-      id: 'pf1',
-      method: 'orange_money',
-      amount_fcfa: 6312,
-      image_path: null,
-      status: 'pending',
-      reject_reason: null,
-      created_at: '2026-12-15T11:00:00Z',
-    },
-  ],
-  can_review_proofs: true,
-  quick_messages: ['Votre article part en impression.'],
-  step_messages: [],
-}
+  pay_method: 'orange_money',
+  proof_pending: true,
+  ...over,
+})
 
-function renderPage() {
+function renderPage(url = '/commandes') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <OrdersPage />
       </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-describe('Commandes (lot 6.7)', () => {
+describe('Commandes v3 : liste et aperçu', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
     api.listOrders.mockResolvedValue({
       items: [
-        {
-          id: ID,
-          number: 'MM-000001',
-          status: 'human_review',
+        row({}),
+        row({
+          id: ID2,
+          number: 'MM-000002',
+          customer_name: 'Issa Kaboré',
+          status: 'delivered',
+          proof_pending: false,
+          paid_fcfa: 9000,
+          pay_method: 'cash',
           fulfillment: 'pickup',
-          total_fcfa: 6312,
-          created_at: '2026-12-15T09:30:00Z',
-          is_sample_pricing: true,
-          customer_name: 'Awa Zongo',
-          articles: 1,
-          pending_change: true,
-        },
+        }),
       ],
-      counts: { human_review: 1 },
+      counts: { received: 1, delivered: 1 },
     })
-    api.getOrder.mockResolvedValue(detail)
+    api.getOrder.mockResolvedValue({
+      ...detail,
+      status: 'received',
+      transitions: [
+        { to_status: 'approved', requires_comment: false, blocked_reason: null },
+        { to_status: 'cancelled', requires_comment: true, blocked_reason: null },
+      ],
+    })
     api.transitionOrder.mockResolvedValue(undefined)
-    api.decideChange.mockResolvedValue(undefined)
-    api.addNote.mockResolvedValue(undefined)
+    v2.fetchOverview.mockResolvedValue({ proofs: 1 })
+    v2.reviewProof.mockResolvedValue({ receipt_number: 'R-0007' })
   })
 
   it('réservé à orders.read', () => {
@@ -132,49 +88,63 @@ describe('Commandes (lot 6.7)', () => {
     expect(screen.getByRole('status').textContent).toContain('Consulter les commandes')
   })
 
-  it('liste, filtre par statut et recherche', async () => {
+  it('onglets à compteurs, paiement et étape lisibles, recherche', async () => {
     permissions.add('orders.read')
     renderPage()
-    expect(await screen.findByText('Awa Zongo')).toBeTruthy()
-    expect(screen.getByText('Demande en attente')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'human_review' } })
-    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith('human_review', ''))
+    const list = await screen.findByRole('list', { name: 'Commandes' })
+    expect(await within(list).findByText('Awa Zongo')).toBeTruthy()
+    expect(within(list).getByText('Capture à vérifier')).toBeTruthy()
+    expect(within(list).getByText('Payé')).toBeTruthy()
+    expect(within(list).getByText('Livraison · Ouagadougou')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Toutes\s*2/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: /Captures/ }))
+    expect(within(list).queryByText('Issa Kaboré')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /Terminées/ }))
+    expect(within(list).getByText('Issa Kaboré')).toBeTruthy()
+    expect(within(list).queryByText('Awa Zongo')).toBeNull()
     fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'zongo' } })
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith('human_review', 'zongo'))
+    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, 'zongo', 200))
   })
 
-  it('fiche : validation bloquée, correction et refus avec motif, note', async () => {
+  it('reprend la recherche globale (?q=)', async () => {
+    permissions.add('orders.read')
+    renderPage('/commandes?q=MM-0001')
+    await waitFor(() => expect(api.listOrders).toHaveBeenCalledWith(null, 'MM-0001', 200))
+    expect((screen.getByLabelText('Rechercher') as HTMLInputElement).value).toBe('MM-0001')
+  })
+
+  it('aperçu : valide la capture et confirme sans quitter la liste', async () => {
     permissions.add('orders.read')
     renderPage()
-    fireEvent.click(await screen.findByText('Awa Zongo'))
-    const panel = await screen.findByLabelText('Commande MM-000001')
-    const p = within(panel)
-    // Capture jointe à la commande : visible et à décider depuis la fiche.
-    expect(p.getByText('Captures de paiement')).toBeTruthy()
-    expect(p.getByRole('button', { name: 'Valider et émettre le reçu' })).toBeTruthy()
-    // Message rapide : remplit le message pour le client.
-    fireEvent.click(p.getByRole('button', { name: 'Votre article part en impression.' }))
-    expect((p.getByLabelText(/Message pour le client/) as HTMLTextAreaElement).value).toBe(
-      'Votre article part en impression.',
-    )
-    fireEvent.change(p.getByLabelText(/Message pour le client/), { target: { value: '' } })
-    expect((p.getByRole('button', { name: 'Confirmer la commande' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((p.getByRole('button', { name: 'Demander une correction' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(p.getByLabelText(/Message pour le client/), { target: { value: 'Image floue' } })
-    fireEvent.click(p.getByRole('button', { name: 'Demander une correction' }))
-    await waitFor(() =>
-      expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'human_review', 'correction_requested', 'Image floue'),
-    )
+    const preview = await screen.findByLabelText('Aperçu de MM-000001')
+    const p = within(preview)
+    expect(p.getByText('Capture reçue')).toBeTruthy()
+    fireEvent.click(p.getByRole('button', { name: /Valider 6/ }))
+    await waitFor(() => expect(v2.reviewProof).toHaveBeenCalledWith('pf1', true, 6312, undefined))
+    expect(await screen.findByText('Paiement enregistré : reçu R-0007.')).toBeTruthy()
+    fireEvent.click(p.getByRole('button', { name: 'Confirmer la commande' }))
+    await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'received', 'approved', null))
+    expect(p.getByRole('link', { name: /Ouvrir/ }).getAttribute('href')).toBe(`/commandes/${ID}`)
+  })
 
-    fireEvent.change(p.getByLabelText(/Message pour le client/), { target: { value: 'Indisponible' } })
-    fireEvent.click(p.getByRole('button', { name: 'Refuser (motif requis)' }))
-    await waitFor(() =>
-      expect(api.decideChange).toHaveBeenCalledWith('72000000-0000-4000-8000-000000000001', false, 'Indisponible'),
-    )
+  it('actions groupées : confirme les commandes reçues sélectionnées', async () => {
+    permissions.add('orders.read')
+    permissions.add('orders.manage')
+    renderPage()
+    fireEvent.click(await screen.findByLabelText('Sélectionner MM-000001'))
+    const bar = screen.getByRole('region', { name: 'Actions groupées' })
+    expect(within(bar).getByText('1 sélectionnée')).toBeTruthy()
+    fireEvent.click(within(bar).getByRole('button', { name: /Confirmer/ }))
+    await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'received', 'approved', null))
+    expect(await screen.findByText('1 commande confirmée.')).toBeTruthy()
+  })
 
-    fireEvent.change(p.getByLabelText('Nouvelle note'), { target: { value: 'Rappeler demain' } })
-    fireEvent.click(p.getByRole('button', { name: 'Ajouter la note' }))
-    await waitFor(() => expect(api.addNote).toHaveBeenCalledWith(ID, 'Rappeler demain'))
+  it('↓ passe à la commande suivante', async () => {
+    permissions.add('orders.read')
+    renderPage()
+    await screen.findByLabelText('Aperçu de MM-000001')
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    await waitFor(() => expect(api.getOrder).toHaveBeenCalledWith(ID2))
   })
 })

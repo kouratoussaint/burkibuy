@@ -14,3 +14,17 @@ export function money(fcfa: number | null | undefined, unit = 'F'): string {
   if (fcfa == null) return '—'
   return `${new Intl.NumberFormat('fr-FR').format(fcfa).replace(/[\u202f\u00a0]/g, ' ')} ${unit}`
 }
+
+/** « il y a 4 min », « 09:42 », « hier », « 13 déc. » (liste des commandes). */
+export function shortWhen(iso: string, now = Date.now()): string {
+  const d = new Date(iso)
+  const min = Math.round((now - d.getTime()) / 60_000)
+  if (min < 1) return 'à l’instant'
+  if (min < 60) return `il y a ${min} min`
+  const today = new Date(now)
+  if (d.toDateString() === today.toDateString())
+    return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const yesterday = new Date(now - 86_400_000)
+  if (d.toDateString() === yesterday.toDateString()) return 'hier'
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+}
