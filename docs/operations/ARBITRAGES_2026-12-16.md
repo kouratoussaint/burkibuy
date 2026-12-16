@@ -30,3 +30,16 @@ Consigne : « si y a une décision à prendre prends la meilleure ; si nécessai
 | D49 | Console v3 | Maquettes ADM3 validées et intégrées sur Android : fiche commande, commandes, articles et catégories en tuiles, paiements, clients, menu Plus en tuiles. La console Web garde sa présentation | — |
 | D50 | Logos Orange Money et Moov Money | Fichiers officiels fournis le 16/12/2026 (4 Orange, 3 Moov), gardés tels quels dans `docs/brand/logos-paiement`. Application et console : copies réduites à 256 px, sans retouche. Icône seule pour les pastilles et listes (flèches Orange sur noir, carré Moov orange) ; logo avec le nom pour les cartes de paiement et les réglages (carré noir Orange Money, carré bleu Moov Money Burkina Faso) | Remplacer les fichiers de `assets/payments` et `public/payments` |
 
+## Écrans v4 et commande sans compte (16/12/2026, maquettes validées)
+
+| # | Sujet | Décision | Modifiable |
+| --- | --- | --- | --- |
+| D51 | Commander sans compte | Session invitée ouverte au démarrage (connexion anonyme Supabase) : mêmes règles de sécurité qu'un compte. Coordonnées (nom, WhatsApp) et adresse demandées à la validation | Réglage Auth (déploiement) |
+| D52 | Création du compte | Proposée sur « Commande reçue ». L'e-mail est relié à la session invitée (mêmes commandes), le mot de passe posé à la confirmation de l'e-mail ; s'il n'est plus connu (application relancée), il est redemandé | — |
+| D53 | Retrouver une commande | Numéro de commande + WhatsApp ; la commande rejoint le téléphone. Seulement les commandes d'invités ; 5 essais par heure | — |
+| D54 | Connexion depuis une session invitée | Les commandes, le panier et les adresses de l'invité passent au compte (jeton à usage unique, 15 minutes) | — |
+| D55 | Réservés aux comptes | Avis, retours et échanges, favoris et alertes (choix de la boutique), bloqués aussi côté serveur | Migration |
+| D56 | Invités dans la console | Un invité n'apparaît (clients, équipe) que s'il a commandé ; pastille « Invité » | — |
+| D57 | Stock | Groupé par article ; « Ajouter » (entrée, journal « Réception ») ou « Fixer à » (inventaire) pour toutes les variantes, puis réglage par variante ; enregistrement en une seule opération | — |
+| D58 | Fiche client | Profil calculé sur les commandes réelles non annulées : panier moyen, paiement préféré, tailles achetées, catégorie préférée ; « Fidèle » à partir de 2 commandes | — |
+
