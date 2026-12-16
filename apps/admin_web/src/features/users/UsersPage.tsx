@@ -1,3 +1,5 @@
+import { Avatar } from '../../ui/ui'
+import { roleTone } from '../../ui/format'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -88,15 +90,20 @@ export function UsersPage() {
             {users.data?.rows.map((u) => (
               <tr key={u.user_id}>
                 <td>
-                  <strong>{displayName(u)}</strong>
-                  <div className="mm-muted">{u.email}</div>
+                  <span className="v3-cell-person">
+                    <Avatar name={displayName(u)} size={34} />
+                    <span>
+                      <strong>{displayName(u)}</strong>
+                      <span className="mm-muted mm-block">{u.email}</span>
+                    </span>
+                  </span>
                 </td>
                 <td>
                   {u.roles.length === 0 ? (
                     <span className="mm-muted">Client</span>
                   ) : (
                     u.roles.map((code) => (
-                      <span key={code} className="mm-badge">
+                      <span key={code} className={`v3-role v3-role--${roleTone(code)}`}>
                         {roles.data?.find((r) => r.code === code)?.name ?? code}
                       </span>
                     ))
@@ -119,7 +126,12 @@ export function UsersPage() {
       </div>
 
       <nav className="mm-pagination" aria-label="Pagination">
-        <button type="button" className="mm-button mm-button--ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
+        <button
+          type="button"
+          className="mm-button mm-button--ghost"
+          disabled={page === 0}
+          onClick={() => setPage(page - 1)}
+        >
           Précédent
         </button>
         <span>

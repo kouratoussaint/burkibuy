@@ -28,3 +28,14 @@ export function shortWhen(iso: string, now = Date.now()): string {
   if (d.toDateString() === yesterday.toDateString()) return 'hier'
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
+
+/** Couleur d'un rôle (maquette W3-Equipe), même lecture que la console Android : par code de rôle. */
+export function roleTone(code: string): 'admin' | 'manager' | 'seller' | 'cashier' | 'courier' | 'other' {
+  const c = code.toLowerCase()
+  if (c.includes('admin')) return 'admin'
+  if (c.includes('manager') || c.includes('gerant')) return 'manager'
+  if (c.includes('vendeur') || c.includes('seller') || c.includes('sales')) return 'seller'
+  if (c.includes('cash') || c.includes('caiss')) return 'cashier'
+  if (c.includes('livr') || c.includes('courier') || c.includes('delivery')) return 'courier'
+  return 'other'
+}

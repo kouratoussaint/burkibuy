@@ -2135,3 +2135,89 @@ body {
   font-weight: 700;
   outline: none;
 }
+
+/* ---------------------------------------------------------------- Clients, équipe */
+.v3-cell-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v3-cell-person > span {
+  display: flex;
+  flex-direction: column;
+}
+.v3-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 1.1fr);
+  column-gap: 16px;
+  align-items: start;
+}
+.v3-split > * {
+  grid-column: 1;
+}
+.v3-split > .v3-split__panel {
+  grid-column: 2;
+  grid-row: 1 / span 20;
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  margin-top: 0 !important;
+}
+.v3-split__panel {
+  position: relative;
+}
+.v3-split__close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 1;
+}
+.v3-split .mm-table td:nth-child(n + 4),
+.v3-split .mm-table th:nth-child(n + 4) {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .v3-split {
+    display: block;
+  }
+  .v3-split > .v3-split__panel {
+    position: static;
+    max-height: none;
+  }
+}
+.v3-role {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  margin: 2px 4px 2px 0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.v3-role--admin {
+  background: var(--mm-color-ink);
+  color: #fff;
+}
+.v3-role--manager {
+  background: var(--v3-soft-blue);
+  color: var(--v3-blue);
+}
+.v3-role--seller {
+  background: var(--v3-soft);
+  color: #9a3412;
+}
+.v3-role--cashier {
+  background: var(--v3-soft-green);
+  color: var(--mm-color-success-ink);
+}
+.v3-role--courier {
+  background: var(--v3-soft-amber);
+  color: var(--v3-amber);
+}
+.v3-role--other {
+  background: var(--v3-bg);
+  color: #374151;
+}
