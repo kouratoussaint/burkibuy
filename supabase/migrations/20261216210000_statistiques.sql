@@ -2,7 +2,7 @@
 -- Tout est calculé à partir des données enregistrées (commandes, étapes, encaissements, articles, captures, retours,
 -- avis). Jour local : Africa/Ouagadougou. Comparaison : période de même longueur juste avant.
 -- Droits : stats.read (ou orders.read). Montants seulement avec stats.finance ; noms et numéros des clients seulement
--- avec customers.read.
+-- avec customers.read ; alertes de stock avec stock.read.
 
 -- Chiffres clés d'une période (réutilisés pour la période précédente).
 create or replace function private.stats_summary(p_from date, p_to date)
@@ -55,6 +55,8 @@ as $$
     'returns', (select count(*) from public.return_requests r where private.local_day(r.created_at) between p_from and p_to),
     'reviews', (select count(*) from public.product_reviews v
                 where v.status = 'visible' and private.local_day(v.created_at) between p_from and p_to),
+    'reviewers', (select count(distinct v.user_id) from public.product_reviews v
+                  where v.status = 'visible' and private.local_day(v.created_at) between p_from and p_to),
     'rating', (select round(avg(v.rating)::numeric, 1) from public.product_reviews v
                where v.status = 'visible' and private.local_day(v.created_at) between p_from and p_to)
   )
@@ -149,6 +151,13 @@ begin
   select jsonb_build_object(
     'from', v_from, 'to', v_to, 'prev_from', v_prev_from, 'prev_to', v_prev_to, 'group', p_group,
     'can_finance', v_finance, 'can_people', v_people,
+    'stock_alerts', case when private.has_permission('stock.read') then (
+      select jsonb_build_object('count', count(*), 'out', count(*) filter (where available <= 0))
+      from (select coalesce(s.on_hand, 0) - coalesce(s.reserved, 0) as available, coalesce(s.reorder_threshold, 0) as threshold
+            from public.product_variants v join public.products p on p.id = v.product_id
+            left join public.stock_levels s on s.variant_id = v.id
+            where v.archived_at is null and p.status <> 'archived') a
+      where available <= threshold) end,
     'current', v_cur, 'previous', v_prev,
     'series', (select coalesce(jsonb_agg(jsonb_build_object('at', s.b, 'orders', s.orders,
                  'ordered_fcfa', case when v_finance then s.ordered end, 'cashed_fcfa', case when v_finance then s.cashed end)

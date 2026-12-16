@@ -1,7 +1,7 @@
 -- Statistiques v6 (D71) : chiffres clés, comparaison, clients, droits.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 alter sequence public.order_number_seq restart with 1;
 alter sequence public.payment_receipt_seq restart with 1;
@@ -79,6 +79,7 @@ select is((select (r -> 'by_method' ->> 'cash')::int from s), 4000, 'encaissé p
 select is((select r -> 'top_products' -> 0 ->> 'name' from s), 'T-shirt', 'meilleure vente');
 select is((select jsonb_array_length(r -> 'series') from s), 7, 'une valeur par jour sur 7 jours');
 select is((select r -> 'previous' ->> 'orders' from s), '0', 'période précédente');
+select is((select (r -> 'stock_alerts' ->> 'count')::int from s), 1, 'alertes de stock (casquette sous son seuil)');
 select is((select jsonb_array_length(public.admin_stats(current_date - 60, current_date, 'week') -> 'series')), 10,
   'regroupement par semaine');
 reset role;
