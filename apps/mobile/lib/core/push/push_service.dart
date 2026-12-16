@@ -9,8 +9,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase/providers.dart';
 import 'firebase_options.dart';
 
+/// Démarrage de Firebase en cours (lancé sans attendre, pour ne pas retarder l'ouverture de l'application).
+Future<bool> firebaseReady = Future.value(false);
+
 /// Démarre Firebase (notifications push). Sans réseau ou hors Android : l'application fonctionne sans push.
-Future<bool> initFirebase() async {
+Future<bool> initFirebase() => firebaseReady = () async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
   try {
     if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: firebaseAndroidOptions);
@@ -18,7 +21,7 @@ Future<bool> initFirebase() async {
   } catch (_) {
     return false;
   }
-}
+}();
 
 /// Ouvre l'écran d'une notification touchée (lien `route` des données, ex. `/commandes/<id>`).
 typedef PushRouteOpener = void Function(String route);
@@ -36,6 +39,7 @@ class PushService {
   bool get _enabled => Firebase.apps.isNotEmpty;
 
   Future<void> start(PushRouteOpener open) async {
+    await firebaseReady;
     if (!_enabled) return;
     final messaging = FirebaseMessaging.instance;
     _subs
