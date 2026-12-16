@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/features/orders/data/orders_repository.dart';
 import 'package:monmood/features/orders/presentation/checkout_page.dart';
 import 'package:monmood/features/orders/presentation/order_detail_page.dart';
+import 'package:monmood/features/orders/presentation/order_tracking_widgets.dart';
 
 class _Orders extends Mock implements OrdersRepository {}
 
@@ -108,7 +110,7 @@ void main() {
     expect(find.text('Commande MM-000001'), findsOneWidget);
     expect(find.text('Commande reçue'), findsWidgets);
     expect(find.text('La boutique va confirmer votre commande.'), findsOneWidget);
-    expect(find.byType(OrderProgress), findsOneWidget);
+    expect(find.byType(OrderTimeline), findsOneWidget);
     expect(find.text('Livrée'), findsOneWidget);
     expect(find.text('Maillot BF'), findsOneWidget);
     expect(find.text('T-shirt · ma création, version 1'), findsOneWidget);
@@ -192,5 +194,82 @@ void main() {
     expect(opened.single.host, 'wa.me');
     expect(opened.single.path, '/22667402044');
     expect(opened.single.queryParameters['text'], contains('MM-000001'));
+  });
+
+  group('Suivi v2 (lot 10.2)', () {
+    testWidgets('en livraison : bandeau, frise datée, carte du livreur avec appel et WhatsApp', (tester) async {
+      await pump(tester, {
+        ..._json(status: 'out_for_delivery'),
+        'courier': {'first_name': 'Ali', 'phone': '+22670000009'},
+        'estimated_delivery_at': DateTime.now().add(const Duration(hours: 2)).toUtc().toIso8601String(),
+        'lead_hours': 24,
+      });
+      expect(find.text('En route vers vous'), findsOneWidget);
+      expect(find.text('Ali'), findsOneWidget);
+      await tester.tap(find.byTooltip('Appeler Ali'));
+      await tester.tap(find.byTooltip('Écrire à Ali sur WhatsApp'));
+      expect(opened.map((u) => u.toString()), containsAll(['tel:+22670000009', 'https://wa.me/22670000009']));
+      expect(find.byType(OrderTimeline), findsOneWidget);
+    });
+
+    testWidgets('avant la livraison : arrivée estimée selon le délai de la ville', (tester) async {
+      await pump(tester, {
+        ..._json(status: 'approved'),
+        'estimated_delivery_at': DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
+        'lead_hours': 24,
+      });
+      expect(find.text('Arrivée estimée demain'), findsOneWidget);
+      expect(find.textContaining('24 h après la confirmation'), findsOneWidget);
+      expect(find.text('Ali'), findsNothing);
+    });
+
+    testWidgets('commande livrée : « Racheter » remet les articles au panier', (tester) async {
+      when(() => repo.detail('o1')).thenAnswer(
+        (_) async => OrderDetail.fromJson({
+          ..._json(status: 'delivered', canCancel: false, canRequestChange: false),
+          'items': [
+            for (final i in (_json()['items'] as List).cast<Map<String, dynamic>>()) {...i, 'product_id': 'p1'},
+          ],
+        }),
+      );
+      when(() => repo.reorder('o1')).thenAnswer((_) async => (added: 1, skipped: 0));
+      tester.view.physicalSize = const Size(1080, 4400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: '/commandes/o1',
+        routes: [
+          GoRoute(
+            path: '/commandes/:id',
+            builder: (_, _) => const OrderDetailPage(orderId: 'o1'),
+          ),
+          GoRoute(
+            path: '/panier',
+            builder: (_, _) => const Scaffold(body: Text('Écran panier')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ordersRepositoryProvider.overrideWithValue(repo),
+            supportWhatsappProvider.overrideWith((ref) async => '+22667402044'),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('reorder')));
+      await tester.pumpAndSettle();
+      verify(() => repo.reorder('o1')).called(1);
+      expect(find.text('Écran panier'), findsOneWidget);
+    });
+
+    test('jour lisible', () {
+      final now = DateTime(2026, 12, 16, 10);
+      expect(friendlyDay(DateTime(2026, 12, 16, 18), now: now), 'aujourd\'hui');
+      expect(friendlyDay(DateTime(2026, 12, 17, 18), now: now), 'demain');
+      expect(friendlyDay(DateTime(2026, 12, 19), now: now), 'sam. 19 déc.');
+    });
   });
 }

@@ -278,9 +278,15 @@ class OrderDetail {
     this.isSamplePricing = false,
     this.canCancel = false,
     this.canRequestChange = false,
+    this.courier,
+    this.estimatedDeliveryAt,
+    this.leadHours,
+    this.thumbs = const {},
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
+    final courier = j['courier'];
+    final eta = j['estimated_delivery_at'];
     final place = j['pickup_place'];
     return OrderDetail(
       id: j['id'] as String,
@@ -304,6 +310,15 @@ class OrderDetail {
       ],
       canCancel: j['can_cancel'] as bool? ?? false,
       canRequestChange: j['can_request_change'] as bool? ?? false,
+      courier: courier is Map
+          ? (firstName: courier['first_name'] as String? ?? 'Votre livreur', phone: courier['phone'] as String?)
+          : null,
+      estimatedDeliveryAt: eta is String ? DateTime.parse(eta).toLocal() : null,
+      leadHours: (j['lead_hours'] as num?)?.toInt(),
+      thumbs: {
+        for (final e in ((j['thumbs'] as Map?) ?? const {}).entries)
+          if (e.value is String) e.key as String: e.value as String,
+      },
       items: [
         for (final i in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>()) OrderItemDetail.fromJson(i),
       ],
@@ -326,6 +341,18 @@ class OrderDetail {
   final String number;
   final String status;
   final Fulfillment fulfillment;
+
+  /// Livreur, visible seulement « En livraison » (Q1, lot 10.2).
+  final ({String firstName, String? phone})? courier;
+
+  /// Arrivée estimée (date fixée par la boutique, sinon délai de la ville), livraison en cours seulement.
+  final DateTime? estimatedDeliveryAt;
+
+  /// Délai de livraison de la ville, en heures.
+  final int? leadHours;
+
+  /// Vignette (chemin du catalogue) de chaque ligne, par identifiant de ligne.
+  final Map<String, String> thumbs;
 
   /// Date de livraison prévue par la boutique (lot 8.2).
   final DateTime? deliveryDate;
@@ -483,4 +510,10 @@ class OrdersRepository {
 
   Future<void> withdrawChangeRequest(String id) =>
       _guard(() async => _client.rpc<dynamic>('withdraw_change_request', params: {'p_id': id}));
+
+  /// « Racheter » : remet au panier les articles encore disponibles ; (ajoutés, indisponibles).
+  Future<({int added, int skipped})> reorder(String orderId) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('reorder', params: {'p_order_id': orderId});
+    return (added: (r['added'] as num).toInt(), skipped: (r['skipped'] as num).toInt());
+  });
 }
