@@ -11,11 +11,40 @@ import 'order_detail_page.dart';
 import '../../../design_system/components/mm_v2.dart';
 
 /// « Mes commandes » (onglet Commandes) : liste et statut ; une commande ouvre son suivi.
-class MyOrdersSection extends ConsumerWidget {
+/// Étapes des commandes (compte v2, lot 10.7).
+const orderStages = <(String, String, Set<String>?)>[
+  ('all', 'Toutes', null),
+  (
+    'ongoing',
+    'En cours',
+    {
+      'received',
+      'technical_check',
+      'human_review',
+      'correction_requested',
+      'approved',
+      'production_preparation',
+      'in_production',
+      'quality_control',
+    },
+  ),
+  ('delivery', 'En livraison', {'ready', 'ready_for_pickup', 'out_for_delivery', 'delivery_failed'}),
+  ('review', 'À noter', {'delivered', 'collected'}),
+  ('done', 'Terminées', {'closed', 'cancelled', 'returned'}),
+];
+
+class MyOrdersSection extends ConsumerStatefulWidget {
   const MyOrdersSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyOrdersSection> createState() => _MyOrdersSectionState();
+}
+
+class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
+  String _stage = 'all';
+
+  @override
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final orders = ref.watch(myOrdersProvider);
@@ -38,7 +67,32 @@ class MyOrdersSection extends ConsumerWidget {
           AsyncData(:final value) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final o in value) ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: MmSpace.s2,
+                  children: [
+                    for (final (code, label, statuses) in orderStages)
+                      ChoiceChip(
+                        key: ValueKey('stage-$code'),
+                        label: Text(
+                          statuses == null
+                              ? label
+                              : '$label (${value.where((o) => statuses.contains(o.status)).length})',
+                        ),
+                        selected: _stage == code,
+                        showCheckmark: false,
+                        selectedColor: MmColors.ink,
+                        labelStyle: TextStyle(color: _stage == code ? Colors.white : MmColors.ink),
+                        onSelected: (_) => setState(() => _stage = code),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: MmSpace.s3),
+              if (value.where(_inStage).isEmpty)
+                const MmEmptyState(icon: Icons.inventory_2_outlined, title: 'Aucune commande à cette étape'),
+              for (final o in value.where(_inStage)) ...[
                 InkWell(
                   key: ValueKey('order-${o.id}'),
                   borderRadius: BorderRadius.circular(16),
@@ -61,10 +115,15 @@ class MyOrdersSection extends ConsumerWidget {
               ],
             ],
           ),
-          _ => const LinearProgressIndicator(color: MmColors.primary),
+          _ => const MmListSkeleton(rows: 3, padding: EdgeInsets.zero),
         },
       ],
     );
+  }
+
+  bool _inStage(OrderSummary o) {
+    final statuses = orderStages.firstWhere((s) => s.$1 == _stage).$3;
+    return statuses == null || statuses.contains(o.status);
   }
 
   static String _date(DateTime d) {

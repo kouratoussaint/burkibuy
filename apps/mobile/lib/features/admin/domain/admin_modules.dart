@@ -27,6 +27,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/clients', 'Clients', ['customers.read']),
   AdminModule('/admin/livraisons', 'Livraisons', ['deliveries.manage', 'orders.manage']),
   AdminModule('/admin/captures', 'Captures de paiement', ['payments.record']),
+  AdminModule('/admin/retours', 'Retours', ['orders.manage']),
   AdminModule('/admin/paiements', 'Paiements', ['payments.record', 'payments.void']),
   AdminModule('/admin/utilisateurs', 'Utilisateurs & Rôles', ['users.manage']),
   AdminModule('/admin/statistiques', 'Statistiques & Rapports', ['stats.read'], milestone: 'J7'),
@@ -34,6 +35,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/notifications', 'Notifications', ['notifications.manage']),
   AdminModule('/admin/parametres', 'Paramètres', ['settings.manage']),
   AdminModule('/admin/paiement-mobile', 'Paiement mobile', ['settings.manage']),
+  AdminModule('/admin/faq', 'Questions fréquentes', ['settings.manage']),
   AdminModule('/admin/donnees-test', 'Données de test', ['settings.manage']),
 ];
 

@@ -29,6 +29,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../core/push/push_service.dart';
 import '../../notifications/presentation/notification_preferences_page.dart';
 import '../../catalog/presentation/shop/search_page.dart';
+import '../../returns/returns_widgets.dart';
 
 /// Coquille de l'espace client (v2, D27) : Accueil, Catégories, Panier (avec le nombre d'articles),
 /// Commandes, Compte ; « Créer » seulement si la personnalisation est active (D20).
@@ -283,6 +284,11 @@ class _ProfileTab extends ConsumerWidget {
               icon: Icons.notifications_none_rounded,
               label: 'Notifications',
               onTap: () => context.push(NotificationPreferencesPage.route),
+            ),
+            _MenuRow(
+              icon: Icons.help_outline,
+              label: 'Aide et contact',
+              onTap: () => context.push(HelpCenterPage.route),
             ),
             _MenuRow(
               icon: Icons.policy_outlined,

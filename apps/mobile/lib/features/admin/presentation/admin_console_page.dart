@@ -158,6 +158,8 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
 
 const _menuIcons = <String, IconData>{
   '/admin/captures': Icons.receipt_long_outlined,
+  '/admin/retours': Icons.assignment_return_outlined,
+  '/admin/faq': Icons.help_outline,
   '/admin/tableau-de-bord': Icons.insights_outlined,
   '/admin/paiements': Icons.account_balance_wallet_outlined,
   '/admin/paiement-mobile': Icons.phone_android,

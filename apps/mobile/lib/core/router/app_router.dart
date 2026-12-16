@@ -31,6 +31,8 @@ import '../../features/catalog/presentation/admin/admin_home_banners_page.dart';
 import '../../features/catalog/presentation/admin/admin_size_guides_page.dart';
 import '../../features/payments/admin_mobile_money_settings_page.dart';
 import '../../features/payments/admin_payment_proofs_page.dart';
+import '../../features/returns/admin_returns_page.dart';
+import '../../features/returns/returns_widgets.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/onboarding_page.dart';
@@ -201,6 +203,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AdminOrderPage(orderId: state.pathParameters['id']!),
       ),
       GoRoute(path: AdminNotificationsPage.route, builder: (_, _) => const AdminNotificationsPage()),
+      GoRoute(path: AdminReturnsPage.route, builder: (_, _) => const AdminReturnsPage()),
+      GoRoute(path: AdminFaqPage.route, builder: (_, _) => const AdminFaqPage()),
+      GoRoute(path: HelpCenterPage.route, builder: (_, _) => const HelpCenterPage()),
       GoRoute(path: AdminPaymentProofsPage.route, builder: (_, _) => const AdminPaymentProofsPage()),
       GoRoute(path: AdminMobileMoneySettingsPage.route, builder: (_, _) => const AdminMobileMoneySettingsPage()),
       GoRoute(path: AdminSizeGuidesPage.route, builder: (_, _) => const AdminSizeGuidesPage()),
