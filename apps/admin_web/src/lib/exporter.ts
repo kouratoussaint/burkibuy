@@ -29,7 +29,7 @@ export interface ExportSpec<T> {
   totals?: boolean
 }
 
-const spaces = (s: string) => s.replace(/[  ]/g, ' ')
+export const spaces = (s: string) => s.replace(/[  ]/g, ' ')
 export const pdfMoney = (n: number) => `${spaces(new Intl.NumberFormat('fr-FR').format(n))} F`
 const today = () => new Date().toISOString().slice(0, 10)
 export const exportName = (what: string) => `monmood-${what}-${today()}`
@@ -51,7 +51,7 @@ export function tableData<T>(spec: ExportSpec<T>): (string | number | null)[][] 
   return body
 }
 
-function download(blob: Blob, name: string) {
+export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -62,8 +62,8 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export async function exportExcel<T>(spec: ExportSpec<T>): Promise<void> {
-  const { default: writeXlsxFile } = await import('write-excel-file/browser')
+/** Feuille Excel d'un export : en-tête orange, montants au format « 9 000 », ligne de total en gras. */
+function sheetOf<T>(spec: ExportSpec<T>) {
   const header = spec.columns.map((c) => ({
     value: c.header,
     fontWeight: 'bold' as const,
@@ -81,17 +81,34 @@ export async function exportExcel<T>(spec: ExportSpec<T>): Promise<void> {
       return { value: String(v), type: String, ...bold }
     }),
   )
-  const blob = await writeXlsxFile([header, ...rows], {
-    sheet: spec.title.slice(0, 31),
+  return {
+    data: [header, ...rows],
+    sheet: spec.title.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31),
     columns: spec.columns.map((c) => ({ width: c.width ?? Math.max(10, Math.min(40, c.header.length + 4)) })),
     stickyRowsCount: 1,
-  }).toBlob()
+  }
+}
+
+export async function exportExcel<T>(spec: ExportSpec<T>): Promise<void> {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser')
+  const { data, ...options } = sheetOf(spec)
+  const blob = await writeXlsxFile(data, options).toBlob()
   download(blob, `${spec.filename}.xlsx`)
+}
+
+/** Classeur Excel à plusieurs onglets (un par partie, statistiques v6). Les feuilles vides sont omises. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function exportWorkbook(filename: string, specs: ExportSpec<any>[]): Promise<void> {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser')
+  const sheets = specs.filter((s) => s.rows.length > 0).map(sheetOf)
+  if (sheets.length === 0) throw new Error('Aucune donnée à exporter sur cette période.')
+  const blob = await writeXlsxFile(sheets).toBlob()
+  download(blob, `${filename}.xlsx`)
 }
 
 const logoCache = new Map<string, Promise<{ data: string; w: number; h: number }>>()
 /** Logo officiel en image intégrable (lu une fois par fichier). */
-function logo(url = logoUrl): Promise<{ data: string; w: number; h: number }> {
+export function logo(url = logoUrl): Promise<{ data: string; w: number; h: number }> {
   const cached = logoCache.get(url)
   if (cached) return cached
   const loaded: Promise<{ data: string; w: number; h: number }> = fetch(url)
@@ -114,9 +131,9 @@ function logo(url = logoUrl): Promise<{ data: string; w: number; h: number }> {
   return loaded
 }
 
-const ORANGE: [number, number, number] = [255, 122, 0]
-const INK: [number, number, number] = [17, 24, 39]
-const MUTED: [number, number, number] = [75, 85, 99]
+export const ORANGE: [number, number, number] = [255, 122, 0]
+export const INK: [number, number, number] = [17, 24, 39]
+export const MUTED: [number, number, number] = [75, 85, 99]
 
 export async function exportPdf<T>(spec: ExportSpec<T>): Promise<void> {
   const [{ jsPDF }, { autoTable }, lg] = await Promise.all([

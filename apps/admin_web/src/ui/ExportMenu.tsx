@@ -6,15 +6,26 @@ import { Icon } from './Icon'
  * Bouton « Exporter » : Excel (.xlsx) ou PDF. `load` fournit les lignes au moment de l'export (toutes les pages,
  * pas seulement celle affichée).
  */
+export interface ExportItem {
+  /** Étiquette courte du format (XLS, PDF, CSV). */
+  tag: string
+  label: string
+  hint?: string
+  run: () => Promise<unknown>
+}
+
 export function ExportMenu<T>({
   load,
   label = 'Exporter',
   extra,
+  items,
 }: {
-  load: () => Promise<ExportSpec<T>> | ExportSpec<T>
+  load?: () => Promise<ExportSpec<T>> | ExportSpec<T>
   label?: string
   /** Formats en plus (ex. CSV), affichés après Excel et PDF. */
   extra?: { label: string; run: () => Promise<unknown> }[]
+  /** Menu complet à la place d'Excel et PDF (statistiques : classeur, rapport, détail). */
+  items?: ExportItem[]
 }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -45,8 +56,11 @@ export function ExportMenu<T>({
       setBusy(false)
     }
   }
-  const excel = () => run('Excel', async () => exportExcel(await load()))
-  const pdf = () => run('PDF', async () => exportPdf(await load()))
+  const entries: ExportItem[] = items ?? [
+    { tag: 'XLS', label: 'Excel (.xlsx)', run: async () => load && exportExcel(await load()) },
+    { tag: 'PDF', label: 'PDF', run: async () => load && exportPdf(await load()) },
+    ...(extra ?? []).map((x) => ({ tag: x.label, label: x.label, run: x.run })),
+  ]
 
   return (
     <div className="v3-export" ref={box}>
@@ -64,23 +78,14 @@ export function ExportMenu<T>({
       </button>
       {open && (
         <ul className="v3-export__menu" role="menu">
-          <li role="none">
-            <button type="button" role="menuitem" onClick={() => void excel()}>
-              <span className="v3-export__tag v3-export__tag--xls">XLS</span>
-              Excel (.xlsx)
-            </button>
-          </li>
-          <li role="none">
-            <button type="button" role="menuitem" onClick={() => void pdf()}>
-              <span className="v3-export__tag v3-export__tag--pdf">PDF</span>
-              PDF
-            </button>
-          </li>
-          {extra?.map((x) => (
+          {entries.map((x) => (
             <li role="none" key={x.label}>
-              <button type="button" role="menuitem" onClick={() => void run(x.label, x.run)}>
-                <span className="v3-export__tag">{x.label}</span>
-                {x.label}
+              <button type="button" role="menuitem" onClick={() => void run(x.tag === 'XLS' ? 'Excel' : x.tag, x.run)}>
+                <span className={`v3-export__tag v3-export__tag--${x.tag.toLowerCase()}`}>{x.tag}</span>
+                <span className="v3-export__label">
+                  {x.label}
+                  {x.hint && <small>{x.hint}</small>}
+                </span>
               </button>
             </li>
           ))}

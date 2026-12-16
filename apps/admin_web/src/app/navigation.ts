@@ -29,6 +29,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'chart',
     anyOf: ['stats.read', 'orders.read'],
   },
+  {
+    path: '/statistiques',
+    label: 'Statistiques',
+    group: 'Pilotage',
+    icon: 'spark',
+    anyOf: ['stats.read', 'orders.read'],
+  },
   { path: '/commandes', label: 'Commandes', group: 'Ventes', icon: 'box', anyOf: ['orders.read'], badge: 'to_confirm' },
   {
     path: '/paiements',

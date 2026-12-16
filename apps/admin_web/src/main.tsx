@@ -29,6 +29,7 @@ import { PaymentsHub } from './features/payments/PaymentsHub'
 import { StockPage } from './features/catalog/StockPage'
 import { CustomersPage } from './features/customers/CustomersPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
+import { StatsPage } from './features/stats/StatsPage'
 import { LegalPage } from './features/legal/LegalPage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
@@ -70,6 +71,7 @@ const router = createBrowserRouter(
         { path: 'stock', element: <StockPage /> },
         { path: 'clients', element: <CustomersPage /> },
         { path: 'tableau-de-bord', element: <DashboardPage /> },
+        { path: 'statistiques', element: <StatsPage /> },
         // Ancienne adresse (lot 10.8) : les captures sont l'onglet par défaut de Paiements.
         { path: 'captures', element: <Navigate to="/paiements" replace /> },
         { path: 'retours', element: <ReturnsPage /> },
