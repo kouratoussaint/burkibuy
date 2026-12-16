@@ -29,8 +29,18 @@ class MobileMoneyMethod {
   final String number;
   final String? holder;
 
-  /// Code à composer (menu ou transfert), ex. *144*2#.
+  /// Modèle du code à composer : {numero} (8 chiffres) et {montant} sont remplacés, ex. *144*2*1*{numero}*{montant}#.
   final String? ussd;
+
+  /// Numéro sans indicatif ni espaces (67402044).
+  String get localDigits => localNumber.replaceAll(' ', '');
+
+  /// Code prêt à composer pour [amountFcfa].
+  String? dialCode(int amountFcfa) {
+    final t = ussd?.trim();
+    if (t == null || t.isEmpty) return null;
+    return t.replaceAll('{numero}', localDigits).replaceAll('{montant}', '$amountFcfa');
+  }
 
   String get label => code == 'orange_money' ? 'Orange Money' : 'Moov Money';
 

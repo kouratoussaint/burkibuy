@@ -29,17 +29,18 @@ class HelpCenterPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Material(
-            color: MmColors.tile,
-            borderRadius: BorderRadius.circular(14),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.chat_outlined, color: MmColors.successInk),
-                  title: const Text('Écrire à la boutique sur WhatsApp', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text('Réponse sous 48 heures ouvrées'),
-                  trailing: const Icon(Icons.chevron_right),
+          const _HelpHero(),
+          const SizedBox(height: 12),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: _ContactCard(
+                  key: const ValueKey('help-whatsapp'),
+                  icon: Icons.chat,
+                  color: const Color(0xFF25D366),
+                  title: 'WhatsApp',
+                  subtitle: 'Réponse sous 48 h',
                   onTap: () async {
                     final n = await ref.read(notificationsRepositoryProvider).supportWhatsapp().catchError((_) => null);
                     final ok =
@@ -52,17 +53,50 @@ class HelpCenterPage extends ConsumerWidget {
                     }
                   },
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.assignment_return_outlined),
-                  title: const Text('Retourner un article', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text('Ouvrez la commande, puis « Retourner un article » (7 jours après réception)'),
-                  onTap: () => context.go('/accueil'),
+              ),
+              Expanded(
+                child: _ContactCard(
+                  icon: Icons.call,
+                  color: MmColors.primary,
+                  title: 'Appeler',
+                  subtitle: '+226 67 40 20 44',
+                  onTap: () => ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: '+22667402044')),
                 ),
+              ),
+              Expanded(
+                child: _ContactCard(
+                  icon: Icons.mail_outline,
+                  color: const Color(0xFF2563EB),
+                  title: 'E-mail',
+                  subtitle: 'contact@fasosoft.com',
+                  onTap: () => ref.read(externalLinkLauncherProvider)(
+                    Uri(scheme: 'mailto', path: 'contact@fasosoft.com', query: 'subject=MON MOOD.'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Material(
+            color: MmColors.tile,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (icon, title, subtitle) in const [
+                  (Icons.local_shipping_outlined, 'Livraison', '24 h à Bobo-Dioulasso, 48 h dans les autres villes'),
+                  (Icons.payments_outlined, 'Paiement', 'À la réception, ou Orange Money et Moov Money'),
+                  (Icons.assignment_return_outlined, 'Retours', '7 jours après réception, depuis la commande'),
+                ])
+                  ListTile(
+                    leading: _IconBubble(icon: icon),
+                    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(subtitle),
+                  ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.policy_outlined),
-                  title: const Text('Conditions de vente et de retour'),
+                  leading: const _IconBubble(icon: Icons.policy_outlined),
+                  title: const Text('Conditions de vente et de retour', style: TextStyle(fontWeight: FontWeight.w600)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(LegalPage.routeFor(LegalIds.terms)),
                 ),
@@ -90,6 +124,7 @@ class HelpCenterPage extends ConsumerWidget {
                 children: [
                   for (final e in value)
                     ExpansionTile(
+                      leading: _IconBubble(icon: faqIcon(e.q), small: true),
                       title: Text(e.q, style: const TextStyle(fontWeight: FontWeight.w600)),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -104,6 +139,116 @@ class HelpCenterPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Icône d'une question selon son sujet.
+IconData faqIcon(String question) {
+  final q = question.toLowerCase();
+  if (q.contains('pai') || q.contains('payer')) return Icons.payments_outlined;
+  if (q.contains('livr') || q.contains('délai')) return Icons.local_shipping_outlined;
+  if (q.contains('retour') || q.contains('échange')) return Icons.assignment_return_outlined;
+  if (q.contains('suivre') || q.contains('suivi')) return Icons.timeline;
+  if (q.contains('annul')) return Icons.cancel_outlined;
+  if (q.contains('taille')) return Icons.straighten;
+  return Icons.help_outline;
+}
+
+class _IconBubble extends StatelessWidget {
+  const _IconBubble({required this.icon, this.small = false});
+
+  final IconData icon;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: small ? 34 : 40,
+    height: small ? 34 : 40,
+    decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(10)),
+    child: Icon(icon, size: small ? 18 : 22, color: MmColors.ink),
+  );
+}
+
+/// En-tête illustré du centre d'aide : composition d'icônes sur fond de la marque.
+class _HelpHero extends StatelessWidget {
+  const _HelpHero();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 132),
+    decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(16)),
+    clipBehavior: Clip.antiAlias,
+    child: Stack(
+      children: [
+        const Positioned(right: -18, top: -14, child: Icon(Icons.support_agent, size: 130, color: Color(0x33111827))),
+        const Positioned(right: 96, bottom: 8, child: Icon(Icons.forum_outlined, size: 40, color: Color(0x40111827))),
+        const Positioned(right: 70, top: 14, child: Icon(Icons.favorite, size: 22, color: Color(0x66FFFFFF))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 110, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Comment pouvons-nous\nvous aider ?',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, color: MmColors.ink),
+              ),
+              const SizedBox(height: 4),
+              const Text('L\'équipe MON MOOD. vous répond tous les jours.', style: TextStyle(color: MmColors.ink)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ContactCard extends StatelessWidget {
+  const _ContactCard({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: MmColors.tile,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: color,
+              child: Icon(icon, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: MmColors.inkMuted),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Demandes de retour d'une commande et bouton « Retourner un article » (7 jours après réception).

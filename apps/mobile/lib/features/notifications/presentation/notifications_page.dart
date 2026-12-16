@@ -207,6 +207,12 @@ class _NotificationRow extends StatelessWidget {
     'order.checking' => (Icons.fact_check_outlined, MmColors.info),
     'team.change_request' => (Icons.edit_note, MmColors.warning),
     'team.customer.created' => (Icons.person_outline, MmColors.primary),
+    'payment.received' => (Icons.payments_outlined, MmColors.success),
+    'payment.proof_rejected' => (Icons.receipt_long_outlined, MmColors.error),
+    'team.payment_proof' => (Icons.receipt_long_outlined, MmColors.warning),
+    'alert.back_in_stock' => (Icons.inventory_outlined, MmColors.success),
+    'alert.price_drop' => (Icons.trending_down, MmColors.discount),
+    'return.decided' || 'team.return_request' => (Icons.assignment_return_outlined, MmColors.info),
     _ => (Icons.receipt_long_outlined, MmColors.primary),
   };
 

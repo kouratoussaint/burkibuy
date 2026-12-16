@@ -38,7 +38,6 @@ void main() {
         'Avis clients',
         'Accueil et bannières',
         'Guides des tailles',
-        'Tarification',
         'Clients',
         'Livraisons',
         'Captures de paiement',
@@ -52,6 +51,7 @@ void main() {
         'Données de test',
       ]);
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
+      expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
     });
     test('22 modules (16 de l\'admin Web + 6 du jalon 10)', () => expect(adminModules, hasLength(22)));
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {

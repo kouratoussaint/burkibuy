@@ -381,6 +381,16 @@ class CatalogRepository {
     }
   });
 
+  /// Crée en une fois les variantes de taille (S à XXXXL) ; renvoie le nombre de variantes ajoutées.
+  Future<int> createSizeVariants(String productId, List<String> sizes, {String? colorName, String? colorHex}) =>
+      _guard(() async {
+        final n = await _client.rpc<int>(
+          'create_size_variants',
+          params: {'p_product_id': productId, 'p_sizes': sizes, 'p_color_name': colorName, 'p_color_hex': colorHex},
+        );
+        return n;
+      });
+
   Future<void> archiveVariant(String id) => _guard(() async {
     await _client
         .from('product_variants')

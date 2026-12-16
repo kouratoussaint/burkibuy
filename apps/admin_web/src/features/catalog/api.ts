@@ -171,7 +171,8 @@ export const variantSchema = z.object({
 export type Variant = z.infer<typeof variantSchema>
 export type VariantInput = Omit<Variant, 'id' | 'archived_at'> & { id?: string }
 
-const VARIANT_COLUMNS = 'id, product_id, sku, size, color_name, color_hex, material, availability, position, archived_at, price_fcfa, promo_price_fcfa'
+const VARIANT_COLUMNS =
+  'id, product_id, sku, size, color_name, color_hex, material, availability, position, archived_at, price_fcfa, promo_price_fcfa'
 
 export async function listVariants(productId: string): Promise<Variant[]> {
   const { data, error } = await supabase
@@ -217,6 +218,24 @@ export async function setVariantAvailability(id: string, availability: Variant['
 }
 
 /** Une variante s'archive (les commandes futures y feront référence) au lieu d'être supprimée. */
+/** Tailles proposées pour la création automatique des variantes. */
+export const AUTO_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'] as const
+
+/** Crée en une fois les variantes de taille ; renvoie le nombre ajouté (tailles existantes ignorées). */
+export async function createSizeVariants(
+  productId: string,
+  sizes: readonly string[],
+  colorName?: string,
+): Promise<number> {
+  const { data, error } = await supabase.rpc('create_size_variants', {
+    p_product_id: productId,
+    p_sizes: sizes,
+    p_color_name: colorName || null,
+  })
+  if (error) throw new Error(toFrench(error))
+  return z.number().parse(data)
+}
+
 export async function archiveVariant(id: string): Promise<void> {
   const { error } = await supabase
     .from('product_variants')
@@ -277,7 +296,10 @@ export async function uploadMedia(params: {
   }
 }
 
-export async function updateMedia(id: string, patch: Partial<Pick<Media, 'kind' | 'variant_id' | 'alt_text' | 'position'>>) {
+export async function updateMedia(
+  id: string,
+  patch: Partial<Pick<Media, 'kind' | 'variant_id' | 'alt_text' | 'position'>>,
+) {
   const { error } = await supabase.from('product_media').update(patch).eq('id', id)
   fail(error)
 }

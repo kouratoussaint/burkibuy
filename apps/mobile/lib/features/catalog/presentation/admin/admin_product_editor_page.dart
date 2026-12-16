@@ -434,6 +434,34 @@ class _VariantsTile extends ConsumerWidget {
       }
     }
 
+    Future<void> sizes() async {
+      final picked = await showModalBottomSheet<({List<String> sizes, String? color})>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        backgroundColor: MmColors.tile,
+        builder: (_) => const SizeVariantsSheet(),
+      );
+      if (picked == null || !context.mounted) return;
+      try {
+        final n = await ref
+            .read(catalogRepositoryProvider)
+            .createSizeVariants(product.id, picked.sizes, colorName: picked.color);
+        ref
+          ..invalidate(adminVariantsProvider(product.id))
+          ..invalidate(adminProductsProvider);
+        if (context.mounted) {
+          MmToast.show(
+            context,
+            n == 0 ? 'Ces tailles existent déjà.' : '$n variante${n > 1 ? 's' : ''} créée${n > 1 ? 's' : ''}.',
+            kind: MmBannerKind.success,
+          );
+        }
+      } on CatalogFailure catch (e) {
+        if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+      }
+    }
+
     return MmTile(
       title: 'Variantes (${list.length})',
       icon: Icons.style_outlined,
@@ -443,6 +471,12 @@ class _VariantsTile extends ConsumerWidget {
         label: const Text('Ajouter'),
       ),
       children: [
+        OutlinedButton.icon(
+          key: const ValueKey('size-variants'),
+          onPressed: sizes,
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('Créer les tailles S à XXXXL'),
+        ),
         if (variants.isLoading) const LinearProgressIndicator(color: MmColors.primary),
         if (variants.hasError)
           const MmBanner(kind: MmBannerKind.error, message: 'Chargement des variantes impossible.'),
@@ -982,3 +1016,80 @@ int? parseFcfa(String input) {
 }
 
 String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+/// Tailles proposées pour la création automatique des variantes.
+const autoSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];
+
+/// Choix des tailles (toutes cochées) et, au besoin, d'une couleur commune.
+class SizeVariantsSheet extends StatefulWidget {
+  const SizeVariantsSheet({super.key});
+
+  @override
+  State<SizeVariantsSheet> createState() => _SizeVariantsSheetState();
+}
+
+class _SizeVariantsSheetState extends State<SizeVariantsSheet> {
+  final _selected = {...autoSizes};
+  final _color = TextEditingController();
+
+  @override
+  void dispose() {
+    _color.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text('Créer les tailles', style: Theme.of(context).textTheme.titleLarge),
+        const Text('Une variante par taille cochée ; les tailles déjà présentes sont ignorées.'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final s in autoSizes)
+              FilterChip(
+                key: ValueKey('size-$s'),
+                label: Text(s),
+                selected: _selected.contains(s),
+                selectedColor: MmColors.primary,
+                onSelected: (on) => setState(() => on ? _selected.add(s) : _selected.remove(s)),
+              ),
+          ],
+        ),
+        TextField(
+          controller: _color,
+          decoration: const InputDecoration(
+            labelText: 'Couleur commune (facultatif)',
+            hintText: 'Ex. Noir',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        FilledButton(
+          key: const ValueKey('size-variants-create'),
+          style: FilledButton.styleFrom(
+            backgroundColor: MmColors.primary,
+            foregroundColor: MmColors.onPrimary,
+            minimumSize: const Size.fromHeight(48),
+            shape: const StadiumBorder(),
+          ),
+          onPressed: _selected.isEmpty
+              ? null
+              : () => Navigator.pop(context, (
+                  sizes: [
+                    for (final s in autoSizes)
+                      if (_selected.contains(s)) s,
+                  ],
+                  color: _color.text.trim().isEmpty ? null : _color.text.trim(),
+                )),
+          child: Text('Créer ${_selected.length} variante${_selected.length > 1 ? 's' : ''}'),
+        ),
+      ],
+    ),
+  );
+}

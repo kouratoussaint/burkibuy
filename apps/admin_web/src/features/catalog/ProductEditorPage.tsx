@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   archiveVariant,
+  AUTO_SIZES,
+  createSizeVariants,
   createProduct,
   dayToInstant,
   deleteMedia,
@@ -182,7 +184,12 @@ function Editor({ product }: { product: Product | null }) {
           </label>
           <label className="mm-field">
             <span>Famille (facultatif)</span>
-            <input maxLength={40} placeholder="Ex. textile, accessoire, objet" value={kind} onChange={(e) => setKind(e.target.value)} />
+            <input
+              maxLength={40}
+              placeholder="Ex. textile, accessoire, objet"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+            />
           </label>
         </div>
         <label className="mm-field">
@@ -206,12 +213,28 @@ function Editor({ product }: { product: Product | null }) {
         <div className="mm-grid-2">
           <label className="mm-field">
             <span>Prix de vente (FCFA)</span>
-            <input inputMode="numeric" placeholder="Ex. 5000" value={price} aria-invalid={Boolean(priceError)} onChange={(e) => setPrice(e.target.value)} />
-            {priceError ? <small className="mm-error-text">{priceError}</small> : <small className="mm-muted">Sans prix, l’article n’est pas en vente.</small>}
+            <input
+              inputMode="numeric"
+              placeholder="Ex. 5000"
+              value={price}
+              aria-invalid={Boolean(priceError)}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+            {priceError ? (
+              <small className="mm-error-text">{priceError}</small>
+            ) : (
+              <small className="mm-muted">Sans prix, l’article n’est pas en vente.</small>
+            )}
           </label>
           <label className="mm-field">
             <span>Prix promotionnel (facultatif)</span>
-            <input inputMode="numeric" placeholder="L’ancien prix s’affiche barré" value={promo} aria-invalid={Boolean(promoError)} onChange={(e) => setPromo(e.target.value)} />
+            <input
+              inputMode="numeric"
+              placeholder="L’ancien prix s’affiche barré"
+              value={promo}
+              aria-invalid={Boolean(promoError)}
+              onChange={(e) => setPromo(e.target.value)}
+            />
             {promoError && <small className="mm-error-text">{promoError}</small>}
           </label>
           <label className="mm-field">
@@ -223,7 +246,9 @@ function Editor({ product }: { product: Product | null }) {
             <input type="date" value={promoEnd} onChange={(e) => setPromoEnd(e.target.value)} />
           </label>
         </div>
-        <p className="mm-muted">Une variante peut avoir son propre prix (fiche de la variante). Dates vides : promotion immédiate et sans fin.</p>
+        <p className="mm-muted">
+          Une variante peut avoir son propre prix (fiche de la variante). Dates vides : promotion immédiate et sans fin.
+        </p>
       </section>
 
       {product ? (
@@ -233,7 +258,9 @@ function Editor({ product }: { product: Product | null }) {
         </>
       ) : (
         <div className="mm-tile">
-          <p className="mm-muted">Enregistrez le produit pour ajouter ses variantes (tailles, couleurs) et ses photos.</p>
+          <p className="mm-muted">
+            Enregistrez le produit pour ajouter ses variantes (tailles, couleurs) et ses photos.
+          </p>
         </div>
       )}
 
@@ -270,7 +297,17 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
     onSuccess: invalidate,
   })
   const archive = useMutation({ mutationFn: (v: Variant) => archiveVariant(v.id), onSuccess: invalidate })
-  const error = variants.error ?? toggle.error ?? archive.error
+  const [sizesNotice, setSizesNotice] = useState<string | null>(null)
+  const sizes = useMutation({
+    mutationFn: () => createSizeVariants(product.id, AUTO_SIZES),
+    onSuccess: (n) => {
+      setSizesNotice(
+        n === 0 ? 'Ces tailles existent déjà.' : `${n} variante${n > 1 ? 's' : ''} créée${n > 1 ? 's' : ''}.`,
+      )
+      return invalidate()
+    },
+  })
+  const error = variants.error ?? toggle.error ?? archive.error ?? sizes.error
 
   return (
     <section className="mm-tile mm-stack" aria-labelledby="variants-title">
@@ -279,17 +316,32 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
           Variantes ({variants.data?.length ?? 0})
         </h2>
         <span className="mm-spacer" />
+        <button
+          type="button"
+          className="mm-button mm-button--secondary"
+          disabled={sizes.isPending}
+          onClick={() => sizes.mutate()}
+        >
+          Créer les tailles S à XXXXL
+        </button>
         <button type="button" className="mm-button mm-button--secondary" onClick={() => setEditing('new')}>
           + Ajouter une variante
         </button>
       </div>
+      {sizesNotice && (
+        <p role="status" className="mm-banner mm-banner--success">
+          {sizesNotice}
+        </p>
+      )}
       {error && (
         <p role="alert" className="mm-banner mm-banner--error">
           {error.message}
         </p>
       )}
       {variants.data?.length === 0 ? (
-        <p className="mm-muted">Aucune variante : ajoutez au moins une taille ou une couleur pour que le produit soit commandable.</p>
+        <p className="mm-muted">
+          Aucune variante : ajoutez au moins une taille ou une couleur pour que le produit soit commandable.
+        </p>
       ) : (
         <div className="mm-table-wrap">
           <table className="mm-table">
@@ -309,7 +361,9 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
                 <tr key={v.id}>
                   <td>{v.size ?? '—'}</td>
                   <td>
-                    {v.color_hex && <span className="mm-swatch" style={{ background: v.color_hex }} aria-hidden="true" />}
+                    {v.color_hex && (
+                      <span className="mm-swatch" style={{ background: v.color_hex }} aria-hidden="true" />
+                    )}
                     {v.color_name ?? '—'}
                   </td>
                   <td>{v.material ?? '—'}</td>
@@ -330,7 +384,9 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
                         aria-label={`Disponibilité de ${v.sku}`}
                       />
                       <span className="mm-switch__track" aria-hidden="true" />
-                      <span className="mm-switch__label">{v.availability === 'available' ? 'Disponible' : 'Indisponible'}</span>
+                      <span className="mm-switch__label">
+                        {v.availability === 'available' ? 'Disponible' : 'Indisponible'}
+                      </span>
                     </label>
                   </td>
                   <td className="mm-actions">
@@ -341,7 +397,8 @@ function VariantsSection({ product, productSlug }: { product: Product; productSl
                       type="button"
                       className="mm-button mm-button--ghost"
                       onClick={() => {
-                        if (window.confirm(`Retirer la variante ${v.sku} ? Elle restera dans l'historique.`)) archive.mutate(v)
+                        if (window.confirm(`Retirer la variante ${v.sku} ? Elle restera dans l'historique.`))
+                          archive.mutate(v)
                       }}
                     >
                       Retirer
@@ -432,15 +489,30 @@ function VariantDialog(props: {
         <div className="mm-grid-2">
           <label className="mm-field">
             <span>Taille</span>
-            <input maxLength={20} placeholder="Ex. M, XL, 11 oz" value={size} onChange={(e) => setSize(e.target.value)} />
+            <input
+              maxLength={20}
+              placeholder="Ex. M, XL, 11 oz"
+              value={size}
+              onChange={(e) => setSize(e.target.value)}
+            />
           </label>
           <label className="mm-field">
             <span>Matière (facultatif)</span>
-            <input maxLength={80} placeholder="Ex. 100 % coton" value={material} onChange={(e) => setMaterial(e.target.value)} />
+            <input
+              maxLength={80}
+              placeholder="Ex. 100 % coton"
+              value={material}
+              onChange={(e) => setMaterial(e.target.value)}
+            />
           </label>
           <label className="mm-field">
             <span>Couleur</span>
-            <input maxLength={40} placeholder="Ex. Blanc" value={colorName} onChange={(e) => setColorName(e.target.value)} />
+            <input
+              maxLength={40}
+              placeholder="Ex. Blanc"
+              value={colorName}
+              onChange={(e) => setColorName(e.target.value)}
+            />
           </label>
           <label className="mm-field">
             <span>Code couleur</span>
@@ -464,14 +536,21 @@ function VariantDialog(props: {
         <div className="mm-grid-2">
           <label className="mm-field">
             <span>Prix propre (facultatif)</span>
-            <input inputMode="numeric" placeholder="Sinon celui de l’article" value={vPrice} onChange={(e) => setVPrice(e.target.value)} />
+            <input
+              inputMode="numeric"
+              placeholder="Sinon celui de l’article"
+              value={vPrice}
+              onChange={(e) => setVPrice(e.target.value)}
+            />
           </label>
           <label className="mm-field">
             <span>Promotion propre (facultatif)</span>
             <input inputMode="numeric" value={vPromo} onChange={(e) => setVPromo(e.target.value)} />
           </label>
         </div>
-        {vPriceInvalid && <small className="mm-error-text">Montants en FCFA ; la promotion doit être inférieure au prix.</small>}
+        {vPriceInvalid && (
+          <small className="mm-error-text">Montants en FCFA ; la promotion doit être inférieure au prix.</small>
+        )}
         <label className="mm-field">
           <span>Référence (SKU)</span>
           <input
@@ -483,7 +562,9 @@ function VariantDialog(props: {
               setSku(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))
             }}
           />
-          <small className="mm-muted">Proposée automatiquement à partir du produit, de la taille et de la couleur.</small>
+          <small className="mm-muted">
+            Proposée automatiquement à partir du produit, de la taille et de la couleur.
+          </small>
         </label>
         {save.error && (
           <p role="alert" className="mm-banner mm-banner--error">
@@ -586,11 +667,18 @@ function MediaSection({ product }: { product: Product }) {
             if (files.length) upload.mutate(files)
           }}
         />
-        <button type="button" className="mm-button" disabled={upload.isPending} onClick={() => inputRef.current?.click()}>
+        <button
+          type="button"
+          className="mm-button"
+          disabled={upload.isPending}
+          onClick={() => inputRef.current?.click()}
+        >
           {upload.isPending ? 'Envoi…' : '+ Ajouter des fichiers'}
         </button>
       </div>
-      <p className="mm-muted">Les photos sont réduites à 1600 px (WebP) avant l'envoi pour rester légères sur mobile.</p>
+      <p className="mm-muted">
+        Les photos sont réduites à 1600 px (WebP) avant l'envoi pour rester légères sur mobile.
+      </p>
       {error && (
         <p role="alert" className="mm-banner mm-banner--error">
           {error.message}
