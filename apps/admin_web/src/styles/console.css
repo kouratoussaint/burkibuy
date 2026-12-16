@@ -3234,3 +3234,15 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.sg-editor .mm-field input,
+.sg-editor .mm-field select,
+.sg-editor .mm-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.sg-editor select.mm-input {
+  height: 42px;
+  padding: 0 12px;
+  line-height: normal;
+}
