@@ -75,3 +75,46 @@ String? normalizeHex(String input) {
   final v = input.trim().replaceFirst('#', '').toUpperCase();
   return RegExp(r'^[0-9A-F]{6}$').hasMatch(v) ? '#$v' : null;
 }
+
+// --- Tailles, couleurs et stock à la création (D72) ----------------------------
+typedef BuilderColor = ({String name, String hex});
+
+/// Variante à créer : taille et couleur facultatives, quantité initiale en stock.
+typedef VariantDraft = ({String? size, String? colorName, String? colorHex, int quantity});
+
+Map<String, dynamic> variantDraftJson(VariantDraft d) => {
+  'size': d.size,
+  'color_name': d.colorName,
+  'color_hex': d.colorHex,
+  'quantity': d.quantity,
+};
+
+/// Clé d'une case de la grille des quantités (taille × couleur).
+String comboKey(String? size, String? color) => '${size ?? ''}|${(color ?? '').trim().toLowerCase()}';
+
+/// Couleurs nommées, sans doublon (le nom fait foi, casse ignorée).
+List<BuilderColor> cleanColors(List<BuilderColor> colors) {
+  final seen = <String>{};
+  return [
+    for (final c in colors)
+      if (c.name.trim().isNotEmpty && seen.add(c.name.trim().toLowerCase())) (name: c.name.trim(), hex: c.hex),
+  ];
+}
+
+/// Une variante par combinaison taille × couleur ; sans taille : une par couleur ; sans couleur : une par taille ;
+/// ni l'un ni l'autre : une variante unique. Mêmes règles que la console Web (helpers.ts).
+List<VariantDraft> builderVariants(List<String> sizes, List<BuilderColor> colors, Map<String, int> quantities) {
+  final ss = sizes.isEmpty ? <String?>[null] : <String?>[...sizes];
+  final named = cleanColors(colors);
+  final cs = named.isEmpty ? <BuilderColor?>[null] : <BuilderColor?>[...named];
+  return [
+    for (final c in cs)
+      for (final s in ss)
+        (
+          size: s,
+          colorName: c?.name,
+          colorHex: c == null ? null : normalizeHex(c.hex),
+          quantity: (quantities[comboKey(s, c?.name)] ?? 0).clamp(0, 100000),
+        ),
+  ];
+}
