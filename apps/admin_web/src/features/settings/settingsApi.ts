@@ -45,6 +45,8 @@ export interface ShopSettings {
   announcementsWeekly: string
   growthThreshold: string
   cancelThreshold: string
+  /** Marge brute à surveiller si elle baisse de plus de N points (P2-B). */
+  marginDrop: string
   identity: ShopIdentity
   loyalty: LoyaltyDraft
 }
@@ -151,6 +153,7 @@ export async function getSettings(): Promise<ShopSettings> {
     announcementsWeekly: num(v['announcements.weekly_max'], 2),
     growthThreshold: num(v['stats.growth_threshold'], 10),
     cancelThreshold: num(v['stats.cancel_threshold'], 10),
+    marginDrop: num(v['stats.margin_drop_pts'], 5),
     identity: identity(rec(v['shop.identity'])),
     loyalty: toLoyaltyDraft(parseLoyalty(v['loyalty.config'])),
   }
@@ -279,6 +282,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
       'announcements.weekly_max': int('Annonces par semaine', s.announcementsWeekly),
       'stats.growth_threshold': int('Forte hausse', s.growthThreshold),
       'stats.cancel_threshold': int('Annulations à surveiller', s.cancelThreshold),
+      'stats.margin_drop_pts': int('Baisse de marge à surveiller', s.marginDrop, 1),
       'loyalty.config': fromLoyaltyDraft(s.loyalty),
       'shop.identity': {
         name: s.identity.name.trim() || 'MON MOOD.',

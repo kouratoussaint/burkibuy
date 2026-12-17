@@ -10,6 +10,7 @@ import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/features/profile/data/profile_repository.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
 import 'package:monmood/features/stats/data/loyalty_stats.dart';
+import 'package:monmood/features/stats/data/profit.dart';
 import 'package:monmood/features/stats/data/stats.dart';
 import 'package:monmood/features/stats/data/stats_export.dart';
 import 'package:monmood/features/stats/presentation/stats_page.dart';
@@ -299,6 +300,7 @@ void main() {
         ProviderScope(
           overrides: [
             statsRepositoryProvider.overrideWithValue(repo),
+            profitProvider.overrideWith((ref, q) async => Profit.fromJson(_profitJson)),
             loyaltyStatsProvider.overrideWith((ref, q) async {
               loyaltyQueries.add(q);
               return LoyaltyStats.fromJson(loyaltyJson);
@@ -327,6 +329,30 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('group-week')));
       await tester.pumpAndSettle();
       verify(() => repo.load(DateTime(2026, 12, 10), DateTime(2026, 12, 16), StatsGroup.week)).called(1);
+    });
+
+    testWidgets('P2-B : onglet Bénéfice (stats.finance), coût inconnu signalé, chiffres dans le rapport', (
+      tester,
+    ) async {
+      await pump(tester, {'stats.read', 'stats.finance'});
+      await tester.tap(find.byKey(const ValueKey('stats-tab-profit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('profit-card')), findsOneWidget);
+      expect(find.text('72 800 F'), findsWidgets);
+      expect(find.text('130 800 F · 43,3 %'), findsOneWidget);
+      expect(find.byKey(const ValueKey('profit-unknown')), findsOneWidget);
+      expect(find.text('T-shirt Wend Kuuni'), findsOneWidget);
+      expect(find.text('coût inconnu'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stats-tab-report')));
+      await tester.pumpAndSettle();
+      expect(find.text('Marge brute'), findsOneWidget);
+      expect(find.text('Bénéfice'), findsNWidgets(2), reason: 'onglet et chiffre clé');
+      expect(find.text('Marge brute en hausse de 2 points.'), findsOneWidget);
+    });
+
+    testWidgets('P2-B : sans stats.finance, pas d’onglet Bénéfice', (tester) async {
+      await pump(tester, {'stats.read'}, finance: false);
+      expect(find.byKey(const ValueKey('stats-tab-profit')), findsNothing);
     });
 
     testWidgets('sans stats.finance : aucun montant', (tester) async {
@@ -399,3 +425,61 @@ void main() {
     });
   });
 }
+
+const _profitPeriod = {
+  'sales_fcfa': 318500,
+  'orders': 38,
+  'delivery_fees_fcfa': 0,
+  'items_sales_fcfa': 318500,
+  'known_sales_fcfa': 302000,
+  'unknown_sales_fcfa': 16500,
+  'unknown_pieces': 6,
+  'pieces': 102,
+  'cost_fcfa': 171200,
+  'gross_margin_fcfa': 130800,
+  'margin_pct': 43.3,
+  'expenses_fcfa': 58000,
+  'expenses_count': 6,
+  'profit_fcfa': 72800,
+  'by_category': [
+    {'name': 'T-shirts', 'sales_fcfa': 268000, 'margin_fcfa': 108600, 'margin_pct': 40.5},
+  ],
+  'products': [
+    {
+      'id': 'p1',
+      'name': 'T-shirt Burkina Fière',
+      'thumb': null,
+      'pieces': 32,
+      'sales_fcfa': 128000,
+      'margin_fcfa': 56100,
+      'margin_pct': 43.8,
+      'unknown': false,
+    },
+    {
+      'id': 'p5',
+      'name': 'T-shirt Wend Kuuni',
+      'thumb': null,
+      'pieces': 4,
+      'sales_fcfa': 14000,
+      'margin_fcfa': null,
+      'margin_pct': null,
+      'unknown': true,
+    },
+  ],
+  'unknown_products': [
+    {'id': 'p5', 'name': 'T-shirt Wend Kuuni'},
+  ],
+  'expenses_by_category': [
+    {'name': 'Loyer', 'amount_fcfa': 35000},
+  ],
+};
+
+final _profitJson = <String, dynamic>{
+  'from': '2026-12-01',
+  'to': '2026-12-16',
+  'prev_from': '2026-11-15',
+  'prev_to': '2026-11-30',
+  'margin_drop_pts': 5,
+  'current': _profitPeriod,
+  'previous': {..._profitPeriod, 'margin_pct': 41.3, 'profit_fcfa': 63800},
+};

@@ -17,6 +17,8 @@ import '../../features/orders/presentation/admin/admin_deliveries_page.dart';
 import '../../features/admin/presentation/admin_settings_page.dart';
 import '../../features/admin/presentation/admin_test_data_page.dart';
 import '../../features/reviews/presentation/admin_reviews_page.dart';
+import '../../features/expenses/presentation/expenses_page.dart';
+import '../../features/purchases/presentation/suppliers_pages.dart';
 import '../../features/notifications/presentation/admin_notifications_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/orders/presentation/admin/admin_new_order_page.dart';
@@ -221,6 +223,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AdminOrdersPage(initialStatus: state.uri.queryParameters['statut']),
       ),
       GoRoute(path: AdminReviewsPage.route, builder: (_, _) => const AdminReviewsPage()),
+      GoRoute(path: AdminExpensesPage.route, builder: (_, _) => const AdminExpensesPage()),
+      GoRoute(path: AdminSuppliersPage.route, builder: (_, _) => const AdminSuppliersPage()),
+      GoRoute(
+        path: AdminSupplierPage.route,
+        builder: (_, state) => AdminSupplierPage(supplierId: state.pathParameters['id']!),
+      ),
       GoRoute(path: AdminTestDataPage.route, builder: (_, _) => const AdminTestDataPage()),
       GoRoute(path: AdminSettingsPage.route, builder: (_, _) => const AdminSettingsPage()),
       GoRoute(path: AdminDeliveriesPage.route, builder: (_, _) => const AdminDeliveriesPage()),

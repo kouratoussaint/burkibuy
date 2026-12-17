@@ -16,6 +16,7 @@ import '../../payments/payment_logos.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/stats.dart';
 import '../data/loyalty_stats.dart';
+import '../data/profit.dart';
 import '../data/stats_export.dart';
 
 final statsRepositoryProvider = Provider<StatsRepository>((ref) => StatsRepository(ref.watch(supabaseClientProvider)));
@@ -26,6 +27,10 @@ final statsProvider = FutureProvider.autoDispose.family<Stats, StatsQuery>(
   (ref, q) => ref.watch(statsRepositoryProvider).load(q.from, q.to, q.group),
 );
 
+final profitProvider = FutureProvider.autoDispose.family<Profit, ({DateTime from, DateTime to})>(
+  (ref, q) => loadProfit(ref.watch(supabaseClientProvider), q.from, q.to),
+);
+
 final loyaltyStatsProvider = FutureProvider.autoDispose.family<LoyaltyStats, ({DateTime from, DateTime to})>(
   (ref, q) => loadLoyaltyStats(ref.watch(supabaseClientProvider), q.from, q.to),
 );
@@ -34,6 +39,7 @@ enum StatsTab {
   sales('Ventes'),
   clients('Clients'),
   loyalty('Fidélité'),
+  profit('Bénéfice'),
   report('Rapport');
 
   const StatsTab(this.label);
@@ -64,6 +70,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
   StatsPeriod _sales = StatsPeriod.week;
   StatsPeriod _clients = StatsPeriod.month;
   StatsPeriod _loyalty = StatsPeriod.month;
+  StatsPeriod _profit = StatsPeriod.calendar;
   StatsPeriod _report = StatsPeriod.calendar;
   StatsGroup? _group;
 
@@ -71,6 +78,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
     StatsTab.sales => _sales,
     StatsTab.clients => _clients,
     StatsTab.loyalty => _loyalty,
+    StatsTab.profit => _profit,
     StatsTab.report => _report,
   };
 
@@ -104,12 +112,18 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
         ),
       );
     }
+    final finance = perms.value?.contains('stats.finance') ?? false;
+    if (_tab == StatsTab.profit && !finance) _tab = StatsTab.sales;
     final q = _query;
     final isLoyalty = _tab == StatsTab.loyalty;
-    // L'onglet Fidélité a ses propres chiffres : les statistiques de ventes ne sont pas chargées pour lui.
-    final data = isLoyalty ? const AsyncValue<Stats>.loading() : ref.watch(statsProvider(q));
+    final isProfit = _tab == StatsTab.profit;
+    // Les onglets Fidélité et Bénéfice ont leurs propres chiffres : les statistiques de ventes ne sont pas chargées.
+    final data = isLoyalty || isProfit ? const AsyncValue<Stats>.loading() : ref.watch(statsProvider(q));
     final stats = data.value;
     final loyalty = isLoyalty ? ref.watch(loyaltyStatsProvider((from: q.from, to: q.to))) : null;
+    final profit = finance && (isProfit || _tab == StatsTab.report)
+        ? ref.watch(profitProvider((from: q.from, to: q.to)))
+        : null;
     return Scaffold(
       backgroundColor: MmColors.background,
       appBar: AppBar(
@@ -121,6 +135,8 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
             icon: const Icon(Icons.share_outlined),
             onPressed: isLoyalty
                 ? (loyalty?.value == null ? null : () => _shareLoyalty(loyalty!.value!))
+                : isProfit
+                ? (profit?.value == null ? null : () => _shareProfit(profit!.value!))
                 : stats == null
                 ? null
                 : () => _openExport(stats),
@@ -133,7 +149,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: FilledButton.icon(
                   key: const ValueKey('stats-share-pdf'),
-                  onPressed: () => _share(stats, pdf: true, parts: StatsPart.defaults),
+                  onPressed: () => _share(stats, pdf: true, parts: StatsPart.defaults, profit: profit?.value),
                   icon: const Icon(Icons.share_outlined),
                   label: const Text('Partager le PDF'),
                 ),
@@ -144,13 +160,22 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
         color: MmColors.primary,
         onRefresh: () => isLoyalty
             ? ref.refresh(loyaltyStatsProvider((from: q.from, to: q.to)).future)
+            : isProfit
+            ? ref.refresh(profitProvider((from: q.from, to: q.to)).future)
             : ref.refresh(statsProvider(q).future),
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: _Segmented(value: _tab, onChanged: (t) => setState(() => _tab = t)),
+              child: _Segmented(
+                value: _tab,
+                tabs: [
+                  for (final t in StatsTab.values)
+                    if (t != StatsTab.profit || finance) t,
+                ],
+                onChanged: (t) => setState(() => _tab = t),
+              ),
             ),
             SizedBox(
               height: 40,
@@ -161,6 +186,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                   for (final p in switch (_tab) {
                     StatsTab.sales => StatsPeriod.sales,
                     StatsTab.clients || StatsTab.loyalty => StatsPeriod.clients,
+                    StatsTab.profit => StatsPeriod.profit,
                     StatsTab.report => StatsPeriod.report,
                   })
                     Padding(
@@ -184,6 +210,8 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                               _clients = p;
                             case StatsTab.loyalty:
                               _loyalty = p;
+                            case StatsTab.profit:
+                              _profit = p;
                             case StatsTab.report:
                               _report = p;
                           }
@@ -193,7 +221,20 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 ],
               ),
             ),
-            if (loyalty != null)
+            if (profit != null && isProfit)
+              switch (profit) {
+                AsyncData(:final value) => _ProfitView(pr: value),
+                AsyncError(:final error) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: MmErrorState(
+                    message: mmErrorMessage(error, 'Chargement impossible.'),
+                    offline: mmIsOffline(error),
+                    onRetry: () => ref.invalidate(profitProvider((from: q.from, to: q.to))),
+                  ),
+                ),
+                _ => const MmListSkeleton(rows: 4, thumbnail: false),
+              }
+            else if (loyalty != null)
               switch (loyalty) {
                 AsyncData(:final value) => _LoyaltyView(l: value),
                 AsyncError(:final error) => Padding(
@@ -220,8 +261,13 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 _ => switch (_tab) {
                   StatsTab.sales => _SalesView(s: stats, onGroup: (g) => setState(() => _group = g)),
                   StatsTab.clients => _ClientsView(s: stats),
-                  StatsTab.report => _ReportView(s: stats, periodName: _period.label, author: _author),
-                  StatsTab.loyalty => const SizedBox.shrink(),
+                  StatsTab.report => _ReportView(
+                    s: stats,
+                    periodName: _period.label,
+                    author: _author,
+                    profit: profit?.value,
+                  ),
+                  StatsTab.loyalty || StatsTab.profit => const SizedBox.shrink(),
                 },
               },
           ],
@@ -230,7 +276,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
     );
   }
 
-  Future<void> _share(Stats s, {required bool pdf, required Set<StatsPart> parts}) async {
+  Future<void> _share(Stats s, {required bool pdf, required Set<StatsPart> parts, Profit? profit}) async {
     try {
       final orders = parts.contains(StatsPart.orders) && s.canFinance
           ? await ref.read(statsRepositoryProvider).ordersReport(s.from, s.to)
@@ -245,6 +291,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
           parts: parts,
           orders: orders,
           rules: reportRules(ref),
+          profit: profit,
         );
         await shareBytes(bytes, '$name.pdf', pdfMime, subject: 'Rapport de la boutique');
       } else {
@@ -264,6 +311,15 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
     }
   }
 
+  Future<void> _shareProfit(Profit pr) async {
+    try {
+      final name = exportName('benefice', widget.now);
+      await shareBytes(buildProfitWorkbook(pr, name), '$name.xlsx', xlsxMime, subject: 'Statistiques · Bénéfice');
+    } catch (e) {
+      if (mounted) MmToast.show(context, 'Export impossible : ${mmErrorMessage(e, '$e')}', kind: MmBannerKind.error);
+    }
+  }
+
   Future<void> _openExport(Stats s) async {
     final choice = await showModalBottomSheet<(bool, Set<StatsPart>)>(
       context: context,
@@ -277,9 +333,10 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
 
 // ------------------------------------------------------------------------------------------------ Éléments communs
 class _Segmented extends StatelessWidget {
-  const _Segmented({required this.value, required this.onChanged});
+  const _Segmented({required this.value, required this.tabs, required this.onChanged});
 
   final StatsTab value;
+  final List<StatsTab> tabs;
   final ValueChanged<StatsTab> onChanged;
 
   @override
@@ -292,7 +349,7 @@ class _Segmented extends StatelessWidget {
     ),
     child: Row(
       children: [
-        for (final t in StatsTab.values)
+        for (final t in tabs)
           Expanded(
             child: Semantics(
               selected: t == value,
@@ -309,9 +366,18 @@ class _Segmented extends StatelessWidget {
                     color: t == value ? MmColors.ink : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: Text(
-                    t.label,
-                    style: TextStyle(fontWeight: FontWeight.w600, color: t == value ? Colors.white : MmColors.inkMuted),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        t.label,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: t == value ? Colors.white : MmColors.inkMuted,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1456,15 +1522,16 @@ class _ClientsView extends ConsumerWidget {
 
 // ------------------------------------------------------------------------------------------------ Rapport
 class _ReportView extends ConsumerWidget {
-  const _ReportView({required this.s, required this.periodName, this.author});
+  const _ReportView({required this.s, required this.periodName, this.author, this.profit});
 
   final Stats s;
   final String periodName;
   final String? author;
+  final Profit? profit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final r = buildReport(s, periodName, reportRules(ref));
+    final r = buildReport(s, periodName, reportRules(ref), profit);
     final c = s.current;
     final p = s.previous;
     final tiles = <(String, String, Trend?)>[
@@ -1492,6 +1559,7 @@ class _ReportView extends ConsumerWidget {
         c.rating == null ? '—' : '${fmt(c.rating!, 1)} / 5',
         trend(c.rating, p.rating, TrendKind.rating),
       ),
+      ...profitTiles(profit),
     ];
     Widget box(String title, List<String> items, Color bg, Color dot) => Container(
       padding: const EdgeInsets.all(12),
@@ -1875,6 +1943,210 @@ class _LoyaltyView extends StatelessWidget {
                             Text(fcfaOr(x.discountFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ],
                         ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ Bénéfice (P2-B)
+/// Statistiques › Bénéfice (maquette P2B-M-Benefice validée le 17/12/2026, D101) : stats.finance.
+class _ProfitView extends StatelessWidget {
+  const _ProfitView({required this.pr});
+
+  final Profit pr;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = pr.current;
+    final p = pr.previous;
+    Widget line(String label, String value, {Color? color, bool strong = false, bool top = false}) => Container(
+      padding: EdgeInsets.symmetric(vertical: strong ? 7 : 5),
+      decoration: top
+          ? BoxDecoration(
+              border: Border(
+                top: BorderSide(color: strong ? MmColors.border : MmColors.background, width: strong ? 2 : 1),
+              ),
+            )
+          : null,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: strong ? 15 : 14,
+                fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
+                color: strong ? MmColors.ink : MmColors.inkMuted,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(fontSize: strong ? 15 : 14, fontWeight: FontWeight.w700, color: color ?? MmColors.ink),
+          ),
+        ],
+      ),
+    );
+    final profitColor = c.profit < 0 ? _red : MmColors.successInk;
+    final profitTrend = p.profit > 0 ? trend(c.profit, p.profit) : null;
+    final expTotal = c.expenses > 0 ? c.expenses : 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: Text(
+            'vs ${rangeLabel(pr.prevFrom, pr.prevTo)}',
+            style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+          ),
+        ),
+        Container(
+          key: const ValueKey('profit-card'),
+          margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Bénéfice', style: TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        fcfaOr(c.profit),
+                        style: TextStyle(
+                          fontFamily: MmFonts.heading,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          color: profitColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Padding(padding: const EdgeInsets.only(bottom: 6), child: _TrendText(profitTrend)),
+                ],
+              ),
+              line('Ventes terminées', fcfaOr(c.sales)),
+              line('Coût des articles vendus', '− ${fcfaOr(c.cost)}'),
+              line(
+                'Marge brute',
+                '${fcfaOr(c.grossMargin)}${c.marginPct != null ? ' · ${fmt(c.marginPct!, 1)} %' : ''}',
+                color: MmColors.successInk,
+                top: true,
+              ),
+              if (c.unknownSales > 0) line('Ventes sans prix d’achat', '− ${fcfaOr(c.unknownSales)}'),
+              line('Dépenses', '− ${fcfaOr(c.expenses)}'),
+              line('Bénéfice', fcfaOr(c.profit), color: profitColor, strong: true, top: true),
+              const SizedBox(height: 4),
+              Text(
+                '${c.orders} commande${c.orders > 1 ? 's' : ''} livrée${c.orders > 1 ? 's' : ''} ou retirée'
+                '${c.orders > 1 ? 's' : ''} et payée${c.orders > 1 ? 's' : ''} · ${c.pieces} pièce${c.pieces > 1 ? 's' : ''}'
+                ' · ${c.expensesCount} dépense${c.expensesCount > 1 ? 's' : ''}',
+                style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+              ),
+            ],
+          ),
+        ),
+        if (c.unknownPieces > 0)
+          Container(
+            key: const ValueKey('profit-unknown'),
+            margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: _amberSoft, borderRadius: BorderRadius.circular(14)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, size: 16, color: Color(0xFF92400E)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${fcfaOr(c.unknownSales)} de ventes sans prix d’achat (${c.unknownPieces} pièce'
+                    '${c.unknownPieces > 1 ? 's' : ''}) : hors marge et bénéfice, jamais comptées à 0. '
+                    'Renseignez leur prix d’achat sur la fiche article.',
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        _Section(
+          icon: Icons.emoji_events_outlined,
+          title: 'Articles les plus rentables',
+          child: c.products.isEmpty
+              ? const Text('Aucune vente terminée sur la période.', style: TextStyle(color: MmColors.inkMuted))
+              : Column(
+                  children: [
+                    for (final x in c.products.take(8))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(x.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                  Text(
+                                    '${x.pieces} pièce${x.pieces > 1 ? 's' : ''} · ${fcfaOr(x.sales)}',
+                                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (x.unknown)
+                              const MmStatusPill(label: 'coût inconnu', kind: MmPillKind.warn)
+                            else
+                              Text(
+                                fcfaOr(x.margin),
+                                style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.successInk),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+        if (c.byCategory.isNotEmpty)
+          _Section(
+            icon: Icons.grid_view_outlined,
+            title: 'Marge par catégorie',
+            child: Column(
+              children: [
+                for (final x in c.byCategory)
+                  _Bar(
+                    label: x.name,
+                    value: fcfaOr(x.margin),
+                    sub: x.pct == null ? null : '${fmt(x.pct!)} %',
+                    share: pct(
+                      x.margin < 0 ? 0 : x.margin,
+                      c.byCategory.first.margin <= 0 ? 1 : c.byCategory.first.margin,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        _Section(
+          icon: Icons.receipt_long_outlined,
+          title: 'Dépenses par catégorie',
+          child: c.expensesByCategory.isEmpty
+              ? const Text('Aucune dépense sur la période.', style: TextStyle(color: MmColors.inkMuted))
+              : Column(
+                  children: [
+                    for (final x in c.expensesByCategory)
+                      _Bar(
+                        label: x.name,
+                        value: fcfaOr(x.amount),
+                        sub: '${pct(x.amount, expTotal)} %',
+                        share: pct(x.amount, expTotal),
+                        dark: true,
                       ),
                   ],
                 ),

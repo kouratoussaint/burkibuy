@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
+import 'profit.dart';
 
 /// Statistiques v6 (maquettes ST-M validées le 16/12/2026, D71) : RPC admin_stats, mêmes calculs et mêmes règles de
 /// rapport que la console Web (apps/admin_web/src/features/stats/statsApi.ts). Montants nuls sans stats.finance,
@@ -307,6 +308,7 @@ enum StatsPeriod {
   static const sales = [today, week, month, calendar, year];
   static const clients = [week, month, calendar, year];
   static const report = [thisWeek, calendar, lastMonth, year];
+  static const profit = [week, calendar, lastMonth, year];
 
   (DateTime, DateTime) range(DateTime now) {
     final t = DateTime(now.year, now.month, now.day);
@@ -484,7 +486,8 @@ typedef ReportRules = ({int growth, int cancel, int relaunchDays});
 const defaultReportRules = (growth: 10, cancel: 10, relaunchDays: 60);
 
 /// Rapport de la boutique : phrases construites par des règles fixes sur les chiffres, identiques à la console Web.
-StatsReport buildReport(Stats s, String periodName, [ReportRules rules = defaultReportRules]) {
+StatsReport buildReport(Stats s, String periodName, [ReportRules rules = defaultReportRules, Profit? profit]) {
+  final pl = profitReportLines(profit);
   final c = s.current;
   final p = s.previous;
   final strengths = <String>[];
@@ -523,6 +526,7 @@ StatsReport buildReport(Stats s, String periodName, [ReportRules rules = default
   } else if (c.orders > p.orders && p.orders > 0) {
     strengths.add('Commandes en hausse : ${c.orders} contre ${p.orders}.');
   }
+  strengths.addAll(pl.strengths);
   final pk = peak(s);
   if (pk != null && pk.orders >= 2) {
     strengths.add('Le ${pk.day.toLowerCase()} vers ${pk.slot} concentre le plus de commandes.');
@@ -548,6 +552,7 @@ StatsReport buildReport(Stats s, String periodName, [ReportRules rules = default
       '${(s.handedOverUnpaidFcfa ?? 0) > 0 ? ', dont ${fcfaOr(s.handedOverUnpaidFcfa)} de commandes déjà remises.' : '.'}',
     );
   }
+  watch.addAll(pl.watch);
   if ((s.stockAlerts ?? 0) > 0) {
     final n = s.stockAlerts!;
     final out = s.stockOut ?? 0;

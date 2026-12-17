@@ -19,6 +19,7 @@ import '../../domain/catalog_helpers.dart';
 import 'admin_catalog_page.dart';
 import 'catalog_admin_providers.dart';
 import 'admin_stock_list.dart' show StockBoxes, StockSheet;
+import '../../../purchases/presentation/product_cost_tile.dart';
 
 /// Fiche produit de l'admin Android (création et modification). Pas de maquette dédiée :
 /// composants validés (tuiles UI-01, barre d'actions UI-02), comme la fiche de l'admin Web.
@@ -720,6 +721,11 @@ class _EditorState extends ConsumerState<_Editor> {
                 _sizePricesBlock(),
               ],
             ),
+            if (p != null) ...[
+              const SizedBox(height: MmSpace.s4),
+              ProductCostTile(productId: p.id),
+              ProductReceiptsTile(productId: p.id),
+            ],
           ],
         ),
       ),

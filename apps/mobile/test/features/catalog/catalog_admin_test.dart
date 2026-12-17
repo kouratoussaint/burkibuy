@@ -11,10 +11,13 @@ import 'package:monmood/features/catalog/domain/catalog_helpers.dart';
 import 'package:monmood/features/catalog/presentation/admin/admin_catalog_page.dart';
 import 'package:monmood/features/catalog/presentation/admin/admin_product_editor_page.dart';
 import 'package:monmood/features/catalog/presentation/admin/catalog_admin_providers.dart';
+import 'package:monmood/features/purchases/data/purchases_repository.dart';
 
 class _MockRepo extends Mock implements CatalogRepository {}
 
 class _MockStock extends Mock implements StockRepository {}
+
+class _MockPurchases extends Mock implements PurchasesRepository {}
 
 const _tshirt = ProductSummary(
   id: 'p1',
@@ -55,9 +58,33 @@ void main() {
     late _MockRepo repo;
     late _MockStock stock;
     var perms = <String>{'catalog.manage', 'stock.read', 'stock.manage'};
+    late _MockPurchases purchases;
 
     setUp(() {
       perms = {'catalog.manage', 'stock.read', 'stock.manage'};
+      purchases = _MockPurchases();
+      when(
+        () => purchases.suppliers(
+          search: any(named: 'search'),
+          includeInactive: any(named: 'includeInactive'),
+        ),
+      ).thenAnswer(
+        (_) async => (
+          canManage: true,
+          canFinance: false,
+          items: const [Supplier(id: 's1', name: 'Atelier Wend Panga', active: true, receipts: 0)],
+        ),
+      );
+      when(
+        () => purchases.receive(
+          productId: any(named: 'productId'),
+          quantity: any(named: 'quantity'),
+          supplierId: any(named: 'supplierId'),
+          unitCost: any(named: 'unitCost'),
+          invoiceRef: any(named: 'invoiceRef'),
+          invoicePath: any(named: 'invoicePath'),
+        ),
+      ).thenAnswer((_) async {});
       repo = _MockRepo();
       stock = _MockStock();
       when(
@@ -121,6 +148,7 @@ void main() {
           overrides: [
             catalogRepositoryProvider.overrideWithValue(repo),
             stockRepositoryProvider.overrideWithValue(stock),
+            purchasesRepositoryProvider.overrideWithValue(purchases),
             myPermissionsProvider.overrideWith((ref) async => perms),
           ],
           child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
@@ -345,7 +373,6 @@ void main() {
     });
 
     testWidgets('Stock : une ligne par article ; réception sur l\'article', (tester) async {
-      when(() => stock.receive('p1', 10, null)).thenAnswer((_) async {});
       await pump(tester, AdminCatalogPage.route);
       await tester.tap(find.text('Stocks'));
       await tester.pumpAndSettle();
@@ -360,9 +387,44 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Disponible'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('stock-value')), '10');
+      // P2-B : sans « Statistiques financières », pas de coût unitaire.
+      expect(find.byKey(const ValueKey('receipt-unit-cost')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('stock-save')));
       await tester.pumpAndSettle();
-      verify(() => stock.receive('p1', 10, null)).called(1);
+      verify(() => purchases.receive(productId: 'p1', quantity: 10)).called(1);
+    });
+
+    testWidgets('P2-B : réception avec fournisseur et coût, aperçu du coût moyen pondéré', (tester) async {
+      perms = {'stock.read', 'stock.manage', 'stats.finance'};
+      when(() => purchases.costs('p1')).thenAnswer(
+        (_) async => const ProductCosts(
+          productId: 'p1',
+          canEdit: false,
+          onHand: 8,
+          sizes: [],
+          unknownSold: 0,
+          receipts: [],
+          cost: 2400,
+        ),
+      );
+      await pump(tester, AdminCatalogPage.route);
+      await tester.tap(find.text('Stocks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('T-shirt unisexe'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('stock-value')), '20');
+      await tester.tap(find.byKey(const ValueKey('receipt-supplier')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Atelier Wend Panga').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('receipt-unit-cost')), '2700');
+      await tester.pumpAndSettle();
+      // (8 × 2 400 + 20 × 2 700) ÷ 28 = 2 614 F
+      expect(find.text('Nouveau prix d’achat : 2 614 F'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('stock-save')));
+      await tester.tap(find.byKey(const ValueKey('stock-save')));
+      await tester.pumpAndSettle();
+      verify(() => purchases.receive(productId: 'p1', quantity: 20, supplierId: 's1', unitCost: 2700)).called(1);
     });
 
     testWidgets('Stock : inventaire d\'un article depuis la barre du bas', (tester) async {

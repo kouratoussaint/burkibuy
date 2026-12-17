@@ -12,6 +12,10 @@ import '../../../../design_system/tokens.g.dart';
 import '../../data/catalog_repository.dart';
 import 'admin_catalog_page.dart' show ProductThumb;
 import 'catalog_admin_providers.dart';
+import '../../../../core/supabase/providers.dart';
+import '../../../payments/mobile_money_widgets.dart' show PickedProof, proofPickerProvider;
+import '../../../purchases/data/purchases_repository.dart';
+import '../../../stats/data/stats.dart' show fcfaOr;
 
 const _red = Color(0xFFB91C1C);
 const _amber = Color(0xFFFEF3C7);
@@ -344,6 +348,13 @@ class _StockSheetState extends ConsumerState<StockSheet> {
   late StockAction _action = widget.initial;
   late final _value = TextEditingController(text: _initialText(widget.initial));
   final _note = TextEditingController();
+  // Réception (P2-B) : fournisseur, coût unitaire (« Statistiques financières »), facture.
+  final _unitCost = TextEditingController();
+  final _invoice = TextEditingController();
+  final _newSupplier = TextEditingController();
+  String? _supplierId;
+  bool _addSupplier = false;
+  PickedProof? _photo;
   bool _saving = false;
   String? _error;
 
@@ -357,7 +368,15 @@ class _StockSheetState extends ConsumerState<StockSheet> {
   void dispose() {
     _value.dispose();
     _note.dispose();
+    _unitCost.dispose();
+    _invoice.dispose();
+    _newSupplier.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final p = await ref.read(proofPickerProvider)(camera: true).catchError((_) => null);
+    if (p != null && mounted) setState(() => _photo = p);
   }
 
   void _select(StockAction a) => setState(() {
@@ -385,7 +404,23 @@ class _StockSheetState extends ConsumerState<StockSheet> {
     try {
       switch (_action) {
         case StockAction.receive:
-          await repo.receive(widget.row.productId, n, note);
+          final purchases = ref.read(purchasesRepositoryProvider);
+          var supplierId = _supplierId;
+          if (_addSupplier && _newSupplier.text.trim().isNotEmpty) {
+            supplierId = await purchases.saveSupplier(name: _newSupplier.text.trim());
+          }
+          final photo = _photo;
+          await purchases.receive(
+            productId: widget.row.productId,
+            quantity: n,
+            supplierId: supplierId,
+            unitCost: int.tryParse(_unitCost.text.trim()),
+            invoiceRef: _invoice.text.trim().isEmpty ? null : _invoice.text.trim(),
+            invoicePath: photo == null ? null : await purchases.upload('invoices', photo.bytes, photo.extension),
+          );
+          ref
+            ..invalidate(productCostsProvider(widget.row.productId))
+            ..invalidate(suppliersProvider);
         case StockAction.count:
           await repo.count(widget.row.productId, n, note);
         case StockAction.threshold:
@@ -397,6 +432,128 @@ class _StockSheetState extends ConsumerState<StockSheet> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Champs de la réception (maquette P2B-M-Reception) : fournisseur, quantité (champ commun), coût unitaire,
+  /// facture et sa photo ; aperçu du nouveau prix d'achat (coût moyen pondéré).
+  Widget _receiptFields() {
+    final finance = ref.watch(myPermissionsProvider).value?.contains('stats.finance') ?? false;
+    final suppliers = ref.watch(suppliersProvider('')).value;
+    final costs = finance ? ref.watch(productCostsProvider(widget.row.productId)).value : null;
+    final qty = int.tryParse(_value.text.trim());
+    final unit = int.tryParse(_unitCost.text.trim());
+    final preview = finance && qty != null && qty > 0 && unit != null
+        ? weightedCost(widget.row.onHand, costs?.cost, qty, unit)
+        : null;
+    final active = [
+      for (final s in suppliers?.items ?? const <Supplier>[])
+        if (s.active) s,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: MmSpace.s3),
+        if (_addSupplier)
+          TextField(
+            key: const ValueKey('receipt-new-supplier'),
+            controller: _newSupplier,
+            maxLength: 80,
+            decoration: const InputDecoration(labelText: 'Nouveau fournisseur'),
+          )
+        else
+          DropdownButtonFormField<String?>(
+            key: const ValueKey('receipt-supplier'),
+            initialValue: _supplierId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Fournisseur'),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Sans fournisseur')),
+              for (final s in active) DropdownMenuItem<String?>(value: s.id, child: Text(s.name)),
+            ],
+            onChanged: (v) => setState(() => _supplierId = v),
+          ),
+        if (suppliers?.canManage ?? false)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('receipt-toggle-supplier'),
+              onPressed: () => setState(() {
+                _addSupplier = !_addSupplier;
+                _supplierId = null;
+              }),
+              child: Text(_addSupplier ? 'Choisir dans la liste' : '+ Nouveau fournisseur'),
+            ),
+          ),
+        if (finance)
+          TextField(
+            key: const ValueKey('receipt-unit-cost'),
+            controller: _unitCost,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(9)],
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: 'Coût unitaire',
+              suffixText: 'F',
+              helperText: qty != null && unit != null ? 'Total : ${fcfaOr(qty * unit)}' : null,
+            ),
+          ),
+        const SizedBox(height: MmSpace.s2),
+        TextField(
+          key: const ValueKey('receipt-invoice'),
+          controller: _invoice,
+          maxLength: 60,
+          decoration: const InputDecoration(labelText: 'N° de facture (facultatif)'),
+        ),
+        InkWell(
+          key: const ValueKey('receipt-photo'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: _pickPhoto,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              border: Border.all(color: MmColors.border, width: 1.5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.photo_camera_outlined, color: MmColors.inkMuted),
+                const SizedBox(width: 8),
+                Expanded(child: Text(_photo == null ? 'Photo de la facture' : 'Photo de la facture jointe')),
+                Text(
+                  _photo == null ? 'Ajouter' : 'Changer',
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.discount),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (preview != null)
+          Container(
+            key: const ValueKey('receipt-preview'),
+            margin: const EdgeInsets.only(top: MmSpace.s3),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: _greenSoft, borderRadius: BorderRadius.circular(12)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Nouveau prix d’achat : ${fcfaOr(preview)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  'Coût moyen pondéré · total ${fcfaOr(qty! * unit!)} · stock ${widget.row.onHand + qty}',
+                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                ),
+              ],
+            ),
+          ),
+        if (!finance)
+          const Padding(
+            padding: EdgeInsets.only(top: MmSpace.s2),
+            child: Text(
+              'Le coût unitaire demande « Statistiques financières » : la réception ajoute le stock sans coût.',
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -458,7 +615,8 @@ class _StockSheetState extends ConsumerState<StockSheet> {
                       : null,
                 ),
               ),
-              if (_action != StockAction.threshold) ...[
+              if (_action == StockAction.receive) _receiptFields(),
+              if (_action == StockAction.count) ...[
                 const SizedBox(height: MmSpace.s3),
                 TextField(
                   controller: _note,

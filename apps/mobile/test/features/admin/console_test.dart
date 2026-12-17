@@ -69,7 +69,9 @@ void main() {
       expect(all.expand((g) => g.$2).map((m) => m.label), isNot(contains('Personnalisation')));
       expect(consoleMenuFor({'zones.manage'}, personalization: true).single.$2.single.label, 'Personnalisation');
       // Tuile « Stock » : ouvre la section Stocks du catalogue pour qui lit le stock.
-      expect(consoleMenuFor({'stock.read'}).single.$2.single.route, consoleStockRoute);
+      expect(consoleMenuFor({'stock.read'}).single.$2.map((m) => m.route), [consoleStockRoute, '/admin/fournisseurs']);
+      // P2-B : Dépenses avec la permission « Dépenses ».
+      expect(consoleMenuFor({'expenses.manage'}).single.$2.single.route, '/admin/depenses');
       expect(consoleTileLabels[consoleStockRoute], 'Stock');
     });
   });

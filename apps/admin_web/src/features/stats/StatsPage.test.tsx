@@ -130,11 +130,17 @@ describe('Statistiques v6', () => {
     expect(screen.getByText('3 articles sous leur seuil, dont 1 épuisé.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Télécharger le PDF/ }))
     await waitFor(() =>
-      expect(exp.statsReportPdf).toHaveBeenCalledWith(statsFixture, 'Ce mois', 'Koura Moussa', {
-        growth: 10,
-        cancel: 10,
-        relaunchDays: 60,
-      }),
+      expect(exp.statsReportPdf).toHaveBeenCalledWith(
+        statsFixture,
+        'Ce mois',
+        'Koura Moussa',
+        {
+          growth: 10,
+          cancel: 10,
+          relaunchDays: 60,
+        },
+        null,
+      ),
     )
   })
 
