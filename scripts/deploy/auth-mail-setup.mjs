@@ -1,8 +1,11 @@
 // E-mails de compte par Brevo (D96, maquette EC-M-Compte validée le 17/12/2026) : confirmation de l'adresse, mot de
 // passe oublié, changement d'adresse, en français, avec le logo officiel, même mise en page que les autres e-mails.
-// Lancé par le workflow « deploy » après les migrations. Sans le secret GitHub BREVO_SMTP_KEY, rien n'est changé :
-// Supabase continue d'envoyer ses e-mails par défaut. Textes fixes (non modifiables dans la console : il faudrait donner
-// au serveur une clé d'administration de tout le projet).
+// Lancé par le workflow « deploy » après les migrations. Deux cas :
+// - SMTP déjà réglé à la main dans Supabase (17/12/2026 : Brevo configuré par le porteur de projet) : ses réglages
+//   (serveur, identifiant, clé, expéditeur) sont gardés tels quels ; seuls les modèles en français avec le logo sont posés.
+// - Secret GitHub BREVO_SMTP_KEY présent : le SMTP Brevo est réglé par ce script, puis les modèles.
+// Sinon, rien n'est changé. Textes fixes (non modifiables dans la console : il faudrait donner au serveur une clé
+// d'administration de tout le projet).
 // Identifiant SMTP lu dans le compte Brevo avec BREVO_API_KEY ; adresse d'expédition : celle réglée dans la console
 // (Paramètres › E-mails à l'administrateur). Clé SMTP jamais affichée.
 // Essai local du rendu : node scripts/deploy/auth-mail-setup.mjs --dry
@@ -57,12 +60,6 @@ const token = process.env.SUPABASE_ACCESS_TOKEN
 const smtpKey = (process.env.BREVO_SMTP_KEY ?? '').trim()
 const apiKey = (process.env.BREVO_API_KEY ?? '').trim()
 if (!ref || !token) throw new Error('SUPABASE_PROJECT_REF et SUPABASE_ACCESS_TOKEN sont requis.')
-if (!smtpKey) {
-  console.log('Secret BREVO_SMTP_KEY absent : e-mails de compte envoyés par Supabase (rien à faire).')
-  process.exit(0)
-}
-console.log(`::add-mask::${smtpKey}`)
-if (!apiKey) throw new Error('BREVO_API_KEY est requis pour lire l’identifiant SMTP du compte Brevo.')
 
 const supa = (path, init = {}) =>
   fetch(`https://api.supabase.com/v1/projects/${ref}${path}`, {
@@ -73,6 +70,24 @@ const supa = (path, init = {}) =>
     return res.json()
   })
 const query = (sql) => supa('/database/query', { method: 'POST', body: JSON.stringify({ query: sql, read_only: false }) })
+const markBrevo = () => query("update public.app_settings set value = 'true' where key = 'client_email.account_smtp'")
+
+const current = await supa('/config/auth')
+const hours = Math.max(1, Math.round(Number(current.mailer_otp_exp ?? 3600) / 3600))
+
+if (!smtpKey) {
+  if (!current.smtp_host) {
+    console.log('Ni SMTP réglé dans Supabase ni secret BREVO_SMTP_KEY : e-mails de compte par défaut (rien à faire).')
+    process.exit(0)
+  }
+  // SMTP réglé à la main : on n'y touche pas, on pose seulement les modèles.
+  await supa('/config/auth', { method: 'PATCH', body: JSON.stringify(templates(hours)) })
+  if (/brevo|sendinblue/i.test(String(current.smtp_host))) await markBrevo()
+  console.log(`✓ SMTP déjà réglé (${current.smtp_host}) : gardé ; modèles des e-mails de compte en français avec le logo.`)
+  process.exit(0)
+}
+console.log(`::add-mask::${smtpKey}`)
+if (!apiKey) throw new Error('BREVO_API_KEY est requis pour lire l’identifiant SMTP du compte Brevo.')
 
 const account = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': apiKey, Accept: 'application/json' } })
 if (!account.ok) throw new Error(`Compte Brevo illisible (${account.status}).`)
@@ -86,8 +101,6 @@ if (!sender) {
   process.exit(0)
 }
 
-const current = await supa('/config/auth')
-const hours = Math.max(1, Math.round(Number(current.mailer_otp_exp ?? 3600) / 3600))
 await supa('/config/auth', {
   method: 'PATCH',
   body: JSON.stringify({
@@ -100,5 +113,5 @@ await supa('/config/auth', {
     ...templates(hours),
   }),
 })
-await query("update public.app_settings set value = 'true' where key = 'client_email.account_smtp'")
+await markBrevo()
 console.log(`✓ E-mails de compte envoyés par Brevo depuis ${sender}, en français avec le logo.`)
