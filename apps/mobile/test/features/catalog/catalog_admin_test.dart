@@ -139,6 +139,21 @@ void main() {
       expect(find.text('Brouillon'), findsWidgets);
     });
 
+    testWidgets('actions groupées (C6) : appui long, sélection, publication', (tester) async {
+      when(() => repo.bulkProducts(any(), any(), categoryId: any(named: 'categoryId')))
+          .thenAnswer((_) async => (done: 2, skipped: const <String>[]));
+      await pump(tester, AdminCatalogPage.route);
+      await tester.longPress(find.text('T-shirt unisexe'));
+      await tester.pump();
+      await tester.tap(find.text('Mug blanc'));
+      await tester.pump();
+      expect(find.text('2 sélectionnés'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bulk-publish')));
+      await tester.pumpAndSettle();
+      verify(() => repo.bulkProducts(['p1', 'p2'], 'publish', categoryId: null)).called(1);
+      expect(find.byKey(const ValueKey('bulk-bar')), findsNothing);
+    });
+
     testWidgets('filtre par statut', (tester) async {
       await pump(tester, AdminCatalogPage.route);
       await tester.tap(find.text('Brouillons'));

@@ -175,6 +175,9 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
   Timer? _debounce;
   String _query = '';
   PublicationStatus? _status;
+  // Lot C6 : sélection (appui long) pour les actions groupées.
+  final _selected = <String>{};
+  bool _bulkBusy = false;
 
   @override
   void dispose() {
@@ -184,6 +187,48 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
   }
 
   ProductFilter get _filter => (search: _query, status: _status);
+
+  void _toggle(String id) => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id));
+
+  Future<void> _bulk(String action) async {
+    String? category;
+    if (action == 'category') {
+      final cats = await ref.read(adminCategoriesProvider.future);
+      if (!mounted) return;
+      final picked = await showDialog<String>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: const Text('Nouvelle catégorie'),
+          children: [
+            SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Sans catégorie')),
+            for (final cat in cats)
+              SimpleDialogOption(onPressed: () => Navigator.pop(c, cat.id), child: Text(cat.name)),
+          ],
+        ),
+      );
+      if (picked == null) return;
+      category = picked.isEmpty ? null : picked;
+    }
+    setState(() => _bulkBusy = true);
+    try {
+      final r = await ref
+          .read(catalogRepositoryProvider)
+          .bulkProducts(_selected.toList(), action, categoryId: category);
+      ref.invalidate(adminProductsProvider);
+      if (!mounted) return;
+      setState(_selected.clear);
+      MmToast.show(
+        context,
+        '${r.done} article${r.done > 1 ? 's' : ''} traité${r.done > 1 ? 's' : ''}.'
+        '${r.skipped.isEmpty ? '' : ' Sans prix, non publiés : ${r.skipped.join(', ')}.'}',
+        kind: MmBannerKind.success,
+      );
+    } catch (e) {
+      if (mounted) MmToast.show(context, e.toString(), kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _bulkBusy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,6 +272,35 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
             ],
           ),
           const SizedBox(height: MmSpace.s3),
+          if (_selected.isNotEmpty) ...[
+            MmTile(
+              key: const ValueKey('bulk-bar'),
+              title: '${_selected.length} sélectionné${_selected.length > 1 ? 's' : ''}',
+              icon: Icons.checklist,
+              trailing: TextButton(onPressed: () => setState(_selected.clear), child: const Text('Effacer')),
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (action, label) in const [
+                      ('publish', 'Publier'),
+                      ('draft', 'Brouillon'),
+                      ('archive', 'Archiver'),
+                      ('duplicate', 'Dupliquer'),
+                      ('category', 'Catégorie…'),
+                    ])
+                      OutlinedButton(
+                        key: ValueKey('bulk-$action'),
+                        onPressed: _bulkBusy ? null : () => _bulk(action),
+                        child: Text(label),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: MmSpace.s3),
+          ],
           ...switch (products) {
             AsyncData(:final value) when value.isEmpty => [
               const MmTile(
@@ -240,10 +314,14 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
                 _ProductTile(
                   product: p,
                   imageUrl: p.thumbPath == null ? null : repo.publicUrl(p.thumbPath!),
-                  onTap: () async {
-                    await context.push(AdminProductEditorPage.routeFor(p.id));
-                    ref.invalidate(adminProductsProvider);
-                  },
+                  selected: _selected.contains(p.id),
+                  onLongPress: () => _toggle(p.id),
+                  onTap: _selected.isNotEmpty
+                      ? () => _toggle(p.id)
+                      : () async {
+                          await context.push(AdminProductEditorPage.routeFor(p.id));
+                          ref.invalidate(adminProductsProvider);
+                        },
                 ),
                 const SizedBox(height: MmSpace.s3),
               ],
@@ -268,23 +346,36 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
 }
 
 class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.product, required this.imageUrl, required this.onTap});
+  const _ProductTile({
+    required this.product,
+    required this.imageUrl,
+    required this.onTap,
+    this.onLongPress,
+    this.selected = false,
+  });
 
   final ProductSummary product;
   final String? imageUrl;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(MmRadius.tile), boxShadow: MmShadows.light),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(MmRadius.tile),
+        boxShadow: MmShadows.light,
+        border: selected ? Border.all(color: MmColors.primary, width: 2) : null,
+      ),
       child: Material(
-        color: MmColors.tile,
+        color: selected ? MmColors.iconTint : MmColors.tile,
         borderRadius: BorderRadius.circular(MmRadius.tile),
         child: InkWell(
           borderRadius: BorderRadius.circular(MmRadius.tile),
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Padding(
             padding: const EdgeInsets.all(MmSpace.s3),
             child: Row(
@@ -348,7 +439,10 @@ class _ProductTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+                Icon(
+                  selected ? Icons.check_circle : Icons.chevron_right,
+                  color: selected ? MmColors.primary : MmColors.inkMuted,
+                ),
               ],
             ),
           ),

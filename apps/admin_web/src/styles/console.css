@@ -3737,3 +3737,19 @@ body {
 .cash-day .mm-input {
   height: 36px;
 }
+
+/* Actions groupées sur les articles (lot C6) */
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bulk-bar .mm-banner {
+  flex-basis: 100%;
+  margin: 0;
+}
+.bulk-check {
+  width: 36px;
+  text-align: center;
+}

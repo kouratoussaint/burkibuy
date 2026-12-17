@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   deleteDraftProduct: vi.fn(),
   saveCategory: vi.fn(),
   deleteCategory: vi.fn(),
+  bulkProducts: vi.fn(),
 }))
 const stock = vi.hoisted(() => ({ stockByProduct: vi.fn(), stockOverview: vi.fn() }))
 vi.mock('./stockApi', async (importOriginal) => ({
@@ -121,5 +122,15 @@ describe('Catalogue – Produits (maquette 09)', () => {
     permissions.add('stock.read')
     renderPage()
     expect(await screen.findByText('stock bas')).toBeInTheDocument()
+  })
+
+  it('actions groupées (C6) : sélection puis publication', async () => {
+    api.bulkProducts.mockResolvedValue({ done: 1, skipped: [] })
+    renderPage()
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sélectionner T-shirt unisexe' }))
+    expect(screen.getByText('1 sélectionné')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Publier' }))
+    await waitFor(() => expect(api.bulkProducts).toHaveBeenCalledWith([tshirt.id], 'publish', null))
+    expect(await screen.findByText('1 article publié.')).toBeInTheDocument()
   })
 })
