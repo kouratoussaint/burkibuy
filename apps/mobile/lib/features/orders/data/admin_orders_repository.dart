@@ -148,8 +148,8 @@ class AdminOrderDetail {
     this.quickMessages = const [],
     this.channel = 'app',
     this.createdByName,
-    this.discountFcfa = 0,
-    this.promoCode,
+    this.canEdit = false,
+    this.editLines = const [],
   });
 
   factory AdminOrderDetail.fromJson(Map<String, dynamic> j) {
@@ -166,8 +166,19 @@ class AdminOrderDetail {
       canDecideChanges: j['can_decide_changes'] as bool? ?? false,
       channel: j['channel'] as String? ?? 'app',
       createdByName: j['created_by_name'] as String?,
-      discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
-      promoCode: j['promo_code'] as String?,
+      canEdit: j['can_edit'] as bool? ?? false,
+      editLines: [
+        for (final l in (j['edit_lines'] as List? ?? const []).cast<Map<String, dynamic>>())
+          NewOrderLine(
+            productId: l['product_id'] as String,
+            productName: l['product_name'] as String,
+            variantId: l['variant_id'] as String,
+            color: l['color'] as String?,
+            size: l['size'] as String?,
+            quantity: (l['quantity'] as num).toInt(),
+            totalFcfa: 0,
+          ),
+      ],
       transitions: [
         for (final t in (j['transitions'] as List? ?? const []).cast<Map<String, dynamic>>())
           (
@@ -205,9 +216,9 @@ class AdminOrderDetail {
   final String channel;
   final String? createdByName;
 
-  /// Remise sur la commande (C2 remise manuelle, C3 code promo).
-  final int discountFcfa;
-  final String? promoCode;
+  /// Lot C2 : modifiable avant la préparation, avec ses lignes actuelles.
+  final bool canEdit;
+  final List<NewOrderLine> editLines;
   final bool canDecideChanges;
   final List<OrderTransition> transitions;
   final List<OrderNote> notes;
@@ -377,6 +388,37 @@ class AdminOrdersRepository {
       return null;
     }
   }
+
+  /// Lot C2 : modifie une commande avant sa préparation ; null = inchangé. Renvoie le nouveau total.
+  Future<int> updateOrder(
+    String orderId, {
+    List<NewOrderLine>? lines,
+    int? deliveryFee,
+    int? discount,
+    String reason = '',
+  }) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_update_order',
+      params: {
+        'p_order_id': orderId,
+        'p_items': lines == null
+            ? null
+            : [
+                for (final l in lines)
+                  {
+                    'product_id': l.productId,
+                    'lines': [
+                      {'variant_id': l.variantId, 'quantity': l.quantity},
+                    ],
+                  },
+              ],
+        'p_delivery_fee': deliveryFee,
+        'p_discount': discount,
+        'p_reason': reason.trim().isEmpty ? null : reason.trim(),
+      },
+    );
+    return (r['total_fcfa'] as num).toInt();
+  });
 
   Future<({String id, String number})> createOrder(NewOrderDraft d) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>('admin_create_order', params: d.toParams());

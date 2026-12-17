@@ -286,6 +286,8 @@ class OrderDetail {
     this.leadHours,
     this.thumbs = const {},
     this.stepMessages = const [],
+    this.discountFcfa = 0,
+    this.promoCode,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -303,6 +305,8 @@ class OrderDetail {
       itemsTotalFcfa: (j['items_total_fcfa'] as num).toInt(),
       deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num).toInt(),
       totalFcfa: (j['total_fcfa'] as num).toInt(),
+      discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
+      promoCode: j['promo_code'] as String?,
       isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
       createdAt: DateTime.parse(j['created_at'] as String),
       pickupPlace: place is String && place.trim().isNotEmpty ? place : null,
@@ -381,6 +385,10 @@ class OrderDetail {
   final String? note;
   final int itemsTotalFcfa;
   final int deliveryFeeFcfa;
+
+  /// Remise sur la commande (lots C2 et C3) et code promo utilisé.
+  final int discountFcfa;
+  final String? promoCode;
   final int totalFcfa;
   final bool isSamplePricing;
   final DateTime createdAt;

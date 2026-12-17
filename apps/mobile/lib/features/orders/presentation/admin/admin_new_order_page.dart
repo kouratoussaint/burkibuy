@@ -8,15 +8,13 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
-import '../../../catalog/data/catalog_repository.dart';
-import '../../../catalog/domain/catalog_helpers.dart';
-import '../../../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../../profile/presentation/profile_providers.dart';
 import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart' show PaymentMethod;
 import 'admin_order_page.dart';
 import 'admin_orders_page.dart';
+import 'article_picker.dart';
 
 /// Commandes › Nouvelle commande (lot C1) : vente reçue par WhatsApp, par téléphone ou en boutique.
 /// Prix et stock calculés par le serveur, comme pour une commande passée dans l'application.
@@ -33,13 +31,7 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
   NewOrderDraft _d = const NewOrderDraft();
   FoundCustomer? _found;
   bool _looked = false;
-  String? _productId;
-  String? _color;
-  String? _size;
-  int _qty = 1;
-  String? _lineError;
   String? _error;
-  bool _adding = false;
   bool _saving = false;
   final _phone = TextEditingController();
   final _fee = TextEditingController();
@@ -69,37 +61,25 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
     }
   }
 
-  Future<void> _addLine(List<ProductSummary> products, ProductVariant v) async {
+  Future<void> _addLine(PickedArticle a) async {
+    final same = _d.lines.where((l) => l.variantId == a.variantId).firstOrNull;
+    final qty = (same?.quantity ?? 0) + a.quantity;
+    final total = await _repo.quoteLine(a.productId, a.variantId, qty);
+    final line = NewOrderLine(
+      productId: a.productId,
+      productName: a.productName,
+      variantId: a.variantId,
+      color: a.color,
+      size: a.size,
+      quantity: qty,
+      totalFcfa: total,
+    );
+    if (!mounted) return;
     setState(() {
-      _adding = true;
-      _lineError = null;
-    });
-    try {
-      final same = _d.lines.where((l) => l.variantId == v.id).firstOrNull;
-      final qty = (same?.quantity ?? 0) + _qty;
-      final total = await _repo.quoteLine(_productId!, v.id!, qty);
-      final line = NewOrderLine(
-        productId: _productId!,
-        productName: products.firstWhere((p) => p.id == _productId).name,
-        variantId: v.id!,
-        color: v.colorName,
-        size: v.size,
-        quantity: qty,
-        totalFcfa: total,
+      _d = _d.copyWith(
+        lines: same == null ? [..._d.lines, line] : [for (final l in _d.lines) l.variantId == a.variantId ? line : l],
       );
-      setState(() {
-        _d = _d.copyWith(
-          lines: same == null ? [..._d.lines, line] : [for (final l in _d.lines) l.variantId == v.id ? line : l],
-        );
-        _color = null;
-        _size = null;
-        _qty = 1;
-      });
-    } catch (e) {
-      setState(() => _lineError = e.toString());
-    } finally {
-      if (mounted) setState(() => _adding = false);
-    }
+    });
   }
 
   Future<void> _save() async {
@@ -143,17 +123,6 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
     }
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
-    final products =
-        (ref.watch(adminProductsProvider((search: '', status: PublicationStatus.published))).value ??
-        const <ProductSummary>[]);
-    final variants = _productId == null
-        ? const <ProductVariant>[]
-        : (ref.watch(adminVariantsProvider(_productId!)).value ?? const <ProductVariant>[])
-              .where((v) => v.available)
-              .toList();
-    final colors = {for (final v in variants) v.colorName ?? ''}.toList();
-    final sizes = {for (final v in variants.where((v) => (v.colorName ?? '') == _color)) v.size ?? ''}.toList();
-    final variant = variants.where((v) => (v.colorName ?? '') == _color && (v.size ?? '') == _size).firstOrNull;
     final cities = ref.watch(citiesProvider).value ?? const <String>[];
     final canPay = perms.contains('payments.record');
 
@@ -256,82 +225,7 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
                     ],
                   ),
                 ),
-              DropdownButtonFormField<String>(
-                key: const ValueKey('pick-product'),
-                initialValue: _productId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Article'),
-                items: [for (final p in products) DropdownMenuItem(value: p.id, child: Text(p.name))],
-                onChanged: (v) => setState(() {
-                  _productId = v;
-                  _color = null;
-                  _size = null;
-                }),
-              ),
-              if (_productId != null) ...[
-                const SizedBox(height: MmSpace.s2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        key: ValueKey('pick-color-$_productId'),
-                        initialValue: _color,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Couleur'),
-                        items: [
-                          for (final c in colors) DropdownMenuItem(value: c, child: Text(c.isEmpty ? 'Unique' : c)),
-                        ],
-                        onChanged: (v) => setState(() {
-                          _color = v;
-                          _size = null;
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: MmSpace.s2),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        key: ValueKey('pick-size-$_productId-$_color'),
-                        initialValue: _size,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Taille'),
-                        items: [
-                          for (final s in sizes) DropdownMenuItem(value: s, child: Text(s.isEmpty ? 'Unique' : s)),
-                        ],
-                        onChanged: (v) => setState(() => _size = v),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: MmSpace.s2),
-                Row(
-                  children: [
-                    Text('Quantité', style: text.bodyMedium),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Une de moins',
-                      icon: const Icon(Icons.remove),
-                      onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
-                    ),
-                    Text('$_qty', key: const ValueKey('pick-qty'), style: text.titleMedium),
-                    IconButton(
-                      tooltip: 'Une de plus',
-                      icon: const Icon(Icons.add),
-                      onPressed: _qty < 99 ? () => setState(() => _qty++) : null,
-                    ),
-                  ],
-                ),
-                MmButton(
-                  key: const ValueKey('add-line'),
-                  label: 'Ajouter',
-                  variant: MmButtonVariant.secondary,
-                  loading: _adding,
-                  onPressed: variant == null || _adding ? null : () => _addLine(products, variant),
-                ),
-              ],
-              if (_lineError != null) ...[
-                const SizedBox(height: MmSpace.s2),
-                MmBanner(kind: MmBannerKind.error, message: _lineError!),
-              ],
+              ArticlePicker(onAdd: _addLine),
             ],
           ),
           const SizedBox(height: MmSpace.s3),

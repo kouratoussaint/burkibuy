@@ -9,6 +9,7 @@ import 'package:monmood/features/catalog/domain/catalog_helpers.dart';
 import 'package:monmood/features/catalog/presentation/admin/catalog_admin_providers.dart';
 import 'package:monmood/features/orders/data/admin_orders_repository.dart';
 import 'package:monmood/features/orders/presentation/admin/admin_new_order_page.dart';
+import 'package:monmood/features/orders/presentation/admin/admin_order_edit_page.dart';
 import 'package:monmood/features/orders/presentation/admin/admin_orders_page.dart';
 import 'package:monmood/features/pricing/data/pricing_repository.dart' show fcfa;
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
@@ -116,5 +117,81 @@ void main() {
   testWidgets('sans « Gérer les commandes » : page fermée', (tester) async {
     await pump(tester, perms: const {'orders.read'});
     expect(find.text('Cette page demande la permission « Gérer les commandes ».'), findsOneWidget);
+  });
+
+  testWidgets('modifier une commande (C2) : quantité, remise, motif', (tester) async {
+    when(() => repo.detail('o1')).thenAnswer(
+      (_) async => AdminOrderDetail.fromJson({
+        'id': 'o1',
+        'number': 'MM-000001',
+        'status': 'approved',
+        'fulfillment': 'pickup',
+        'address': null,
+        'contact_phone': '+22670000001',
+        'note': null,
+        'items_total_fcfa': 5000,
+        'delivery_fee_fcfa': 0,
+        'discount_fcfa': 0,
+        'total_fcfa': 5000,
+        'created_at': '2026-12-17T09:30:00Z',
+        'items': [],
+        'events': [],
+        'change_requests': [],
+        'notes': [],
+        'transitions': [],
+        'can_decide_changes': true,
+        'can_edit': true,
+        'edit_lines': [
+          {
+            'product_id': _p,
+            'product_name': 'T-shirt',
+            'variant_id': 'v1',
+            'color': 'Noir',
+            'size': 'M',
+            'quantity': 1,
+          },
+        ],
+      }),
+    );
+    when(
+      () => repo.updateOrder(
+        any(),
+        lines: any(named: 'lines'),
+        deliveryFee: any(named: 'deliveryFee'),
+        discount: any(named: 'discount'),
+        reason: any(named: 'reason'),
+      ),
+    ).thenAnswer((_) async => 9500);
+    tester.view.physicalSize = const Size(1080, 5000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          adminOrdersRepositoryProvider.overrideWithValue(repo),
+          myPermissionsProvider.overrideWith((ref) async => const {'orders.manage', 'orders.read'}),
+          adminProductsProvider.overrideWith((ref, _) async => const <ProductSummary>[]),
+        ],
+        child: const MaterialApp(home: AdminOrderEditPage(orderId: 'o1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Une de plus : T-shirt'));
+    await tester.pump();
+    expect(find.text('2'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('edit-discount')), '500');
+    await tester.enterText(find.byKey(const ValueKey('edit-reason')), 'Geste');
+    await tester.tap(find.byKey(const ValueKey('save-order-edit')));
+    await tester.pumpAndSettle();
+    final captured = verify(
+      () => repo.updateOrder(
+        'o1',
+        lines: captureAny(named: 'lines'),
+        deliveryFee: null,
+        discount: 500,
+        reason: 'Geste',
+      ),
+    ).captured;
+    expect((captured.single as List<NewOrderLine>).single.quantity, 2);
   });
 }

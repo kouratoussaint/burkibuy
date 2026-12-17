@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { money } from '../../ui/format'
-import { listProductOptions, listVariants } from '../catalog/api'
 import { listCities } from '../pricing/pricingApi'
+import { ArticlePicker, type PickedArticle } from './ArticlePicker'
 import { METHOD_LABELS, type PaymentMethod, SELECTABLE_METHODS } from '../payments/paymentsApi'
 import {
   CHANNEL_LABELS,
@@ -48,22 +48,9 @@ export function NewOrderPage() {
   const [form, setForm] = useState<NewOrderInput>(EMPTY)
   const set = (patch: Partial<NewOrderInput>) => setForm((f) => ({ ...f, ...patch }))
   const [found, setFound] = useState<FoundCustomer | null | undefined>(undefined)
-  const [pick, setPick] = useState({ productId: '', color: '', size: '', quantity: 1 })
-  const [lineError, setLineError] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
 
-  const products = useQuery({ queryKey: ['catalog', 'product-options'], queryFn: listProductOptions, enabled: allowed })
-  const variants = useQuery({
-    queryKey: ['catalog', 'variants', pick.productId],
-    queryFn: () => listVariants(pick.productId),
-    enabled: allowed && pick.productId !== '',
-  })
   const cities = useQuery({ queryKey: ['cities'], queryFn: listCities, enabled: allowed })
-
-  const live = (variants.data ?? []).filter((v) => !v.archived_at && v.availability === 'available')
-  const colors = [...new Set(live.map((v) => v.color_name ?? ''))]
-  const sizes = [...new Set(live.filter((v) => (v.color_name ?? '') === pick.color).map((v) => v.size ?? ''))]
-  const variant = live.find((v) => (v.color_name ?? '') === pick.color && (v.size ?? '') === pick.size)
 
   const lookup = useMutation({
     mutationFn: (phone: string) => findCustomer(phone),
@@ -72,32 +59,16 @@ export function NewOrderPage() {
       set({ customerId: c?.id ?? null })
     },
   })
-  const addLine = useMutation({
-    mutationFn: async () => {
-      if (!variant) throw new Error('Choisissez la couleur et la taille.')
-      const same = form.lines.find((l) => l.variantId === variant.id)
-      const quantity = (same?.quantity ?? 0) + pick.quantity
-      const total = await quoteLine(pick.productId, variant.id, quantity)
-      return { same, quantity, total }
-    },
-    onSuccess: ({ same, quantity, total }) => {
-      const name = products.data?.find((p) => p.id === pick.productId)?.name ?? 'Article'
-      const line = {
-        key: variant!.id,
-        productId: pick.productId,
-        productName: name,
-        variantId: variant!.id,
-        color: variant!.color_name,
-        size: variant!.size,
-        quantity,
-        totalFcfa: total,
-      }
-      set({ lines: same ? form.lines.map((l) => (l.key === same.key ? line : l)) : [...form.lines, line] })
-      setPick({ productId: pick.productId, color: '', size: '', quantity: 1 })
-      setLineError(null)
-    },
-    onError: (e) => setLineError(e instanceof Error ? e.message : String(e)),
-  })
+  const addLine = async (a: PickedArticle) => {
+    const same = form.lines.find((l) => l.variantId === a.variantId)
+    const quantity = (same?.quantity ?? 0) + a.quantity
+    const totalFcfa = await quoteLine(a.productId, a.variantId, quantity)
+    const line = { ...a, key: a.variantId, quantity, totalFcfa }
+    setForm((f) => ({
+      ...f,
+      lines: same ? f.lines.map((l) => (l.key === same.key ? line : l)) : [...f.lines, line],
+    }))
+  }
   const save = useMutation({
     mutationFn: () => createOrder(form),
     onSuccess: async (o) => {
@@ -230,81 +201,7 @@ export function NewOrderPage() {
                 ))}
               </ul>
             )}
-            <div className="no-pick">
-              <label className="mm-field">
-                <span>Article</span>
-                <select
-                  className="mm-input"
-                  value={pick.productId}
-                  onChange={(e) => setPick({ productId: e.target.value, color: '', size: '', quantity: 1 })}
-                >
-                  <option value="">Choisir…</option>
-                  {(products.data ?? [])
-                    .filter((p) => p.status === 'published')
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="mm-field">
-                <span>Couleur</span>
-                <select
-                  className="mm-input"
-                  value={pick.color}
-                  disabled={!pick.productId}
-                  onChange={(e) => setPick({ ...pick, color: e.target.value, size: '' })}
-                >
-                  <option value="">Choisir…</option>
-                  {colors.map((c) => (
-                    <option key={c} value={c}>
-                      {c || 'Unique'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="mm-field">
-                <span>Taille</span>
-                <select
-                  className="mm-input"
-                  value={pick.size}
-                  disabled={!pick.productId}
-                  onChange={(e) => setPick({ ...pick, size: e.target.value })}
-                >
-                  <option value="">Choisir…</option>
-                  {sizes.map((s) => (
-                    <option key={s} value={s}>
-                      {s || 'Unique'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="mm-field no-qty">
-                <span>Quantité</span>
-                <input
-                  className="mm-input"
-                  type="number"
-                  min={1}
-                  max={99}
-                  value={pick.quantity}
-                  onChange={(e) => setPick({ ...pick, quantity: Math.max(1, Number(e.target.value) || 1) })}
-                />
-              </label>
-              <button
-                type="button"
-                className="mm-button"
-                disabled={!variant || addLine.isPending}
-                onClick={() => addLine.mutate()}
-              >
-                Ajouter
-              </button>
-            </div>
-            {lineError && (
-              <p className="mm-banner mm-banner--error" role="alert">
-                {lineError}
-              </p>
-            )}
+            <ArticlePicker onAdd={addLine} />
           </div>
 
           <div className="mm-tile mm-stack">

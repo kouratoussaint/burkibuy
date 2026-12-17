@@ -175,6 +175,20 @@ const detailSchema = z.object({
   created_by_name: z.string().nullable().optional(),
   discount_fcfa: z.number().default(0),
   promo_code: z.string().nullable().optional(),
+  // Lot C2 : modification avant préparation.
+  can_edit: z.boolean().default(false),
+  edit_lines: z
+    .array(
+      z.object({
+        product_id: z.string(),
+        product_name: z.string(),
+        variant_id: z.string(),
+        color: z.string().nullable(),
+        size: z.string().nullable(),
+        quantity: z.number(),
+      }),
+    )
+    .default([]),
 })
 export type OrderDetail = z.infer<typeof detailSchema>
 
@@ -294,4 +308,28 @@ export function orderSteps(o: Pick<OrderDetail, 'status' | 'fulfillment' | 'even
               : ('todo' as const),
     }
   })
+}
+
+/** Lot C2 : modifier une commande avant sa préparation (articles, frais, remise) ; null = inchangé. */
+export async function updateOrder(
+  id: string,
+  change: {
+    lines: { product_id: string; variant_id: string; quantity: number }[] | null
+    deliveryFee: number | null
+    discount: number | null
+    reason: string
+  },
+) {
+  const { data, error } = await supabase.rpc('admin_update_order', {
+    p_order_id: id,
+    p_items: change.lines?.map((l) => ({
+      product_id: l.product_id,
+      lines: [{ variant_id: l.variant_id, quantity: l.quantity }],
+    })),
+    p_delivery_fee: change.deliveryFee,
+    p_discount: change.discount,
+    p_reason: change.reason.trim() || null,
+  })
+  if (error) throw new Error(toFrench(error))
+  return z.object({ total_fcfa: z.number() }).parse(data)
 }

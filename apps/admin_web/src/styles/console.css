@@ -3627,3 +3627,16 @@ body {
     grid-template-columns: 1fr 1fr;
   }
 }
+.oe-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.oe-qty b {
+  min-width: 24px;
+  text-align: center;
+}
+.oe-qty .mm-button {
+  min-height: 34px;
+  padding: 0 10px;
+}

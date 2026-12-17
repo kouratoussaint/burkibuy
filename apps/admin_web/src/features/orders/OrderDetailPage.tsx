@@ -1,3 +1,4 @@
+import { OrderEditDialog } from './OrderEditDialog'
 import { CHANNEL_LABELS } from './newOrderApi'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -46,6 +47,7 @@ export function OrderDetailPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [comment, setComment] = useState('')
   const [note, setNote] = useState('')
+  const [editing, setEditing] = useState(false)
 
   const refresh = async (m: string) => {
     setMessage(m)
@@ -300,7 +302,18 @@ export function OrderDetailPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="bag">Articles ({itemsCount})</CardTitle>
+            <CardTitle
+              icon="bag"
+              right={
+                o.can_edit ? (
+                  <button type="button" className="v3-btn v3-btn--sm" onClick={() => setEditing(true)}>
+                    Modifier
+                  </button>
+                ) : undefined
+              }
+            >
+              Articles ({itemsCount})
+            </CardTitle>
             {o.items.map((i) => (
               <div key={i.id} className="v3-line v3-line--big">
                 <span className="v3-grow">
@@ -317,8 +330,23 @@ export function OrderDetailPage() {
             ))}
             <div className="v3-sum">
               {o.fulfillment === 'delivery' && <span>Livraison {money(o.delivery_fee_fcfa)}</span>}
+              {o.discount_fcfa > 0 && (
+                <span>
+                  Remise{o.promo_code ? ` (code ${o.promo_code})` : ''} −{money(o.discount_fcfa)}
+                </span>
+              )}
               <b>Total {money(o.total_fcfa)}</b>
             </div>
+            {editing && (
+              <OrderEditDialog
+                order={o}
+                onClose={() => setEditing(false)}
+                onSaved={(m) => {
+                  setEditing(false)
+                  void refresh(m)
+                }}
+              />
+            )}
             {o.note && <p className="v3-hint">Note du client : {o.note}</p>}
           </Card>
 
