@@ -4315,6 +4315,9 @@ body {
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
   cursor: pointer;
+  /* Au-dessus de la photo sélectionnée : son filtre (assombrissement) la fait passer devant la case, qui ne
+     recevait plus le clic pour désélectionner (signalé le 17/12/2026). */
+  z-index: 2;
 }
 .sg-photo__check input {
   width: 16px;
