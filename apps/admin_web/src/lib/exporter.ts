@@ -199,7 +199,16 @@ export async function exportPdf<T>(spec: ExportSpec<T>): Promise<void> {
 
 // ------------------------------------------------------------------------------------------------ Reçu PDF
 export interface ReceiptData {
-  shop: { name: string; whatsapp: string | null }
+  shop: {
+    name: string
+    whatsapp?: string | null
+    phone?: string | null
+    address?: string | null
+    city?: string | null
+    rccm?: string | null
+    ifu?: string | null
+    footer?: string | null
+  }
   receipt_number: string
   received_at: string
   amount_fcfa: number
@@ -256,10 +265,11 @@ export async function receiptPdf(r: ReceiptData): Promise<void> {
     .setTextColor(...MUTED)
     .text(r.receipt_number, W - 12, 23, { align: 'right' })
   doc.setFontSize(8.5)
-  const shop = [r.shop.name, r.shop.whatsapp ? `WhatsApp ${r.shop.whatsapp}` : null].filter(Boolean).join(' · ')
-  doc.text(shop, 12, 32)
+  const header = receiptShopLines(r.shop)
+  header.forEach((line, i) => doc.text(spaces(line), 12, 32 + i * 4))
+  const sep = 32 + (header.length - 1) * 4 + 4
 
-  doc.setDrawColor(229, 231, 235).line(12, 36, W - 12, 36)
+  doc.setDrawColor(229, 231, 235).line(12, sep, W - 12, sep)
   const rows: [string, string][] = [
     ['Date', at(r.received_at)],
     ['Client', [r.order.customer, r.order.phone].filter(Boolean).join(' · ')],
@@ -268,7 +278,7 @@ export async function receiptPdf(r: ReceiptData): Promise<void> {
   ]
   if (r.reference) rows.push(['Référence', r.reference])
   if (r.received_by) rows.push(['Encaissé par', r.received_by])
-  let y = 43
+  let y = sep + 7
   doc.setFontSize(9)
   for (const [k, v] of rows) {
     doc.setTextColor(...MUTED).text(k, 12, y)
@@ -328,10 +338,36 @@ export async function receiptPdf(r: ReceiptData): Promise<void> {
       .setFontSize(9)
       .text(`Encaissement annulé : ${r.void_reason ?? ''}`, 12, end + 14)
   }
+  if (r.shop.footer) {
+    doc
+      .setFont('helvetica', 'normal')
+      .setFontSize(8.5)
+      .setTextColor(...MUTED)
+      .text(spaces(r.shop.footer), W / 2, H - 18, { align: 'center', maxWidth: W - 24 })
+  }
+
   doc.setFontSize(8).setTextColor(...MUTED)
   doc.text('Merci pour votre achat. Ce reçu atteste du paiement indiqué ci-dessus.', W / 2, H - 12, { align: 'center' })
   doc.text(`Édité le ${new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`, W / 2, H - 7, {
     align: 'center',
   })
   download(doc.output('blob'), `recu-${r.receipt_number}.pdf`)
+}
+
+/** Lignes d'en-tête du reçu : nom et téléphones, adresse, RCCM et IFU ; une ligne vide est omise (lot F2). */
+export function receiptShopLines(shop: {
+  name: string
+  whatsapp?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  rccm?: string | null
+  ifu?: string | null
+}): string[] {
+  const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ')
+  return [
+    join(shop.name, shop.phone && `Tél. ${shop.phone}`, shop.whatsapp && `WhatsApp ${shop.whatsapp}`),
+    join(shop.address, shop.city),
+    join(shop.rccm && `RCCM ${shop.rccm}`, shop.ifu && `IFU ${shop.ifu}`),
+  ].filter((l) => l !== '')
 }

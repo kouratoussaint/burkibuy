@@ -4,7 +4,17 @@ import type { ReceiptData } from '../../lib/exporter'
 import { supabase } from '../../lib/supabase'
 
 const schema = z.object({
-  shop: z.object({ name: z.string(), whatsapp: z.string().nullable() }),
+  // Identité de la boutique (lot F2) : seuls les champs renseignés dans Paramètres › Identité sont présents.
+  shop: z.object({
+    name: z.string(),
+    whatsapp: z.string().nullish(),
+    phone: z.string().nullish(),
+    address: z.string().nullish(),
+    city: z.string().nullish(),
+    rccm: z.string().nullish(),
+    ifu: z.string().nullish(),
+    footer: z.string().nullish(),
+  }),
   receipt_number: z.string(),
   received_at: z.string(),
   amount_fcfa: z.number(),

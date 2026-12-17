@@ -1,3 +1,4 @@
+import { SizeGuidesPage } from './features/sizeGuides/SizeGuidesPage'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
@@ -69,6 +70,7 @@ const router = createBrowserRouter(
         { path: 'livraisons', element: <DeliveriesPage /> },
         { path: 'paiements', element: <PaymentsHub /> },
         { path: 'stock', element: <StockPage /> },
+        { path: 'guides-tailles', element: <SizeGuidesPage /> },
         { path: 'clients', element: <CustomersPage /> },
         { path: 'tableau-de-bord', element: <DashboardPage /> },
         { path: 'statistiques', element: <StatsPage /> },

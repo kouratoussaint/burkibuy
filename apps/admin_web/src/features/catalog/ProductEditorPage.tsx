@@ -1,3 +1,4 @@
+import { usePublicSettings } from '../../lib/publicSettings'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -6,7 +7,6 @@ import { usePersonalizationEnabled } from '../../lib/features'
 import { Icon } from '../../ui/Icon'
 import { Card, CardTitle, Pill, type Tone } from '../../ui/ui'
 import {
-  AUTO_SIZES,
   createProductFull,
   dayToInstant,
   deleteMedia,
@@ -75,6 +75,7 @@ const stockAlert = (s: ProductOptions['stock']) =>
 let colorKey = 0
 
 function Editor({ product, options }: { product: Product | null; options: ProductOptions | null }) {
+  const shopSettings = usePublicSettings()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { permissions } = useSession()
@@ -122,7 +123,8 @@ function Editor({ product, options }: { product: Product | null; options: Produc
   const named = colors.filter((c) => c.name.trim())
   const dupColor = new Set(named.map((c) => c.name.trim().toLowerCase())).size !== named.length
   const sizePriceErrors = sizes.filter((s) => sizePrices[s]?.trim() && Number.isNaN(parseFcfa(sizePrices[s]!)))
-  const allSizes = [...AUTO_SIZES, ...sizes.filter((s) => !(AUTO_SIZES as readonly string[]).includes(s))]
+  // Tailles et teintes proposées : Paramètres › Catalogue et clients (lot F2).
+  const allSizes = [...shopSettings.sizes, ...sizes.filter((s) => !shopSettings.sizes.includes(s))]
   const formError = priceError
     ? 'Prix : ' + priceError
     : promoError
@@ -481,11 +483,17 @@ function Editor({ product, options }: { product: Product | null; options: Produc
             <CardTitle icon="spark" right={<span className="v3-hint">{named.length}</span>}>
               Couleurs disponibles
             </CardTitle>
+            <datalist id="mm-palette">
+              {shopSettings.palette.map((h) => (
+                <option key={h} value={h.toLowerCase()} />
+              ))}
+            </datalist>
             {colors.length === 0 && <p className="v3-hint">Aucune couleur : article d’une seule couleur.</p>}
             {colors.map((c, i) => (
               <div key={c.key} className="sg-color">
                 <input
                   type="color"
+                  list="mm-palette"
                   aria-label={`Teinte de la couleur ${c.name || i + 1}`}
                   value={normalizeHex(c.hex) ?? '#111827'}
                   onChange={(e) => setColors(colors.map((x) => (x.key === c.key ? { ...x, hex: e.target.value } : x)))}

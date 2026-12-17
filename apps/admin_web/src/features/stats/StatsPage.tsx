@@ -7,11 +7,13 @@ import { ExportMenu } from '../../ui/ExportMenu'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Avatar, Card, CardTitle, Chip, PayMethod } from '../../ui/ui'
 import { fetchConsoleHeader } from '../v2/v2Api'
+import { usePublicSettings } from '../../lib/publicSettings'
 import { getOrdersReport, reportToCsv } from '../dashboard/dashboardApi'
 import { STATUS_LABELS, type OrderStatus } from '../orders/ordersApi'
 import {
   basket,
   buildReport,
+  type ReportRules,
   cancelRate,
   DAYS,
   defaultGroup,
@@ -47,6 +49,7 @@ const GROUP_TITLE: Record<Group, string> = { day: 'par jour', week: 'par semaine
 export function StatsPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('stats.read') || permissions.has('orders.read')
+  const rules = useReportRules()
   const [params, setParams] = useSearchParams()
   const tab: Tab = (Object.keys(TABS) as Tab[]).find((t) => t === params.get('onglet')) ?? 'ventes'
   const [salesPeriod, setSalesPeriod] = useState<Period | 'custom'>('week')
@@ -134,7 +137,9 @@ export function StatsPage() {
           {tab === 'rapport' && chips(REPORT_PERIODS, reportPeriod, setReportPeriod)}
         </div>
         {s && tab !== 'rapport' && <StatsExport s={s} />}
-        {s && tab === 'rapport' && <PdfButton run={() => statsReportPdf(s, periodName, header.data?.name ?? null)} />}
+        {s && tab === 'rapport' && (
+          <PdfButton run={() => statsReportPdf(s, periodName, header.data?.name ?? null, rules)} />
+        )}
       </div>
       {tab === 'ventes' && salesPeriod === 'custom' && (
         <div className="v3-toolbar">
@@ -210,6 +215,7 @@ function PdfButton({ run }: { run: () => Promise<void> }) {
 }
 
 function StatsExport({ s }: { s: Stats }) {
+  const rules = useReportRules()
   const label = (x: string) => STATUS_LABELS[x as OrderStatus] ?? x
   return (
     <ExportMenu
@@ -219,7 +225,7 @@ function StatsExport({ s }: { s: Stats }) {
           tag: 'PDF',
           label: 'Rapport PDF',
           hint: 'Mis en page avec graphique',
-          run: () => statsReportPdf(s, 'Sur la période', null),
+          run: () => statsReportPdf(s, 'Sur la période', null, rules),
         },
         ...(s.can_finance
           ? [
@@ -818,6 +824,7 @@ function TopCustomers({ s, limit = 5 }: { s: Stats; limit?: number }) {
 
 // ------------------------------------------------------------------------------------------------ Clients
 function CustomersTab({ s }: { s: Stats }) {
+  const settings = usePublicSettings()
   const c = s.current
   const p = s.previous
   const maxWeek = Math.max(1, ...s.new_by_week.map((w) => w.customers))
@@ -878,7 +885,7 @@ function CustomersTab({ s }: { s: Stats }) {
             <div className="st-box st-box--green">
               <small>Fidèles</small>
               <b>{c.returning_customers}</b>
-              <small>2 cmd et +</small>
+              <small>{settings.loyalMin} cmd et +</small>
             </div>
           </div>
         </Card>
@@ -927,7 +934,10 @@ function CustomersTab({ s }: { s: Stats }) {
           <TopCustomers s={s} />
         </Card>
         <Card>
-          <CardTitle icon="ret" right={<small className="v3-hint">plus de 60 jours sans commande</small>}>
+          <CardTitle
+            icon="ret"
+            right={<small className="v3-hint">plus de {settings.relaunchDays} jours sans commande</small>}
+          >
             À relancer
           </CardTitle>
           {!s.to_relaunch ? (
@@ -1000,7 +1010,8 @@ function isoWeek(day: string) {
 
 // ------------------------------------------------------------------------------------------------ Rapport
 function ReportTab({ s, periodName, author }: { s: Stats; periodName: string; author: string | null }) {
-  const r = useMemo(() => buildReport(s, periodName), [s, periodName])
+  const rules = useReportRules()
+  const r = useMemo(() => buildReport(s, periodName, rules), [s, periodName, rules])
   const c = s.current
   const p = s.previous
   const tiles: [string, string, Trend][] = s.can_finance
@@ -1097,5 +1108,14 @@ function ReportTab({ s, periodName, author }: { s: Stats; periodName: string; au
         <span>Comparaison : {rangeLabel(s.prev_from, s.prev_to)}</span>
       </footer>
     </article>
+  )
+}
+
+/** Seuils du rapport réglés dans Paramètres › Catalogue et clients (lot F2). */
+function useReportRules(): ReportRules {
+  const p = usePublicSettings()
+  return useMemo(
+    () => ({ growth: p.growthThreshold, cancel: p.cancelThreshold, relaunchDays: p.relaunchDays }),
+    [p.growthThreshold, p.cancelThreshold, p.relaunchDays],
   )
 }

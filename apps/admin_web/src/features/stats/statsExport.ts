@@ -12,6 +12,8 @@ import {
 import {
   basket,
   buildReport,
+  DEFAULT_RULES,
+  type ReportRules,
   cancelRate,
   DAYS,
   fmt,
@@ -312,13 +314,18 @@ const t = (x: string) =>
 const GREEN: [number, number, number] = [5, 150, 105]
 const RED: [number, number, number] = [220, 38, 38]
 
-export async function statsReportPdf(s: Stats, periodName: string, author: string | null): Promise<void> {
+export async function statsReportPdf(
+  s: Stats,
+  periodName: string,
+  author: string | null,
+  rules: ReportRules = DEFAULT_RULES,
+): Promise<void> {
   const [{ jsPDF }, { autoTable }, lg] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
     logo().catch(() => null),
   ])
-  const r = buildReport(s, periodName)
+  const r = buildReport(s, periodName, rules)
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
