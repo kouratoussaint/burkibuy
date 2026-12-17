@@ -223,6 +223,8 @@ export interface ReceiptData {
     fulfillment: 'delivery' | 'pickup'
     items_total_fcfa: number
     delivery_fee_fcfa: number
+    discount_fcfa?: number
+    promo_code?: string | null
     total_fcfa: number
     customer: string
     phone: string | null
@@ -305,6 +307,15 @@ export async function receiptPdf(r: ReceiptData): Promise<void> {
     body: [
       ...r.order.items.map((i) => [spaces(i.title), String(i.quantity), pdfMoney(i.total_fcfa)]),
       ...(r.order.fulfillment === 'delivery' ? [['Livraison', '', pdfMoney(r.order.delivery_fee_fcfa)]] : []),
+      ...(r.order.discount_fcfa
+        ? [
+            [
+              r.order.promo_code ? `Remise (code ${r.order.promo_code})` : 'Remise',
+              '',
+              `-${pdfMoney(r.order.discount_fcfa)}`,
+            ],
+          ]
+        : []),
       [
         { content: 'Total de la commande', colSpan: 2, styles: { fontStyle: 'bold' as const } },
         { content: pdfMoney(r.order.total_fcfa), styles: { fontStyle: 'bold' as const } },

@@ -67,6 +67,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _phone = TextEditingController();
   final _city = TextEditingController();
   final _spot = TextEditingController();
+  // Lot C3 : code promo vérifié par le serveur, appliqué à la validation.
+  final _promoField = TextEditingController();
+  ({String code, int discountFcfa})? _promo;
+  String? _promoError;
+  bool _checkingPromo = false;
   Fulfillment? _mode;
   String? _addressId;
   bool _placing = false;
@@ -80,7 +85,25 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     _phone.dispose();
     _city.dispose();
     _spot.dispose();
+    _promoField.dispose();
     super.dispose();
+  }
+
+  Future<void> _applyPromo() async {
+    final code = _promoField.text.trim();
+    if (code.isEmpty) return;
+    setState(() {
+      _checkingPromo = true;
+      _promoError = null;
+    });
+    try {
+      final r = await ref.read(ordersRepositoryProvider).checkPromoCode(code);
+      if (mounted) setState(() => _promo = r);
+    } on CatalogFailure catch (e) {
+      if (mounted) setState(() => _promoError = e.message);
+    } finally {
+      if (mounted) setState(() => _checkingPromo = false);
+    }
   }
 
   Future<void> _submit({required int expectedTotal, required bool withContact, required bool withAddress}) async {
@@ -137,6 +160,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             addressId: _addressId,
             note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             expectedTotalFcfa: expectedTotal,
+            promoCode: _promo?.code,
           );
       ref
         ..invalidate(cartProvider)
@@ -178,7 +202,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final fee = mode == Fulfillment.delivery && address != null ? ref.watch(deliveryFeeProvider(address.city)) : null;
     final c = cart.value;
     final feeValue = mode == Fulfillment.pickup ? 0 : (fee?.hasError ?? true ? null : fee?.value);
-    final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue;
+    final discount = c == null ? 0 : (_promo?.discountFcfa ?? 0).clamp(0, c.totalFcfa);
+    final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount;
     final ready =
         c != null &&
         c.complete &&
@@ -441,6 +466,50 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     _row(text, 'Livraison', null)
                 else if (mode == Fulfillment.pickup)
                   _row(text, 'Retrait à la boutique', 0),
+                if (_promo case final promo?)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _row(
+                          text,
+                          'Remise · code ${promo.code}',
+                          -discount,
+                          key: const ValueKey('promo-discount'),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Retirer le code',
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(() => _promo = null),
+                      ),
+                    ],
+                  )
+                else ...[
+                  const SizedBox(height: MmSpace.s2),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('promo-code'),
+                          controller: _promoField,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: InputDecoration(labelText: 'Code promo (facultatif)', errorText: _promoError),
+                          onSubmitted: (_) => _applyPromo(),
+                        ),
+                      ),
+                      const SizedBox(width: MmSpace.s2),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: TextButton(
+                          key: const ValueKey('promo-apply'),
+                          onPressed: _checkingPromo ? null : _applyPromo,
+                          child: const Text('Appliquer'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const Divider(height: MmSpace.s4),
                 _row(text, 'Total', total, style: text.titleMedium),
                 const SizedBox(height: MmSpace.s2),
@@ -460,7 +529,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     );
   }
 
-  static Widget _row(TextTheme text, String label, int? amount, {TextStyle? style}) => Padding(
+  static Widget _row(TextTheme text, String label, int? amount, {TextStyle? style, Key? key}) => Padding(
+    key: key,
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
       children: [

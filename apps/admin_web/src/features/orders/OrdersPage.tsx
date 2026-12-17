@@ -199,6 +199,11 @@ export function OrdersPage() {
           <button type="submit" className="v3-btn v3-btn--sm">
             Rechercher
           </button>
+          {canManage && (
+            <Link to="/commandes/nouvelle" className="v3-btn v3-btn--sm v3-btn--primary v3-btn-link">
+              + Nouvelle commande
+            </Link>
+          )}
           <ExportMenu
             load={() => ({
               title: 'Commandes',

@@ -17,6 +17,7 @@ import '../../../pricing/presentation/quote_widgets.dart' show sampleTariffMessa
 import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
+import 'admin_order_edit_page.dart';
 import 'admin_orders_page.dart';
 import 'console_v3_widgets.dart';
 import 'order_message_widgets.dart';
@@ -223,6 +224,12 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                               o.contactPhone ?? 'Compte supprimé : commande gardée sans données personnelles.',
                               style: muted,
                             ),
+                            if (d.channel != 'app')
+                              Text(
+                                'Saisie par la boutique (${orderChannels[d.channel] ?? d.channel})'
+                                '${d.createdByName != null ? ' · ${d.createdByName}' : ''}',
+                                style: muted,
+                              ),
                           ],
                         ),
                       ),
@@ -364,7 +371,22 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   const Divider(height: 20),
                   row('Articles', fcfa(o.itemsTotalFcfa)),
                   if (o.fulfillment == Fulfillment.delivery) row('Livraison', fcfa(o.deliveryFeeFcfa)),
+                  if (o.discountFcfa > 0)
+                    row(o.promoCode != null ? 'Remise (code ${o.promoCode})' : 'Remise', '−${fcfa(o.discountFcfa)}'),
                   row('Total', fcfa(o.totalFcfa), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  if (d.canEdit)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: const ValueKey('edit-order'),
+                        onPressed: () async {
+                          final saved = await context.push<bool>(AdminOrderEditPage.routeFor(widget.orderId));
+                          if (saved ?? false) ref.invalidate(adminOrderProvider(widget.orderId));
+                        },
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Modifier la commande'),
+                      ),
+                    ),
                 ],
               ),
               if (d.proofs.isNotEmpty)

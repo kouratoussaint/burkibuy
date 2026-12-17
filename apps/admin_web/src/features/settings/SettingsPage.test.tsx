@@ -82,6 +82,7 @@ const base = {
   palette: ['#111827'],
   loyalMin: '2',
   relaunchDays: '60',
+  announcementsWeekly: '2',
   growthThreshold: '10',
   cancelThreshold: '10',
   identity: {

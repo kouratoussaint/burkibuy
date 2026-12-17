@@ -36,7 +36,10 @@ export async function listTemplates(): Promise<Template[]> {
   return z.array(templateSchema).parse(data)
 }
 
-export async function updateTemplate(code: string, input: Pick<Template, 'title_tpl' | 'body_tpl' | 'push_body_tpl' | 'active'>) {
+export async function updateTemplate(
+  code: string,
+  input: Pick<Template, 'title_tpl' | 'body_tpl' | 'push_body_tpl' | 'active'>,
+) {
   const { error } = await supabase.from('notification_templates').update(input).eq('code', code)
   if (error) throw new Error(toFrench(error))
 }

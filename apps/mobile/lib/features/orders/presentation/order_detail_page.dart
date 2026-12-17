@@ -371,6 +371,8 @@ class _OrderView extends ConsumerWidget {
             ],
             row('Articles', fcfa(o.itemsTotalFcfa)),
             if (o.fulfillment == Fulfillment.delivery) row('Livraison', fcfa(o.deliveryFeeFcfa)),
+            if (o.discountFcfa > 0)
+              row(o.promoCode != null ? 'Remise (code ${o.promoCode})' : 'Remise', '−${fcfa(o.discountFcfa)}'),
             const Divider(height: MmSpace.s4),
             row('Total', fcfa(o.totalFcfa), style: text.titleMedium),
             Text('Paiement à la réception.', style: muted),

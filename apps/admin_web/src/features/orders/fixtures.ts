@@ -70,4 +70,8 @@ export const detail: OrderDetail = {
   can_review_proofs: true,
   quick_messages: ['Votre article part en impression.'],
   step_messages: [],
+  channel: 'app',
+  discount_fcfa: 0,
+  can_edit: false,
+  edit_lines: [],
 }

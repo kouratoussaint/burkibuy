@@ -286,6 +286,8 @@ class OrderDetail {
     this.leadHours,
     this.thumbs = const {},
     this.stepMessages = const [],
+    this.discountFcfa = 0,
+    this.promoCode,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -303,6 +305,8 @@ class OrderDetail {
       itemsTotalFcfa: (j['items_total_fcfa'] as num).toInt(),
       deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num).toInt(),
       totalFcfa: (j['total_fcfa'] as num).toInt(),
+      discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
+      promoCode: j['promo_code'] as String?,
       isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
       createdAt: DateTime.parse(j['created_at'] as String),
       pickupPlace: place is String && place.trim().isNotEmpty ? place : null,
@@ -381,6 +385,10 @@ class OrderDetail {
   final String? note;
   final int itemsTotalFcfa;
   final int deliveryFeeFcfa;
+
+  /// Remise sur la commande (lots C2 et C3) et code promo utilisé.
+  final int discountFcfa;
+  final String? promoCode;
   final int totalFcfa;
   final bool isSamplePricing;
   final DateTime createdAt;
@@ -491,6 +499,13 @@ class OrdersRepository {
     return CheckoutSettings.fromRows(rows);
   });
 
+  /// Lot C3 : remise prévue d'un code promo pour le panier actuel ; refus expliqué (CatalogFailure) sinon.
+  Future<({String code, int discountFcfa})> checkPromoCode(String code) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('check_promo_code', params: {'p_code': code.trim()});
+    if (r['error'] case final String message) throw CatalogFailure(message);
+    return (code: r['code'] as String, discountFcfa: (r['discount_fcfa'] as num).toInt());
+  });
+
   Future<int> deliveryFee(String city) =>
       _guard(() async => (await _client.rpc<num>('delivery_quote', params: {'p_city': city})).toInt());
 
@@ -500,6 +515,7 @@ class OrdersRepository {
     String? addressId,
     String? note,
     int? expectedTotalFcfa,
+    String? promoCode,
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'place_order',
@@ -509,6 +525,7 @@ class OrdersRepository {
         'p_address_id': fulfillment == Fulfillment.delivery ? addressId : null,
         'p_note': note,
         'p_expected_total_fcfa': expectedTotalFcfa,
+        'p_promo_code': ?promoCode,
       },
     );
     return (

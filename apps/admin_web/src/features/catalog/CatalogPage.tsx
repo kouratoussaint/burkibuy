@@ -1,3 +1,4 @@
+import { BulkBar } from './BulkBar'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -134,6 +135,18 @@ function ProductsTab() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['catalog'] }),
   })
   const error = products.error ?? changeStatus.error ?? remove.error
+  // Lot C6 : sélection pour les actions groupées (vidée quand la page ou le filtre change).
+  const [checked, setChecked] = useState<{ key: string; ids: Set<string> }>({ key: '', ids: new Set() })
+  const selKey = `${filterKey}|${page}`
+  const selected = checked.key === selKey ? checked.ids : new Set<string>()
+  const toggle = (id: string) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setChecked({ key: selKey, ids: next })
+  }
+  const rows = products.data?.rows ?? []
+  const allChecked = rows.length > 0 && rows.every((p) => selected.has(p.id))
 
   return (
     <>
@@ -196,10 +209,22 @@ function ProductsTab() {
         </p>
       )}
 
+      <BulkBar ids={[...selected]} onDone={() => setChecked({ key: selKey, ids: new Set() })} />
+
       <div className="mm-table-wrap">
         <table className="mm-table">
           <thead>
             <tr>
+              <th className="bulk-check">
+                <input
+                  type="checkbox"
+                  aria-label="Tout sélectionner"
+                  checked={allChecked}
+                  onChange={() =>
+                    setChecked({ key: selKey, ids: allChecked ? new Set() : new Set(rows.map((p) => p.id)) })
+                  }
+                />
+              </th>
               <th>Produit</th>
               <th>Catégorie</th>
               <th>Prix de base</th>
@@ -211,18 +236,26 @@ function ProductsTab() {
           <tbody>
             {products.isPending && (
               <tr>
-                <td colSpan={6}>Chargement…</td>
+                <td colSpan={7}>Chargement…</td>
               </tr>
             )}
             {products.data?.rows.length === 0 && (
               <tr>
-                <td colSpan={6}>Aucun produit. Commencez par « Ajouter un produit ».</td>
+                <td colSpan={7}>Aucun produit. Commencez par « Ajouter un produit ».</td>
               </tr>
             )}
             {products.data?.rows.map((p) => {
               const thumb = p.product_media[0]?.path
               return (
                 <tr key={p.id}>
+                  <td className="bulk-check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Sélectionner ${p.name}`}
+                      checked={selected.has(p.id)}
+                      onChange={() => toggle(p.id)}
+                    />
+                  </td>
                   <td>
                     <Link to={`/catalogue/produits/${p.id}`} className="mm-product-cell">
                       {thumb ? (

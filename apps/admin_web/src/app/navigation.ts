@@ -87,6 +87,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'layout',
     anyOf: ['catalog.manage'],
   },
+  { path: '/promotions', label: 'Promotions et codes', group: 'Boutique', icon: 'tag', anyOf: ['catalog.manage'] },
   { path: '/notifications', label: 'Notifications', group: 'Boutique', icon: 'bell', anyOf: ['notifications.manage'] },
   { path: '/utilisateurs', label: 'Équipe et rôles', group: 'Administration', icon: 'user', anyOf: ['users.manage'] },
   {
@@ -106,6 +107,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     milestone: 'J8',
   },
   { path: '/parametres', label: 'Paramètres', group: 'Administration', icon: 'gear', anyOf: ['settings.manage'] },
+  { path: '/journal', label: 'Journal des opérations', group: 'Administration', icon: 'list', anyOf: ['audit.read'] },
   // Rangée dans Paramètres (maquette W3) : la page reste, le menu ne la montre plus.
   {
     path: '/donnees-test',

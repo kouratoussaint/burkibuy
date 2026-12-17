@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/components/mm_toast.dart';
+import '../../design_system/components/mm_rich_text.dart';
 import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
 import '../legal/legal_document.dart';
@@ -147,7 +148,13 @@ class HelpCenterPage extends ConsumerWidget {
                       title: Text(e.q, style: const TextStyle(fontWeight: FontWeight.w600)),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      children: [Text(e.a, style: const TextStyle(color: MmColors.inkMuted, height: 1.4))],
+                      children: [
+                        MmRichText(
+                          e.a,
+                          style: const TextStyle(color: MmColors.inkMuted, height: 1.4),
+                          onLink: (u) => ref.read(externalLinkLauncherProvider)(u),
+                        ),
+                      ],
                     ),
                 ],
               ),

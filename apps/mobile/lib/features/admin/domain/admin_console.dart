@@ -57,19 +57,33 @@ const consoleStockRoute = '/admin/catalogue?section=stock';
 
 /// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026).
 const consoleMenuGroups = <(String, List<String>)>[
-  ('Ventes', ['/admin/captures', '/admin/paiements', '/admin/retours', '/admin/clients', '/admin/tableau-de-bord']),
+  (
+    'Ventes',
+    [
+      '/admin/captures',
+      '/admin/paiements',
+      '/admin/caisse',
+      '/admin/retours',
+      '/admin/clients',
+      '/admin/tableau-de-bord',
+    ],
+  ),
   (
     'Catalogue',
     [consoleStockRoute, '/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation'],
   ),
-  ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/faq', '/admin/notifications']),
-  ('Administration', ['/admin/utilisateurs', '/admin/paiement-mobile', '/admin/parametres', '/admin/donnees-test']),
+  ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/promotions', '/admin/faq', '/admin/notifications']),
+  (
+    'Administration',
+    ['/admin/utilisateurs', '/admin/paiement-mobile', '/admin/parametres', '/admin/journal', '/admin/donnees-test'],
+  ),
 ];
 
 /// Libellé court de chaque tuile du menu « Plus ».
 const consoleTileLabels = <String, String>{
   '/admin/captures': 'Captures',
   '/admin/paiements': 'Paiements',
+  '/admin/caisse': 'Caisse',
   '/admin/retours': 'Retours',
   '/admin/clients': 'Clients',
   '/admin/tableau-de-bord': 'Statistiques',
@@ -79,11 +93,13 @@ const consoleTileLabels = <String, String>{
   '/admin/tarification': 'Tarification',
   '/admin/personnalisation': 'Personnalisation',
   '/admin/accueil-boutique': 'Bannières',
+  '/admin/promotions': 'Promotions',
   '/admin/faq': 'Questions fréquentes',
   '/admin/notifications': 'Notifications',
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/paiement-mobile': 'Paiement mobile',
   '/admin/parametres': 'Paramètres',
+  '/admin/journal': 'Journal',
   '/admin/donnees-test': 'Données de test',
 };
 
@@ -94,6 +110,7 @@ const consoleMenuHints = <String, String>{
   '/admin/faq': 'Centre d\'aide des clients',
   '/admin/tableau-de-bord': 'Ventes, périodes, rapports',
   '/admin/paiements': 'Encaissements, reçus, journal',
+  '/admin/caisse': 'Espèces détenues, remises, clôture',
   '/admin/paiement-mobile': 'Numéros Orange Money et Moov Money',
   '/admin/clients': 'Fiches, historique, suspension',
   '/admin/avis': 'Modération',
@@ -102,8 +119,10 @@ const consoleMenuHints = <String, String>{
   '/admin/personnalisation': 'Zones et modèles',
   '/admin/notifications': 'Modèles, envois',
   '/admin/accueil-boutique': 'Bannières de l\'accueil',
+  '/admin/promotions': 'Promotions groupées, codes promo',
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/parametres': 'Livraison, numéros, boutique',
+  '/admin/journal': 'Qui a fait quoi, et quand',
   '/admin/donnees-test': 'Articles de test',
   consoleStockRoute: 'Quantités, seuils, alertes',
 };

@@ -29,6 +29,8 @@ const schema = z.object({
     fulfillment: z.enum(['delivery', 'pickup']),
     items_total_fcfa: z.number(),
     delivery_fee_fcfa: z.number(),
+    discount_fcfa: z.number().default(0),
+    promo_code: z.string().nullable().default(null),
     total_fcfa: z.number(),
     customer: z.string(),
     phone: z.string().nullable(),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../profile/presentation/profile_providers.dart';
 import '../../domain/shop_models.dart';
@@ -150,7 +151,7 @@ class _BannerCard extends StatelessWidget {
     final fg = dark ? Colors.white : MmColors.ink;
     return Semantics(
       button: banner.linkKind != 'none',
-      label: [banner.title, ?banner.subtitle].join('. '),
+      label: [banner.title, if (banner.subtitle != null) richTextPlain(banner.subtitle!)].join('. '),
       excludeSemantics: true,
       child: Material(
         color: bg,
@@ -192,10 +193,9 @@ class _BannerCard extends StatelessWidget {
                     ),
                     if (banner.subtitle != null) ...[
                       const SizedBox(height: 4),
-                      Text(
+                      MmRichText(
                         banner.subtitle!,
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: banner.imagePath != null ? Colors.white : fg),
                       ),
                     ],

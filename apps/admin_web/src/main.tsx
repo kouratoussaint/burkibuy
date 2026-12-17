@@ -1,4 +1,7 @@
 import { SizeGuidesPage } from './features/sizeGuides/SizeGuidesPage'
+import { NewOrderPage } from './features/orders/NewOrderPage'
+import { PromotionsPage } from './features/promotions/PromotionsPage'
+import { AuditPage } from './features/audit/AuditPage'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
@@ -61,6 +64,7 @@ const router = createBrowserRouter(
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
         { path: 'personnalisation', element: <PersonalizationPage /> },
         { path: 'commandes', element: <OrdersPage /> },
+        { path: 'commandes/nouvelle', element: <NewOrderPage /> },
         { path: 'commandes/:id', element: <OrderDetailPage /> },
         { path: 'tarification', element: <PricingPage /> },
         { path: 'notifications', element: <NotificationsAdminPage /> },
@@ -71,6 +75,8 @@ const router = createBrowserRouter(
         { path: 'paiements', element: <PaymentsHub /> },
         { path: 'stock', element: <StockPage /> },
         { path: 'guides-tailles', element: <SizeGuidesPage /> },
+        { path: 'promotions', element: <PromotionsPage /> },
+        { path: 'journal', element: <AuditPage /> },
         { path: 'clients', element: <CustomersPage /> },
         { path: 'tableau-de-bord', element: <DashboardPage /> },
         { path: 'statistiques', element: <StatsPage /> },

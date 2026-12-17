@@ -391,3 +391,21 @@ export function instantToDay(iso: string | null, end: boolean): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+// --- Lot C6 : actions groupées -------------------------------------------------------------------
+export type BulkAction = 'publish' | 'draft' | 'archive' | 'category' | 'duplicate'
+
+/** Publier, passer en brouillon, archiver, changer de catégorie ou dupliquer plusieurs articles (serveur). */
+export async function bulkProducts(
+  ids: string[],
+  action: BulkAction,
+  categoryId: string | null = null,
+): Promise<{ done: number; skipped: string[] }> {
+  const { data, error } = await supabase.rpc('admin_bulk_products', {
+    p_ids: ids,
+    p_action: action,
+    p_category_id: categoryId,
+  })
+  fail(error)
+  return z.object({ done: z.number(), skipped: z.array(z.string()) }).parse(data)
+}

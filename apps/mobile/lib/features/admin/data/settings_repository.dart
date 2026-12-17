@@ -34,6 +34,7 @@ class ShopSettings {
     this.palette = const [],
     this.loyalMin = 2,
     this.relaunchDays = 60,
+    this.announcementsWeekly = 2,
     this.growthThreshold = 10,
     this.cancelThreshold = 10,
     this.identity = const ShopIdentity(),
@@ -70,6 +71,7 @@ class ShopSettings {
       palette: (v['catalog.color_palette'] as List?)?.whereType<String>().toList() ?? const [],
       loyalMin: (v['customers.loyal_min_orders'] as num? ?? 2).toInt(),
       relaunchDays: (v['customers.relaunch_days'] as num? ?? 60).toInt(),
+      announcementsWeekly: (v['announcements.weekly_max'] as num? ?? 2).toInt(),
       growthThreshold: (v['stats.growth_threshold'] as num? ?? 10).toInt(),
       cancelThreshold: (v['stats.cancel_threshold'] as num? ?? 10).toInt(),
       identity: ShopIdentity.fromJson(v['shop.identity'] as Map? ?? const {}),
@@ -98,6 +100,9 @@ class ShopSettings {
   final List<String> palette;
   final int loyalMin;
   final int relaunchDays;
+
+  /// Annonces aux clients sur 7 jours, au plus (lot C5).
+  final int announcementsWeekly;
   final int growthThreshold;
   final int cancelThreshold;
   final ShopIdentity identity;
@@ -128,6 +133,7 @@ class ShopSettings {
     'catalog.color_palette': [for (final c in palette) c.toUpperCase()],
     'customers.loyal_min_orders': loyalMin,
     'customers.relaunch_days': relaunchDays,
+    'announcements.weekly_max': announcementsWeekly,
     'stats.growth_threshold': growthThreshold,
     'stats.cancel_threshold': cancelThreshold,
     'shop.identity': identity.toJson(),

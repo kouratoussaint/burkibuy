@@ -1,3 +1,4 @@
+import { RichTextEditor } from '../../ui/RichText'
 import { useState } from 'react'
 import receiptLogoUrl from '../../assets/brand/logo-fond-blanc.png'
 import {
@@ -322,13 +323,12 @@ export function TextSettings({ form, set }: Props) {
                 value={f.q}
                 onChange={(e) => set({ faq: at(form.faq, i, { ...f, q: e.target.value }) })}
               />
-              <textarea
-                className="mm-input"
-                aria-label={`Réponse ${i + 1}`}
+              <RichTextEditor
+                label={`Réponse ${i + 1}`}
                 rows={3}
                 maxLength={1500}
                 value={f.a}
-                onChange={(e) => set({ faq: at(form.faq, i, { ...f, a: e.target.value }) })}
+                onChange={(v) => set({ faq: at(form.faq, i, { ...f, a: v }) })}
               />
               <RowTools
                 label={`la question ${i + 1}`}
@@ -483,6 +483,15 @@ export function CatalogClientSettings({ form, set }: Props) {
           />
         </label>
         <p className="mm-muted">Fiche client, liste des clients, statistiques et rapport de la boutique.</p>
+        <label className="mm-field">
+          <span>Annonces aux clients par semaine (au plus)</span>
+          <input
+            className="mm-input"
+            inputMode="numeric"
+            value={form.announcementsWeekly}
+            onChange={(e) => set({ announcementsWeekly: e.target.value })}
+          />
+        </label>
       </div>
 
       <div className="mm-tile mm-stack">

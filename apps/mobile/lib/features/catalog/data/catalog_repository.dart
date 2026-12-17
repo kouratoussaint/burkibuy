@@ -362,6 +362,20 @@ class CatalogRepository {
   });
 
   // --- Produits ---------------------------------------------------------------
+  /// Lot C6 : publier, passer en brouillon, archiver, changer de catégorie ou dupliquer plusieurs articles.
+  /// Renvoie le nombre d'articles traités et les articles sans prix non publiés.
+  Future<({int done, List<String> skipped})> bulkProducts(List<String> ids, String action, {String? categoryId}) =>
+      _guard(() async {
+        final r = await _client.rpc<Map<String, dynamic>>(
+          'admin_bulk_products',
+          params: {'p_ids': ids, 'p_action': action, 'p_category_id': categoryId},
+        );
+        return (
+          done: (r['done'] as num).toInt(),
+          skipped: [for (final s in (r['skipped'] as List? ?? const [])) s.toString()],
+        );
+      });
+
   Future<List<ProductSummary>> listProducts({String search = '', PublicationStatus? status}) => _guard(() async {
     var query = _client
         .from('products')

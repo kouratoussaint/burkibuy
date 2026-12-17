@@ -10,7 +10,13 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ getOrder: vi.fn(), transitionOrder: vi.fn(), decideChange: vi.fn(), addNote: vi.fn() }))
+const api = vi.hoisted(() => ({
+  getOrder: vi.fn(),
+  transitionOrder: vi.fn(),
+  decideChange: vi.fn(),
+  addNote: vi.fn(),
+  updateOrder: vi.fn(),
+}))
 vi.mock('./ordersApi', async (orig) => ({ ...(await orig<typeof import('./ordersApi')>()), ...api }))
 const v2 = vi.hoisted(() => ({ reviewProof: vi.fn(), proofUrl: vi.fn() }))
 vi.mock('../v2/v2Api', async (orig) => ({ ...(await orig<typeof import('../v2/v2Api')>()), ...v2 }))
@@ -91,5 +97,33 @@ describe('Fiche commande v3', () => {
     fireEvent.change(screen.getByLabelText('Nouvelle note'), { target: { value: 'Rappeler demain' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter la note' }))
     await waitFor(() => expect(api.addNote).toHaveBeenCalledWith(ID, 'Rappeler demain'))
+  })
+
+  it('modifier la commande (C2) : quantité, remise, motif', async () => {
+    permissions.add('orders.manage')
+    api.getOrder.mockResolvedValue({
+      ...detail,
+      can_edit: true,
+      edit_lines: [
+        { product_id: 'p1', product_name: 'T-shirt', variant_id: 'v1', color: 'Noir', size: 'M', quantity: 1 },
+      ],
+    })
+    api.updateOrder.mockResolvedValue({ total_fcfa: 9500 })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }))
+    const dialog = screen.getByRole('dialog', { name: /Modifier la commande/ })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Une de plus : T-shirt' }))
+    fireEvent.change(within(dialog).getByLabelText('Remise (FCFA)'), { target: { value: '500' } })
+    fireEvent.change(within(dialog).getByLabelText('Motif (visible par le client)'), { target: { value: 'Geste' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(api.updateOrder).toHaveBeenCalledWith(ID, {
+        lines: [expect.objectContaining({ variant_id: 'v1', quantity: 2 })],
+        deliveryFee: null,
+        discount: 500,
+        reason: 'Geste',
+      }),
+    )
+    expect(await screen.findByText(/Commande modifiée : nouveau total/)).toBeTruthy()
   })
 })

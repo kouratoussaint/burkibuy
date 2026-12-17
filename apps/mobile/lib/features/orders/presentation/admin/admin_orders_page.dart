@@ -10,6 +10,7 @@ import '../../../../design_system/tokens.g.dart';
 import '../../../catalog/data/catalog_repository.dart';
 import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart' show Fulfillment, orderStatusLabel;
+import 'admin_new_order_page.dart';
 import 'admin_order_page.dart';
 import 'console_v3_widgets.dart';
 import '../../../../design_system/components/mm_toast.dart';
@@ -114,6 +115,16 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     final counts = orders.value?.counts ?? const <String, int>{};
     final total = counts.values.fold(0, (a, b) => a + b);
     return Scaffold(
+      floatingActionButton: perms.contains('orders.manage')
+          ? FloatingActionButton.extended(
+              key: const ValueKey('new-order'),
+              backgroundColor: MmColors.primary,
+              foregroundColor: MmColors.onPrimary,
+              onPressed: () => context.push(AdminNewOrderPage.route),
+              icon: const Icon(Icons.add),
+              label: const Text('Nouvelle commande'),
+            )
+          : null,
       appBar: AppBar(
         title: const Text('Commandes'),
         actions: [

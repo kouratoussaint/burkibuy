@@ -1,3 +1,5 @@
+import '../../../../design_system/components/mm_rich_text.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -348,11 +350,7 @@ class _BannerSheetState extends ConsumerState<_BannerSheet> {
               maxLength: 60,
               decoration: const InputDecoration(labelText: 'Titre', border: OutlineInputBorder()),
             ),
-            TextField(
-              controller: _subtitle,
-              maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Sous-titre (facultatif)', border: OutlineInputBorder()),
-            ),
+            MmRichTextField(controller: _subtitle, label: 'Sous-titre (facultatif)', maxLength: 120, minLines: 2),
             Row(
               children: [
                 Expanded(

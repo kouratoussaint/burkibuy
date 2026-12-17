@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/legal/legal_page.dart';
 import '../../features/legal/terms_update_page.dart';
+import '../../features/promotions/admin_promotions_page.dart';
 import '../../features/profile/presentation/delete_account_page.dart';
 import '../../features/stats/presentation/stats_page.dart';
 import '../../features/customers/presentation/admin_customer_page.dart';
@@ -18,6 +19,8 @@ import '../../features/admin/presentation/admin_test_data_page.dart';
 import '../../features/reviews/presentation/admin_reviews_page.dart';
 import '../../features/notifications/presentation/admin_notifications_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
+import '../../features/orders/presentation/admin/admin_new_order_page.dart';
+import '../../features/orders/presentation/admin/admin_order_edit_page.dart';
 import '../../features/orders/presentation/admin/admin_order_page.dart';
 import '../../features/orders/presentation/admin/admin_orders_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
@@ -27,6 +30,8 @@ import '../../features/pricing/presentation/admin_pricing_page.dart';
 import '../../features/profile/presentation/credits_page.dart';
 import '../../features/admin/presentation/admin_console_page.dart';
 import '../../features/notifications/presentation/notification_preferences_page.dart';
+import '../../features/audit/admin_audit_page.dart';
+import '../../features/cash/admin_cash_page.dart';
 import '../../features/catalog/presentation/admin/admin_home_banners_page.dart';
 import '../../features/catalog/presentation/admin/admin_size_guides_page.dart';
 import '../../features/payments/admin_mobile_money_settings_page.dart';
@@ -222,7 +227,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AdminCustomerPage(customerId: state.pathParameters['id']!),
       ),
       GoRoute(path: AdminPaymentsPage.route, builder: (_, _) => const AdminPaymentsPage()),
+      GoRoute(path: AdminCashPage.route, builder: (_, _) => const AdminCashPage()),
+      GoRoute(path: AdminAuditPage.route, builder: (_, _) => const AdminAuditPage()),
       GoRoute(path: AdminStatsPage.route, builder: (_, _) => const AdminStatsPage()),
+      GoRoute(path: AdminNewOrderPage.route, builder: (_, _) => const AdminNewOrderPage()),
+      GoRoute(
+        path: AdminOrderEditPage.route,
+        builder: (_, state) => AdminOrderEditPage(orderId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: AdminOrderPage.route,
         builder: (_, state) => AdminOrderPage(orderId: state.pathParameters['id']!),
@@ -235,6 +247,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminMobileMoneySettingsPage.route, builder: (_, _) => const AdminMobileMoneySettingsPage()),
       GoRoute(path: AdminSizeGuidesPage.route, builder: (_, _) => const AdminSizeGuidesPage()),
       GoRoute(path: AdminHomeBannersPage.route, builder: (_, _) => const AdminHomeBannersPage()),
+      GoRoute(path: AdminPromotionsPage.route, builder: (_, _) => const AdminPromotionsPage()),
       GoRoute(path: NotificationPreferencesPage.route, builder: (_, _) => const NotificationPreferencesPage()),
       GoRoute(
         path: OrderDetailPage.route,

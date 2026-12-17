@@ -25,6 +25,8 @@ class Receipt {
     required this.orderCreatedAt,
     required this.delivery,
     required this.deliveryFeeFcfa,
+    this.discountFcfa = 0,
+    this.promoCode,
     required this.totalFcfa,
     required this.customer,
     required this.phone,
@@ -53,6 +55,8 @@ class Receipt {
       orderCreatedAt: DateTime.parse(o['created_at'] as String).toLocal(),
       delivery: o['fulfillment'] == 'delivery',
       deliveryFeeFcfa: n(o['delivery_fee_fcfa']),
+      discountFcfa: n(o['discount_fcfa']),
+      promoCode: o['promo_code'] as String?,
       totalFcfa: n(o['total_fcfa']),
       customer: o['customer'] as String? ?? 'Client',
       phone: o['phone'] as String?,
@@ -82,6 +86,10 @@ class Receipt {
   final DateTime orderCreatedAt;
   final bool delivery;
   final int deliveryFeeFcfa;
+
+  /// Remise sur la commande (lots C2 et C3) et code promo utilisé.
+  final int discountFcfa;
+  final String? promoCode;
   final int totalFcfa;
   final String customer;
   final String? phone;
@@ -199,6 +207,12 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
                 data: [
                   for (final i in r.items) [i.title, '${i.quantity}', pdfMoney(i.totalFcfa)],
                   if (r.delivery) ['Livraison', '', pdfMoney(r.deliveryFeeFcfa)],
+                  if (r.discountFcfa > 0)
+                    [
+                      r.promoCode != null ? 'Remise (code ${r.promoCode})' : 'Remise',
+                      '',
+                      '-${pdfMoney(r.discountFcfa)}',
+                    ],
                   ['Total de la commande', '', pdfMoney(r.totalFcfa)],
                 ],
                 headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: PdfColors.white),
@@ -209,7 +223,7 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
                 oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF3F4F6)),
                 border: null,
                 textStyleBuilder: (index, data, rowNum) =>
-                    rowNum == r.items.length + (r.delivery ? 1 : 0) + 1 ? strong : null,
+                    rowNum == r.items.length + (r.delivery ? 1 : 0) + (r.discountFcfa > 0 ? 1 : 0) + 1 ? strong : null,
               ),
               pw.SizedBox(height: 10),
               pw.Row(

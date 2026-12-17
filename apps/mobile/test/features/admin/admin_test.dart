@@ -37,15 +37,18 @@ void main() {
         'Catalogue',
         'Avis clients',
         'Accueil et bannières',
+        'Promotions et codes',
         'Guides des tailles',
         'Clients',
         'Livraisons',
         'Captures de paiement',
         'Retours',
         'Paiements',
+        'Caisse et remises',
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
+        'Journal des opérations',
         'Paiement mobile',
         'Questions fréquentes',
         'Données de test',
@@ -53,7 +56,10 @@ void main() {
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
     });
-    test('22 modules (16 de l\'admin Web + 6 du jalon 10)', () => expect(adminModules, hasLength(22)));
+    test(
+      '23 modules (16 de l\'admin Web + 6 du jalon 10 + promotions, caisse, journal)',
+      () => expect(adminModules, hasLength(25)),
+    );
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
@@ -61,6 +67,7 @@ void main() {
         'Catalogue',
         'Avis clients',
         'Accueil et bannières',
+        'Promotions et codes',
         'Guides des tailles',
         'Personnalisation',
         'Tarification',
@@ -69,9 +76,11 @@ void main() {
         'Captures de paiement',
         'Retours',
         'Paiements',
+        'Caisse et remises',
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
+        'Journal des opérations',
         'Paiement mobile',
         'Questions fréquentes',
         'Données de test',
