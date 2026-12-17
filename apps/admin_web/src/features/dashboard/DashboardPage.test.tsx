@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({ getDashboard: vi.fn(), getOrdersReport: vi.fn() 
 vi.mock('./dashboardApi', async (orig) => ({ ...(await orig<typeof import('./dashboardApi')>()), ...api }))
 const v2 = vi.hoisted(() => ({ fetchOverview: vi.fn(), fetchConsoleHeader: vi.fn() }))
 vi.mock('../v2/v2Api', async (orig) => ({ ...(await orig<typeof import('../v2/v2Api')>()), ...v2 }))
+const unpaid = vi.hoisted(() => ({ getUnpaidOrders: vi.fn() }))
+vi.mock('./unpaidApi', () => unpaid)
 const pay = vi.hoisted(() => ({ getJournal: vi.fn() }))
 vi.mock('../payments/paymentsApi', async (orig) => ({
   ...(await orig<typeof import('../payments/paymentsApi')>()),
@@ -65,12 +67,63 @@ describe('Tableau de bord v3', () => {
     api.getDashboard.mockResolvedValue(full)
     v2.fetchOverview.mockResolvedValue({ to_confirm: 3, proofs: 2, low_stock: 1 })
     v2.fetchConsoleHeader.mockResolvedValue({ name: 'Koura Moussa', roles: ['Administrateur'], returns_open: null })
+    unpaid.getUnpaidOrders.mockResolvedValue({
+      count: 2,
+      total_fcfa: 9000,
+      handed_over_count: 1,
+      handed_over_fcfa: 6000,
+      items: [
+        {
+          id: 'o1',
+          number: 'MM-000098',
+          customer: 'Zongo Awa',
+          status: 'collected',
+          created_at: '2026-12-02T10:00:00Z',
+          fulfillment: 'pickup',
+          total_fcfa: 10000,
+          paid_fcfa: 4000,
+          balance_fcfa: 6000,
+          handed_over: true,
+        },
+        {
+          id: 'o2',
+          number: 'MM-000131',
+          customer: 'Kaboré Issa',
+          status: 'received',
+          created_at: '2026-12-15T10:00:00Z',
+          fulfillment: 'delivery',
+          total_fcfa: 3000,
+          paid_fcfa: 0,
+          balance_fcfa: 3000,
+          handed_over: false,
+        },
+      ],
+    })
     pay.getJournal.mockResolvedValue({
       items: [],
       total_fcfa: 4000,
       by_method: { orange_money: 3000, cash: 1000 },
       can_void: false,
     })
+  })
+
+  it('commandes pas encore encaissées : liste, filtre « Déjà remises », lien vers la commande', async () => {
+    permissions.add('stats.read')
+    permissions.add('payments.record')
+    renderPage()
+    expect(await screen.findByText('Pas encore encaissées (2)')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'MM-000098' }).getAttribute('href')).toBe('/commandes/o1')
+    expect(screen.getByText('Kaboré Issa')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Déjà remises/ }))
+    expect(screen.queryByText('Kaboré Issa')).toBeNull()
+  })
+
+  it('sans permission d’encaissement ni financière : pas de liste à encaisser', async () => {
+    permissions.add('orders.read')
+    renderPage()
+    await screen.findByText(/Sur la période/)
+    expect(screen.queryByText(/Pas encore encaissées/)).toBeNull()
+    expect(unpaid.getUnpaidOrders).not.toHaveBeenCalled()
   })
 
   it('sans permission : page fermée, aucun appel', () => {
