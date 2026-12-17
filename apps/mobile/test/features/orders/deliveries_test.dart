@@ -84,7 +84,8 @@ void main() {
   testWidgets('livreur : sa livraison, appel, départ', (tester) async {
     await pump(tester, {'deliveries.manage', 'orders.read'}, [_row()]);
     expect(find.text('Mes livraisons'), findsNothing, reason: 'pas de vue « toutes » pour un livreur');
-    expect(find.text('Awa Zongo · 1 article'), findsOneWidget);
+    expect(find.text('Awa Zongo'), findsOneWidget);
+    expect(find.text('1 article'), findsOneWidget);
     expect(find.textContaining('À encaisser'), findsOneWidget);
     expect(find.text('Prévue le 16/12/2026'), findsOneWidget);
     await tester.tap(find.byTooltip('Appeler'));

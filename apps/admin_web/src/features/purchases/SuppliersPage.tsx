@@ -5,6 +5,7 @@ import { useSession } from '../../app/session-context'
 import { exportExcel, exportName, exportPdf } from '../../lib/exporter'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { Icon } from '../../ui/Icon'
+import { ImageViewer } from '../../ui/ImageViewer'
 import { Avatar, Card, CardTitle, Chip } from '../../ui/ui'
 import { iso } from '../dashboard/dashboardApi'
 import { fcfa } from '../stats/statsApi'
@@ -276,22 +277,26 @@ function SupplierHead({ s, canManage, onEdit }: { s: Supplier; canManage: boolea
 
 function InvoiceLink({ path }: { path: string }) {
   const [err, setErr] = useState(false)
+  const [src, setSrc] = useState<string | null>(null)
   return (
-    <button
-      type="button"
-      className="v3-iconbtn sp-invoice"
-      aria-label="Voir la photo de la facture"
-      title={err ? 'Photo introuvable' : 'Voir la photo de la facture'}
-      onClick={async () => {
-        try {
-          window.open(await financeDocUrl(path), '_blank', 'noopener')
-        } catch {
-          setErr(true)
-        }
-      }}
-    >
-      <Icon name="img" size={15} />
-    </button>
+    <>
+      <button
+        type="button"
+        className="v3-iconbtn sp-invoice"
+        aria-label="Voir la photo de la facture"
+        title={err ? 'Photo introuvable' : 'Voir la photo de la facture'}
+        onClick={async () => {
+          try {
+            setSrc(await financeDocUrl(path))
+          } catch {
+            setErr(true)
+          }
+        }}
+      >
+        <Icon name="img" size={15} />
+      </button>
+      {src && <ImageViewer src={src} alt="Photo de la facture" onClose={() => setSrc(null)} />}
+    </>
   )
 }
 

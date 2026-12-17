@@ -12,6 +12,7 @@ import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
 import '../orders/presentation/admin/admin_order_page.dart';
 import 'returns.dart';
+import '../admin/presentation/peek_panels.dart';
 
 /// Console · Retours (lot 10.7) : demandes en attente ou acceptées ; accepter, refuser (raison), clôturer.
 class AdminReturnsPage extends ConsumerWidget {
@@ -125,6 +126,12 @@ class AdminReturnsPage extends ConsumerWidget {
                         ],
                       ),
                       Text('${returnReasons[r.reason]} · souhait : ${returnWishes[r.wish]}'),
+                      PeekLinks(
+                        key: ValueKey('peek-return-${r.id}'),
+                        customerName: 'Client',
+                        orderId: r.orderId,
+                        orderNumber: r.orderNumber,
+                      ),
                       if (r.description != null)
                         Text('« ${r.description} »', style: const TextStyle(color: MmColors.inkMuted)),
                       if (r.photoPath != null) const Text('Photo jointe', style: TextStyle(fontSize: 12)),

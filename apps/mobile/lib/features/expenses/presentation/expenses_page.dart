@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_image_viewer.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../exports/export_document.dart';
 import '../../../design_system/components/mm_tile.dart';
-import '../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 import '../../payments/mobile_money_widgets.dart' show PickedProof, proofPickerProvider;
 import '../../payments/payment_logos.dart';
 import '../../purchases/data/purchases_repository.dart';
@@ -134,7 +134,7 @@ class _AdminExpensesPageState extends ConsumerState<AdminExpensesPage> {
       case 'proof':
         try {
           final url = await ref.read(purchasesRepositoryProvider).signedUrl(e.proofPath!);
-          await ref.read(externalLinkLauncherProvider)(Uri.parse(url));
+          if (mounted) await showMmImageViewer(context, url: url, title: 'Justificatif de la dépense');
         } catch (_) {
           if (mounted) MmToast.show(context, 'Justificatif introuvable.', kind: MmBannerKind.error);
         }

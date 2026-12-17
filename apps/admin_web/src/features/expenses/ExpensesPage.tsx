@@ -4,6 +4,7 @@ import { useSession } from '../../app/session-context'
 import { exportExcel, exportName, exportPdf } from '../../lib/exporter'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { Icon } from '../../ui/Icon'
+import { ImageViewer } from '../../ui/ImageViewer'
 import { Card, CardTitle, Chip, PayMethod } from '../../ui/ui'
 import { iso } from '../dashboard/dashboardApi'
 import { financeDocUrl, uploadFinanceDoc } from '../purchases/purchasesApi'
@@ -421,15 +422,26 @@ function ExpenseForm({
 }
 
 function ProofLink({ path }: { path: string }) {
+  const [src, setSrc] = useState<string | null>(null)
+  const [err, setErr] = useState(false)
   return (
-    <button
-      type="button"
-      className="v3-iconbtn"
-      aria-label="Voir le justificatif"
-      onClick={async () => window.open(await financeDocUrl(path), '_blank', 'noopener')}
-    >
-      <Icon name="img" size={15} />
-    </button>
+    <>
+      <button
+        type="button"
+        className="v3-iconbtn"
+        aria-label={err ? 'Justificatif introuvable' : 'Voir le justificatif'}
+        onClick={async () => {
+          try {
+            setSrc(await financeDocUrl(path))
+          } catch {
+            setErr(true)
+          }
+        }}
+      >
+        <Icon name="img" size={15} />
+      </button>
+      {src && <ImageViewer src={src} alt="Justificatif de la dépense" onClose={() => setSrc(null)} />}
+    </>
   )
 }
 
