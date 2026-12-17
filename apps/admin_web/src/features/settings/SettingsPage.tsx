@@ -11,11 +11,22 @@ import {
   sharePreview,
   type ShopSettings,
 } from './settingsApi'
+import {
+  CatalogClientSettings,
+  DeliveryAndReturns,
+  IdentitySettings,
+  PaymentSettings,
+  TextSettings,
+} from './SettingsSections'
 
-type Tab = 'commandes' | 'boutique'
+type Tab = 'commandes' | 'boutique' | 'paiements' | 'textes' | 'catalogue' | 'identite'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'commandes', label: 'Commandes et livraison' },
   { id: 'boutique', label: 'Boutique en ligne' },
+  { id: 'paiements', label: 'Paiements' },
+  { id: 'textes', label: 'Textes et messages' },
+  { id: 'catalogue', label: 'Catalogue et clients' },
+  { id: 'identite', label: 'Identité' },
 ]
 
 const CANCEL_LABELS: Record<CancelRule, string> = {
@@ -105,9 +116,14 @@ export function SettingsPage() {
       </nav>
 
       {tab === 'boutique' && <ShopDisplaySettings form={form} set={set} />}
+      {tab === 'paiements' && <PaymentSettings form={form} set={set} />}
+      {tab === 'textes' && <TextSettings form={form} set={set} />}
+      {tab === 'catalogue' && <CatalogClientSettings form={form} set={set} />}
+      {tab === 'identite' && <IdentitySettings form={form} set={set} />}
 
       {tab === 'commandes' && (
         <>
+          <DeliveryAndReturns form={form} set={set} />
           <div className="mm-tile mm-stack">
             <h2>Remise des commandes</h2>
             <label className="mm-checkbox">

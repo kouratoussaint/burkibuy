@@ -44,6 +44,11 @@ describe('Statistiques : calculs', () => {
     expect(r.brief).toContainEqual(['Moyen', 'Espèces · 61 %'])
   })
 
+  it('rapport : seuils réglés dans la console (lot F2)', () => {
+    const r = buildReport(s, 'Ce mois', { growth: 200, cancel: 10, relaunchDays: 60 })
+    expect(r.strengths).not.toContain('Tote bag MON MOOD. progresse de 150 %.')
+  })
+
   it('sans stats.finance : rapport sur les commandes, aucun montant', () => {
     const r = buildReport({ ...s, can_finance: false }, '7 jours')
     expect(r.headline).toBe('7 jours : 2 commandes de plus que la période précédente.')

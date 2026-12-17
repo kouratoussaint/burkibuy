@@ -1,3 +1,5 @@
+import '../catalog/presentation/shop/shop_providers.dart' show shopDisplay;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -46,6 +48,8 @@ class MobileMoneyPayment extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final methods = (ref.watch(mobileMoneyMethodsProvider).value ?? const []).where((m) => m.enabled).toList();
     if (methods.isEmpty || amountFcfa <= 0) return const SizedBox.shrink();
+    // Envoi des captures réglé dans la console (Paramètres › Paiements, lot F2).
+    final proofs = shopDisplay(ref).proofsEnabled;
     return Container(
       key: const ValueKey('mobile-money'),
       padding: const EdgeInsets.all(14),
@@ -62,32 +66,38 @@ class MobileMoneyPayment extends ConsumerWidget {
             'Ou payez à la réception. Montant à payer : ${_amount(amountFcfa)}.',
             style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
           ),
-          for (final m in methods) _MethodCard(method: m, amountFcfa: amountFcfa),
-          FilledButton.icon(
-            key: const ValueKey('send-proof'),
-            style: FilledButton.styleFrom(
-              backgroundColor: MmColors.primary,
-              foregroundColor: MmColors.onPrimary,
-              minimumSize: const Size.fromHeight(48),
-              shape: const StadiumBorder(),
+          for (final m in methods) _MethodCard(method: m, amountFcfa: amountFcfa, proofs: proofs),
+          if (proofs) ...[
+            FilledButton.icon(
+              key: const ValueKey('send-proof'),
+              style: FilledButton.styleFrom(
+                backgroundColor: MmColors.primary,
+                foregroundColor: MmColors.onPrimary,
+                minimumSize: const Size.fromHeight(48),
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.receipt_long),
+              label: const Text(
+                'J\'ai payé : envoyer la capture de la transaction',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                backgroundColor: MmColors.tile,
+                builder: (_) => ProofSheet(orderId: orderId, methods: methods, amountFcfa: amountFcfa),
+              ),
             ),
-            icon: const Icon(Icons.receipt_long),
-            label: const Text(
-              'J\'ai payé : envoyer la capture de la transaction',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            const Text(
+              'La boutique vérifie la capture et vous envoie le reçu. Ne communiquez jamais votre code secret.',
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              backgroundColor: MmColors.tile,
-              builder: (_) => ProofSheet(orderId: orderId, methods: methods, amountFcfa: amountFcfa),
+          ] else
+            const Text(
+              'La boutique vérifie votre paiement et vous envoie le reçu. Ne communiquez jamais votre code secret.',
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
-          ),
-          const Text(
-            'La boutique vérifie la capture et vous envoie le reçu. Ne communiquez jamais votre code secret.',
-            style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
-          ),
         ],
       ),
     );
@@ -95,10 +105,11 @@ class MobileMoneyPayment extends ConsumerWidget {
 }
 
 class _MethodCard extends ConsumerWidget {
-  const _MethodCard({required this.method, required this.amountFcfa});
+  const _MethodCard({required this.method, required this.amountFcfa, this.proofs = true});
 
   final MobileMoneyMethod method;
   final int amountFcfa;
+  final bool proofs;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -176,7 +187,7 @@ class _MethodCard extends ConsumerWidget {
             SelectableText('Code : $code', style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
           Text(
             'Le code compose le transfert vers le ${method.localNumber} : vérifiez le nom ${method.holder ?? ''} '
-            'affiché, validez avec votre code secret, puis envoyez la capture.',
+            'affiché, validez avec votre code secret${proofs ? ', puis envoyez la capture' : ''}.',
             style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
           ),
         ],

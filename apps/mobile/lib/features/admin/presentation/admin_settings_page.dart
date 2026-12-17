@@ -14,6 +14,13 @@ import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../catalog/domain/shop_display.dart';
 import '../data/settings_repository.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../catalog/presentation/admin/admin_size_guides_page.dart';
+import '../../catalog/presentation/shop/home_v2_widgets.dart' show GuaranteesStrip;
+import '../../payments/admin_mobile_money_settings_page.dart';
+import '../../returns/admin_returns_page.dart' show AdminFaqPage;
+
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(supabaseClientProvider)),
 );
@@ -21,7 +28,22 @@ final adminSettingsProvider = FutureProvider.autoDispose<ShopSettings>(
   (ref) => ref.watch(settingsRepositoryProvider).get(),
 );
 
-/// Administration → Paramètres (lot 8.1) : remise, frais de livraison par ville, contact, annulation, numéro.
+/// Sections des Paramètres (lot F2, maquettes F2-M) ; mêmes réglages que la console Web.
+enum SettingsSection {
+  orders('Commandes et livraison', 'Délais, retours, frais, retrait, annulation', Icons.inventory_2_outlined),
+  shop('Boutique en ligne', 'Remise, ventes, partage, quantité', Icons.storefront_outlined),
+  payments('Paiements', 'Orange Money, Moov Money, captures', Icons.payments_outlined),
+  texts('Textes et messages', 'Messages rapides, FAQ, garanties, fiche', Icons.chat_bubble_outline),
+  catalog('Catalogue et clients', 'Tailles, teintes, fidélité, rapport', Icons.straighten),
+  identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined);
+
+  const SettingsSection(this.title, this.subtitle, this.icon);
+  final String title;
+  final String subtitle;
+  final IconData icon;
+}
+
+/// Administration → Paramètres : une entrée par section, plus les guides des tailles.
 class AdminSettingsPage extends ConsumerWidget {
   const AdminSettingsPage({super.key});
 
@@ -30,15 +52,74 @@ class AdminSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
-    final settings = perms.contains('settings.manage') ? ref.watch(adminSettingsProvider) : null;
+    Widget entry(IconData icon, String title, String subtitle, VoidCallback onTap, {Key? key}) => ListTile(
+      key: key,
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: MmColors.ink),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+      onTap: onTap,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Paramètres')),
+      body: !perms.contains('settings.manage')
+          ? const Padding(
+              padding: EdgeInsets.all(MmSizes.pageGutter),
+              child: MmBanner(kind: MmBannerKind.info, message: 'Cette page demande la permission « Paramètres ».'),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(10),
+              children: [
+                Material(
+                  color: MmColors.tile,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (final s in SettingsSection.values)
+                        entry(
+                          s.icon,
+                          s.title,
+                          s.subtitle,
+                          key: ValueKey('settings-${s.name}'),
+                          () =>
+                              Navigator.of(context)
+                                  .push(MaterialPageRoute<void>(builder: (_) => AdminSettingsSectionPage(section: s))),
+                        ),
+                      if (perms.contains('catalog.manage'))
+                        entry(
+                          Icons.table_chart_outlined,
+                          'Guides des tailles',
+                          'Tableaux de mesures par article ou catégorie',
+                          () => context.push(AdminSizeGuidesPage.route),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Une section des Paramètres (chargée à l'ouverture, enregistrée en une fois).
+class AdminSettingsSectionPage extends ConsumerWidget {
+  const AdminSettingsSectionPage({super.key, required this.section});
+
+  final SettingsSection section;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(adminSettingsProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(section.title)),
       body: switch (settings) {
-        null => const Padding(
-          padding: EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(kind: MmBannerKind.info, message: 'Cette page demande la permission « Paramètres ».'),
-        ),
-        AsyncData(:final value) => _SettingsForm(initial: value),
+        AsyncData(:final value) => _SettingsForm(initial: value, section: section),
         AsyncError(:final error) => Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           child: MmBanner(
@@ -53,9 +134,10 @@ class AdminSettingsPage extends ConsumerWidget {
 }
 
 class _SettingsForm extends ConsumerStatefulWidget {
-  const _SettingsForm({required this.initial});
+  const _SettingsForm({required this.initial, required this.section});
 
   final ShopSettings initial;
+  final SettingsSection section;
 
   @override
   ConsumerState<_SettingsForm> createState() => _SettingsFormState();
@@ -81,12 +163,72 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late bool _limitStock = widget.initial.display.limitToStock;
   late final _maxQty = TextEditingController(text: '${widget.initial.display.maxQtyPerItem}');
   late bool _lowNote = widget.initial.display.lowStockNote;
+  // Lot F2 (maquettes F2-M).
+  late final Map<String, int> _lead = {...widget.initial.leadHours};
+  late final _defaultLead = TextEditingController(text: '${widget.initial.defaultLeadHours}');
+  late bool _returns = widget.initial.display.returnsEnabled;
+  late final _returnDays = TextEditingController(text: '${widget.initial.display.returnDays}');
+  late final _returnCond = TextEditingController(text: widget.initial.display.returnConditions);
+  late bool _proofs = widget.initial.display.proofsEnabled;
+  late final List<TextEditingController> _quick = [
+    for (final m in widget.initial.quickMessages) TextEditingController(text: m),
+  ];
+  late final List<({TextEditingController text, String icon, bool enabled})> _guar = [
+    for (final g in widget.initial.display.guarantees)
+      (text: TextEditingController(text: g.text), icon: g.icon, enabled: g.enabled),
+  ];
+  late final List<({TextEditingController title, TextEditingController subtitle})> _reass = [
+    for (final r in widget.initial.display.reassurance)
+      (title: TextEditingController(text: r.title), subtitle: TextEditingController(text: r.subtitle)),
+  ];
+  late final List<String> _sizes = [...widget.initial.sizes];
+  final _newSize = TextEditingController();
+  late final List<String> _palette = [...widget.initial.palette];
+  late final _loyal = TextEditingController(text: '${widget.initial.loyalMin}');
+  late final _relaunch = TextEditingController(text: '${widget.initial.relaunchDays}');
+  late final _growth = TextEditingController(text: '${widget.initial.growthThreshold}');
+  late final _cancelRate = TextEditingController(text: '${widget.initial.cancelThreshold}');
+  late final _idName = TextEditingController(text: widget.initial.identity.name);
+  late final _idAddress = TextEditingController(text: widget.initial.identity.address);
+  late final _idCity = TextEditingController(text: widget.initial.identity.city);
+  late final _idPhone = TextEditingController(text: widget.initial.identity.phone);
+  late final _idRccm = TextEditingController(text: widget.initial.identity.rccm);
+  late final _idIfu = TextEditingController(text: widget.initial.identity.ifu);
+  late final _idFooter = TextEditingController(text: widget.initial.identity.receiptFooter);
+  late bool _idWhatsapp = widget.initial.identity.showWhatsapp;
   bool _saving = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_place, _whatsapp, _defaultFee, _prefix, _salesMin, _shareMessage, _appUrl, _maxQty]) {
+    for (final c in [
+      _place,
+      _whatsapp,
+      _defaultFee,
+      _prefix,
+      _salesMin,
+      _shareMessage,
+      _appUrl,
+      _maxQty,
+      _defaultLead,
+      _returnDays,
+      _returnCond,
+      _newSize,
+      _loyal,
+      _relaunch,
+      _growth,
+      _cancelRate,
+      _idName,
+      _idAddress,
+      _idCity,
+      _idPhone,
+      _idRccm,
+      _idIfu,
+      _idFooter,
+      ..._quick,
+      for (final g in _guar) g.text,
+      for (final r in _reass) ...[r.title, r.subtitle],
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -117,7 +259,18 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     final salesMin = _amount(_salesMin.text);
     final maxQty = _amount(_maxQty.text) ?? 0;
     final url = _appUrl.text.trim();
-    final invalid = salesMin == null
+    final ints = {
+      'Délai des autres villes': _amount(_defaultLead.text),
+      'Délai de retour': _amount(_returnDays.text),
+      'Seuil « Fidèle »': _amount(_loyal.text),
+      'Seuil « À relancer »': _amount(_relaunch.text),
+      'Forte hausse': _amount(_growth.text),
+      'Annulations à surveiller': _amount(_cancelRate.text),
+    };
+    final badInt = ints.entries.where((e) => e.value == null).firstOrNull?.key;
+    final invalid = badInt != null
+        ? '$badInt : un nombre entier.'
+        : salesMin == null
         ? 'Nombre de ventes : un nombre entier (0 ou plus).'
         : _maxQty.text.trim().isNotEmpty && _amount(_maxQty.text) == null
         ? 'Maximum par article : un nombre entier (0 = sans maximum).'
@@ -157,9 +310,35 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 limitToStock: _limitStock,
                 maxQtyPerItem: maxQty,
                 lowStockNote: _lowNote,
+                returnsEnabled: _returns,
+                returnDays: ints['Délai de retour']!,
+                returnConditions: _returnCond.text,
+                proofsEnabled: _proofs,
+                guarantees: [for (final g in _guar) (icon: g.icon, text: g.text.text, enabled: g.enabled)],
+                reassurance: [for (final r in _reass) (title: r.title.text, subtitle: r.subtitle.text)],
+              ),
+              leadHours: _lead,
+              defaultLeadHours: ints['Délai des autres villes']!,
+              quickMessages: [for (final c in _quick) c.text],
+              sizes: _sizes,
+              palette: _palette,
+              loyalMin: ints['Seuil « Fidèle »']!,
+              relaunchDays: ints['Seuil « À relancer »']!,
+              growthThreshold: ints['Forte hausse']!,
+              cancelThreshold: ints['Annulations à surveiller']!,
+              identity: ShopIdentity(
+                name: _idName.text,
+                address: _idAddress.text,
+                city: _idCity.text,
+                phone: _idPhone.text,
+                rccm: _idRccm.text,
+                ifu: _idIfu.text,
+                receiptFooter: _idFooter.text,
+                showWhatsapp: _idWhatsapp,
               ),
             ),
           );
+      ref.invalidate(adminSettingsProvider);
       if (mounted) MmToast.show(context, 'Paramètres enregistrés.', kind: MmBannerKind.success);
     } on CatalogFailure catch (e) {
       setState(() => _error = e.message);
@@ -167,6 +346,336 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  // ------------------------------------------------------------------ Sections ajoutées au lot F2
+  Widget _num(String label, TextEditingController c, {Key? key, String? hint}) => MmTextField(
+    key: key,
+    label: label,
+    hint: hint,
+    controller: c,
+    keyboardType: TextInputType.number,
+    showLabelAbove: true,
+  );
+
+  Widget _switch(String title, bool value, ValueChanged<bool> onChanged, {Key? key}) => SwitchListTile(
+    key: key,
+    contentPadding: EdgeInsets.zero,
+    title: Text(title),
+    value: value,
+    activeTrackColor: MmColors.success,
+    onChanged: onChanged,
+  );
+
+  Widget _link(IconData icon, String title, String subtitle, VoidCallback onTap) => MmTile(
+    children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon, color: MmColors.ink),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+        onTap: onTap,
+      ),
+    ],
+  );
+
+  Future<void> _addLead() async {
+    final result = await showModalBottomSheet<(String, int)>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => _CityFeeSheet(
+        cities: widget.initial.cities.where((c) => !_lead.containsKey(c)).toList(),
+        title: 'Délai d’une ville',
+        valueLabel: 'Délai (heures)',
+      ),
+    );
+    if (result != null) setState(() => _lead[result.$1] = result.$2);
+  }
+
+  List<Widget> _deliveryAndReturns(TextTheme text, TextStyle? muted) {
+    final cities = _lead.keys.toList()..sort();
+    return [
+      MmTile(
+        title: 'Délais de livraison',
+        icon: Icons.schedule_outlined,
+        children: [
+          Text('Affichés au client : fiche article, date estimée selon sa ville, suivi.', style: muted),
+          for (final c in cities)
+            Row(
+              children: [
+                Expanded(child: Text(c, style: text.bodyLarge)),
+                Text('${_lead[c]} h', style: text.titleSmall),
+                IconButton(
+                  tooltip: 'Retirer le délai de $c',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() => _lead.remove(c)),
+                ),
+              ],
+            ),
+          _num('Autres villes (heures)', _defaultLead, key: const ValueKey('default-lead')),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter un délai'),
+              onPressed: _addLead,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: MmSpace.s3),
+      MmTile(
+        title: 'Retours et échanges',
+        icon: Icons.assignment_return_outlined,
+        children: [
+          _switch('Retours acceptés', _returns, (v) => setState(() => _returns = v)),
+          _num('Délai de retour (jours après réception)', _returnDays, key: const ValueKey('return-days')),
+          MmTextField(
+            label: 'Conditions montrées au client',
+            controller: _returnCond,
+            maxLines: 2,
+            showLabelAbove: true,
+          ),
+          Text('Le délai se met à jour partout ; une demande hors délai est refusée.', style: muted),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _payments(TextTheme text, TextStyle? muted) => [
+    _link(
+      Icons.phone_android,
+      'Orange Money et Moov Money',
+      'Numéros, titulaire, code à composer',
+      () => context.push(AdminMobileMoneySettingsPage.route),
+    ),
+    const SizedBox(height: MmSpace.s3),
+    MmTile(
+      title: 'Captures de paiement',
+      icon: Icons.receipt_long_outlined,
+      children: [
+        _switch(
+          'Le client peut envoyer la capture de sa transaction',
+          _proofs,
+          (v) => setState(() => _proofs = v),
+          key: const ValueKey('proofs'),
+        ),
+        Text('Conservées 12 mois après vérification (engagement des textes juridiques).', style: muted),
+      ],
+    ),
+  ];
+
+  List<Widget> _texts(TextTheme text, TextStyle? muted) => [
+    MmTile(
+      title: 'Messages rapides',
+      icon: Icons.quickreply_outlined,
+      children: [
+        Text('Proposés à l’équipe au changement d’étape d’une commande.', style: muted),
+        for (var i = 0; i < _quick.length; i++)
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: ValueKey('quick-$i'),
+                  controller: _quick[i],
+                  maxLength: 200,
+                  decoration: const InputDecoration(counterText: '', isDense: true),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Monter le message ${i + 1}',
+                icon: const Icon(Icons.arrow_upward),
+                onPressed: i == 0 ? null : () => setState(() => _quick.insert(i - 1, _quick.removeAt(i))),
+              ),
+              IconButton(
+                tooltip: 'Retirer le message ${i + 1}',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _quick.removeAt(i).dispose()),
+              ),
+            ],
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('quick-add'),
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter un message'),
+            onPressed: () => setState(() => _quick.add(TextEditingController())),
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: MmSpace.s3),
+    _link(Icons.help_outline, 'Questions fréquentes (FAQ)', 'Questions et réponses du centre d’aide', () {
+      context.push(AdminFaqPage.route);
+    }),
+    const SizedBox(height: MmSpace.s3),
+    MmTile(
+      title: 'Garanties de l’accueil',
+      icon: Icons.verified_user_outlined,
+      children: [
+        Text('{jours_retour} reprend le délai de retour.', style: muted),
+        for (var i = 0; i < _guar.length; i++)
+          Row(
+            children: [
+              PopupMenuButton<String>(
+                tooltip: 'Icône de la garantie ${i + 1}',
+                icon: Icon(GuaranteesStrip.iconFor(_guar[i].icon), color: MmColors.successInk),
+                onSelected: (v) => setState(() => _guar[i] = (text: _guar[i].text, icon: v, enabled: _guar[i].enabled)),
+                itemBuilder: (_) => [
+                  for (final k in const ['cash', 'return', 'truck', 'shield', 'star', 'chat', 'gift', 'clock'])
+                    PopupMenuItem(value: k, child: Icon(GuaranteesStrip.iconFor(k))),
+                ],
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _guar[i].text,
+                  maxLength: 40,
+                  decoration: const InputDecoration(counterText: '', isDense: true),
+                ),
+              ),
+              Switch(
+                value: _guar[i].enabled,
+                activeTrackColor: MmColors.success,
+                onChanged: (v) => setState(() => _guar[i] = (text: _guar[i].text, icon: _guar[i].icon, enabled: v)),
+              ),
+            ],
+          ),
+      ],
+    ),
+    const SizedBox(height: MmSpace.s3),
+    MmTile(
+      title: 'Rassurer sur la fiche article',
+      icon: Icons.checkroom_outlined,
+      children: [
+        for (final (i, label) in const ['Paiement', 'Retours', 'Protection'].indexed)
+          if (i < _reass.length) ...[
+            MmTextField(label: '$label : titre', controller: _reass[i].title, showLabelAbove: true),
+            MmTextField(label: '$label : détail', controller: _reass[i].subtitle, showLabelAbove: true),
+          ],
+      ],
+    ),
+  ];
+
+  List<Widget> _catalog(TextTheme text, TextStyle? muted) {
+    void addSize() {
+      final v = _newSize.text.trim().toUpperCase();
+      if (v.isNotEmpty && v.length <= 20 && !_sizes.contains(v)) setState(() => _sizes.add(v));
+      _newSize.clear();
+    }
+
+    Color hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
+    return [
+      MmTile(
+        title: 'Tailles proposées',
+        icon: Icons.straighten,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final z in _sizes)
+                InputChip(
+                  key: ValueKey('size-$z'),
+                  label: Text(z, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  onDeleted: () => setState(() => _sizes.remove(z)),
+                  deleteButtonTooltipMessage: 'Retirer la taille $z',
+                ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('new-size'),
+                  controller: _newSize,
+                  maxLength: 20,
+                  decoration: const InputDecoration(
+                    hintText: 'Nouvelle taille (ex. 38)',
+                    counterText: '',
+                    isDense: true,
+                  ),
+                  onSubmitted: (_) => addSize(),
+                ),
+              ),
+              TextButton(onPressed: addSize, child: const Text('Ajouter')),
+            ],
+          ),
+          Text('Les articles gardent leurs tailles déjà enregistrées.', style: muted),
+        ],
+      ),
+      const SizedBox(height: MmSpace.s3),
+      MmTile(
+        title: 'Teintes proposées',
+        icon: Icons.palette_outlined,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final c in _palette)
+                Tooltip(
+                  message: 'Retirer $c',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _palette.remove(c)),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: hex(c),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: MmColors.border),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Text('Toucher une teinte pour la retirer. Toute autre teinte reste possible sur un article.', style: muted),
+        ],
+      ),
+      const SizedBox(height: MmSpace.s3),
+      MmTile(
+        title: 'Clients',
+        icon: Icons.people_outline,
+        children: [
+          _num('« Fidèle » à partir de (commandes)', _loyal, key: const ValueKey('loyal')),
+          _num('« À relancer » après (jours sans commande)', _relaunch),
+        ],
+      ),
+      const SizedBox(height: MmSpace.s3),
+      MmTile(
+        title: 'Rapport de la boutique',
+        icon: Icons.insights_outlined,
+        children: [
+          _num('Article en forte hausse à partir de (%)', _growth),
+          _num('Annulations à surveiller à partir de (%)', _cancelRate),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _identity(TextTheme text, TextStyle? muted) => [
+    MmTile(
+      title: 'Identité de la boutique',
+      icon: Icons.badge_outlined,
+      children: [
+        Text('Reçus PDF et exports. Un champ vide est absent du reçu.', style: muted),
+        MmTextField(label: 'Nom', controller: _idName, showLabelAbove: true),
+        MmTextField(label: 'Téléphone', controller: _idPhone, keyboardType: TextInputType.phone, showLabelAbove: true),
+        MmTextField(label: 'Adresse', controller: _idAddress, showLabelAbove: true),
+        MmTextField(label: 'Ville', controller: _idCity, showLabelAbove: true),
+        MmTextField(key: const ValueKey('rccm'), label: 'RCCM', controller: _idRccm, showLabelAbove: true),
+        MmTextField(label: 'IFU', controller: _idIfu, showLabelAbove: true),
+        MmTextField(label: 'Mention en bas des reçus', controller: _idFooter, maxLines: 2, showLabelAbove: true),
+        _switch('WhatsApp de la boutique repris sur les reçus', _idWhatsapp, (v) => setState(() => _idWhatsapp = v)),
+      ],
+    ),
+    const SizedBox(height: MmSpace.s3),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -184,249 +693,259 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 MmBanner(kind: MmBannerKind.error, message: _error!),
                 const SizedBox(height: MmSpace.s3),
               ],
-              MmTile(
-                title: 'Remise des commandes',
-                icon: Icons.local_shipping_outlined,
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Livraison proposée'),
-                    value: _delivery,
-                    activeTrackColor: MmColors.success,
-                    onChanged: (v) => setState(() => _delivery = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Retrait à la boutique proposé'),
-                    value: _pickup,
-                    activeTrackColor: MmColors.success,
-                    onChanged: (v) => setState(() => _pickup = v),
-                  ),
-                  MmTextField(
-                    label: 'Lieu de retrait (montré au client)',
-                    hint: 'Ex. Boutique MON MOOD., Gounghin',
-                    controller: _place,
-                    maxLines: 2,
-                    showLabelAbove: true,
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Frais de livraison',
-                icon: Icons.payments_outlined,
-                children: [
-                  Text(
-                    'Une ville listée prend ses frais ; les autres villes prennent les frais par défaut. Sans frais par '
-                    'défaut, la livraison n’est proposée que dans les villes listées.',
-                    style: muted,
-                  ),
-                  MmTextField(
-                    label: 'Frais par défaut (FCFA, vide = aucun)',
-                    controller: _defaultFee,
-                    keyboardType: TextInputType.number,
-                    showLabelAbove: true,
-                  ),
-                  for (final c in cities)
+              if (widget.section == SettingsSection.orders) ...[
+                ..._deliveryAndReturns(text, muted),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Remise des commandes',
+                  icon: Icons.local_shipping_outlined,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Livraison proposée'),
+                      value: _delivery,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _delivery = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Retrait à la boutique proposé'),
+                      value: _pickup,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _pickup = v),
+                    ),
+                    MmTextField(
+                      key: const ValueKey('pickup-place'),
+                      label: 'Lieu de retrait (montré au client)',
+                      hint: 'Ex. Boutique MON MOOD., Gounghin',
+                      controller: _place,
+                      maxLines: 2,
+                      showLabelAbove: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Frais de livraison',
+                  icon: Icons.payments_outlined,
+                  children: [
+                    Text(
+                      'Une ville listée prend ses frais ; les autres villes prennent les frais par défaut. Sans frais par '
+                      'défaut, la livraison n’est proposée que dans les villes listées.',
+                      style: muted,
+                    ),
+                    MmTextField(
+                      label: 'Frais par défaut (FCFA, vide = aucun)',
+                      controller: _defaultFee,
+                      keyboardType: TextInputType.number,
+                      showLabelAbove: true,
+                    ),
+                    for (final c in cities)
+                      Row(
+                        children: [
+                          Expanded(child: Text(c, style: text.bodyLarge)),
+                          Text(fcfa(_fees[c]!), style: text.titleSmall),
+                          IconButton(
+                            tooltip: 'Retirer $c',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(() => _fees.remove(c)),
+                          ),
+                        ],
+                      ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.add),
+                        label: const Text('Ajouter une ville'),
+                        onPressed: _addCity,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Annulation par le client',
+                  icon: Icons.cancel_outlined,
+                  children: [
+                    RadioGroup<CancelRule>(
+                      groupValue: _cancel,
+                      onChanged: (v) => setState(() => _cancel = v ?? _cancel),
+                      child: Column(
+                        children: [
+                          for (final r in CancelRule.values)
+                            RadioListTile<CancelRule>(
+                              contentPadding: EdgeInsets.zero,
+                              value: r,
+                              activeColor: MmColors.primary,
+                              title: Text(r.label),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Numéro de commande',
+                  icon: Icons.tag,
+                  children: [
+                    MmTextField(
+                      label: 'Préfixe',
+                      controller: _prefix,
+                      showLabelAbove: true,
+                      onChanged: (_) => setState(() {}),
+                    ),
                     Row(
                       children: [
-                        Expanded(child: Text(c, style: text.bodyLarge)),
-                        Text(fcfa(_fees[c]!), style: text.titleSmall),
+                        Expanded(child: Text('Chiffres : $_digits', style: text.bodyLarge)),
                         IconButton(
-                          tooltip: 'Retirer $c',
-                          icon: const Icon(Icons.close),
-                          onPressed: () => setState(() => _fees.remove(c)),
+                          tooltip: 'Moins de chiffres',
+                          icon: const Icon(Icons.remove_circle_outline),
+                          onPressed: _digits > 4 ? () => setState(() => _digits--) : null,
+                        ),
+                        IconButton(
+                          tooltip: 'Plus de chiffres',
+                          icon: const Icon(Icons.add_circle_outline),
+                          onPressed: _digits < 10 ? () => setState(() => _digits++) : null,
                         ),
                       ],
                     ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.add),
-                      label: const Text('Ajouter une ville'),
-                      onPressed: _addCity,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Contact',
-                icon: Icons.chat_outlined,
-                children: [
-                  MmTextField(
-                    label: 'Numéro WhatsApp de la boutique',
-                    hint: '+22670000000',
-                    controller: _whatsapp,
-                    keyboardType: TextInputType.phone,
-                    showLabelAbove: true,
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Annulation par le client',
-                icon: Icons.cancel_outlined,
-                children: [
-                  RadioGroup<CancelRule>(
-                    groupValue: _cancel,
-                    onChanged: (v) => setState(() => _cancel = v ?? _cancel),
-                    child: Column(
-                      children: [
-                        for (final r in CancelRule.values)
-                          RadioListTile<CancelRule>(
+                    Text('Exemple : $example (les numéros déjà attribués ne changent pas).', style: muted),
+                  ],
+                ),
+              ],
+              if (widget.section == SettingsSection.shop) ...[
+                MmTile(
+                  title: 'Affichage des promotions',
+                  icon: Icons.sell_outlined,
+                  children: [
+                    RadioGroup<bool>(
+                      groupValue: _asAmount,
+                      onChanged: (v) => setState(() => _asAmount = v ?? _asAmount),
+                      child: const Column(
+                        children: [
+                          RadioListTile<bool>(
+                            key: ValueKey('discount-amount'),
                             contentPadding: EdgeInsets.zero,
-                            value: r,
+                            value: true,
                             activeColor: MmColors.primary,
-                            title: Text(r.label),
+                            title: Text('Montant de la réduction (−1 000 F)'),
                           ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Numéro de commande',
-                icon: Icons.tag,
-                children: [
-                  MmTextField(
-                    label: 'Préfixe',
-                    controller: _prefix,
-                    showLabelAbove: true,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Chiffres : $_digits', style: text.bodyLarge)),
-                      IconButton(
-                        tooltip: 'Moins de chiffres',
-                        icon: const Icon(Icons.remove_circle_outline),
-                        onPressed: _digits > 4 ? () => setState(() => _digits--) : null,
+                          RadioListTile<bool>(
+                            key: ValueKey('discount-percent'),
+                            contentPadding: EdgeInsets.zero,
+                            value: false,
+                            activeColor: MmColors.primary,
+                            title: Text('Pourcentage (−20 %)'),
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        tooltip: 'Plus de chiffres',
-                        icon: const Icon(Icons.add_circle_outline),
-                        onPressed: _digits < 10 ? () => setState(() => _digits++) : null,
-                      ),
-                    ],
-                  ),
-                  Text('Exemple : $example (les numéros déjà attribués ne changent pas).', style: muted),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s5),
-              Text('Boutique en ligne', style: text.titleLarge),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Affichage des promotions',
-                icon: Icons.sell_outlined,
-                children: [
-                  RadioGroup<bool>(
-                    groupValue: _asAmount,
-                    onChanged: (v) => setState(() => _asAmount = v ?? _asAmount),
-                    child: const Column(
-                      children: [
-                        RadioListTile<bool>(
-                          key: ValueKey('discount-amount'),
-                          contentPadding: EdgeInsets.zero,
-                          value: true,
-                          activeColor: MmColors.primary,
-                          title: Text('Montant de la réduction (−1 000 F)'),
-                        ),
-                        RadioListTile<bool>(
-                          key: ValueKey('discount-percent'),
-                          contentPadding: EdgeInsets.zero,
-                          value: false,
-                          activeColor: MmColors.primary,
-                          title: Text('Pourcentage (−20 %)'),
-                        ),
-                      ],
                     ),
-                  ),
-                  Text('Cartes de l’accueil (avant le nom), fiche article, recherche.', style: muted),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Nombre de ventes',
-                icon: Icons.bar_chart,
-                children: [
-                  MmTextField(
-                    key: const ValueKey('sales-min'),
-                    label: 'Afficher « N vendus » à partir de (ventes)',
-                    controller: _salesMin,
-                    keyboardType: TextInputType.number,
-                    showLabelAbove: true,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Sur la fiche article'),
-                    value: _salesProduct,
-                    activeTrackColor: MmColors.success,
-                    onChanged: (v) => setState(() => _salesProduct = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Sur les cartes'),
-                    value: _salesCards,
-                    activeTrackColor: MmColors.success,
-                    onChanged: (v) => setState(() => _salesCards = v),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Partage d’un article',
-                icon: Icons.share_outlined,
-                children: [
-                  MmTextField(
-                    label: 'Message ({nom}, {prix}, {ancien_prix}, {lien})',
-                    controller: _shareMessage,
-                    maxLines: 2,
-                    showLabelAbove: true,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  MmTextField(
-                    label: 'Lien de l’application (vide = sans lien)',
-                    hint: ShopDisplay.defaultAppUrl,
-                    controller: _appUrl,
-                    keyboardType: TextInputType.url,
-                    showLabelAbove: true,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  Text(
-                    'Aperçu : ${ShopDisplay(shareMessage: _shareMessage.text, appUrl: _appUrl.text).shareText(name: 'T-shirt Burkina Fière', price: '4 000 FCFA', oldPrice: '5 000 FCFA')}',
-                    style: muted,
-                  ),
-                ],
-              ),
-              const SizedBox(height: MmSpace.s3),
-              MmTile(
-                title: 'Quantité',
-                icon: Icons.shopping_cart_outlined,
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Limiter la quantité au stock disponible'),
-                    value: _limitStock,
-                    activeTrackColor: MmColors.success,
-                    onChanged: (v) => setState(() => _limitStock = v),
-                  ),
-                  MmTextField(
-                    label: 'Maximum par commande et par article (0 = sans maximum)',
-                    controller: _maxQty,
-                    keyboardType: TextInputType.number,
-                    showLabelAbove: true,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Indiquer « Plus que N en stock » sous le seuil d’alerte'),
-                    value: _lowNote,
-                    activeTrackColor: MmColors.success,
-                    onChanged: (v) => setState(() => _lowNote = v),
-                  ),
-                ],
-              ),
+                    Text('Cartes de l’accueil (avant le nom), fiche article, recherche.', style: muted),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Nombre de ventes',
+                  icon: Icons.bar_chart,
+                  children: [
+                    MmTextField(
+                      key: const ValueKey('sales-min'),
+                      label: 'Afficher « N vendus » à partir de (ventes)',
+                      controller: _salesMin,
+                      keyboardType: TextInputType.number,
+                      showLabelAbove: true,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Sur la fiche article'),
+                      value: _salesProduct,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _salesProduct = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Sur les cartes'),
+                      value: _salesCards,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _salesCards = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Partage d’un article',
+                  icon: Icons.share_outlined,
+                  children: [
+                    MmTextField(
+                      label: 'Message ({nom}, {prix}, {ancien_prix}, {lien})',
+                      controller: _shareMessage,
+                      maxLines: 2,
+                      showLabelAbove: true,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    MmTextField(
+                      label: 'Lien de l’application (vide = sans lien)',
+                      hint: ShopDisplay.defaultAppUrl,
+                      controller: _appUrl,
+                      keyboardType: TextInputType.url,
+                      showLabelAbove: true,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    Text(
+                      'Aperçu : ${ShopDisplay(shareMessage: _shareMessage.text, appUrl: _appUrl.text).shareText(name: 'T-shirt Burkina Fière', price: '4 000 FCFA', oldPrice: '5 000 FCFA')}',
+                      style: muted,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Quantité',
+                  icon: Icons.shopping_cart_outlined,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Limiter la quantité au stock disponible'),
+                      value: _limitStock,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _limitStock = v),
+                    ),
+                    MmTextField(
+                      label: 'Maximum par commande et par article (0 = sans maximum)',
+                      controller: _maxQty,
+                      keyboardType: TextInputType.number,
+                      showLabelAbove: true,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Indiquer « Plus que N en stock » sous le seuil d’alerte'),
+                      value: _lowNote,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _lowNote = v),
+                    ),
+                  ],
+                ),
+              ],
+              if (widget.section == SettingsSection.payments) ..._payments(text, muted),
+              if (widget.section == SettingsSection.texts) ..._texts(text, muted),
+              if (widget.section == SettingsSection.catalog) ..._catalog(text, muted),
+              if (widget.section == SettingsSection.identity) ...[
+                ..._identity(text, muted),
+                const SizedBox(height: MmSpace.s3),
+                MmTile(
+                  title: 'Contact',
+                  icon: Icons.chat_outlined,
+                  children: [
+                    MmTextField(
+                      label: 'Numéro WhatsApp de la boutique',
+                      hint: '+22670000000',
+                      controller: _whatsapp,
+                      keyboardType: TextInputType.phone,
+                      showLabelAbove: true,
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -443,9 +962,11 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
 }
 
 class _CityFeeSheet extends StatefulWidget {
-  const _CityFeeSheet({required this.cities});
+  const _CityFeeSheet({required this.cities, this.title = 'Frais d’une ville', this.valueLabel = 'Frais (FCFA)'});
 
   final List<String> cities;
+  final String title;
+  final String valueLabel;
 
   @override
   State<_CityFeeSheet> createState() => _CityFeeSheetState();
@@ -475,7 +996,7 @@ class _CityFeeSheetState extends State<_CityFeeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Frais d’une ville', style: Theme.of(context).textTheme.titleLarge),
+          Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: MmSpace.s3),
           DropdownButtonFormField<String>(
             initialValue: _city,
@@ -490,7 +1011,7 @@ class _CityFeeSheetState extends State<_CityFeeSheet> {
             controller: _fee,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'Frais (FCFA)'),
+            decoration: InputDecoration(labelText: widget.valueLabel),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: MmSpace.s3),

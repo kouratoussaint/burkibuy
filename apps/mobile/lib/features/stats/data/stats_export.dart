@@ -328,9 +328,10 @@ Future<Uint8List> buildStatsReportPdf(
   Set<StatsPart> parts = StatsPart.defaults,
   List<Map<String, dynamic>> orders = const [],
   DateTime? now,
+  ReportRules rules = defaultReportRules,
 }) async {
   final kit = await PdfKit.load();
-  final r = buildReport(s, periodName);
+  final r = buildReport(s, periodName, rules);
   final c = s.current;
   final p = s.previous;
   final tiles = <(String, String, Trend?)>[
@@ -535,7 +536,7 @@ Future<Uint8List> buildStatsReportPdf(
       ),
     if (parts.contains(StatsPart.customers) && (s.toRelaunch?.isNotEmpty ?? false))
       table(
-        'À relancer (plus de 60 jours sans commande)',
+        'À relancer (sans commande récente)',
         ['Client', 'WhatsApp', 'Jours'],
         [
           for (final t in s.toRelaunch!) [t.name, t.whatsapp ?? '', '${t.days}'],

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monmood/features/catalog/domain/shop_display.dart';
+import 'package:monmood/features/exports/receipt_pdf.dart' show receiptShopLines;
 
 String _sp(String s) => s.replaceAll(RegExp(r'[\u00a0\u202f]'), ' ');
 
@@ -57,6 +58,36 @@ void main() {
         sansLien.shareText(name: 'Mug', price: '3 000 FCFA', oldPrice: '3 500 FCFA'),
         'Mug : 3 000 FCFA au lieu de 3 500 FCFA',
       );
+    });
+
+    test('lot F2 : retours, garanties et textes de la fiche réglés dans la console', () {
+      final d = ShopDisplay.fromSettings({
+        'returns.window_days': 10,
+        'returns.enabled': false,
+        'payments.proofs_enabled': false,
+        'home.guarantees': [
+          {'icon': 'gift', 'text': 'Emballage offert', 'enabled': true},
+          {'icon': 'return', 'text': 'Retour sous {jours_retour} jours', 'enabled': false},
+        ],
+      });
+      expect(d.returnDays, 10);
+      expect(d.returnsEnabled, isFalse);
+      expect(d.proofsEnabled, isFalse);
+      expect(d.guarantees.first.icon, 'gift');
+      expect(d.fill(d.guarantees.last.text), 'Retour sous 10 jours');
+      expect(d.reassurance, ShopDisplay.defaultReassurance, reason: 'non réglé : textes d’origine');
+      expect(d.toValues()['returns.window_days'], 10);
+    });
+
+    test('lot F2 : en-tête du reçu, champs vides omis', () {
+      expect(receiptShopLines({'name': 'MON MOOD.', 'whatsapp': '+22667402044'}), [
+        'MON MOOD. · WhatsApp +22667402044',
+      ]);
+      expect(receiptShopLines({'name': 'MON MOOD.', 'city': 'Ouagadougou', 'rccm': 'BF-1', 'ifu': '00X'}), [
+        'MON MOOD.',
+        'Ouagadougou',
+        'RCCM BF-1 · IFU 00X',
+      ]);
     });
   });
 }

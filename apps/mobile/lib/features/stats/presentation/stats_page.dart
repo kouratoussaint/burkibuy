@@ -1,3 +1,5 @@
+import '../../admin/data/console_settings.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -202,7 +204,14 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
       final name = exportName(pdf ? 'rapport' : 'statistiques', widget.now);
       if (pdf) {
         final periodName = _tab == StatsTab.sales || _tab == StatsTab.clients ? 'Sur la période' : _period.label;
-        final bytes = await buildStatsReportPdf(s, periodName, author: _author, parts: parts, orders: orders);
+        final bytes = await buildStatsReportPdf(
+          s,
+          periodName,
+          author: _author,
+          parts: parts,
+          orders: orders,
+          rules: reportRules(ref),
+        );
         await shareBytes(bytes, '$name.pdf', pdfMime, subject: 'Rapport de la boutique');
       } else {
         await shareBytes(buildStatsWorkbook(s, parts, orders: orders), '$name.xlsx', xlsxMime, subject: 'Statistiques');
@@ -708,14 +717,14 @@ class _Key extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------ Ventes
-class _SalesView extends StatelessWidget {
+class _SalesView extends ConsumerWidget {
   const _SalesView({required this.s, required this.onGroup});
 
   final Stats s;
   final ValueChanged<StatsGroup> onGroup;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = s.current;
     final p = s.previous;
     final pay = methods(s);
@@ -977,7 +986,12 @@ class _SalesView extends StatelessWidget {
                   sub: '${pct(c.newCustomers, c.activeCustomers)} % des acheteurs',
                   color: _blueSoft,
                 ),
-                _Box(label: 'Fidèles', value: '${c.returningCustomers}', sub: '2 cmd et +', color: _greenSoft),
+                _Box(
+                  label: 'Fidèles',
+                  value: '${c.returningCustomers}',
+                  sub: '${consoleSettings(ref).loyalMin} cmd et +',
+                  color: _greenSoft,
+                ),
                 _Box(label: 'Invités', value: '${c.guestCustomers}', sub: 'sans compte'),
               ]),
               _TopCustomers(s: s, limit: 3),
@@ -1153,13 +1167,13 @@ class _TopCustomers extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------ Clients
-class _ClientsView extends StatelessWidget {
+class _ClientsView extends ConsumerWidget {
   const _ClientsView({required this.s});
 
   final Stats s;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = s.current;
     final p = s.previous;
     final days = s.to.difference(s.from).inDays + 1;
@@ -1218,7 +1232,12 @@ class _ClientsView extends StatelessWidget {
               const SizedBox(height: 8),
               _boxes([
                 _Box(label: '1re commande', value: '${c.newCustomers}', sub: 'nouveaux', color: MmColors.iconTint),
-                _Box(label: 'Fidèles', value: '${c.returningCustomers}', sub: '2 cmd et +', color: _greenSoft),
+                _Box(
+                  label: 'Fidèles',
+                  value: '${c.returningCustomers}',
+                  sub: '${consoleSettings(ref).loyalMin} cmd et +',
+                  color: _greenSoft,
+                ),
               ]),
             ],
           ),
@@ -1298,7 +1317,10 @@ class _ClientsView extends StatelessWidget {
         _Section(
           icon: Icons.replay,
           title: 'À relancer',
-          trailing: const Text('+ de 60 jours', style: TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+          trailing: Text(
+            '+ de ${consoleSettings(ref).relaunchDays} jours',
+            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+          ),
           child: switch (s.toRelaunch) {
             null => const Text('Demande la permission « Clients ».', style: TextStyle(color: MmColors.inkMuted)),
             [] => const Text('Aucun client à relancer.', style: TextStyle(color: MmColors.inkMuted)),
@@ -1390,7 +1412,7 @@ class _ClientsView extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------ Rapport
-class _ReportView extends StatelessWidget {
+class _ReportView extends ConsumerWidget {
   const _ReportView({required this.s, required this.periodName, this.author});
 
   final Stats s;
@@ -1398,8 +1420,8 @@ class _ReportView extends StatelessWidget {
   final String? author;
 
   @override
-  Widget build(BuildContext context) {
-    final r = buildReport(s, periodName);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final r = buildReport(s, periodName, reportRules(ref));
     final c = s.current;
     final p = s.previous;
     final tiles = <(String, String, Trend?)>[
@@ -1673,4 +1695,10 @@ class _ExportSheetState extends State<_ExportSheet> {
       ),
     );
   }
+}
+
+/// Seuils du rapport réglés dans la console (lot F2).
+ReportRules reportRules(WidgetRef ref) {
+  final c = consoleSettings(ref);
+  return (growth: c.growthThreshold, cancel: c.cancelThreshold, relaunchDays: c.relaunchDays);
 }

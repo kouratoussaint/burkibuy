@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:monmood/features/catalog/domain/shop_display.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/features/orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
@@ -102,6 +104,29 @@ void main() {
         extension: 'png',
       ),
     ).called(1);
+  });
+
+  testWidgets('captures désactivées dans la console (lot F2) : pas de bouton d’envoi', (tester) async {
+    final repo = _Repo();
+    when(repo.methods).thenAnswer((_) async => _methods);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          mobileMoneyRepositoryProvider.overrideWithValue(repo),
+          shopDisplayProvider.overrideWith((ref) async => const ShopDisplay(proofsEnabled: false)),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MobileMoneyPayment(orderId: 'o1', amountFcfa: 6000, orderNumber: 'MM-000001'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mobile-money')), findsOneWidget);
+    expect(find.byKey(const ValueKey('send-proof')), findsNothing);
   });
 
   testWidgets('console : valider une capture au montant constaté', (tester) async {

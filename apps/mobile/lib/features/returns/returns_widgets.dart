@@ -13,6 +13,7 @@ import '../orders/data/orders_repository.dart';
 import '../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 import '../payments/mobile_money_widgets.dart' show proofPickerProvider, PickedProof;
 import 'returns.dart';
+import '../catalog/presentation/shop/shop_providers.dart' show shopDisplay, deliveryLeadProvider;
 import '../payments/payment_logos.dart';
 import '../auth/presentation/guest_widgets.dart' show requireAccount;
 
@@ -25,6 +26,7 @@ class HelpCenterPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final faq = ref.watch(faqProvider);
+    final display = shopDisplay(ref);
     return Scaffold(
       backgroundColor: MmColors.background,
       appBar: AppBar(title: const Text('Aide et contact')),
@@ -85,10 +87,15 @@ class HelpCenterPage extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                for (final (icon, title, subtitle) in const [
-                  (Icons.local_shipping_outlined, 'Livraison', '24 h à Bobo-Dioulasso, 48 h dans les autres villes'),
+                for (final (icon, title, subtitle) in [
+                  (Icons.local_shipping_outlined, 'Livraison', deliveryHelpText(ref.watch(deliveryLeadProvider).value)),
                   (Icons.payments_outlined, 'Paiement', 'À la réception, ou Orange Money et Moov Money'),
-                  (Icons.assignment_return_outlined, 'Retours', '7 jours après réception, depuis la commande'),
+                  if (display.returnsEnabled)
+                    (
+                      Icons.assignment_return_outlined,
+                      'Retours',
+                      '${display.returnDays} jours après réception, depuis la commande',
+                    ),
                 ])
                   ListTile(
                     leading: _IconBubble(icon: icon),
@@ -263,7 +270,7 @@ class _ContactCard extends StatelessWidget {
   );
 }
 
-/// Demandes de retour d'une commande et bouton « Retourner un article » (7 jours après réception).
+/// Demandes de retour d'une commande et bouton « Retourner un article » (délai réglé dans la console, lot F2).
 class OrderReturnsSection extends ConsumerWidget {
   const OrderReturnsSection({super.key, required this.order});
 
@@ -274,7 +281,9 @@ class OrderReturnsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final returns = ref.watch(orderReturnsProvider(order.id)).value ?? const <ReturnRequest>[];
-    if (!_received && returns.isEmpty) return const SizedBox.shrink();
+    final display = shopDisplay(ref);
+    final canAsk = _received && display.returnsEnabled;
+    if (!canAsk && returns.isEmpty) return const SizedBox.shrink();
     String itemTitle(String id) => order.items.where((i) => i.id == id).firstOrNull?.title ?? 'Article';
     return Container(
       padding: const EdgeInsets.all(14),
@@ -311,7 +320,7 @@ class OrderReturnsSection extends ConsumerWidget {
                 ),
               ],
             ),
-          if (_received)
+          if (canAsk)
             OutlinedButton.icon(
               key: const ValueKey('return-start'),
               style: OutlinedButton.styleFrom(
@@ -335,10 +344,10 @@ class OrderReturnsSection extends ConsumerWidget {
                 );
               },
             ),
-          if (_received)
-            const Text(
-              'Dans les 7 jours suivant la réception : article non porté, non lavé, avec ses étiquettes.',
-              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+          if (canAsk)
+            Text(
+              'Dans les ${display.returnDays} jours suivant la réception : ${display.returnConditions}',
+              style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
         ],
       ),
@@ -479,4 +488,11 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
       ),
     ),
   );
+}
+
+/// « 24 h à Bobo-Dioulasso, 48 h dans les autres villes » à partir des délais réglés dans la console.
+String deliveryHelpText(({Map<String, int> byCity, int fallback})? lead) {
+  if (lead == null) return 'Délais selon la ville, affichés avant de confirmer';
+  final cities = [for (final e in lead.byCity.entries) '${e.value} h à ${e.key}'];
+  return [...cities, '${lead.fallback} h ${cities.isEmpty ? 'partout' : 'dans les autres villes'}'].join(', ');
 }

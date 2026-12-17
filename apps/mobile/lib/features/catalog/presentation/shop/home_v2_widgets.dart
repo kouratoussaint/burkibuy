@@ -210,18 +210,31 @@ class _BannerCard extends StatelessWidget {
   }
 }
 
-/// Garanties de la boutique (décisions du 16/12/2026 : paiement à la réception, retour sous 7 jours,
-/// livraison en 24 à 48 h selon la ville).
-class GuaranteesStrip extends StatelessWidget {
+/// Garanties de la boutique : réglées dans la console (Paramètres › Textes et messages, lot F2) ;
+/// {jours_retour} reprend le délai de retour. Masquées si aucune n'est affichée.
+class GuaranteesStrip extends ConsumerWidget {
   const GuaranteesStrip({super.key});
 
+  static IconData iconFor(String code) => switch (code) {
+    'cash' => Icons.payments_outlined,
+    'return' => Icons.assignment_return_outlined,
+    'truck' => Icons.local_shipping_outlined,
+    'star' => Icons.star_outline,
+    'chat' => Icons.chat_outlined,
+    'gift' => Icons.card_giftcard_outlined,
+    'clock' => Icons.schedule_outlined,
+    _ => Icons.verified_user_outlined,
+  };
+
   @override
-  Widget build(BuildContext context) {
-    const items = [
-      (Icons.payments_outlined, 'Paiement à la livraison'),
-      (Icons.assignment_return_outlined, 'Retour sous 7 jours'),
-      (Icons.local_shipping_outlined, 'Livré en 24 à 48 h'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final display = shopDisplay(ref);
+    final items = [
+      for (final g in display.guarantees)
+        if (g.enabled && g.text.trim().isNotEmpty && (g.icon != 'return' || display.returnsEnabled))
+          (iconFor(g.icon), display.fill(g.text)),
     ];
+    if (items.isEmpty) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),

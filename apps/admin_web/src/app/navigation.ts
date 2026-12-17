@@ -65,6 +65,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/catalogue', label: 'Articles', group: 'Catalogue', icon: 'shirt', anyOf: ['catalog.manage'] },
   { path: '/stock', label: 'Stock', group: 'Catalogue', icon: 'grid', anyOf: ['stock.read'], badge: 'low_stock' },
   { path: '/avis', label: 'Avis', group: 'Catalogue', icon: 'star', anyOf: ['catalog.manage'] },
+  { path: '/guides-tailles', label: 'Guides des tailles', group: 'Catalogue', icon: 'list', anyOf: ['catalog.manage'] },
   {
     path: '/personnalisation',
     label: 'Personnalisation',

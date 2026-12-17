@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { SettingsPage } from './SettingsPage'
-import { DEFAULT_SHARE_MESSAGE, exampleNumber, parseAmount, sharePreview } from './settingsApi'
+import { DEFAULT_SHARE_MESSAGE, exampleNumber, parseAmount, sharePreview, ussdPreview } from './settingsApi'
 
 const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
@@ -54,6 +54,46 @@ const base = {
   limitToStock: true,
   maxQty: '0',
   lowStockNote: true,
+  leadHours: [{ city: 'Bobo-Dioulasso', hours: '24' }],
+  defaultLeadHours: '48',
+  returnsEnabled: true,
+  returnDays: '7',
+  returnConditions: 'Article non porté, non lavé, avec ses étiquettes.',
+  mobileMoney: {
+    orange_money: {
+      enabled: true,
+      number: '+22667402044',
+      holder: 'KOURA Toussaint',
+      ussd: '*144*2*1*{numero}*{montant}#',
+    },
+    moov_money: {
+      enabled: true,
+      number: '+22671222228',
+      holder: 'KOURA Toussaint',
+      ussd: '*555*2*1*{numero}*{montant}#',
+    },
+  },
+  proofsEnabled: true,
+  quickMessages: ['Votre commande vous attend à la boutique.'],
+  faq: [{ q: 'Comment payer ma commande ?', a: 'À la réception.' }],
+  guarantees: [{ icon: 'cash' as const, text: 'Paiement à la livraison', enabled: true }],
+  reassurance: [{ title: 'Achat protégé', subtitle: 'Échangé ou remboursé' }],
+  sizes: ['S', 'M', 'L'],
+  palette: ['#111827'],
+  loyalMin: '2',
+  relaunchDays: '60',
+  growthThreshold: '10',
+  cancelThreshold: '10',
+  identity: {
+    name: 'MON MOOD.',
+    address: '',
+    city: 'Ouagadougou',
+    phone: '',
+    rccm: '',
+    ifu: '',
+    receiptFooter: '',
+    showWhatsapp: true,
+  },
 }
 
 describe('Paramètres (lot 8.1)', () => {
@@ -131,6 +171,36 @@ describe('Paramètres (lot 8.1)', () => {
       salesMin: '5',
       maxQty: '3',
       salesOnCards: false,
+    })
+  })
+
+  it('aperçu du code à composer', () => {
+    expect(ussdPreview('*144*2*1*{numero}*{montant}#', '+226 67 40 20 44', 12500)).toBe('*144*2*1*67402044*12500#')
+  })
+
+  it('Lot F2 : délai de retour, messages rapides, taille ajoutée, identité', async () => {
+    permissions.add('settings.manage')
+    renderPage()
+    fireEvent.change(await screen.findByLabelText(/Délai de retour/), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Paiements' }))
+    expect(screen.getByText('*144*2*1*67402044*12500#')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Textes et messages' }))
+    fireEvent.change(screen.getByLabelText('Nouveau message rapide'), { target: { value: 'Prêt demain.' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Ajouter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Monter le message 2' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Catalogue et clients' }))
+    fireEvent.change(screen.getByLabelText('Nouvelle taille'), { target: { value: 'xl' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Identité' }))
+    fireEvent.change(screen.getByLabelText('RCCM'), { target: { value: 'BF-OUA-2026-B-1' } })
+    expect(screen.getByTestId('receipt-preview')).toHaveTextContent('RCCM BF-OUA-2026-B-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
+    await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
+    expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({
+      returnDays: '10',
+      quickMessages: ['Prêt demain.', 'Votre commande vous attend à la boutique.'],
+      sizes: ['S', 'M', 'L', 'XL'],
+      identity: { rccm: 'BF-OUA-2026-B-1' },
     })
   })
 })

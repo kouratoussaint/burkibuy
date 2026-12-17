@@ -1,3 +1,5 @@
+import '../../../admin/data/console_settings.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -414,7 +416,9 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Widget _sizesTile() {
-    final all = [...builderSizes, ..._sizes.where((x) => !builderSizes.contains(x))];
+    // Tailles proposées : Paramètres › Catalogue et clients (lot F2).
+    final offered = consoleSettings(ref).sizes;
+    final all = [...offered, ..._sizes.where((x) => !offered.contains(x))];
     void addCustom() {
       final v = _customSize.text.trim().toUpperCase();
       if (v.isNotEmpty && v.length <= 20 && !_sizes.contains(v)) setState(() => _sizes.add(v));
@@ -516,20 +520,7 @@ class _EditorState extends ConsumerState<_Editor> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final h in const [
-                  '#111827',
-                  '#FFFFFF',
-                  '#6B7280',
-                  '#DC2626',
-                  '#F97316',
-                  '#FACC15',
-                  '#16A34A',
-                  '#0EA5E9',
-                  '#1D4ED8',
-                  '#7C3AED',
-                  '#DB2777',
-                  '#92400E',
-                ])
+                for (final h in consoleSettings(ref).palette)
                   InkWell(
                     onTap: () => Navigator.pop(ctx, h),
                     customBorder: const CircleBorder(),

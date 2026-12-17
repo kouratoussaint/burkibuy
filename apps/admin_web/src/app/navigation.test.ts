@@ -21,7 +21,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
 
   it('personnalisation masquée tant qu’elle est en pause', () => {
     const perms = new Set(['catalog.manage', 'zones.manage', 'templates.manage'])
-    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Articles', 'Avis', 'Accueil et bannières'])
+    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Articles', 'Avis', 'Guides des tailles', 'Accueil et bannières'])
     expect(visibleNavItems(perms, { personalization: true }).map((i) => i.label)).toContain('Personnalisation')
   })
 

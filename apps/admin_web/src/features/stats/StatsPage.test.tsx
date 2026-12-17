@@ -75,7 +75,13 @@ describe('Statistiques v6', () => {
     expect(screen.getByText('Points forts')).toBeTruthy()
     expect(screen.getByText('3 articles sous leur seuil, dont 1 épuisé.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Télécharger le PDF/ }))
-    await waitFor(() => expect(exp.statsReportPdf).toHaveBeenCalledWith(statsFixture, 'Ce mois', 'Koura Moussa'))
+    await waitFor(() =>
+      expect(exp.statsReportPdf).toHaveBeenCalledWith(statsFixture, 'Ce mois', 'Koura Moussa', {
+        growth: 10,
+        cancel: 10,
+        relaunchDays: 60,
+      }),
+    )
   })
 
   it('Export : classeur Excel, et CSV seulement avec les montants', async () => {

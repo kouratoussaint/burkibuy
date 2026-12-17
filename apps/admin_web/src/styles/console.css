@@ -3252,3 +3252,40 @@ body {
 .st-settings-grid .mm-input { width: 100%; }
 .st-off-example { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px; color: var(--mm-ink, #111827); }
 .st-off-chip { background: #ff7a00; color: #111827; border-radius: 5px; padding: 1px 6px; font-weight: 700; white-space: nowrap; }
+
+/* Paramètres, lot F2 (maquettes F2-W) */
+.st-list-row { display: flex; gap: 8px; align-items: center; }
+.st-list-row .mm-input { flex: 1; }
+.st-row-tools { display: inline-flex; gap: 2px; flex: 0 0 auto; }
+.st-row-tools .mm-button { padding: 0 8px; min-height: 34px; }
+.st-faq { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid #f3f4f6; }
+.st-faq .st-row-tools { align-self: flex-end; }
+.st-icon-select { flex: 0 0 130px !important; width: 130px; }
+.st-pay-title { display: flex; align-items: center; gap: 10px; }
+.st-pay-title img { border-radius: 8px; border: 1px solid #e5e7eb; }
+.st-preview { margin: 0; background: #f3f4f6; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-weight: 600; font-size: 14px; }
+.st-chip button { border: 0; background: none; cursor: pointer; color: #4b5563; font-size: 16px; line-height: 1; padding: 0 4px; }
+.st-swatch { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #d1d5db; cursor: pointer; }
+.st-receipt { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; display: flex; gap: 14px; align-items: flex-start; font-size: 12.5px; line-height: 1.5; }
+.st-receipt__shop { flex: 1; }
+.st-receipt__shop b { font-size: 14px; }
+.st-receipt__no { text-align: right; }
+.st-receipt__no b { font-family: Poppins, sans-serif; font-size: 16px; }
+.st-receipt__footer { margin: 0; border-top: 1px dashed #e5e7eb; padding-top: 10px; text-align: center; font-size: 12.5px; color: #4b5563; }
+
+/* Guides des tailles (lot F2, maquette F2-W-Guides) */
+.sz-layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+.sz-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; }
+.sz-item small { color: #4b5563; }
+.sz-item.is-on { border-color: #ff7a00; background: #fff4ea; }
+.sz-table { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+.sz-row { display: flex; border-top: 1px solid #e5e7eb; }
+.sz-row--head { border-top: 0; background: #f3f4f6; }
+.sz-cell { flex: 1; display: flex; align-items: center; gap: 2px; padding: 4px; min-width: 0; }
+.sz-cell .mm-input { width: 100%; min-width: 0; }
+.sz-cell--tool { flex: 0 0 36px; justify-content: center; }
+.sz-x { border: 0; background: none; cursor: pointer; color: #4b5563; font-size: 18px; padding: 0 6px; }
+.st-settings-grid select.mm-input,
+.sz-layout select.mm-input { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; line-height: 38px; }

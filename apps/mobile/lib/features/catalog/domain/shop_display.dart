@@ -13,7 +13,31 @@ class ShopDisplay {
     this.limitToStock = true,
     this.maxQtyPerItem = 0,
     this.lowStockNote = true,
+    this.returnsEnabled = true,
+    this.returnDays = 7,
+    this.returnConditions = defaultReturnConditions,
+    this.proofsEnabled = true,
+    this.guarantees = defaultGuarantees,
+    this.reassurance = defaultReassurance,
   });
+
+  static const defaultReturnConditions = 'Article non porté, non lavé, avec ses étiquettes.';
+  static const defaultGuarantees = [
+    (icon: 'cash', text: 'Paiement à la livraison', enabled: true),
+    (icon: 'return', text: 'Retour sous {jours_retour} jours', enabled: true),
+    (icon: 'truck', text: 'Livré en 24 à 48 h', enabled: true),
+  ];
+  static const defaultReassurance = [
+    (
+      title: 'Paiement à la réception ou par Orange Money / Moov Money',
+      subtitle: 'Espèces à la livraison, ou paiement mobile avec capture de la transaction',
+    ),
+    (
+      title: 'Retour ou échange sous {jours_retour} jours',
+      subtitle: 'Article non porté, avec étiquettes · voir les conditions',
+    ),
+    (title: 'Achat protégé', subtitle: 'Article défectueux ou non conforme : échangé ou remboursé'),
+  ];
 
   static const defaultShareMessage = 'Regarde « {nom} » sur MON MOOD. : {prix}. {lien}';
   static const defaultAppUrl = 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood';
@@ -28,6 +52,12 @@ class ShopDisplay {
     'orders.limit_qty_to_stock',
     'orders.max_qty_per_item',
     'product.low_stock_note',
+    'returns.enabled',
+    'returns.window_days',
+    'returns.conditions',
+    'payments.proofs_enabled',
+    'home.guarantees',
+    'product.reassurance',
   ];
 
   factory ShopDisplay.fromSettings(Map<String, Object?> v) {
@@ -45,6 +75,22 @@ class ShopDisplay {
       limitToStock: flag('orders.limit_qty_to_stock', true),
       maxQtyPerItem: count('orders.max_qty_per_item', 0),
       lowStockNote: flag('product.low_stock_note', true),
+      returnsEnabled: flag('returns.enabled', true),
+      returnDays: count('returns.window_days', 7),
+      returnConditions: text('returns.conditions', defaultReturnConditions),
+      proofsEnabled: flag('payments.proofs_enabled', true),
+      guarantees: v['home.guarantees'] is List
+          ? [
+              for (final g in (v['home.guarantees']! as List).whereType<Map<dynamic, dynamic>>())
+                (icon: '${g['icon'] ?? 'shield'}', text: '${g['text'] ?? ''}', enabled: g['enabled'] != false),
+            ]
+          : defaultGuarantees,
+      reassurance: v['product.reassurance'] is List
+          ? [
+              for (final r in (v['product.reassurance']! as List).whereType<Map<dynamic, dynamic>>())
+                (title: '${r['title'] ?? ''}', subtitle: '${r['subtitle'] ?? ''}'),
+            ]
+          : defaultReassurance,
     );
   }
 
@@ -60,6 +106,21 @@ class ShopDisplay {
   final int maxQtyPerItem;
   final bool lowStockNote;
 
+  /// Retours (lot F2) : acceptés, délai en jours après la réception, conditions montrées au client.
+  final bool returnsEnabled;
+  final int returnDays;
+  final String returnConditions;
+
+  /// Envoi de la capture d'un paiement mobile (lot F2).
+  final bool proofsEnabled;
+
+  /// Garanties de l'accueil et textes rassurants de la fiche (lot F2) ; {jours_retour} = délai de retour.
+  final List<({String icon, String text, bool enabled})> guarantees;
+  final List<({String title, String subtitle})> reassurance;
+
+  /// Texte réglé avec ses repères remplacés.
+  String fill(String text) => text.replaceAll('{jours_retour}', '$returnDays');
+
   /// Valeurs enregistrées par la console (admin_update_settings).
   Map<String, dynamic> toValues() => {
     'shop.discount_as_amount': discountAsAmount,
@@ -71,7 +132,51 @@ class ShopDisplay {
     'orders.limit_qty_to_stock': limitToStock,
     'orders.max_qty_per_item': maxQtyPerItem,
     'product.low_stock_note': lowStockNote,
+    'returns.enabled': returnsEnabled,
+    'returns.window_days': returnDays,
+    'returns.conditions': returnConditions.trim().isEmpty ? null : returnConditions.trim(),
+    'payments.proofs_enabled': proofsEnabled,
+    'home.guarantees': [
+      for (final g in guarantees) {'icon': g.icon, 'text': g.text.trim(), 'enabled': g.enabled},
+    ],
+    'product.reassurance': [
+      for (final r in reassurance) {'title': r.title.trim(), 'subtitle': r.subtitle.trim()},
+    ],
   };
+
+  ShopDisplay copyWith({
+    bool? discountAsAmount,
+    int? salesBadgeMin,
+    bool? salesOnCards,
+    bool? salesOnProduct,
+    String? shareMessage,
+    String? appUrl,
+    bool? limitToStock,
+    int? maxQtyPerItem,
+    bool? lowStockNote,
+    bool? returnsEnabled,
+    int? returnDays,
+    String? returnConditions,
+    bool? proofsEnabled,
+    List<({String icon, String text, bool enabled})>? guarantees,
+    List<({String title, String subtitle})>? reassurance,
+  }) => ShopDisplay(
+    discountAsAmount: discountAsAmount ?? this.discountAsAmount,
+    salesBadgeMin: salesBadgeMin ?? this.salesBadgeMin,
+    salesOnCards: salesOnCards ?? this.salesOnCards,
+    salesOnProduct: salesOnProduct ?? this.salesOnProduct,
+    shareMessage: shareMessage ?? this.shareMessage,
+    appUrl: appUrl ?? this.appUrl,
+    limitToStock: limitToStock ?? this.limitToStock,
+    maxQtyPerItem: maxQtyPerItem ?? this.maxQtyPerItem,
+    lowStockNote: lowStockNote ?? this.lowStockNote,
+    returnsEnabled: returnsEnabled ?? this.returnsEnabled,
+    returnDays: returnDays ?? this.returnDays,
+    returnConditions: returnConditions ?? this.returnConditions,
+    proofsEnabled: proofsEnabled ?? this.proofsEnabled,
+    guarantees: guarantees ?? this.guarantees,
+    reassurance: reassurance ?? this.reassurance,
+  );
 
   /// « −1 000 F » ou « −20 % » ; null hors promotion.
   String? discountLabel(int current, int? regular) {

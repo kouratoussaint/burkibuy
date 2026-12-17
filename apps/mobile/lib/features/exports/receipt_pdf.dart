@@ -11,6 +11,8 @@ class Receipt {
   const Receipt({
     required this.shopName,
     required this.shopWhatsapp,
+    this.shopLines = const [],
+    this.shopFooter,
     required this.number,
     required this.receivedAt,
     required this.amountFcfa,
@@ -37,6 +39,8 @@ class Receipt {
     return Receipt(
       shopName: shop['name'] as String? ?? 'MON MOOD.',
       shopWhatsapp: shop['whatsapp'] as String?,
+      shopLines: receiptShopLines(shop),
+      shopFooter: shop['footer'] as String?,
       number: j['receipt_number'] as String,
       receivedAt: DateTime.parse(j['received_at'] as String).toLocal(),
       amountFcfa: n(j['amount_fcfa']),
@@ -62,6 +66,10 @@ class Receipt {
 
   final String shopName;
   final String? shopWhatsapp;
+
+  /// En-tête (lot F2) : nom et téléphones, adresse, RCCM et IFU ; une ligne vide est omise.
+  final List<String> shopLines;
+  final String? shopFooter;
   final String number;
   final DateTime receivedAt;
   final int amountFcfa;
@@ -153,7 +161,13 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
                 ],
               ),
               pw.SizedBox(height: 6),
-              pw.Text([r.shopName, if (r.shopWhatsapp != null) 'WhatsApp ${r.shopWhatsapp}'].join(' · '), style: small),
+              for (final line
+                  in r.shopLines.isEmpty
+                      ? [
+                          [r.shopName, if (r.shopWhatsapp != null) 'WhatsApp ${r.shopWhatsapp}'].join(' · '),
+                        ]
+                      : r.shopLines)
+                pw.Text(line, style: small),
               pw.Divider(color: const PdfColor.fromInt(0xFFE5E7EB)),
               kv('Date', _long(r.receivedAt)),
               kv('Client', [r.customer, if (r.phone != null) r.phone!].join(' · ')),
@@ -221,6 +235,17 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
                 ),
               ],
               pw.Spacer(),
+              if (r.shopFooter != null && r.shopFooter!.trim().isNotEmpty)
+                pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 4),
+                  child: pw.Center(
+                    child: pw.Text(
+                      r.shopFooter!,
+                      textAlign: pw.TextAlign.center,
+                      style: const pw.TextStyle(fontSize: 8.5, color: muted),
+                    ),
+                  ),
+                ),
               pw.Center(
                 child: pw.Text(
                   'Merci pour votre achat. Ce reçu atteste du paiement indiqué ci-dessus.',
@@ -250,4 +275,15 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
     ),
   );
   return doc.save();
+}
+
+/// Lignes d'en-tête du reçu à partir de l'identité de la boutique (mêmes règles que la console Web).
+List<String> receiptShopLines(Map<String, dynamic> shop) {
+  String join(List<String?> parts) => parts.whereType<String>().where((p) => p.trim().isNotEmpty).join(' · ');
+  String? tag(String label, Object? v) => v is String && v.trim().isNotEmpty ? '$label $v' : null;
+  return [
+    join([shop['name'] as String? ?? 'MON MOOD.', tag('Tél.', shop['phone']), tag('WhatsApp', shop['whatsapp'])]),
+    join([shop['address'] as String?, shop['city'] as String?]),
+    join([tag('RCCM', shop['rccm']), tag('IFU', shop['ifu'])]),
+  ].where((l) => l.isNotEmpty).toList();
 }

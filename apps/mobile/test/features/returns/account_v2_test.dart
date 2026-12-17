@@ -10,6 +10,8 @@ import 'package:monmood/features/orders/presentation/checkout_page.dart' show my
 import 'package:monmood/features/orders/presentation/my_orders_section.dart';
 import 'package:monmood/features/returns/returns.dart';
 import 'package:monmood/features/returns/returns_widgets.dart';
+import 'package:monmood/features/catalog/domain/shop_display.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 
 class _Repo extends Mock implements ReturnsRepository {}
 
@@ -123,5 +125,46 @@ void main() {
         photoExtension: any(named: 'photoExtension'),
       ),
     ).called(1);
+  });
+
+  testWidgets('retours fermés dans la console (lot F2) : pas de bouton, délai réglé affiché sinon', (tester) async {
+    final repo = _Repo();
+    when(() => repo.forOrder('o1')).thenAnswer((_) async => const []);
+    final order = OrderDetail.fromJson({
+      'id': 'o1',
+      'number': 'MM-000001',
+      'status': 'collected',
+      'fulfillment': 'pickup',
+      'items_total_fcfa': 5000,
+      'delivery_fee_fcfa': 0,
+      'total_fcfa': 5000,
+      'created_at': '2026-12-15T09:00:00Z',
+      'items': [
+        {'id': 'i1', 'title': 'T-shirt', 'product_name': 'T-shirt', 'quantity': 1, 'total_fcfa': 5000, 'lines': []},
+      ],
+      'events': [],
+      'change_requests': [],
+    });
+    Future<void> pump(ShopDisplay d) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            returnsRepositoryProvider.overrideWithValue(repo),
+            shopDisplayProvider.overrideWith((ref) async => d),
+          ],
+          child: MaterialApp(
+            home: Scaffold(body: OrderReturnsSection(order: order)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pump(const ShopDisplay(returnDays: 10));
+    expect(find.byKey(const ValueKey('return-start')), findsOneWidget);
+    expect(find.textContaining('Dans les 10 jours'), findsOneWidget);
+    await pump(const ShopDisplay(returnsEnabled: false));
+    expect(find.byKey(const ValueKey('return-start')), findsNothing);
   });
 }

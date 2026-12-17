@@ -261,7 +261,15 @@ export interface Report {
  * Rapport de la boutique : phrases construites par des règles fixes sur les chiffres (aucune interprétation libre).
  * Points forts et points à surveiller : quatre au plus chacun, dans l'ordre des règles.
  */
-export function buildReport(s: Stats, periodName: string): Report {
+/** Seuils des règles du rapport, réglés dans Paramètres › Catalogue et clients (lot F2). */
+export interface ReportRules {
+  growth: number
+  cancel: number
+  relaunchDays: number
+}
+export const DEFAULT_RULES: ReportRules = { growth: 10, cancel: 10, relaunchDays: 60 }
+
+export function buildReport(s: Stats, periodName: string, rules: ReportRules = DEFAULT_RULES): Report {
   const c = s.current
   const p = s.previous
   const strengths: string[] = []
@@ -303,7 +311,7 @@ export function buildReport(s: Stats, periodName: string): Report {
   if (pk && pk.orders >= 2) strengths.push(`Le ${pk.day.toLowerCase()} vers ${pk.slot} concentre le plus de commandes.`)
   const rising = s.top_products
     .map((t) => ({ ...t, g: growth(t.quantity, t.previous_quantity) }))
-    .filter((t) => t.g != null && t.g >= 10)
+    .filter((t) => t.g != null && t.g >= rules.growth)
     .sort((a, b) => (b.g ?? 0) - (a.g ?? 0))[0]
   if (rising) strengths.push(`${rising.name} progresse de ${rising.g} %.`)
   else if (s.top_products[0])
@@ -329,12 +337,12 @@ export function buildReport(s: Stats, periodName: string): Report {
     )
   if (s.to_relaunch && s.to_relaunch.length > 0)
     watch.push(
-      `${s.to_relaunch.length} client${s.to_relaunch.length > 1 ? 's' : ''} sans commande depuis plus de 60 jours.`,
+      `${s.to_relaunch.length} client${s.to_relaunch.length > 1 ? 's' : ''} sans commande depuis plus de ${rules.relaunchDays} jours.`,
     )
   if (cashT != null && cashT <= -5) watch.push(`Encaissé en baisse de ${Math.abs(cashT)} % (${fcfa(c.cashed_fcfa)}).`)
   const bT = s.can_finance && basket(p) > 0 ? Math.round(((basket(c) - basket(p)) / basket(p)) * 100) : null
   if (bT != null && bT <= -3) watch.push(`Panier moyen en baisse de ${Math.abs(bT)} % (${fcfa(basket(c))}).`)
-  if (cancelRate(c) >= 10) watch.push(`Taux d’annulation de ${cancelRate(c)} %.`)
+  if (cancelRate(c) >= rules.cancel) watch.push(`Taux d’annulation de ${cancelRate(c)} %.`)
   if (c.returns > 0) watch.push(`${c.returns} demande${c.returns > 1 ? 's' : ''} de retour.`)
 
   const brief: [string, string][] = []
