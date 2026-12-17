@@ -183,6 +183,8 @@ void main() {
             'created_at': '2026-12-15T10:00:00Z',
             'author': 'Awa Z.',
             'variant': 'M · Noir',
+            'reply': 'Merci Awa, à bientôt !',
+            'replied_at': '2026-12-16T10:00:00Z',
           },
           {
             'id': 'r2',
@@ -211,6 +213,11 @@ void main() {
     expect(find.text('Article acheté : M · Noir'), findsOneWidget);
     expect(find.text('Top'), findsOneWidget);
     expect(find.text('15/12/2026'), findsOneWidget);
+    // P2-A : réponse de la boutique sous l'avis.
+    expect(find.byKey(const ValueKey('review-reply-r1')), findsOneWidget);
+    expect(find.text('Réponse de MON MOOD.'), findsOneWidget);
+    expect(find.text('Merci Awa, à bientôt !'), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-reply-r2')), findsNothing);
   });
 
   testWidgets('fiche article sans avis', (tester) async {
@@ -287,6 +294,7 @@ void main() {
           reason: any(named: 'reason'),
         ),
       ).thenAnswer((_) async {});
+      when(() => reviews.reply(any(), any())).thenAnswer((_) async {});
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -303,6 +311,75 @@ void main() {
       await pumpAdmin(tester, {'orders.read'});
       expect(find.textContaining('permission catalogue'), findsOneWidget);
       verifyNever(() => reviews.adminList(status: any(named: 'status')));
+    });
+
+    testWidgets('P2-A : répondre publiquement, filtres Sans réponse / Avec réponse', (tester) async {
+      await pumpAdmin(tester, {'catalog.manage'});
+      await tester.tap(find.byKey(const ValueKey('reply-open-r1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Répondre publiquement'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('reply-field-r1')), 'Merci Awa, nous corrigeons.');
+      await tester.pump();
+      expect(find.textContaining('Awa est prévenu'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('reply-publish-r1')));
+      await tester.pumpAndSettle();
+      verify(() => reviews.reply('r1', 'Merci Awa, nous corrigeons.')).called(1);
+      expect(find.text('Réponse publiée sous l’avis.'), findsOneWidget);
+      await tester.tap(find.text('Sans réponse'));
+      await tester.pumpAndSettle();
+      verify(() => reviews.adminList(status: 'unanswered')).called(1);
+      await tester.tap(find.text('Avec réponse'));
+      await tester.pumpAndSettle();
+      verify(() => reviews.adminList(status: 'answered')).called(1);
+    });
+
+    testWidgets('P2-A : réponse existante affichée, modifiable et supprimable', (tester) async {
+      when(() => reviews.adminList(status: any(named: 'status'))).thenAnswer(
+        (_) async => [
+          AdminReview(
+            id: 'r9',
+            rating: 5,
+            comment: 'Parfait',
+            status: 'visible',
+            productName: 'T-shirt Burkina',
+            author: 'Issa K.',
+            orderNumber: 'MM-000002',
+            createdAt: _date,
+            reply: 'Merci Issa !',
+            repliedAt: _date,
+          ),
+        ],
+      );
+      when(() => reviews.adminStats())
+          .thenAnswer((_) async => (total: 1, average: 5.0, visible: 1, hidden: 0, week: 1, low: 0, byRating: {5: 1}));
+      when(() => reviews.reply(any(), any())).thenAnswer((_) async {});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            reviewsRepositoryProvider.overrideWithValue(reviews),
+            myPermissionsProvider.overrideWith((ref) async => {'catalog.manage'}),
+          ],
+          child: const MaterialApp(home: AdminReviewsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Réponse de MON MOOD.', findRichText: true), findsOneWidget);
+      expect(find.text('Merci Issa !'), findsOneWidget);
+      expect(find.byKey(const ValueKey('reply-open-r9')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('reply-edit-r9')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('est prévenu'), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('reply-field-r9')), 'Merci beaucoup Issa !');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('reply-publish-r9')));
+      await tester.pumpAndSettle();
+      verify(() => reviews.reply('r9', 'Merci beaucoup Issa !')).called(1);
+      await tester.tap(find.byKey(const ValueKey('reply-delete-r9')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Supprimer')));
+      await tester.pumpAndSettle();
+      verify(() => reviews.reply('r9', '')).called(1);
+      expect(find.text('Réponse supprimée.'), findsOneWidget);
     });
 
     testWidgets('masquer avec un motif', (tester) async {

@@ -255,6 +255,15 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                       ],
                     ],
                   ),
+                  if (d.customerNotes case final cn?) ...[
+                    const SizedBox(height: 10),
+                    CustomerNoteReminder(
+                      notes: cn,
+                      onOpen: d.customerId != null && perms.contains('customers.read')
+                          ? () => context.push(AdminCustomerPage.routeFor(d.customerId!))
+                          : null,
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(10),
@@ -522,4 +531,65 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       ),
     ],
   );
+}
+
+/// Rappel de la note de l'équipe dans la fiche commande (P2-A, maquette P2A-M-Commande).
+class CustomerNoteReminder extends StatelessWidget {
+  const CustomerNoteReminder({super.key, required this.notes, this.onOpen});
+
+  final ({int count, String body, DateTime at, String? author}) notes;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    const amber = Color(0xFF92400E);
+    final l = notes.at.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final count = '${notes.count} note${notes.count > 1 ? 's' : ''}';
+    return InkWell(
+      key: const ValueKey('order-customer-notes'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: onOpen,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(12)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.sticky_note_2_outlined, size: 18, color: amber),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Note de l’équipe',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: amber),
+                  ),
+                  const SizedBox(height: 2),
+                  Text('« ${notes.body} »', style: const TextStyle(fontSize: 13)),
+                  const SizedBox(height: 2),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: '${notes.author ?? 'Équipe'} · ${two(l.day)}/${two(l.month)} · '),
+                        TextSpan(
+                          text: count,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: onOpen == null ? MmColors.inkMuted : const Color(0xFF1D4ED8),
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -13,9 +13,13 @@ class ReviewItem {
     required this.createdAt,
     this.comment,
     this.variant,
+    this.reply,
+    this.repliedAt,
   });
 
   factory ReviewItem.fromJson(Map<String, dynamic> j) => ReviewItem(
+    reply: j['reply'] as String?,
+    repliedAt: DateTime.tryParse(j['replied_at'] as String? ?? ''),
     id: j['id'] as String,
     rating: (j['rating'] as num).toInt(),
     comment: j['comment'] as String?,
@@ -32,6 +36,10 @@ class ReviewItem {
   final String author;
   final String? variant;
   final DateTime createdAt;
+
+  /// Réponse publique de la boutique (P2-A, C11).
+  final String? reply;
+  final DateTime? repliedAt;
 }
 
 class ProductReviews {
@@ -73,9 +81,13 @@ class AdminReview {
     this.thumb,
     this.customer = const {},
     this.order = const {},
+    this.reply,
+    this.repliedAt,
   });
 
   factory AdminReview.fromJson(Map<String, dynamic> j) => AdminReview(
+    reply: j['reply'] as String?,
+    repliedAt: DateTime.tryParse(j['replied_at'] as String? ?? ''),
     thumb: j['thumb'] as String?,
     customer: (j['customer'] as Map?)?.cast<String, dynamic>() ?? const {},
     order: (j['order'] as Map?)?.cast<String, dynamic>() ?? const {},
@@ -106,6 +118,10 @@ class AdminReview {
 
   /// Résumé de la commande : id, number, status, created_at, total_fcfa, city, paid_fcfa, pay_method, articles, thumbs.
   final Map<String, dynamic> order;
+
+  /// Réponse publique de la boutique (P2-A, C11).
+  final String? reply;
+  final DateTime? repliedAt;
 
   bool get hidden => status == 'hidden';
 }
@@ -176,6 +192,14 @@ class ReviewsRepository {
       byRating: {for (var k = 1; k <= 5; k++) k: (by['$k'] as num? ?? 0).toInt()},
     );
   });
+
+  /// Répond publiquement à un avis ; une réponse vide la supprime. Le client est prévenu à la première réponse.
+  Future<void> reply(String reviewId, String text) => _guard(
+    () async => _client.rpc<dynamic>(
+      'admin_review_reply',
+      params: {'p_review_id': reviewId, 'p_reply': text.trim().isEmpty ? null : text.trim()},
+    ),
+  );
 
   Future<void> setVisibility(String id, {required bool visible, String? reason}) => _guard(
     () async =>

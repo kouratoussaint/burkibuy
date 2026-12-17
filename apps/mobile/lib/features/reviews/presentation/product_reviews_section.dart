@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_logo.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/reviews_repository.dart';
@@ -95,6 +96,31 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             ),
             if (r.variant != null && r.variant!.isNotEmpty) Text('Article acheté : ${r.variant}', style: muted),
             if (r.comment != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(r.comment!)),
+            if (r.reply != null)
+              Container(
+                key: ValueKey('review-reply-${r.id}'),
+                margin: const EdgeInsets.only(top: MmSpace.s2),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(color: MmColors.background, borderRadius: BorderRadius.circular(12)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const MmLogo(height: 18),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'Réponse de MON MOOD.',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                        ),
+                        if (r.repliedAt != null) Text(' · ${_date(r.repliedAt!)}', style: muted),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(r.reply!, style: const TextStyle(fontSize: 13.5)),
+                  ],
+                ),
+              ),
             const SizedBox(height: MmSpace.s3),
           ],
         ],
