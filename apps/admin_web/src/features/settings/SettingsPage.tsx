@@ -1,3 +1,4 @@
+import { AdminEmailSettingsTab } from './AdminEmailSettings'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -19,7 +20,7 @@ import {
   TextSettings,
 } from './SettingsSections'
 
-type Tab = 'commandes' | 'boutique' | 'paiements' | 'textes' | 'catalogue' | 'identite'
+type Tab = 'commandes' | 'boutique' | 'paiements' | 'textes' | 'catalogue' | 'identite' | 'emails'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'commandes', label: 'Commandes et livraison' },
   { id: 'boutique', label: 'Boutique en ligne' },
@@ -27,6 +28,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'textes', label: 'Textes et messages' },
   { id: 'catalogue', label: 'Catalogue et clients' },
   { id: 'identite', label: 'Identité' },
+  { id: 'emails', label: 'E-mails à l’administrateur' },
 ]
 
 const CANCEL_LABELS: Record<CancelRule, string> = {
@@ -280,11 +282,15 @@ export function SettingsPage() {
         </>
       )}
 
-      <div>
-        <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
-          {save.isPending ? 'Enregistrement…' : 'Enregistrer les paramètres'}
-        </button>
-      </div>
+      {tab === 'emails' && <AdminEmailSettingsTab />}
+
+      {tab !== 'emails' && (
+        <div>
+          <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
+            {save.isPending ? 'Enregistrement…' : 'Enregistrer les paramètres'}
+          </button>
+        </div>
+      )}
     </section>
   )
 }

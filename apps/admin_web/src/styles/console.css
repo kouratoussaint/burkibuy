@@ -3815,3 +3815,22 @@ body {
   margin: 0;
   word-break: break-word;
 }
+
+/* E-mails à l'administrateur */
+.mail-group {
+  border: 0;
+  padding: 0;
+  margin: 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mail-group legend {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--mm-color-ink-muted);
+  margin-bottom: 4px;
+}
+.mail-group .no-check {
+  font-weight: 500;
+}

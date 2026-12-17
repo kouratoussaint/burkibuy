@@ -16,6 +16,7 @@ import '../../orders/presentation/checkout_page.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/data/quote_repository.dart';
 import '../../pricing/presentation/quote_widgets.dart';
+import 'item_edit_sheet.dart';
 import '../data/cart_repository.dart';
 import '../../../design_system/components/mm_v2.dart';
 
@@ -210,6 +211,20 @@ class _CartViewState extends ConsumerState<CartView> {
 
   Future<void> _editQuantities(CartItem item) async {
     final product = ref.read(shopCatalogProvider).value?.productById(item.productId);
+    // Article de la boutique à une combinaison : couleur, taille et quantité (maquette VC-M-Modifier, 17/12/2026).
+    if (product != null && item.lines.length == 1 && item.creationVersionId == null && item.templateVersionId == null) {
+      final r = await showItemEditSheet(context, item, product);
+      if (!mounted) return;
+      switch (r) {
+        case ItemEditRemove():
+          await _run(() => ref.read(cartRepositoryProvider).remove(item.id), done: 'Article retiré du panier.');
+        case ItemEditLines(:final lines):
+          await _run(() => ref.read(cartRepositoryProvider).update(item.id, lines: lines), done: 'Article modifié.');
+        case null:
+          break;
+      }
+      return;
+    }
     final lines = await showModalBottomSheet<List<QuoteLine>>(
       context: context,
       isScrollControlled: true,
@@ -371,7 +386,8 @@ class _ShopItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final single = item.lines.length == 1;
-    final variants = [for (final l in item.lines) single ? l.label : '${l.label} × ${l.quantity}'].join(' · ');
+    final variants = [for (final l in item.lines) single ? colorSizeLabel(l) : '${colorSizeLabel(l)} × ${l.quantity}']
+        .join(' · ');
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),

@@ -43,6 +43,21 @@ class HomeShellPage extends ConsumerStatefulWidget {
   ConsumerState<HomeShellPage> createState() => _HomeShellPageState();
 }
 
+/// Onglet à ouvrir depuis un autre écran (ex. « Ajouter d'autres articles » à la validation de commande).
+class HomeTabRequest extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void open(int tab) => state = tab;
+
+  void clear() => state = null;
+}
+
+final homeTabRequestProvider = NotifierProvider<HomeTabRequest, int?>(HomeTabRequest.new);
+
+/// Onglet Boutique de l'accueil.
+const homeShopTab = 1;
+
 class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
   DateTime? _lastBack;
@@ -52,6 +67,11 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   @override
   void initState() {
     super.initState();
+    final asked = ref.read(homeTabRequestProvider);
+    if (asked != null) {
+      _tab = asked;
+      Future.microtask(() => ref.read(homeTabRequestProvider.notifier).clear());
+    }
     // Reprise après fermeture forcée : les brouillons restés sur le téléphone sont renvoyés.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -127,6 +147,11 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeTabRequestProvider, (_, tab) {
+      if (tab == null) return;
+      setState(() => _tab = tab);
+      ref.read(homeTabRequestProvider.notifier).clear();
+    });
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     ref.listen(currentTermsVersionProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
