@@ -5299,3 +5299,115 @@ body {
   font-size: 12.5px;
   color: var(--mm-color-success-ink);
 }
+
+/* Textes juridiques (P2-D) */
+.lg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mm-color-primary);
+  margin-left: 6px;
+  display: inline-block;
+}
+.lg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.lg-edit,
+.lg-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lg-history {
+  grid-column: 1 / -1;
+}
+.lg-bar,
+.lg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lg-text {
+  width: 100%;
+  min-height: 460px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font:
+    13.5px/1.55 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--mm-color-ink);
+  background: var(--mm-color-surface);
+}
+.lg-text:focus {
+  outline: 0;
+  border-color: var(--mm-color-primary);
+  box-shadow: 0 0 0 4px var(--v3-soft);
+}
+.lg-render {
+  max-height: 640px;
+  overflow: auto;
+  padding: 4px 8px 8px 0;
+  font-size: 14px;
+}
+.lg-render h1 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+.lg-versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lg-versions li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--mm-color-border, #e5e7eb);
+}
+.lg-versions li:first-child {
+  border-top: 0;
+}
+.lg-versions__main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lg-choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.lg-choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lg-choice:has(input:checked) {
+  border-color: var(--mm-color-primary);
+  background: var(--v3-soft);
+}
+.lg-version-dialog {
+  width: min(760px, 94vw);
+  max-height: 86vh;
+}
+@media (max-width: 1100px) {
+  .lg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
