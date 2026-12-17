@@ -14,6 +14,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../catalog/domain/shop_display.dart';
 import 'admin_email_settings.dart';
+import 'client_email_settings.dart';
 import '../data/settings_repository.dart';
 
 import 'package:go_router/go_router.dart';
@@ -39,7 +40,8 @@ enum SettingsSection {
   catalog('Catalogue et clients', 'Tailles, teintes, fidélité, rapport', Icons.straighten),
   identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined),
   loyalty('Fidélité', 'Points gagnés, réductions, expiration, simulateur', Icons.stars_outlined),
-  emails('E-mails à l’administrateur', 'Adresses, actions reçues par e-mail', Icons.alternate_email);
+  emails('E-mails à l’administrateur', 'Adresses, actions reçues par e-mail', Icons.alternate_email),
+  clientEmails('E-mails aux clients', 'Ce qu’ils reçoivent, modèles, quota Brevo', Icons.mark_email_read_outlined);
 
   const SettingsSection(this.title, this.subtitle, this.icon);
   final String title;
@@ -123,6 +125,12 @@ class AdminSettingsSectionPage extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: Text(section.title)),
         body: const AdminEmailSettingsView(),
+      );
+    }
+    if (section == SettingsSection.clientEmails) {
+      return Scaffold(
+        appBar: AppBar(title: Text(section.title)),
+        body: const ClientEmailSettingsView(),
       );
     }
     if (section == SettingsSection.loyalty) {

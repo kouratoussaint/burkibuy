@@ -31,6 +31,7 @@ import '../../features/profile/presentation/credits_page.dart';
 import '../../features/admin/presentation/admin_console_page.dart';
 import '../../features/notifications/presentation/notification_preferences_page.dart';
 import '../../features/admin/presentation/admin_email_templates_page.dart';
+import '../../features/admin/data/admin_email_repository.dart' show EmailKind;
 import '../../features/loyalty/presentation/my_points_page.dart';
 import '../../features/audit/admin_audit_page.dart';
 import '../../features/cash/admin_cash_page.dart';
@@ -236,6 +237,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AdminEmailTemplatePage.route,
         builder: (_, state) => AdminEmailTemplatePage(event: state.pathParameters['event']!),
+      ),
+      GoRoute(
+        path: AdminEmailTemplatesPage.clientRoute,
+        builder: (_, _) => const AdminEmailTemplatesPage(kind: EmailKind.client),
+      ),
+      GoRoute(
+        path: AdminEmailTemplatePage.clientRoute,
+        builder: (_, state) => AdminEmailTemplatePage(event: state.pathParameters['event']!, kind: EmailKind.client),
       ),
       GoRoute(path: AdminStatsPage.route, builder: (_, _) => const AdminStatsPage()),
       GoRoute(path: AdminNewOrderPage.route, builder: (_, _) => const AdminNewOrderPage()),

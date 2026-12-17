@@ -50,16 +50,20 @@ class TagHighlightController extends TextEditingController {
 
 /// Liste des modèles d'e-mails et pied de page commun (Paramètres › E-mails à l'administrateur › Modèles).
 class AdminEmailTemplatesPage extends ConsumerWidget {
-  const AdminEmailTemplatesPage({super.key});
+  const AdminEmailTemplatesPage({super.key, this.kind = EmailKind.admin});
 
   static const route = '/admin/emails/modeles';
+  static const clientRoute = '/admin/emails-clients/modeles';
+
+  /// Modèles de l'équipe (ME2) ou des clients (D96).
+  final EmailKind kind;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Modèles des e-mails')),
-      body: switch (ref.watch(emailTemplatesProvider)) {
-        AsyncData(:final value) => _TemplateList(data: value),
+      appBar: AppBar(title: Text(kind == EmailKind.admin ? 'Modèles des e-mails' : 'Modèles des e-mails clients')),
+      body: switch (ref.watch(kind.templates)) {
+        AsyncData(:final value) => _TemplateList(data: value, kind: kind),
         AsyncError(:final error) => Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
@@ -71,9 +75,10 @@ class AdminEmailTemplatesPage extends ConsumerWidget {
 }
 
 class _TemplateList extends ConsumerStatefulWidget {
-  const _TemplateList({required this.data});
+  const _TemplateList({required this.data, required this.kind});
 
   final EmailTemplates data;
+  final EmailKind kind;
 
   @override
   ConsumerState<_TemplateList> createState() => _TemplateListState();
@@ -92,8 +97,8 @@ class _TemplateListState extends ConsumerState<_TemplateList> {
   Future<void> _saveFooter() async {
     setState(() => _saving = true);
     try {
-      await ref.read(emailTemplateRepositoryProvider).saveFooter(_footer.text);
-      ref.invalidate(emailTemplatesProvider);
+      await ref.read(widget.kind.repository).saveFooter(_footer.text);
+      ref.invalidate(widget.kind.templates);
       if (mounted) MmToast.show(context, 'Pied de page enregistré.', kind: MmBannerKind.success);
     } catch (e) {
       if (mounted) MmToast.show(context, e.toString(), kind: MmBannerKind.error);
@@ -127,20 +132,24 @@ class _TemplateListState extends ConsumerState<_TemplateList> {
                   key: ValueKey('tpl-${e.event}'),
                   title: Text(e.label),
                   trailing: Text(
-                    e.modified ? 'Modifié' : 'Par défaut',
+                    !e.enabled
+                        ? 'Coupé'
+                        : e.modified
+                        ? 'Modifié'
+                        : 'Par défaut',
                     style: muted?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: e.modified ? MmColors.discount : MmColors.inkMuted,
+                      color: e.modified && e.enabled ? MmColors.discount : MmColors.inkMuted,
                     ),
                   ),
-                  onTap: () => context.push(AdminEmailTemplatePage.pathFor(e.event)),
+                  onTap: () => context.push(widget.kind.pathFor(e.event)),
                 ),
             ],
           ),
         ],
         const SizedBox(height: MmSpace.s4),
         MmTile(
-          title: 'Pied de page commun',
+          title: widget.kind.footerTitle,
           icon: Icons.notes_outlined,
           children: [
             TextField(
@@ -159,6 +168,14 @@ class _TemplateListState extends ConsumerState<_TemplateList> {
               loading: _saving,
               onPressed: _saving ? null : _saveFooter,
             ),
+            if (widget.kind == EmailKind.client) ...[
+              const SizedBox(height: MmSpace.s2),
+              Text(
+                'Ajouté automatiquement dessous : « Vous recevez cet e-mail parce que… » et, pour les promotions, '
+                'le lien « Ne plus recevoir ces e-mails ».',
+                style: muted,
+              ),
+            ],
           ],
         ),
       ],
@@ -233,21 +250,27 @@ class _TagChipsState extends State<_TagChips> {
 
 /// Modification d'un modèle : objet, texte, bouton, insertion des informations, aperçu dessous.
 class AdminEmailTemplatePage extends ConsumerWidget {
-  const AdminEmailTemplatePage({super.key, required this.event});
+  const AdminEmailTemplatePage({super.key, required this.event, this.kind = EmailKind.admin});
 
   static const route = '/admin/emails/modeles/:event';
-  static String pathFor(String event) => '/admin/emails/modeles/${Uri.encodeComponent(event)}';
+  static const clientRoute = '/admin/emails-clients/modeles/:event';
+  static String pathFor(String event) => EmailKind.admin.pathFor(event);
 
   final String event;
+  final EmailKind kind;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(emailTemplatesProvider);
+    final data = ref.watch(kind.templates);
     final template = data.value?.templates.where((t) => t.event == event).firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(template?.label ?? 'Modèle d’e-mail')),
       body: switch (data) {
-        AsyncData() when template != null => _TemplateEditor(key: ValueKey(template.event), template: template),
+        AsyncData() when template != null => _TemplateEditor(
+          key: ValueKey(template.event),
+          template: template,
+          kind: kind,
+        ),
         AsyncError(:final error) => Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
@@ -263,9 +286,10 @@ class AdminEmailTemplatePage extends ConsumerWidget {
 }
 
 class _TemplateEditor extends ConsumerStatefulWidget {
-  const _TemplateEditor({super.key, required this.template});
+  const _TemplateEditor({super.key, required this.template, required this.kind});
 
   final EmailTemplate template;
+  final EmailKind kind;
 
   @override
   ConsumerState<_TemplateEditor> createState() => _TemplateEditorState();
@@ -315,9 +339,7 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
 
   Future<void> _refreshPreview() async {
     try {
-      final p = await ref
-          .read(emailTemplateRepositoryProvider)
-          .preview(widget.template.event, _subject.text, _body.text);
+      final p = await ref.read(widget.kind.repository).preview(widget.template.event, _subject.text, _body.text);
       if (mounted) setState(() => _preview = p);
     } catch (_) {
       // L'aperçu garde sa dernière version.
@@ -342,8 +364,8 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
   }
 
   Future<void> _save() => _run(() async {
-    await ref.read(emailTemplateRepositoryProvider).save(widget.template.event, _subject.text, _body.text, _showButton);
-    ref.invalidate(emailTemplatesProvider);
+    await ref.read(widget.kind.repository).save(widget.template.event, _subject.text, _body.text, _showButton);
+    ref.invalidate(widget.kind.templates);
   }, 'Modèle enregistré : les prochains e-mails l’utilisent.');
 
   Future<void> _reset() async {
@@ -359,8 +381,8 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
     );
     if (ok != true) return;
     await _run(() async {
-      await ref.read(emailTemplateRepositoryProvider).reset(widget.template.event);
-      ref.invalidate(emailTemplatesProvider);
+      await ref.read(widget.kind.repository).reset(widget.template.event);
+      ref.invalidate(widget.kind.templates);
     }, 'Texte d’origine rétabli.');
   }
 
@@ -373,6 +395,21 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
       children: [
         MmTile(
           children: [
+            if (widget.kind == EmailKind.client)
+              SwitchListTile(
+                key: const ValueKey('tpl-enabled'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('E-mail envoyé aux clients'),
+                value: t.enabled,
+                activeThumbColor: Colors.white,
+                activeTrackColor: MmColors.success,
+                onChanged: _busy
+                    ? null
+                    : (v) => _run(() async {
+                        await ref.read(widget.kind.repository).setEnabled(t.event, v);
+                        ref.invalidate(widget.kind.templates);
+                      }, v ? 'E-mail activé : il part aux clients.' : 'E-mail coupé : il ne part plus aux clients.'),
+              ),
             TextField(
               key: const ValueKey('tpl-subject'),
               controller: _subject,
@@ -395,17 +432,13 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
             SwitchListTile(
               key: const ValueKey('tpl-button'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Bouton « Ouvrir dans la console »'),
+              title: Text('Bouton « ${widget.kind.button} »'),
               value: _showButton,
               activeThumbColor: Colors.white,
               activeTrackColor: MmColors.success,
               onChanged: (v) => setState(() => _showButton = v),
             ),
-            Text(
-              'Une information inconnue ou sans rapport avec cette action est refusée à l’enregistrement. '
-              'Information vide : « — ».',
-              style: muted,
-            ),
+            Text(widget.kind.hint, style: muted),
           ],
         ),
         if (_error != null) ...[
@@ -428,8 +461,7 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
           variant: MmButtonVariant.secondary,
           onPressed: _busy || _dirty
               ? null
-              : () =>
-                    _run(() => ref.read(emailTemplateRepositoryProvider).test(t.event), 'E-mail de test mis en file.'),
+              : () => _run(() => ref.read(widget.kind.repository).test(t.event), 'E-mail de test mis en file.'),
         ),
         if (t.modified)
           TextButton(
@@ -448,7 +480,7 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
           ],
         ),
         const SizedBox(height: MmSpace.s2),
-        if (_preview case final p?) EmailPreviewCard(preview: p, showButton: _showButton),
+        if (_preview case final p?) EmailPreviewCard(preview: p, showButton: _showButton, button: widget.kind.button),
       ],
     );
   }
@@ -456,10 +488,16 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
 
 /// Aperçu de l'e-mail (maquette ME-M-Email) : logo officiel, titre, texte, articles, bouton, pied de page.
 class EmailPreviewCard extends StatelessWidget {
-  const EmailPreviewCard({super.key, required this.preview, required this.showButton});
+  const EmailPreviewCard({
+    super.key,
+    required this.preview,
+    required this.showButton,
+    this.button = 'Ouvrir dans la console',
+  });
 
   final EmailPreview preview;
   final bool showButton;
+  final String button;
 
   @override
   Widget build(BuildContext context) {
@@ -509,22 +547,26 @@ class EmailPreviewCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                       decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(999)),
-                      child: const Text(
-                        'Ouvrir dans la console',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+                      child: Text(
+                        button,
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
                       ),
                     ),
                 ],
               ),
             ),
-            if (preview.footer.trim().isNotEmpty)
+            if (preview.footer.trim().isNotEmpty || preview.notice != null)
               Container(
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                 decoration: const BoxDecoration(
                   border: Border(top: BorderSide(color: MmColors.border)),
                 ),
                 child: Text(
-                  unmarkEmail(preview.footer.trim()),
+                  [
+                    if (preview.footer.trim().isNotEmpty) unmarkEmail(preview.footer.trim()),
+                    ?preview.notice,
+                    if (preview.unsubscribe) 'Ne plus recevoir ces e-mails',
+                  ].join('\n'),
                   style: const TextStyle(fontSize: 12, color: MmColors.inkMuted, height: 1.5),
                 ),
               ),

@@ -27,6 +27,7 @@ import '../../home/presentation/home_shell_page.dart' show homeTabRequestProvide
 import '../../payments/mobile_money_widgets.dart';
 import '../../auth/presentation/guest_widgets.dart' show GuestAccountOffer;
 import '../../profile/domain/phone.dart';
+import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(
   (ref) => OrdersRepository(ref.watch(supabaseClientProvider)),
@@ -61,6 +62,9 @@ class CheckoutPage extends ConsumerStatefulWidget {
 
   static const route = '/commande';
 
+  /// Adresse e-mail plausible (même règle que le serveur).
+  static bool validEmail(String v) => RegExp(r'^[^@\s]+@[^@\s]+\.[a-z]{2,}$').hasMatch(v.trim().toLowerCase());
+
   @override
   ConsumerState<CheckoutPage> createState() => _CheckoutPageState();
 }
@@ -73,6 +77,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _phone = TextEditingController();
   final _city = TextEditingController();
   final _spot = TextEditingController();
+  // D96 (maquette EC-M-Invite) : sans compte, e-mail facultatif pour le suivi, et accord pour les offres.
+  final _email = TextEditingController();
+  bool _emailOffers = false;
   // Lot C3 : code promo vérifié par le serveur, appliqué à la validation.
   final _promoField = TextEditingController();
   ({String code, int discountFcfa})? _promo;
@@ -93,6 +100,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     _phone.dispose();
     _city.dispose();
     _spot.dispose();
+    _email.dispose();
     _promoField.dispose();
     super.dispose();
   }
@@ -114,12 +122,39 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
   }
 
+  List<Widget> _emailFields(TextStyle? muted) => [
+    const SizedBox(height: MmSpace.s2),
+    MmTextField(
+      key: const ValueKey('checkout-email'),
+      label: 'E-mail (facultatif)',
+      hint: 'awa.zongo@gmail.com',
+      controller: _email,
+      keyboardType: TextInputType.emailAddress,
+      onChanged: (_) => setState(() {}),
+    ),
+    Text('Pour recevoir le suivi et le reçu de paiement par e-mail.', style: muted),
+    if (_email.text.trim().isNotEmpty)
+      CheckboxListTile(
+        key: const ValueKey('checkout-email-offers'),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        value: _emailOffers,
+        onChanged: (v) => setState(() => _emailOffers = v ?? false),
+        title: const Text('Recevoir aussi les offres et nouveautés par e-mail', style: TextStyle(fontSize: 14)),
+      ),
+  ];
+
   Future<void> _submit({required int expectedTotal, required bool withContact, required bool withAddress}) async {
     setState(() {
       _placing = true;
       _error = null;
     });
     try {
+      final email = _email.text.trim();
+      if (ref.read(isGuestProvider) && email.isNotEmpty) {
+        if (!CheckoutPage.validEmail(email)) throw const ProfileFailure('Adresse e-mail invalide.');
+        await ref.read(notificationsRepositoryProvider).setContactEmail(email, promotions: _emailOffers);
+      }
       final profiles = withContact || withAddress ? ref.read(profileRepositoryProvider) : null;
       if (profiles != null && withContact) {
         final name = CheckoutPage.splitName(_name.text);
@@ -145,6 +180,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         ref.invalidate(addressesProvider);
       }
     } on ProfileFailure catch (e) {
+      setState(() {
+        _error = e.message;
+        _placing = false;
+      });
+      return;
+    } on CatalogFailure catch (e) {
       setState(() {
         _error = e.message;
         _placing = false;
@@ -371,8 +412,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     onChanged: (_) => setState(() {}),
                   ),
                   Text('Pour la livraison et pour retrouver votre commande', style: muted),
+                  if (ref.watch(isGuestProvider)) ..._emailFields(muted),
                 ],
               ),
+              const SizedBox(height: MmSpace.s3),
+            ] else if (ref.watch(isGuestProvider)) ...[
+              MmTile(title: 'Suivi par e-mail', icon: Icons.mail_outline, children: _emailFields(muted)),
               const SizedBox(height: MmSpace.s3),
             ],
             MmTile(

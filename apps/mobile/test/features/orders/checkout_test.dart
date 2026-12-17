@@ -19,8 +19,13 @@ import 'package:monmood/features/catalog/domain/shop_models.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 
 import 'package:monmood/features/loyalty/data/loyalty_repository.dart';
+import 'package:monmood/features/notifications/data/notifications_repository.dart';
+import 'package:monmood/features/notifications/presentation/notifications_page.dart'
+    show notificationsRepositoryProvider;
 
 import '../catalog/shop_test_data.dart';
+
+class _Notifs extends Mock implements NotificationsRepository {}
 
 class _Catalog extends ShopCatalogNotifier {
   @override
@@ -378,6 +383,8 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => profiles.saveAddress(any(), makeDefault: any(named: 'makeDefault'))).thenAnswer((_) async => 'a9');
+    final notifs = _Notifs();
+    when(() => notifs.setContactEmail(any(), promotions: any(named: 'promotions'))).thenAnswer((_) async {});
     when(
       () => orders.place(
         idempotencyKey: any(named: 'idempotencyKey'),
@@ -400,6 +407,7 @@ void main() {
           profileProvider.overrideWith((ref) async => const Profile()),
           citiesProvider.overrideWith((ref) async => const <String>[]),
           isGuestProvider.overrideWithValue(true),
+          notificationsRepositoryProvider.overrideWithValue(notifs),
         ],
         child: const MaterialApp(home: CheckoutPage()),
       ),
@@ -412,10 +420,17 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('checkout-phone')), '70 12 34 56');
     await tester.enterText(find.byKey(const ValueKey('checkout-city')), 'Ouagadougou');
     await tester.enterText(find.byKey(const ValueKey('checkout-place')), 'Gounghin, près du marché');
+    // D96 : e-mail facultatif et accord pour les offres (case décochée par défaut).
+    expect(find.byKey(const ValueKey('checkout-email-offers')), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('checkout-email')), 'awa.zongo@gmail.com');
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('checkout-email-offers'))).value, isFalse);
+    await tester.tap(find.byKey(const ValueKey('checkout-email-offers')));
     await tester.pumpAndSettle();
     expect(total(tester), '7 312 FCFA');
     await tester.tap(validate());
     await tester.pumpAndSettle();
+    verify(() => notifs.setContactEmail('awa.zongo@gmail.com', promotions: true)).called(1);
     verify(() => profiles.updateProfile(lastName: 'Zongo', firstName: null, whatsapp: '+22670123456')).called(1);
     final saved = verify(() => profiles.saveAddress(captureAny(), makeDefault: true)).captured.single as Address;
     expect((saved.city, saved.district, saved.landmark), ('Ouagadougou', 'Gounghin', 'près du marché'));

@@ -212,6 +212,21 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
                   onChanged: (v) => _d = _d.copyWith(firstName: v),
                 ),
               ],
+              if (_found?.email case final e?)
+                Text('E-mail : $e', key: const ValueKey('known-email'), style: muted)
+              else ...[
+                const SizedBox(height: MmSpace.s2),
+                TextField(
+                  key: const ValueKey('new-order-email'),
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'E-mail (facultatif)',
+                    helperText: 'Le client recevra les e-mails de sa commande. Les promotions restent coupées.',
+                    helperMaxLines: 2,
+                  ),
+                  onChanged: (v) => _d = _d.copyWith(email: v),
+                ),
+              ],
               const SizedBox(height: MmSpace.s3),
               DropdownButtonFormField<String>(
                 initialValue: _d.channel,
