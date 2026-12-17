@@ -1,3 +1,4 @@
+import { LoyaltySettings } from './LoyaltySettings'
 import { AdminEmailSettingsTab } from './AdminEmailSettings'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -20,7 +21,7 @@ import {
   TextSettings,
 } from './SettingsSections'
 
-type Tab = 'commandes' | 'boutique' | 'paiements' | 'textes' | 'catalogue' | 'identite' | 'emails'
+type Tab = 'commandes' | 'boutique' | 'paiements' | 'textes' | 'catalogue' | 'identite' | 'fidelite' | 'emails'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'commandes', label: 'Commandes et livraison' },
   { id: 'boutique', label: 'Boutique en ligne' },
@@ -28,6 +29,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'textes', label: 'Textes et messages' },
   { id: 'catalogue', label: 'Catalogue et clients' },
   { id: 'identite', label: 'Identité' },
+  { id: 'fidelite', label: 'Fidélité' },
   { id: 'emails', label: 'E-mails à l’administrateur' },
 ]
 
@@ -122,6 +124,7 @@ export function SettingsPage() {
       {tab === 'textes' && <TextSettings form={form} set={set} />}
       {tab === 'catalogue' && <CatalogClientSettings form={form} set={set} />}
       {tab === 'identite' && <IdentitySettings form={form} set={set} />}
+      {tab === 'fidelite' && <LoyaltySettings value={form.loyalty} set={(loyalty) => set({ loyalty })} />}
 
       {tab === 'commandes' && (
         <>

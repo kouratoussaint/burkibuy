@@ -767,6 +767,62 @@ class _MediaTile extends ConsumerStatefulWidget {
 
 class _MediaTileState extends ConsumerState<_MediaTile> {
   bool _busy = false;
+  // Glisser-déposer : ordre affiché pendant le déplacement, enregistré au lâcher.
+  List<String>? _order;
+  String? _dragging;
+  // Sélection de plusieurs photos à supprimer ensemble.
+  bool _selecting = false;
+  final _selected = <String>{};
+
+  /// La photo lâchée prend la place de celle sous le doigt ; l'ordre complet est enregistré en une fois.
+  Future<void> _dropOn(List<ProductMedia> saved, List<ProductMedia> shown, String draggedId, String targetId) async {
+    setState(() => _dragging = null);
+    final ids = [for (final m in shown) m.id];
+    final from = ids.indexOf(draggedId);
+    final to = ids.indexOf(targetId);
+    if (from < 0 || to < 0 || from == to) return;
+    ids.insert(to, ids.removeAt(from));
+    setState(() => _order = ids);
+    await _run(
+      () => ref.read(catalogRepositoryProvider).reorderMedia(widget.product.id, ids),
+      to == 0 ? 'Ordre enregistré : nouvelle vignette' : 'Ordre des photos enregistré',
+    );
+    if (mounted) setState(() => _order = null);
+  }
+
+  Future<void> _deleteSelected(List<ProductMedia> list) async {
+    final ids = [
+      for (final m in list)
+        if (_selected.contains(m.id)) m.id,
+    ];
+    if (ids.isEmpty) return;
+    final n = ids.length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Supprimer $n photo${n > 1 ? 's' : ''} ?'),
+        content: const Text('Cette action est définitive.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          TextButton(
+            key: const ValueKey('media-delete-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() async {
+      await ref.read(catalogRepositoryProvider).deleteMediaMany(widget.product.id, ids);
+    }, '$n photo${n > 1 ? 's' : ''} supprimée${n > 1 ? 's' : ''}');
+    if (mounted) {
+      setState(() {
+        _selected.clear();
+        _selecting = false;
+      });
+    }
+  }
 
   Future<void> _run(Future<void> Function() action, [String? success]) async {
     setState(() => _busy = true);
@@ -819,7 +875,9 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
   @override
   Widget build(BuildContext context) {
     final media = ref.watch(adminMediaProvider(widget.product.id));
-    final list = media.value ?? const <ProductMedia>[];
+    final saved = media.value ?? const <ProductMedia>[];
+    final list = _order == null ? saved : [for (final id in _order!) ?saved.where((m) => m.id == id).firstOrNull];
+    final selectedCount = list.where((m) => _selected.contains(m.id)).length;
     final repo = ref.read(catalogRepositoryProvider);
     final variants = ref.watch(adminVariantsProvider(widget.product.id)).value ?? const <ProductVariant>[];
     final colorById = {for (final v in variants) v.id: v.colorName};
@@ -828,13 +886,65 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     return MmTile(
       title: '${personalizationEnabled(ref) ? 'Photos et vues' : 'Photos'} (${list.length})',
       icon: Icons.photo_library_outlined,
-      trailing: TextButton.icon(
-        onPressed: _busy ? null : () => _add(list),
-        icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-        label: const Text('Ajouter'),
-      ),
+      trailing: _selecting
+          ? null
+          : TextButton.icon(
+              onPressed: _busy ? null : () => _add(list),
+              icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+              label: const Text('Ajouter'),
+            ),
       children: [
         if (_busy || media.isLoading) const LinearProgressIndicator(color: MmColors.primary),
+        if (list.length > 1)
+          _selecting
+              ? Wrap(
+                  key: const ValueKey('media-select-bar'),
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      selectedCount == 0
+                          ? 'Touchez les photos à supprimer'
+                          : '$selectedCount sélectionnée${selectedCount > 1 ? 's' : ''}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (selectedCount < list.length)
+                      TextButton(
+                        onPressed: () => setState(() => _selected.addAll([for (final m in list) m.id])),
+                        child: const Text('Tout'),
+                      ),
+                    TextButton.icon(
+                      key: const ValueKey('media-delete-selected'),
+                      style: TextButton.styleFrom(foregroundColor: MmColors.error),
+                      onPressed: selectedCount == 0 || _busy ? null : () => _deleteSelected(list),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Supprimer'),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _selecting = false;
+                        _selected.clear();
+                      }),
+                      child: const Text('Annuler'),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Appui long puis glisser pour changer l’ordre.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted),
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const ValueKey('media-select'),
+                      onPressed: _busy ? null : () => setState(() => _selecting = true),
+                      icon: const Icon(Icons.checklist, size: 18),
+                      label: const Text('Sélectionner'),
+                    ),
+                  ],
+                ),
         if (list.isEmpty && !media.isLoading)
           Text(
             'Aucune photo. La première photo sert de vignette dans la boutique.',
@@ -849,34 +959,65 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
             crossAxisSpacing: MmSpace.s2,
             children: [
               for (var i = 0; i < list.length; i++)
-                _MediaCell(
-                  media: list[i],
-                  url: repo.publicUrl(list[i].path),
-                  isThumb: i == 0,
-                  color: colorOf(list[i]),
-                  colors: widget.colors,
-                  onColor: _busy
-                      ? null
-                      : (c) => _run(() => repo.setMediaColor(list[i].id, c), 'Couleur de la photo changée'),
-                  onMakeThumb: i == 0 || _busy
-                      ? null
-                      : () => _run(() => repo.swapMediaPositions(list[i], list[0]), 'Vignette changée'),
-                  onDelete: _busy
-                      ? null
-                      : () async {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Supprimer cette photo ?'),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                                TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Supprimer')),
-                              ],
-                            ),
-                          );
-                          if (ok == true) await _run(() => repo.deleteMedia(list[i]), 'Photo supprimée');
-                        },
-                ),
+                if (_selecting)
+                  GestureDetector(
+                    key: ValueKey('media-${list[i].id}'),
+                    onTap: () => setState(
+                      () => _selected.contains(list[i].id) ? _selected.remove(list[i].id) : _selected.add(list[i].id),
+                    ),
+                    child: _MediaCell(
+                      media: list[i],
+                      url: repo.publicUrl(list[i].path),
+                      isThumb: i == 0,
+                      color: colorOf(list[i]),
+                      selected: _selected.contains(list[i].id),
+                      selecting: true,
+                    ),
+                  )
+                else
+                  _DraggableMedia(
+                    key: ValueKey('media-${list[i].id}'),
+                    id: list[i].id,
+                    enabled: !_busy,
+                    dragging: _dragging == list[i].id,
+                    onStart: () => setState(() => _dragging = list[i].id),
+                    onEnd: () => setState(() => _dragging = null),
+                    onDropped: (dragged) => _dropOn(saved, list, dragged, list[i].id),
+                    child: _MediaCell(
+                      media: list[i],
+                      url: repo.publicUrl(list[i].path),
+                      isThumb: i == 0,
+                      color: colorOf(list[i]),
+                      colors: widget.colors,
+                      onColor: _busy
+                          ? null
+                          : (c) => _run(() => repo.setMediaColor(list[i].id, c), 'Couleur de la photo changée'),
+                      onMakeThumb: i == 0 || _busy
+                          ? null
+                          : () => _run(() => repo.swapMediaPositions(list[i], list[0]), 'Vignette changée'),
+                      onDelete: _busy
+                          ? null
+                          : () async {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Supprimer cette photo ?'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Annuler'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Supprimer'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok == true) await _run(() => repo.deleteMedia(list[i]), 'Photo supprimée');
+                            },
+                    ),
+                  ),
             ],
           ),
       ],
@@ -894,7 +1035,13 @@ class _MediaCell extends StatelessWidget {
     this.onColor,
     this.onMakeThumb,
     this.onDelete,
+    this.selected = false,
+    this.selecting = false,
   });
+
+  /// Mode sélection : coche à la place du menu d'actions.
+  final bool selected;
+  final bool selecting;
 
   final ProductMedia media;
   final String url;
@@ -909,10 +1056,40 @@ class _MediaCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final picture = _picture();
+    if (selecting) {
+      return Semantics(
+        label: '${media.kind.label}${isThumb ? ', vignette' : ''}${selected ? ', sélectionnée' : ''}',
+        selected: selected,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedOpacity(opacity: selected ? 0.7 : 1, duration: const Duration(milliseconds: 120), child: picture),
+            if (selected)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: MmColors.primary, width: 3),
+                  borderRadius: BorderRadius.circular(MmRadius.md),
+                ),
+              ),
+            Positioned(
+              right: 6,
+              top: 6,
+              child: Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: selected ? MmColors.primary : Colors.white,
+                shadows: const [Shadow(blurRadius: 4, color: Colors.black45)],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       label: '${media.kind.label}${isThumb ? ', vignette' : ''}, ${color ?? 'toutes couleurs'}',
       child: PopupMenuButton<String>(
-        tooltip: 'Actions sur la photo',
+        // Pas d'info-bulle : elle prendrait l'appui long qui sert à déplacer la photo (libellé dans Semantics).
+        tooltip: '',
         onSelected: (v) {
           if (v == 'thumb') return onMakeThumb?.call();
           if (v == 'delete') return onDelete?.call();
@@ -934,64 +1111,129 @@ class _MediaCell extends StatelessWidget {
           ],
           const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
         ],
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(MmRadius.md),
-              child: media.kind == MediaKind.model3d
-                  ? const ColoredBox(
-                      color: MmColors.background,
-                      child: Center(child: Text('3D')),
-                    )
-                  : Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      cacheWidth: 360,
-                      errorBuilder: (_, _, _) => const ColoredBox(color: MmColors.background),
-                    ),
-            ),
-            if (color != null || colors.isNotEmpty)
-              Positioned(
-                left: 4,
-                top: 4,
-                right: 4,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: MmColors.ink.withValues(alpha: 0.75),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      color ?? 'Toutes',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ),
-            Positioned(
-              left: 4,
-              bottom: 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: isThumb ? MmColors.primary : MmColors.tile.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  isThumb ? 'Vignette' : media.kind.label,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MmColors.ink),
-                ),
-              ),
-            ),
-          ],
-        ),
+        child: picture,
       ),
     );
   }
+
+  Widget _picture() => Stack(
+    fit: StackFit.expand,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(MmRadius.md),
+        child: media.kind == MediaKind.model3d
+            ? const ColoredBox(
+                color: MmColors.background,
+                child: Center(child: Text('3D')),
+              )
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                cacheWidth: 360,
+                errorBuilder: (_, _, _) => const ColoredBox(color: MmColors.background),
+              ),
+      ),
+      if (color != null || colors.isNotEmpty)
+        Positioned(
+          left: 4,
+          top: 4,
+          right: 4,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: MmColors.ink.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                color ?? 'Toutes',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      Positioned(
+        left: 4,
+        bottom: 4,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: isThumb ? MmColors.primary : MmColors.tile.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            isThumb ? 'Vignette' : media.kind.label,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MmColors.ink),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Photo déplaçable : appui long, glisser, lâcher sur une autre photo pour prendre sa place (cible entourée).
+class _DraggableMedia extends StatelessWidget {
+  const _DraggableMedia({
+    super.key,
+    required this.id,
+    required this.enabled,
+    required this.dragging,
+    required this.onStart,
+    required this.onEnd,
+    required this.onDropped,
+    required this.child,
+  });
+
+  final String id;
+  final bool enabled;
+  final bool dragging;
+  final VoidCallback onStart;
+  final VoidCallback onEnd;
+  final ValueChanged<String> onDropped;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => DragTarget<String>(
+      onWillAcceptWithDetails: (d) => d.data != id,
+      onAcceptWithDetails: (d) => onDropped(d.data),
+      builder: (context, candidates, _) => LongPressDraggable<String>(
+        data: id,
+        maxSimultaneousDrags: enabled ? 1 : 0,
+        hapticFeedbackOnStart: true,
+        onDragStarted: onStart,
+        onDraggableCanceled: (_, _) => onEnd(),
+        feedback: Material(
+          color: Colors.transparent,
+          elevation: 6,
+          borderRadius: BorderRadius.circular(MmRadius.md),
+          child: SizedBox(
+            width: box.maxWidth,
+            height: box.maxHeight,
+            child: Opacity(opacity: 0.9, child: child),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.3, child: child),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(opacity: dragging ? 0.3 : 1, child: child),
+            if (candidates.isNotEmpty)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: MmColors.primary, width: 3),
+                    borderRadius: BorderRadius.circular(MmRadius.md),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _AddMediaSheet extends ConsumerStatefulWidget {

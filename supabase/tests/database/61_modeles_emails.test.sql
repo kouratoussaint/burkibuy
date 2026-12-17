@@ -28,7 +28,7 @@ select throws_ok($$select public.admin_email_template_save('order.new', 'x', 'y'
   'vendeur : enregistrement refusé');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is(jsonb_array_length(public.admin_email_templates_list() -> 'templates'), 14, '14 modèles');
+select is(jsonb_array_length(public.admin_email_templates_list() -> 'templates'), 16, '16 modèles');
 select is((select count(*)::int from jsonb_array_elements(public.admin_email_templates_list() -> 'templates') t
            where (t ->> 'modified')::boolean), 0, 'tous d''origine');
 select ok((select t -> 'tags' from jsonb_array_elements(public.admin_email_templates_list() -> 'templates') t

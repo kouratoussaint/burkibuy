@@ -288,6 +288,10 @@ class OrderDetail {
     this.stepMessages = const [],
     this.discountFcfa = 0,
     this.promoCode,
+    this.loyaltyPointsUsed = 0,
+    this.loyaltyDiscountFcfa = 0,
+    this.loyaltyEarned,
+    this.loyaltyPending,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -307,6 +311,10 @@ class OrderDetail {
       totalFcfa: (j['total_fcfa'] as num).toInt(),
       discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
       promoCode: j['promo_code'] as String?,
+      loyaltyPointsUsed: (j['loyalty_points_used'] as num?)?.toInt() ?? 0,
+      loyaltyDiscountFcfa: (j['loyalty_discount_fcfa'] as num?)?.toInt() ?? 0,
+      loyaltyEarned: (j['loyalty_earned'] as num?)?.toInt(),
+      loyaltyPending: (j['loyalty_pending'] as num?)?.toInt(),
       isSamplePricing: j['is_sample_pricing'] as bool? ?? false,
       createdAt: DateTime.parse(j['created_at'] as String),
       pickupPlace: place is String && place.trim().isNotEmpty ? place : null,
@@ -389,6 +397,12 @@ class OrderDetail {
   /// Remise sur la commande (lots C2 et C3) et code promo utilisé.
   final int discountFcfa;
   final String? promoCode;
+
+  /// Lot FI : points utilisés (leur réduction fait partie de [discountFcfa]), gagnés ou en attente.
+  final int loyaltyPointsUsed;
+  final int loyaltyDiscountFcfa;
+  final int? loyaltyEarned;
+  final int? loyaltyPending;
   final int totalFcfa;
   final bool isSamplePricing;
   final DateTime createdAt;
@@ -516,6 +530,7 @@ class OrdersRepository {
     String? note,
     int? expectedTotalFcfa,
     String? promoCode,
+    Map<String, dynamic>? loyalty,
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'place_order',
@@ -526,6 +541,7 @@ class OrdersRepository {
         'p_note': note,
         'p_expected_total_fcfa': expectedTotalFcfa,
         'p_promo_code': ?promoCode,
+        'p_loyalty': ?loyalty,
       },
     );
     return (

@@ -295,6 +295,55 @@ void main() {
       expect(captured[2], {'L': 5500});
     });
 
+    testWidgets('photos : sélection de plusieurs photos à supprimer, glisser-déposer pour l\'ordre', (tester) async {
+      ProductMedia m(String id, int pos) =>
+          ProductMedia(id: id, productId: 'p1', kind: MediaKind.photo, path: 'products/p1/$id.webp', position: pos);
+      when(() => repo.getProduct('p1')).thenAnswer(
+        (_) async => const ProductDetail(
+          id: 'p1',
+          slug: 't-shirt-unisexe',
+          name: 'T-shirt unisexe',
+          status: PublicationStatus.published,
+          priceFcfa: 5000,
+        ),
+      );
+      when(() => repo.productOptions('p1')).thenAnswer((_) async => const ProductOptions());
+      when(() => repo.listVariants('p1')).thenAnswer((_) async => const []);
+      when(() => repo.listMedia('p1')).thenAnswer((_) async => [m('m1', 1), m('m2', 2), m('m3', 3)]);
+      when(() => repo.deleteMediaMany('p1', any())).thenAnswer((_) async => 2);
+      when(() => repo.reorderMedia('p1', any())).thenAnswer((_) async {});
+      await pump(tester, AdminProductEditorPage.routeFor('p1'));
+      await tester.binding.setSurfaceSize(const Size(360, 3600));
+      await tester.pumpAndSettle();
+
+      // Glisser-déposer : appui long sur la 3e photo, lâchée sur la 1re.
+      final from = tester.getCenter(find.byKey(const ValueKey('media-m3')));
+      final to = tester.getCenter(find.byKey(const ValueKey('media-m1')));
+      final g = await tester.startGesture(from);
+      await tester.pump(const Duration(milliseconds: 700));
+      await g.moveTo(Offset.lerp(from, to, 0.5)!);
+      await tester.pump();
+      await g.moveTo(to);
+      await tester.pump();
+      await g.up();
+      await tester.pumpAndSettle();
+      verify(() => repo.reorderMedia('p1', ['m3', 'm1', 'm2'])).called(1);
+
+      // Sélection : deux photos supprimées en une fois.
+      await tester.tap(find.byKey(const ValueKey('media-select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('media-m1')));
+      await tester.tap(find.byKey(const ValueKey('media-m3')));
+      await tester.pump();
+      expect(find.text('2 sélectionnées'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('media-delete-selected')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('media-delete-confirm')));
+      await tester.pumpAndSettle();
+      final ids = verify(() => repo.deleteMediaMany('p1', captureAny())).captured.single as List<String>;
+      expect(ids.toSet(), {'m1', 'm3'});
+    });
+
     testWidgets('Stock : une ligne par article ; réception sur l\'article', (tester) async {
       when(() => stock.receive('p1', 10, null)).thenAnswer((_) async {});
       await pump(tester, AdminCatalogPage.route);

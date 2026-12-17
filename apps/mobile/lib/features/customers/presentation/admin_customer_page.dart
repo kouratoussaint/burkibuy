@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../loyalty/data/loyalty_repository.dart' show customerLoyaltyProvider;
+import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
@@ -77,12 +79,19 @@ class AdminCustomerPage extends ConsumerWidget {
         ),
         AsyncData(value: final d) => RefreshIndicator(
           color: MmColors.primary,
-          onRefresh: () => ref.refresh(customerProvider(customerId).future),
+          onRefresh: () {
+            ref.invalidate(customerLoyaltyProvider(customerId));
+            return ref.refresh(customerProvider(customerId).future);
+          },
           child: ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               _Hero(d: d, open: open),
               _Kpis(d: d),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: CustomerLoyaltyTile(userId: customerId),
+              ),
               _OrdersCard(d: d),
               _ProfileCard(d: d),
               _AddressesCard(d: d),

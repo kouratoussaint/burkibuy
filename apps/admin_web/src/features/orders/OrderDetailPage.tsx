@@ -330,12 +330,25 @@ export function OrderDetailPage() {
             ))}
             <div className="v3-sum">
               {o.fulfillment === 'delivery' && <span>Livraison {money(o.delivery_fee_fcfa)}</span>}
-              {o.discount_fcfa > 0 && (
+              {o.discount_fcfa - o.loyalty_discount_fcfa > 0 && (
                 <span>
-                  Remise{o.promo_code ? ` (code ${o.promo_code})` : ''} −{money(o.discount_fcfa)}
+                  Remise{o.promo_code ? ` (code ${o.promo_code})` : ''} −
+                  {money(o.discount_fcfa - o.loyalty_discount_fcfa)}
+                </span>
+              )}
+              {o.loyalty_points_used > 0 && (
+                <span>
+                  Points ({o.loyalty_points_used}) −{money(o.loyalty_discount_fcfa)}
                 </span>
               )}
               <b>Total {money(o.total_fcfa)}</b>
+              {o.loyalty_earned != null ? (
+                <span className="fi-chip">
+                  Points gagnés : {o.loyalty_earned > 0 ? `+${o.loyalty_earned}` : o.loyalty_earned}
+                </span>
+              ) : o.loyalty_pending ? (
+                <span className="fi-chip">+{o.loyalty_pending} points en attente</span>
+              ) : null}
             </div>
             {editing && (
               <OrderEditDialog

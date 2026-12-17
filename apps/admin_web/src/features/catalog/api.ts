@@ -370,6 +370,21 @@ export async function deleteMedia(media: Media): Promise<void> {
   await supabase.storage.from(BUCKET).remove([media.path])
 }
 
+/** Suppression de plusieurs photos en une opération serveur, puis effacement de leurs fichiers. */
+export async function deleteMediaMany(productId: string, ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('admin_delete_media', { p_product_id: productId, p_ids: ids })
+  fail(error)
+  const r = z.object({ deleted: z.number(), paths: z.array(z.string()) }).parse(data)
+  if (r.paths.length) await supabase.storage.from(BUCKET).remove(r.paths)
+  return r.deleted
+}
+
+/** Nouvel ordre de toutes les photos (glisser-déposer) : la première sert de vignette. */
+export async function reorderMedia(productId: string, ids: string[]): Promise<void> {
+  const { error } = await supabase.rpc('admin_reorder_media', { p_product_id: productId, p_ids: ids })
+  fail(error)
+}
+
 /** Montant en FCFA saisi (espaces ignorés) ; null si vide, NaN si invalide. */
 export function parseFcfa(input: string): number | null {
   const digits = input.replace(/[\s\u202f.,]/g, '')

@@ -371,10 +371,26 @@ class _OrderView extends ConsumerWidget {
             ],
             row('Articles', fcfa(o.itemsTotalFcfa)),
             if (o.fulfillment == Fulfillment.delivery) row('Livraison', fcfa(o.deliveryFeeFcfa)),
-            if (o.discountFcfa > 0)
-              row(o.promoCode != null ? 'Remise (code ${o.promoCode})' : 'Remise', '−${fcfa(o.discountFcfa)}'),
+            if (o.discountFcfa - o.loyaltyDiscountFcfa > 0)
+              row(
+                o.promoCode != null ? 'Remise (code ${o.promoCode})' : 'Remise',
+                '−${fcfa(o.discountFcfa - o.loyaltyDiscountFcfa)}',
+              ),
+            if (o.loyaltyPointsUsed > 0) row('Points (${o.loyaltyPointsUsed})', '−${fcfa(o.loyaltyDiscountFcfa)}'),
             const Divider(height: MmSpace.s4),
             row('Total', fcfa(o.totalFcfa), style: text.titleMedium),
+            if (o.loyaltyEarned case final e?)
+              Text(
+                e >= 0 ? '+$e points de fidélité gagnés' : '$e points de fidélité',
+                key: const ValueKey('loyalty-earned'),
+                style: const TextStyle(color: Color(0xFF5B21B6), fontWeight: FontWeight.w600),
+              )
+            else if (o.loyaltyPending case final p? when p > 0)
+              Text(
+                '+$p points de fidélité en attente',
+                key: const ValueKey('loyalty-pending'),
+                style: const TextStyle(color: Color(0xFF5B21B6), fontWeight: FontWeight.w600),
+              ),
             Text('Paiement à la réception.', style: muted),
           ],
         ),

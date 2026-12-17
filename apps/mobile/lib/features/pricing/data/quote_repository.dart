@@ -22,6 +22,7 @@ class Quote {
     this.quoteId,
     this.expiresAt,
     this.promoSavingsFcfa = 0,
+    this.variantUnits = const {},
   });
 
   factory Quote.fromJson(Map<String, dynamic> j) {
@@ -45,6 +46,11 @@ class Quote {
       quoteId: j['quote_id'] as String?,
       expiresAt: j['expires_at'] == null ? null : DateTime.parse(j['expires_at'] as String),
       promoSavingsFcfa: i('promo_savings_fcfa'),
+      variantUnits: {
+        for (final v in (j['variants'] as List? ?? const []).cast<Map<String, dynamic>>())
+          if (v['variant_id'] case final String id)
+            id: ((v['unit_base_fcfa'] as num? ?? 0) + (v['unit_print_fcfa'] as num? ?? 0)).round(),
+      },
     );
   }
 
@@ -68,6 +74,9 @@ class Quote {
 
   /// Économie due aux promotions de la boutique (lot 7.1).
   final int promoSavingsFcfa;
+
+  /// Prix d'une unité par combinaison couleur · taille (lot FI : réduction de fidélité sur un article).
+  final Map<String, int> variantUnits;
 }
 
 class QuoteRepository {

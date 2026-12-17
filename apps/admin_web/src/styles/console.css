@@ -4106,3 +4106,231 @@ body {
   white-space: nowrap;
   max-width: 140px;
 }
+
+/* Fidélité (FI, maquettes FI-W-Reglages et FI-W-Client) */
+.fi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .fi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fi-h {
+  margin: 0;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fi-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.fi-indent {
+  padding-left: 48px;
+}
+.fi-small {
+  font-size: 12px;
+  margin: 0;
+}
+.fi-num {
+  width: 64px;
+  height: 38px;
+  text-align: right;
+  padding: 0 10px;
+}
+.fi-num--wide {
+  width: 96px;
+}
+.fi-right {
+  text-align: right;
+}
+.fi-sep {
+  border: 0;
+  border-top: 1px solid var(--v3-line);
+  margin: 4px 0;
+}
+.fi-switch {
+  font-weight: 700;
+  font-size: 14px;
+}
+.fi-switch__label {
+  color: var(--mm-color-ink);
+}
+.fi-seg {
+  display: inline-flex;
+  border: 1px solid var(--v3-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.fi-seg button {
+  border: 0;
+  background: none;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fi-seg button.is-on {
+  background: var(--mm-color-ink);
+  color: #fff;
+}
+.fi-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--mm-color-border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--mm-color-ink-muted);
+}
+.fi-x {
+  min-height: 32px;
+  padding: 0 8px;
+}
+.fi-sim {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.fi-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #ede9fe;
+  font-size: 14px;
+}
+.fi-result strong {
+  font-size: 15px;
+}
+.fi-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.fi-kpis div {
+  display: flex;
+  flex-direction: column;
+}
+.fi-kpis strong {
+  font-size: 20px;
+}
+.fi-kpis span {
+  font-size: 12px;
+  color: var(--mm-color-ink-muted);
+}
+.fi-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fi-balance {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.fi-balance__big {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+.fi-balance__big small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mm-color-ink-muted);
+  margin-left: 6px;
+}
+.fi-history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.fi-history th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--mm-color-ink-muted);
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--v3-line);
+}
+.fi-history td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--v3-line);
+}
+.fi-history .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.fi-plus {
+  color: #047857;
+  font-weight: 700;
+}
+.fi-minus {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.fi-adjust {
+  border: 1.5px solid var(--mm-color-primary);
+}
+
+/* Photos d'article : sélection multiple et glisser-déposer (17/12/2026) */
+.sg-photos__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 10px;
+}
+.sg-photo[draggable='true'] {
+  cursor: grab;
+}
+.sg-photo.is-dragging {
+  opacity: 0.4;
+}
+.sg-photo__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
+  cursor: pointer;
+}
+.sg-photo__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mm-color-primary);
+  cursor: pointer;
+}
+.sg-photo.is-selected img,
+.sg-photo.is-selected .sg-photo__file {
+  outline: 3px solid var(--mm-color-primary);
+  outline-offset: 1px;
+  filter: brightness(0.85);
+}
+.v3-btn--danger {
+  background: var(--mm-color-surface);
+  border-color: var(--mm-color-error);
+  color: var(--mm-color-error);
+}
