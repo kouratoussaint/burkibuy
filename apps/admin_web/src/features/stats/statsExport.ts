@@ -28,7 +28,9 @@ import {
   valuePerCustomer,
   type Stats,
   type Trend,
+  profitTiles,
 } from './statsApi'
+import type { Profit } from './profitApi'
 
 /** Parties exportables (cases à cocher de la feuille d'export Android, toutes cochées sur le Web). */
 export const PARTS = {
@@ -319,13 +321,14 @@ export async function statsReportPdf(
   periodName: string,
   author: string | null,
   rules: ReportRules = DEFAULT_RULES,
+  profit: Profit | null = null,
 ): Promise<void> {
   const [{ jsPDF }, { autoTable }, lg] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
     logo().catch(() => null),
   ])
-  const r = buildReport(s, periodName, rules)
+  const r = buildReport(s, periodName, rules, profit)
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
@@ -386,6 +389,7 @@ export async function statsReportPdf(
         ],
         ['Note des avis', c.rating != null ? `${fmt(c.rating, 1)} / 5` : '—', trend(c.rating, p.rating, 'rating')],
       ]
+  tiles.push(...profitTiles(profit))
   const tw = (W - 2 * M - 3 * 3) / 4
   tiles.forEach(([label, value, tr], i) => {
     const x = M + (i % 4) * (tw + 3)
@@ -406,7 +410,7 @@ export async function statsReportPdf(
       doc.text(t(tr.text), x + 3, ty + 15.8)
     }
   })
-  y += 2 * 21 + 3
+  y += Math.ceil(tiles.length / 4) * 21 + 3
 
   // Points forts / à surveiller
   const bw = (W - 2 * M - 4) / 2

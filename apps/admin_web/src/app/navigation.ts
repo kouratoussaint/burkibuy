@@ -36,6 +36,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'spark',
     anyOf: ['stats.read', 'orders.read'],
   },
+  { path: '/depenses', label: 'Dépenses', group: 'Pilotage', icon: 'wallet', anyOf: ['expenses.manage'] },
   { path: '/commandes', label: 'Commandes', group: 'Ventes', icon: 'box', anyOf: ['orders.read'], badge: 'to_confirm' },
   {
     path: '/paiements',
@@ -64,6 +65,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { path: '/catalogue', label: 'Articles', group: 'Catalogue', icon: 'shirt', anyOf: ['catalog.manage'] },
   { path: '/stock', label: 'Stock', group: 'Catalogue', icon: 'grid', anyOf: ['stock.read'], badge: 'low_stock' },
+  { path: '/fournisseurs', label: 'Fournisseurs', group: 'Catalogue', icon: 'truck', anyOf: ['stock.read'] },
   { path: '/avis', label: 'Avis', group: 'Catalogue', icon: 'star', anyOf: ['catalog.manage'] },
   { path: '/guides-tailles', label: 'Guides des tailles', group: 'Catalogue', icon: 'list', anyOf: ['catalog.manage'] },
   {

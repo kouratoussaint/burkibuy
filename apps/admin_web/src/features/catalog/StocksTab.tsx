@@ -7,6 +7,7 @@ import { ExportMenu } from '../../ui/ExportMenu'
 import { Icon } from '../../ui/Icon'
 import { Chip, Pill, StatTile, type Tone } from '../../ui/ui'
 import { publicUrl } from './api'
+import { ReceiveDialog } from '../purchases/ReceiveDialog'
 import {
   ALERT_LABELS,
   MOVEMENT_LABELS,
@@ -295,18 +296,19 @@ const DIALOG_TEXT = {
   },
 } as const
 
-/** Réception, inventaire ou seuil d'un article ; aussi utilisé par la fiche article. */
-export function StockDialog({
-  row,
-  kind,
-  onClose,
-  onSaved,
-}: {
+type StockDialogProps = {
   row: Pick<StockRow, 'product_id' | 'product_name' | 'on_hand' | 'reserved' | 'available' | 'reorder_threshold'>
   kind: Exclude<Action, 'history'>
   onClose: () => void
   onSaved?: (message: string) => void
-}) {
+}
+
+/** Réception (fournisseur, coût, facture : P2-B), inventaire ou seuil d'un article ; aussi utilisé par la fiche article. */
+export function StockDialog(props: StockDialogProps) {
+  return props.kind === 'receive' ? <ReceiveDialog {...props} /> : <CountDialog {...props} />
+}
+
+function CountDialog({ row, kind, onClose, onSaved }: StockDialogProps) {
   const queryClient = useQueryClient()
   const initial = kind === 'count' ? row.on_hand : kind === 'threshold' ? row.reorder_threshold : 0
   const [value, setValue] = useState(initial ? String(initial) : '')

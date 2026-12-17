@@ -1,3 +1,5 @@
+import { ExpensesPage } from './features/expenses/ExpensesPage'
+import { SuppliersPage } from './features/purchases/SuppliersPage'
 import { SizeGuidesPage } from './features/sizeGuides/SizeGuidesPage'
 import { NewOrderPage } from './features/orders/NewOrderPage'
 import { PromotionsPage } from './features/promotions/PromotionsPage'
@@ -82,6 +84,8 @@ const router = createBrowserRouter(
         { path: 'clients', element: <CustomersPage /> },
         { path: 'tableau-de-bord', element: <DashboardPage /> },
         { path: 'statistiques', element: <StatsPage /> },
+        { path: 'depenses', element: <ExpensesPage /> },
+        { path: 'fournisseurs', element: <SuppliersPage /> },
         // Ancienne adresse (lot 10.8) : les captures sont l'onglet par défaut de Paiements.
         { path: 'captures', element: <Navigate to="/paiements" replace /> },
         { path: 'retours', element: <ReturnsPage /> },

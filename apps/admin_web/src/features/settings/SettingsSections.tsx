@@ -514,6 +514,15 @@ export function CatalogClientSettings({ form, set }: Props) {
             onChange={(e) => set({ cancelThreshold: e.target.value })}
           />
         </label>
+        <label className="mm-field">
+          <span>Baisse de marge brute à surveiller à partir de (points)</span>
+          <input
+            className="mm-input"
+            inputMode="numeric"
+            value={form.marginDrop}
+            onChange={(e) => set({ marginDrop: e.target.value })}
+          />
+        </label>
         <p className="mm-muted">
           Règles des « points forts » et « points à surveiller », identiques sur le Web et Android.
         </p>

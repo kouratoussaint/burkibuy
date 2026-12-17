@@ -24,10 +24,10 @@ union all
 select '00000000-0000-0000-0000-0000000000aa'::uuid, id from public.roles where code = 'manager';
 
 -- 1-3 : référentiel et création automatique du profil
-select is((select count(*)::int from public.permissions), 30, 'Le référentiel contient 30 permissions');
+select is((select count(*)::int from public.permissions), 31, 'Le référentiel contient 31 permissions (dont Dépenses, P2-B)');
 select is(
   (select count(*)::int from public.role_permissions rp join public.roles r on r.id = rp.role_id where r.code = 'super_admin'),
-  30, 'super_admin possède toutes les permissions');
+  31, 'super_admin possède toutes les permissions');
 select is(
   (select terms_version from public.profiles where id = '00000000-0000-0000-0000-00000000000a'),
   '2026-12-13', 'Le profil est créé à l''inscription avec la version des CGU acceptées');

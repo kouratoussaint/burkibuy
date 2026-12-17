@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { marginDelta, type Profit } from './profitApi'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { iso } from '../dashboard/dashboardApi'
@@ -275,7 +276,27 @@ export interface ReportRules {
 }
 export const DEFAULT_RULES: ReportRules = { growth: 10, cancel: 10, relaunchDays: 60 }
 
-export function buildReport(s: Stats, periodName: string, rules: ReportRules = DEFAULT_RULES): Report {
+/** Deux chiffres clés de plus avec « Statistiques financières » (P2-B) : marge brute et bénéfice. */
+export function profitTiles(pr: Profit | null | undefined): [string, string, Trend][] {
+  if (!pr) return []
+  const c = pr.current
+  const p = pr.previous
+  return [
+    [
+      'Marge brute',
+      `${fcfa(c.gross_margin_fcfa)}${c.margin_pct != null ? ` · ${nf(c.margin_pct, 1)} %` : ''}`,
+      trend(c.margin_pct, p.margin_pct, 'pts'),
+    ],
+    ['Bénéfice', fcfa(c.profit_fcfa), p.profit_fcfa > 0 ? trend(c.profit_fcfa, p.profit_fcfa) : null],
+  ]
+}
+
+export function buildReport(
+  s: Stats,
+  periodName: string,
+  rules: ReportRules = DEFAULT_RULES,
+  profit: Profit | null = null,
+): Report {
   const c = s.current
   const p = s.previous
   const strengths: string[] = []
@@ -313,6 +334,8 @@ export function buildReport(s: Stats, periodName: string, rules: ReportRules = D
       `Encaissé en hausse de ${cashT} % : ${fcfa(c.cashed_fcfa)}, soit ${pct(c.cashed_fcfa, c.ordered_fcfa)} % du commandé.`,
     )
   else if (c.orders > p.orders && p.orders > 0) strengths.push(`Commandes en hausse : ${c.orders} contre ${p.orders}.`)
+  const md = profit ? marginDelta(profit) : null
+  if (md != null && md >= 1) strengths.push(`Marge brute en hausse de ${nf(md, 1)} points.`)
   const pk = peak(s)
   if (pk && pk.orders >= 2) strengths.push(`Le ${pk.day.toLowerCase()} vers ${pk.slot} concentre le plus de commandes.`)
   const rising = s.top_products
@@ -335,6 +358,12 @@ export function buildReport(s: Stats, periodName: string, rules: ReportRules = D
         ((s.handed_over_unpaid_fcfa ?? 0) > 0
           ? `, dont ${fcfa(s.handed_over_unpaid_fcfa)} de commandes déjà remises.`
           : '.'),
+    )
+  if (profit && md != null && md <= -profit.margin_drop_pts)
+    watch.push(`Marge brute en baisse de ${nf(Math.abs(md), 1)} points (${nf(profit.current.margin_pct ?? 0, 1)} %).`)
+  if (profit && profit.current.unknown_pieces > 0)
+    watch.push(
+      `${fcfa(profit.current.unknown_sales_fcfa)} de ventes sans prix d’achat (${profit.current.unknown_pieces} pièce${profit.current.unknown_pieces > 1 ? 's' : ''}) : hors marge et bénéfice.`,
     )
   if (s.stock_alerts && s.stock_alerts.count > 0)
     watch.push(

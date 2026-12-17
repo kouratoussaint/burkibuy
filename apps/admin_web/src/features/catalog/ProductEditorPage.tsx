@@ -33,6 +33,7 @@ import {
 } from './api'
 import { MEDIA_KIND_LABELS, normalizeHex, prepareImage, slugify, STATUS_LABELS, type MediaKind } from './helpers'
 import { HistoryDialog, StockDialog } from './StocksTab'
+import { ProductCostCard, ProductReceiptsCard } from '../purchases/ProductCostCard'
 
 /**
  * Fiche article (maquette SG-W-Article, D73) : un article a un stock global, des couleurs, des tailles et, si besoin,
@@ -388,6 +389,7 @@ function Editor({ product, options }: { product: Product | null; options: Produc
               ))}
             </div>
           </Card>
+          {product && <ProductCostCard productId={product.id} />}
         </div>
 
         <div className="sg-editor__col">
@@ -478,6 +480,7 @@ function Editor({ product, options }: { product: Product | null; options: Produc
               choisie par le client.
             </p>
           </Card>
+          {product && <ProductReceiptsCard productId={product.id} />}
 
           <Card>
             <CardTitle icon="spark" right={<span className="v3-hint">{named.length}</span>}>

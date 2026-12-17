@@ -26,6 +26,7 @@ import {
   pct,
   peak,
   periodRange,
+  profitTiles,
   rangeLabel,
   REPORT_PERIODS,
   returningRate,
@@ -40,8 +41,16 @@ import {
 } from './statsApi'
 import { exportStatsExcel, statsReportPdf } from './statsExport'
 import { exportLoyaltyExcel, getLoyaltyStats, type LoyaltyStats, shareWithPoints } from './loyaltyStatsApi'
+import { getProfit, marginDelta, type Profit } from './profitApi'
+import { exportProfitExcel } from './profitExport'
 
-const TABS = { ventes: 'Ventes', clients: 'Clients', fidelite: 'Fidélité', rapport: 'Rapport' } as const
+const TABS = {
+  ventes: 'Ventes',
+  clients: 'Clients',
+  fidelite: 'Fidélité',
+  benefice: 'Bénéfice',
+  rapport: 'Rapport',
+} as const
 type Tab = keyof typeof TABS
 const GROUPS: Record<Group, string> = { day: 'Jour', week: 'Semaine', month: 'Mois' }
 const GROUP_TITLE: Record<Group, string> = { day: 'par jour', week: 'par semaine', month: 'par mois' }
@@ -52,10 +61,13 @@ export function StatsPage() {
   const allowed = permissions.has('stats.read') || permissions.has('orders.read')
   const rules = useReportRules()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = (Object.keys(TABS) as Tab[]).find((t) => t === params.get('onglet')) ?? 'ventes'
+  const finance = permissions.has('stats.finance')
+  const tabs = (Object.keys(TABS) as Tab[]).filter((t) => t !== 'benefice' || finance)
+  const tab: Tab = tabs.find((t) => t === params.get('onglet')) ?? 'ventes'
   const [salesPeriod, setSalesPeriod] = useState<Period | 'custom'>('week')
   const [clientPeriod, setClientPeriod] = useState<Period>('month')
   const [loyaltyPeriod, setLoyaltyPeriod] = useState<Period>('month')
+  const [profitPeriod, setProfitPeriod] = useState<Period | 'custom'>('calendar')
   const [reportPeriod, setReportPeriod] = useState<Period>('calendar')
   const [custom, setCustom] = useState<[string, string]>(() => periodRange('month'))
   const [groupChoice, setGroupChoice] = useState<Group | null>(null)
@@ -67,13 +79,20 @@ export function StatsPage() {
         ? clientPeriod
         : tab === 'fidelite'
           ? loyaltyPeriod
-          : reportPeriod
+          : tab === 'benefice'
+            ? profitPeriod
+            : reportPeriod
   const [from, to] = period === 'custom' ? custom : periodRange(period)
   const group = tab === 'ventes' ? (groupChoice ?? defaultGroup(from, to)) : defaultGroup(from, to)
   const data = useQuery({
     queryKey: ['admin_stats', from, to, group],
     queryFn: () => getStats(from, to, group),
-    enabled: allowed && tab !== 'fidelite',
+    enabled: allowed && tab !== 'fidelite' && tab !== 'benefice',
+  })
+  const profit = useQuery({
+    queryKey: ['admin_profit', from, to],
+    queryFn: () => getProfit(from, to),
+    enabled: allowed && finance && (tab === 'benefice' || tab === 'rapport'),
   })
   const loyalty = useQuery({
     queryKey: ['admin_loyalty_stats', from, to],
@@ -109,7 +128,7 @@ export function StatsPage() {
       <h1 className="v3-sr">Statistiques</h1>
       <div className="v3-toolbar st-toolbar">
         <div className="st-seg" role="tablist" aria-label="Partie">
-          {(Object.keys(TABS) as Tab[]).map((t) => (
+          {tabs.map((t) => (
             <button
               key={t}
               type="button"
@@ -158,9 +177,34 @@ export function StatsPage() {
               <span className="st-vs">vs période précédente</span>
             </>
           )}
+          {tab === 'benefice' && (
+            <>
+              {chips(
+                { week: '7 jours', calendar: 'Ce mois', lastmonth: 'Mois dernier', year: 'Cette année' },
+                profitPeriod,
+                setProfitPeriod,
+              )}
+              <Chip active={profitPeriod === 'custom'} onClick={() => setProfitPeriod('custom')}>
+                Dates…
+              </Chip>
+              <span className="st-vs">vs période précédente</span>
+            </>
+          )}
           {tab === 'rapport' && chips(REPORT_PERIODS, reportPeriod, setReportPeriod)}
         </div>
-        {s && tab !== 'rapport' && tab !== 'fidelite' && <StatsExport s={s} />}
+        {profit.data && tab === 'benefice' && (
+          <ExportMenu
+            items={[
+              {
+                tag: 'XLS',
+                label: 'Excel (.xlsx)',
+                hint: 'Bénéfice, articles, catégories, dépenses',
+                run: () => exportProfitExcel(profit.data),
+              },
+            ]}
+          />
+        )}
+        {s && tab !== 'rapport' && tab !== 'fidelite' && tab !== 'benefice' && <StatsExport s={s} />}
         {loyalty.data && tab === 'fidelite' && (
           <ExportMenu
             items={[
@@ -174,10 +218,10 @@ export function StatsPage() {
           />
         )}
         {s && tab === 'rapport' && (
-          <PdfButton run={() => statsReportPdf(s, periodName, header.data?.name ?? null, rules)} />
+          <PdfButton run={() => statsReportPdf(s, periodName, header.data?.name ?? null, rules, profit.data ?? null)} />
         )}
       </div>
-      {tab === 'ventes' && salesPeriod === 'custom' && (
+      {((tab === 'ventes' && salesPeriod === 'custom') || (tab === 'benefice' && profitPeriod === 'custom')) && (
         <div className="v3-toolbar">
           <label className="v3-field v3-field--inline">
             Du
@@ -201,16 +245,21 @@ export function StatsPage() {
           </label>
         </div>
       )}
-      {(tab === 'fidelite' ? loyalty.error : data.error) && (
+      {(tab === 'fidelite' ? loyalty.error : tab === 'benefice' ? profit.error : data.error) && (
         <p className="mm-banner mm-banner--error" role="alert">
-          {(tab === 'fidelite' ? loyalty.error : data.error)!.message}
+          {(tab === 'fidelite' ? loyalty.error : tab === 'benefice' ? profit.error : data.error)!.message}
         </p>
       )}
-      {(tab === 'fidelite' ? loyalty.isPending : data.isPending) && <p>Chargement…</p>}
+      {(tab === 'fidelite' ? loyalty.isPending : tab === 'benefice' ? profit.isPending : data.isPending) && (
+        <p>Chargement…</p>
+      )}
+      {profit.data && tab === 'benefice' && <ProfitTab pr={profit.data} />}
       {loyalty.data && tab === 'fidelite' && <LoyaltyTab l={loyalty.data} />}
       {s && tab === 'ventes' && <SalesTab s={s} group={group} setGroup={setGroupChoice} />}
       {s && tab === 'clients' && <CustomersTab s={s} />}
-      {s && tab === 'rapport' && <ReportTab s={s} periodName={periodName} author={header.data?.name ?? null} />}
+      {s && tab === 'rapport' && (
+        <ReportTab s={s} periodName={periodName} author={header.data?.name ?? null} profit={profit.data ?? null} />
+      )}
     </section>
   )
 }
@@ -1046,9 +1095,19 @@ function isoWeek(day: string) {
 }
 
 // ------------------------------------------------------------------------------------------------ Rapport
-function ReportTab({ s, periodName, author }: { s: Stats; periodName: string; author: string | null }) {
+function ReportTab({
+  s,
+  periodName,
+  author,
+  profit,
+}: {
+  s: Stats
+  periodName: string
+  author: string | null
+  profit: Profit | null
+}) {
   const rules = useReportRules()
-  const r = useMemo(() => buildReport(s, periodName, rules), [s, periodName, rules])
+  const r = useMemo(() => buildReport(s, periodName, rules, profit), [s, periodName, rules, profit])
   const c = s.current
   const p = s.previous
   const tiles: [string, string, Trend][] = s.can_finance
@@ -1080,6 +1139,7 @@ function ReportTab({ s, periodName, author }: { s: Stats; periodName: string; au
         ],
         ['Note des avis', c.rating != null ? `${fmt(c.rating, 1)} / 5` : '—', trend(c.rating, p.rating, 'rating')],
       ]
+  tiles.push(...profitTiles(profit))
   return (
     <article className="st-report" aria-label="Rapport de la boutique">
       <header className="st-report__head">
@@ -1325,6 +1385,227 @@ function LoyaltyTab({ l }: { l: LoyaltyStats }) {
           />
           <p className="mm-muted st-note">Comparaisons simples sur la période, sans interprétation.</p>
         </Card>
+      </div>
+    </>
+  )
+}
+
+// ------------------------------------------------------------------------------------------------ Bénéfice (P2-B)
+/** Statistiques › Bénéfice (maquette P2B-W-Benefice validée le 17/12/2026, D101) : stats.finance. */
+function ProfitTab({ pr }: { pr: Profit }) {
+  const { permissions } = useSession()
+  const c = pr.current
+  const p = pr.previous
+  const md = marginDelta(pr)
+  const steps: { label: string; value: number; base: number; tone: string }[] = [
+    { label: 'Ventes à coût connu', value: c.known_sales_fcfa, base: 0, tone: 'ink' },
+    { label: 'Coût des articles', value: c.cost_fcfa, base: c.gross_margin_fcfa, tone: 'grey' },
+    { label: 'Marge brute', value: c.gross_margin_fcfa, base: 0, tone: 'green' },
+  ]
+  if (c.delivery_fees_fcfa > 0)
+    steps.push({ label: 'Frais de livraison', value: c.delivery_fees_fcfa, base: c.gross_margin_fcfa, tone: 'blue' })
+  const beforeExpenses = c.gross_margin_fcfa + c.delivery_fees_fcfa
+  steps.push({
+    label: 'Dépenses',
+    value: c.expenses_fcfa,
+    base: Math.max(0, beforeExpenses - c.expenses_fcfa),
+    tone: 'red',
+  })
+  steps.push({ label: 'Bénéfice', value: c.profit_fcfa, base: 0, tone: 'orange' })
+  const top = Math.max(1, ...steps.map((x) => x.value + x.base))
+  const catMax = Math.max(1, ...c.by_category.map((x) => x.margin_fcfa))
+  const expTotal = Math.max(1, c.expenses_fcfa)
+  return (
+    <>
+      <div className="pf-kpis">
+        <Kpi
+          icon="bag"
+          tone="blue"
+          label="Ventes terminées"
+          value={fcfa(c.sales_fcfa)}
+          t={trend(c.sales_fcfa, p.sales_fcfa)}
+        />
+        <Kpi
+          icon="box"
+          tone="grey"
+          label="Coût des articles vendus"
+          value={`− ${fcfa(c.cost_fcfa)}`}
+          t={trend(c.cost_fcfa, p.cost_fcfa, 'pct', true)}
+        />
+        <Kpi
+          icon="trophy"
+          tone="green"
+          label="Marge brute"
+          value={`${fcfa(c.gross_margin_fcfa)}${c.margin_pct != null ? ` · ${fmt(c.margin_pct, 1)} %` : ''}`}
+          t={trend(c.margin_pct, p.margin_pct, 'pts')}
+        />
+        <Kpi
+          icon="wallet"
+          tone="red"
+          label="Dépenses"
+          value={`− ${fcfa(c.expenses_fcfa)}`}
+          t={trend(c.expenses_fcfa, p.expenses_fcfa, 'pct', true)}
+        />
+        <Kpi
+          icon="chart"
+          tone="green"
+          label="Bénéfice"
+          value={<span className={c.profit_fcfa < 0 ? 'pf-neg' : 'pf-pos'}>{fcfa(c.profit_fcfa)}</span>}
+          t={p.profit_fcfa > 0 ? trend(c.profit_fcfa, p.profit_fcfa) : null}
+        />
+      </div>
+      <p className="mm-muted st-note">
+        {c.orders} commande{c.orders > 1 ? 's' : ''} livrée{c.orders > 1 ? 's' : ''} ou retirée{c.orders > 1 ? 's' : ''}{' '}
+        et payée{c.orders > 1 ? 's' : ''} · {c.pieces} pièce{c.pieces > 1 ? 's' : ''} au coût du jour de la vente ·{' '}
+        {c.expenses_count} dépense{c.expenses_count > 1 ? 's' : ''} · comparaison :{' '}
+        {rangeLabel(pr.prev_from, pr.prev_to)}
+      </p>
+      {c.unknown_pieces > 0 && (
+        <p className="mm-banner mm-banner--warning pf-warn" role="status">
+          <span>
+            <b>{fcfa(c.unknown_sales_fcfa)} de ventes sans prix d’achat</b> ({c.unknown_pieces} pièce
+            {c.unknown_pieces > 1 ? 's' : ''} : {c.unknown_products.map((x) => x.name).join(', ')}) : sorties de la
+            marge et du bénéfice, jamais comptées à 0. Renseignez leur prix d’achat pour les inclure.
+          </span>
+          {c.unknown_products[0] && <Link to={`/catalogue/produits/${c.unknown_products[0].id}`}>Voir l’article</Link>}
+        </p>
+      )}
+      <div className="st-grid pf-grid">
+        <div className="pf-col">
+          <Card>
+            <CardTitle icon="chart">Du chiffre d’affaires au bénéfice</CardTitle>
+            <div className="pf-casc" role="img" aria-label="Du chiffre d’affaires au bénéfice">
+              {steps.map((x) => (
+                <div key={x.label} className="pf-casc__col">
+                  <b>{fcfa(x.value)}</b>
+                  <span className="pf-casc__track">
+                    <i
+                      className={`pf-casc__bar pf-tone--${x.tone}`}
+                      style={{
+                        height: `${Math.max(0, (x.value / top) * 100)}%`,
+                        marginBottom: `${(x.base / top) * 100}%`,
+                      }}
+                    />
+                  </span>
+                  <small>{x.label}</small>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <Card>
+            <CardTitle icon="trophy">Articles les plus rentables</CardTitle>
+            {c.products.length === 0 ? (
+              <p className="v3-hint">Aucune vente terminée sur la période.</p>
+            ) : (
+              <table className="st-table">
+                <thead>
+                  <tr>
+                    <th>Article</th>
+                    <th>Pièces</th>
+                    <th>Ventes</th>
+                    <th>Marge</th>
+                    <th>%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {c.products.slice(0, 10).map((x) => (
+                    <tr key={x.id} className={x.unknown ? 'pf-unknown' : undefined}>
+                      <td>
+                        <span className="st-thumb">
+                          <Icon name="shirt" size={15} />
+                        </span>
+                        <b>{x.name}</b>
+                      </td>
+                      <td>{x.pieces}</td>
+                      <td>{fcfa(x.sales_fcfa)}</td>
+                      <td>{x.unknown ? '—' : <b className="pf-pos">{fcfa(x.margin_fcfa)}</b>}</td>
+                      <td>
+                        {x.unknown ? (
+                          <span className="v3-pill v3-pill--warn">coût inconnu</span>
+                        ) : (
+                          `${fmt(x.margin_pct ?? 0, 0)} %`
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
+        </div>
+        <div className="pf-col">
+          <Card>
+            <CardTitle icon="grid">Marge par catégorie</CardTitle>
+            {c.by_category.length === 0 ? (
+              <p className="v3-hint">Aucune vente à coût connu.</p>
+            ) : (
+              c.by_category.map((x) => (
+                <Bar
+                  key={x.name}
+                  label={x.name}
+                  share={pct(Math.max(0, x.margin_fcfa), catMax)}
+                  value={
+                    <span className="st-bar__val">
+                      <b>{fcfa(x.margin_fcfa)}</b>
+                      <small>{x.margin_pct != null ? `${fmt(x.margin_pct, 0)} %` : ''}</small>
+                    </span>
+                  }
+                />
+              ))
+            )}
+          </Card>
+          <Card>
+            <CardTitle
+              icon="wallet"
+              right={
+                permissions.has('expenses.manage') ? (
+                  <Link className="v3-link" to="/depenses">
+                    Voir les dépenses
+                  </Link>
+                ) : undefined
+              }
+            >
+              Dépenses par catégorie
+            </CardTitle>
+            {c.expenses_by_category.length === 0 ? (
+              <p className="v3-hint">Aucune dépense sur la période.</p>
+            ) : (
+              c.expenses_by_category.map((x) => (
+                <Bar
+                  key={x.name}
+                  dark
+                  label={x.name}
+                  share={pct(x.amount_fcfa, expTotal)}
+                  value={
+                    <span className="st-bar__val">
+                      <b>{fcfa(x.amount_fcfa)}</b>
+                      <small>{pct(x.amount_fcfa, expTotal)} %</small>
+                    </span>
+                  }
+                />
+              ))
+            )}
+          </Card>
+          <Card>
+            <CardTitle icon="doc">Dans le rapport de la boutique</CardTitle>
+            <ul className="pf-rules">
+              <li>
+                <Icon name="check" size={15} /> Chiffres clés : « Marge brute » et « Bénéfice »
+              </li>
+              <li>
+                <Icon name="check" size={15} /> Point fort si la marge brute progresse d’au moins 1 point
+                {md != null && md >= 1 ? ` (ici : +${fmt(md, 1)} points)` : ''}
+              </li>
+              <li>
+                <Icon name="x" size={15} /> Point à surveiller si la marge baisse de plus de {pr.margin_drop_pts} points
+                (Paramètres › Catalogue et clients)
+              </li>
+              <li>
+                <Icon name="x" size={15} /> Point à surveiller si des ventes n’ont pas de prix d’achat
+              </li>
+            </ul>
+          </Card>
+        </div>
       </div>
     </>
   )

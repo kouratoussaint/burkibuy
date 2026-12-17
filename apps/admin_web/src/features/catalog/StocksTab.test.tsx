@@ -8,6 +8,11 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({ useSession: () => ({ permissions }) }))
 const stock = vi.hoisted(() => ({ stockOverview: vi.fn(), stockApplyMany: vi.fn(), stockReceive: vi.fn() }))
 vi.mock('./stockApi', async (orig) => ({ ...(await orig<typeof import('./stockApi')>()), ...stock }))
+const purchases = vi.hoisted(() => ({ listSuppliers: vi.fn(), receiveStock: vi.fn(), getProductCosts: vi.fn() }))
+vi.mock('../purchases/purchasesApi', async (orig) => ({
+  ...(await orig<typeof import('../purchases/purchasesApi')>()),
+  ...purchases,
+}))
 
 const row = (i: number, name: string, on: number, reserved: number, alert: string, colors = 3, sizes = 5) => ({
   product_id: `20000000-0000-4000-8000-00000000000${i}`,
@@ -44,6 +49,24 @@ describe('Stock global par article (SG-W-Stock, D73)', () => {
     ])
     stock.stockApplyMany.mockResolvedValue(1)
     stock.stockReceive.mockResolvedValue(undefined)
+    purchases.listSuppliers.mockResolvedValue({
+      can_manage: true,
+      can_finance: false,
+      items: [
+        {
+          id: 's1',
+          name: 'Atelier Wend Panga',
+          phone: null,
+          city: 'Ouagadougou',
+          note: null,
+          active: true,
+          receipts: 0,
+          last_at: null,
+          total_fcfa: null,
+        },
+      ],
+    })
+    purchases.receiveStock.mockResolvedValue(undefined)
   })
 
   it('une ligne par article : couleurs et tailles, stock, réservé, disponible, état', async () => {
@@ -63,8 +86,39 @@ describe('Stock global par article (SG-W-Stock, D73)', () => {
     await screen.findByText('T-shirt Burkina Fière')
     fireEvent.click(screen.getAllByRole('button', { name: /Réception/ })[1]!)
     fireEvent.change(screen.getByLabelText('Quantité reçue'), { target: { value: '10' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter au stock' }))
-    await waitFor(() => expect(stock.stockReceive).toHaveBeenCalledWith('20000000-0000-4000-8000-000000000002', 10, ''))
+    // P2-B : sans « Statistiques financières », pas de coût unitaire.
+    expect(screen.queryByLabelText('Coût unitaire (FCFA)')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la réception' }))
+    await waitFor(() =>
+      expect(purchases.receiveStock).toHaveBeenCalledWith({
+        productId: '20000000-0000-4000-8000-000000000002',
+        quantity: 10,
+        supplierId: null,
+        unitCost: null,
+        invoiceRef: '',
+        invoicePath: null,
+      }),
+    )
+  })
+
+  it('P2-B : réception avec fournisseur et coût, aperçu du coût moyen pondéré', async () => {
+    permissions.add('stock.manage')
+    permissions.add('stats.finance')
+    purchases.getProductCosts.mockResolvedValue({ cost_fcfa: 2400 })
+    renderTab()
+    await screen.findByText('T-shirt Burkina Fière')
+    fireEvent.click(screen.getAllByRole('button', { name: /Réception/ })[1]!)
+    await screen.findByRole('option', { name: 'Atelier Wend Panga' })
+    fireEvent.change(screen.getByLabelText('Fournisseur'), { target: { value: 's1' } })
+    fireEvent.change(screen.getByLabelText('Quantité reçue'), { target: { value: '20' } })
+    fireEvent.change(screen.getByLabelText('Coût unitaire (FCFA)'), { target: { value: '2700' } })
+    expect(await screen.findByText(/Nouveau prix d’achat : 2 497 F/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la réception' }))
+    await waitFor(() =>
+      expect(purchases.receiveStock).toHaveBeenCalledWith(
+        expect.objectContaining({ supplierId: 's1', unitCost: 2700, quantity: 20 }),
+      ),
+    )
   })
 
   it('ligne choisie : + puis Enregistrer (inventaire de l’article)', async () => {
