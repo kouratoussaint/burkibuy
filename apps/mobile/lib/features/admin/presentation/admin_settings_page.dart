@@ -12,6 +12,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../catalog/domain/shop_display.dart';
+import 'admin_email_settings.dart';
 import '../data/settings_repository.dart';
 
 import 'package:go_router/go_router.dart';
@@ -35,7 +36,8 @@ enum SettingsSection {
   payments('Paiements', 'Orange Money, Moov Money, captures', Icons.payments_outlined),
   texts('Textes et messages', 'Messages rapides, FAQ, garanties, fiche', Icons.chat_bubble_outline),
   catalog('Catalogue et clients', 'Tailles, teintes, fidélité, rapport', Icons.straighten),
-  identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined);
+  identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined),
+  emails('E-mails à l’administrateur', 'Adresses, actions reçues par e-mail', Icons.alternate_email);
 
   const SettingsSection(this.title, this.subtitle, this.icon);
   final String title;
@@ -115,6 +117,12 @@ class AdminSettingsSectionPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (section == SettingsSection.emails) {
+      return Scaffold(
+        appBar: AppBar(title: Text(section.title)),
+        body: const AdminEmailSettingsView(),
+      );
+    }
     final settings = ref.watch(adminSettingsProvider);
     return Scaffold(
       appBar: AppBar(title: Text(section.title)),
