@@ -1,3 +1,4 @@
+import { CustomerLoyalty, LoyaltyChip, useOrderPoints } from './CustomerLoyalty'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
 import { Avatar } from '../../ui/ui'
@@ -214,6 +215,7 @@ function CustomerPanel(props: { id: string }) {
   const queryClient = useQueryClient()
   const customer = useQuery({ queryKey: ['customer', props.id], queryFn: () => getCustomer(props.id) })
   const [confirming, setConfirming] = useState(false)
+  const orderPoints = useOrderPoints(props.id)
   const status = useMutation({
     mutationFn: (suspend: boolean) => setCustomerStatus(props.id, suspend),
     onSuccess: async () => {
@@ -238,7 +240,7 @@ function CustomerPanel(props: { id: string }) {
     <div className="mm-tile mm-stack" aria-label={`Fiche de ${c.name ?? c.email ?? 'client'}`}>
       <h2>
         {c.name ?? c.email ?? 'Client sans nom'}{' '}
-        {suspended && <span className="mm-badge mm-badge--error">Suspendu</span>}
+        {suspended && <span className="mm-badge mm-badge--error">Suspendu</span>} <LoyaltyChip userId={props.id} />
       </h2>
       <p className="mm-muted">
         {[
@@ -284,6 +286,7 @@ function CustomerPanel(props: { id: string }) {
       <p className="mm-muted">
         Montant commandé : commandes non annulées. Reste à payer : commandé non encore encaissé.
       </p>
+      <CustomerLoyalty userId={props.id} />
       <h3>Adresses</h3>
       {c.addresses.length === 0 ? (
         <p className="mm-muted">Aucune adresse enregistrée.</p>
@@ -316,6 +319,7 @@ function CustomerPanel(props: { id: string }) {
               <Link to={`/commandes?commande=${o.id}`}>{o.number}</Link> · {fcfa(o.total_fcfa)} ·{' '}
               {statusLabel(o.status)} · {day(o.created_at)} · {o.articles} article{o.articles > 1 ? 's' : ''}
               {o.status !== 'cancelled' && o.paid_fcfa < o.total_fcfa && ` · reste ${fcfa(o.total_fcfa - o.paid_fcfa)}`}
+              {orderPoints(o.id) && <span className="fi-chip">{orderPoints(o.id)}</span>}
             </li>
           ))}
         </ul>

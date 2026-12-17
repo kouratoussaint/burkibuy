@@ -1,3 +1,4 @@
+import { fromLoyaltyDraft, type LoyaltyDraft, parseLoyalty, toLoyaltyDraft } from './loyalty'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
@@ -45,6 +46,7 @@ export interface ShopSettings {
   growthThreshold: string
   cancelThreshold: string
   identity: ShopIdentity
+  loyalty: LoyaltyDraft
 }
 
 export type MobileMoneyCode = 'orange_money' | 'moov_money'
@@ -150,6 +152,7 @@ export async function getSettings(): Promise<ShopSettings> {
     growthThreshold: num(v['stats.growth_threshold'], 10),
     cancelThreshold: num(v['stats.cancel_threshold'], 10),
     identity: identity(rec(v['shop.identity'])),
+    loyalty: toLoyaltyDraft(parseLoyalty(v['loyalty.config'])),
   }
 }
 
@@ -276,6 +279,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
       'announcements.weekly_max': int('Annonces par semaine', s.announcementsWeekly),
       'stats.growth_threshold': int('Forte hausse', s.growthThreshold),
       'stats.cancel_threshold': int('Annulations à surveiller', s.cancelThreshold),
+      'loyalty.config': fromLoyaltyDraft(s.loyalty),
       'shop.identity': {
         name: s.identity.name.trim() || 'MON MOOD.',
         address: clean(s.identity.address),

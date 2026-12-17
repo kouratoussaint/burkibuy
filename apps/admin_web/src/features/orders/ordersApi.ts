@@ -175,6 +175,11 @@ const detailSchema = z.object({
   created_by_name: z.string().nullable().optional(),
   discount_fcfa: z.number().default(0),
   promo_code: z.string().nullable().optional(),
+  // Lot FI : points de fidélité utilisés (part de la remise), gagnés ou en attente.
+  loyalty_points_used: z.number().default(0),
+  loyalty_discount_fcfa: z.number().default(0),
+  loyalty_earned: z.number().nullable().optional(),
+  loyalty_pending: z.number().nullable().optional(),
   // Lot C2 : modification avant préparation.
   can_edit: z.boolean().default(false),
   edit_lines: z

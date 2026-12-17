@@ -72,6 +72,8 @@ export const detail: OrderDetail = {
   step_messages: [],
   channel: 'app',
   discount_fcfa: 0,
+  loyalty_points_used: 0,
+  loyalty_discount_fcfa: 0,
   can_edit: false,
   edit_lines: [],
 }
