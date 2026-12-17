@@ -1,3 +1,4 @@
+import '../../design_system/components/mm_rich_text.dart';
 import '../catalog/presentation/shop/shop_providers.dart' show shopDisplay;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -256,12 +257,7 @@ class _AdminFaqPageState extends ConsumerState<AdminFaqPage> {
                               ),
                             ),
                           ),
-                          TextField(
-                            controller: _rows![i].a,
-                            maxLines: 4,
-                            minLines: 2,
-                            decoration: const InputDecoration(labelText: 'Réponse', border: OutlineInputBorder()),
-                          ),
+                          MmRichTextField(controller: _rows![i].a, label: 'Réponse', maxLength: 1500, minLines: 2),
                         ],
                       ),
                     ),

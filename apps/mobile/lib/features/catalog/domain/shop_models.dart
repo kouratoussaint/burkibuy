@@ -2,6 +2,7 @@
 /// hors connexion : la dernière version chargée est conservée sur le téléphone.
 library;
 
+import '../../../design_system/components/mm_rich_text.dart';
 import 'catalog_helpers.dart';
 
 class ShopCategory {
@@ -469,7 +470,7 @@ class ShopFilter {
         words,
         name: p.name,
         category: catalog.categoryById(p.categoryId)?.name ?? '',
-        description: p.description ?? '',
+        description: richTextPlain(p.description ?? ''),
       );
       if (score <= 0) return false;
       scores[p.id] = score;

@@ -1,3 +1,4 @@
+import { RichTextEditor } from '../../ui/RichText'
 import { usePublicSettings } from '../../lib/publicSettings'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -312,16 +313,13 @@ function Editor({ product, options }: { product: Product | null; options: Produc
                 />
               </label>
             </div>
-            <label className="mm-field">
-              <span>Description</span>
-              <textarea
-                rows={4}
-                maxLength={4000}
-                placeholder="Matière, coupe, conseils d'entretien…"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
+            <RichTextEditor
+              label="Description"
+              maxLength={4000}
+              placeholder="Matière, coupe, conseils d'entretien…"
+              value={description}
+              onChange={setDescription}
+            />
             <label className="mm-field mm-field--narrow">
               <span>Ordre d'affichage</span>
               <input type="number" value={position} onChange={(e) => setPosition(Number(e.target.value) || 0)} />

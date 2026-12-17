@@ -3289,3 +3289,17 @@ body {
 .sz-x { border: 0; background: none; cursor: pointer; color: #4b5563; font-size: 18px; padding: 0 6px; }
 .st-settings-grid select.mm-input,
 .sz-layout select.mm-input { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; line-height: 38px; }
+
+/* Texte enrichi (lot F3, maquette TX-W-Editeur) */
+.rt p, .rt ul, .rt ol { margin: 0 0 6px; }
+.rt ul, .rt ol { padding-left: 20px; }
+.rt h4 { margin: 8px 0 4px; font-size: 14px; }
+.rt a { color: #1d4ed8; }
+.rt-editor { display: flex; flex-direction: column; gap: 6px; }
+.rt-editor__label { font-size: 13px; font-weight: 600; }
+.rt-editor__bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border: 1px solid #d1d5db; border-bottom: 0; border-radius: 10px 10px 0 0; background: #fafafa; }
+.rt-editor__bar button { min-width: 34px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: none; cursor: pointer; font-weight: 600; font-size: 13px; }
+.rt-editor__bar button:hover, .rt-editor__bar button[aria-pressed='true'] { background: #ffe7d1; }
+.rt-editor__sp { flex: 1; }
+.rt-editor__area { width: 100%; border-radius: 0 0 10px 10px !important; resize: vertical; }
+.rt-editor__preview { border: 1px solid #d1d5db; border-radius: 0 0 10px 10px; padding: 10px 12px; min-height: 120px; font-size: 14px; line-height: 1.55; }

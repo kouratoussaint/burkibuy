@@ -1,3 +1,4 @@
+import { RichText, RichTextEditor } from '../../ui/RichText'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -93,7 +94,7 @@ export function BannersPage() {
                 <td className="mm-num">{b.position}</td>
                 <td>
                   <strong>{b.title}</strong>
-                  {b.subtitle && <div className="mm-muted">{b.subtitle}</div>}
+                  {b.subtitle && <RichText source={b.subtitle} className="mm-muted" />}
                 </td>
                 <td>{LINK_LABELS[b.link_kind]}</td>
                 <td>{b.ends_at ? new Date(b.ends_at).toLocaleDateString('fr-FR') : '—'}</td>
@@ -144,17 +145,13 @@ export function BannersPage() {
                 onChange={(e) => setEditing({ ...editing, input: { ...editing.input, title: e.target.value } })}
               />
             </label>
-            <label className="mm-field">
-              Sous-titre
-              <input
-                className="mm-input"
-                maxLength={120}
-                value={editing.input.subtitle ?? ''}
-                onChange={(e) =>
-                  setEditing({ ...editing, input: { ...editing.input, subtitle: e.target.value || null } })
-                }
-              />
-            </label>
+            <RichTextEditor
+              label="Sous-titre"
+              maxLength={120}
+              rows={2}
+              value={editing.input.subtitle ?? ''}
+              onChange={(v) => setEditing({ ...editing, input: { ...editing.input, subtitle: v || null } })}
+            />
             <label className="mm-field">
               Lien
               <select

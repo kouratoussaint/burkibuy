@@ -24,6 +24,7 @@ import '../../../personalization/presentation/templates_providers.dart';
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
+import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import 'product_share.dart';
 import 'product_v2_widgets.dart';
@@ -531,7 +532,11 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           if (product.description != null && product.description!.isNotEmpty)
             section([
               Text('Description', style: text.titleMedium),
-              Text(product.description!, style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, height: 1.45)),
+              MmRichText(
+                product.description!,
+                style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, height: 1.45),
+                onLink: (u) => ref.read(externalLinkLauncherProvider)(u),
+              ),
             ]),
           if (template == null)
             Padding(

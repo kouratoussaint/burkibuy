@@ -1,3 +1,4 @@
+import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../admin/data/console_settings.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -647,12 +648,11 @@ class _EditorState extends ConsumerState<_Editor> {
                   controller: _kind,
                   showLabelAbove: true,
                 ),
-                MmTextField(
+                MmRichTextField(
                   label: 'Description',
                   hint: 'Matière, coupe, conseils d\'entretien…',
                   controller: _description,
-                  showLabelAbove: true,
-                  maxLines: 4,
+                  maxLength: 4000,
                 ),
               ],
             ),
