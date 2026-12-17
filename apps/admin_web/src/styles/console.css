@@ -3753,3 +3753,65 @@ body {
   width: 36px;
   text-align: center;
 }
+
+/* Journal des opérations (lot C7) */
+.audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.audit-filters .mm-field {
+  flex: 1 1 150px;
+}
+.audit-filters .audit-search {
+  flex: 2 1 220px;
+}
+.audit-filters select.mm-input,
+.audit-filters input.mm-input {
+  height: 40px;
+  width: 100%;
+}
+.audit-list li {
+  display: block;
+}
+.audit-row {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.audit-when {
+  font-variant-numeric: tabular-nums;
+  color: var(--mm-color-ink-muted);
+  white-space: nowrap;
+  font-size: 13px;
+  min-width: 150px;
+}
+.audit-detail {
+  margin: 8px 0 0 162px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.audit-detail div {
+  display: flex;
+  gap: 8px;
+}
+.audit-detail dt {
+  min-width: 160px;
+  color: var(--mm-color-ink-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.audit-detail dd {
+  margin: 0;
+  word-break: break-word;
+}

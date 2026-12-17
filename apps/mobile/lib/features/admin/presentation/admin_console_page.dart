@@ -176,6 +176,7 @@ const _menuIcons = <String, (IconData, Color)>{
   '/admin/utilisateurs': (Icons.manage_accounts_outlined, Color(0xFF111827)),
   '/admin/paiement-mobile': (Icons.phone_android, Color(0xFFFF7A00)),
   '/admin/parametres': (Icons.settings_outlined, Color(0xFF4B5563)),
+  '/admin/journal': (Icons.manage_search, Color(0xFF0E7490)),
   '/admin/donnees-test': (Icons.science_outlined, Color(0xFF7E22CE)),
 };
 

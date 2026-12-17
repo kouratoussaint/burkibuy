@@ -48,6 +48,7 @@ void main() {
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
+        'Journal des opérations',
         'Paiement mobile',
         'Questions fréquentes',
         'Données de test',
@@ -56,8 +57,8 @@ void main() {
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
     });
     test(
-      '23 modules (16 de l\'admin Web + 6 du jalon 10 + promotions, caisse)',
-      () => expect(adminModules, hasLength(24)),
+      '23 modules (16 de l\'admin Web + 6 du jalon 10 + promotions, caisse, journal)',
+      () => expect(adminModules, hasLength(25)),
     );
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
@@ -79,6 +80,7 @@ void main() {
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
+        'Journal des opérations',
         'Paiement mobile',
         'Questions fréquentes',
         'Données de test',

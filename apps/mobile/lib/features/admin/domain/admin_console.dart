@@ -73,7 +73,10 @@ const consoleMenuGroups = <(String, List<String>)>[
     [consoleStockRoute, '/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation'],
   ),
   ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/promotions', '/admin/faq', '/admin/notifications']),
-  ('Administration', ['/admin/utilisateurs', '/admin/paiement-mobile', '/admin/parametres', '/admin/donnees-test']),
+  (
+    'Administration',
+    ['/admin/utilisateurs', '/admin/paiement-mobile', '/admin/parametres', '/admin/journal', '/admin/donnees-test'],
+  ),
 ];
 
 /// Libellé court de chaque tuile du menu « Plus ».
@@ -96,6 +99,7 @@ const consoleTileLabels = <String, String>{
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/paiement-mobile': 'Paiement mobile',
   '/admin/parametres': 'Paramètres',
+  '/admin/journal': 'Journal',
   '/admin/donnees-test': 'Données de test',
 };
 
@@ -118,6 +122,7 @@ const consoleMenuHints = <String, String>{
   '/admin/promotions': 'Promotions groupées, codes promo',
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/parametres': 'Livraison, numéros, boutique',
+  '/admin/journal': 'Qui a fait quoi, et quand',
   '/admin/donnees-test': 'Articles de test',
   consoleStockRoute: 'Quantités, seuils, alertes',
 };

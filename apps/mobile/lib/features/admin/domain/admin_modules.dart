@@ -36,6 +36,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/fichiers', 'Fichiers de production', ['production.files'], milestone: 'J8'),
   AdminModule('/admin/notifications', 'Notifications', ['notifications.manage']),
   AdminModule('/admin/parametres', 'Paramètres', ['settings.manage']),
+  AdminModule('/admin/journal', 'Journal des opérations', ['audit.read']),
   AdminModule('/admin/paiement-mobile', 'Paiement mobile', ['settings.manage']),
   AdminModule('/admin/faq', 'Questions fréquentes', ['settings.manage']),
   AdminModule('/admin/donnees-test', 'Données de test', ['settings.manage']),
