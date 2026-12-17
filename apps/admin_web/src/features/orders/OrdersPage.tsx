@@ -1,3 +1,4 @@
+import { PrintDialog } from './PrintDialog'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -105,6 +106,7 @@ export function OrdersPage() {
     await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
   }
   const picked = rows.filter((r) => checked.has(r.id))
+  const [printing, setPrinting] = useState<{ ids: string[] | null } | null>(null)
   const toConfirm = picked.filter((r) => r.status === 'received')
   const toAssign = picked.filter((r) => r.fulfillment === 'delivery')
   const bulkConfirm = useMutation({
@@ -199,6 +201,9 @@ export function OrdersPage() {
           <button type="submit" className="v3-btn v3-btn--sm">
             Rechercher
           </button>
+          <button type="button" className="v3-btn v3-btn--sm" onClick={() => setPrinting({ ids: null })}>
+            <Icon name="print" size={14} /> Toutes les commandes à préparer
+          </button>
           {canManage && (
             <Link to="/commandes/nouvelle" className="v3-btn v3-btn--sm v3-btn--primary v3-btn-link">
               + Nouvelle commande
@@ -279,6 +284,14 @@ export function OrdersPage() {
                 Confirmer {toConfirm.length > 1 ? `les ${toConfirm.length}` : ''}
               </button>
             )}
+            <button
+              type="button"
+              className="v3-btn v3-btn--primary v3-btn--sm"
+              onClick={() => setPrinting({ ids: picked.map((r) => r.id) })}
+            >
+              <Icon name="print" size={14} />
+              Imprimer
+            </button>
             {canDeliver && toAssign.length > 0 && !courierFor && (
               <button type="button" className="v3-btn v3-btn--ghostdark v3-btn--sm" onClick={() => setCourierFor(true)}>
                 <Icon name="truck" size={14} />
@@ -368,6 +381,7 @@ export function OrdersPage() {
           <Kbd>↓</Kbd> pour parcourir · <Kbd>Entrée</Kbd> pour ouvrir
         </div>
       </div>
+      {printing && <PrintDialog ids={printing.ids} onClose={() => setPrinting(null)} onDone={(m) => setMessage(m)} />}
       {selected ? (
         <OrderPreview key={selected} id={selected} onDone={refresh} />
       ) : (
