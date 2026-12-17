@@ -2,7 +2,9 @@
 
 Demande : « configurer le contenu des mails depuis la console, y intégrer le logo, ajouter des balises qui récupèrent les infos du client, de la commande et de la boutique » ; « un système de récompense pour chaque commande […] points attribués automatiquement selon 2 critères configurables (nombre de commandes, montant de commande ou les deux) […] réductions pouvant aller jusqu'à 100 % du prix d'un article […] seulement lorsqu'une commande est allée jusqu'au bout ».
 
-Statut : **proposition à valider**. Rien n'est codé. Après validation viennent les maquettes (D22), puis le code.
+Statut : **validée le 17/12/2026 à 10:05 avec les réponses ci-dessous** (décisions D89 à D91). Maquettes ME2 et FI sur le canevas de design, à valider avant le code (D22).
+
+Réponses : Q-B1 valeur fixe (1 point = 10 FCFA) par défaut, paliers au choix dans la console ; Q-B2 1 point / 1 000 FCFA et 5 points par commande, réglables (bonus à 0) ; Q-B3 non cumulable avec un code promo ; Q-B4 expiration 12 mois, réglable ; Q-B5 pas de rattrapage ; Q-A1 e-mails aux clients oui, lot à part.
 
 ---
 
