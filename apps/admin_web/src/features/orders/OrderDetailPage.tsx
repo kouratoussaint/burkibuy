@@ -452,6 +452,31 @@ export function OrderDetailPage() {
                     )}
                   </span>
                 </div>
+                {o.customer_notes?.last && (
+                  <div className="cn-order" role="note">
+                    <Icon name="doc" size={18} />
+                    <div>
+                      <b>
+                        {o.customer_notes.count > 1
+                          ? `${o.customer_notes.count} notes sur ce client`
+                          : 'Note de l’équipe sur ce client'}
+                      </b>
+                      <div>« {o.customer_notes.last.body} »</div>
+                      <small className="mm-muted">
+                        {o.customer_notes.last.author} ·{' '}
+                        {new Date(o.customer_notes.last.created_at).toLocaleDateString('fr-FR')}
+                        {o.customer?.id && permissions.has('customers.read') && (
+                          <>
+                            {' · '}
+                            <Link className="v3-link" to={`/clients?client=${o.customer.id}`}>
+                              voir les notes
+                            </Link>
+                          </>
+                        )}
+                      </small>
+                    </div>
+                  </div>
+                )}
                 <div className="v3-row v3-row--2">
                   {telLink(o.contact_phone) && (
                     <a className="v3-btn v3-btn--sm" href={telLink(o.contact_phone) ?? undefined}>

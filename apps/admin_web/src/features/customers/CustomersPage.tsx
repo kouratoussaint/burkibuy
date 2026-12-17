@@ -1,4 +1,5 @@
 import { CustomerEmails } from './CustomerEmails'
+import { CustomerNotes } from './CustomerNotes'
 import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
 import { useOrderPoints } from './loyaltyHooks'
 import { ExportMenu } from '../../ui/ExportMenu'
@@ -243,6 +244,11 @@ function CustomerPanel(props: { id: string }) {
       <h2>
         {c.name ?? c.email ?? 'Client sans nom'}{' '}
         {suspended && <span className="mm-badge mm-badge--error">Suspendu</span>} <LoyaltyChip userId={props.id} />
+        {(c.notes_count ?? 0) > 0 && (
+          <span className="ec-pill ec-pill--warn">
+            {c.notes_count} note{(c.notes_count ?? 0) > 1 ? 's' : ''}
+          </span>
+        )}
       </h2>
       <p className="mm-muted">
         {[
@@ -288,6 +294,7 @@ function CustomerPanel(props: { id: string }) {
       <p className="mm-muted">
         Montant commandé : commandes non annulées. Reste à payer : commandé non encore encaissé.
       </p>
+      <CustomerNotes userId={props.id} />
       <CustomerLoyalty userId={props.id} />
       <CustomerEmails userId={props.id} />
       <h3>Adresses</h3>

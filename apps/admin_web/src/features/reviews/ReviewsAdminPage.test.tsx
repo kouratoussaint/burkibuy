@@ -8,7 +8,7 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ listReviews: vi.fn(), setReviewVisibility: vi.fn() }))
+const api = vi.hoisted(() => ({ listReviews: vi.fn(), setReviewVisibility: vi.fn(), replyToReview: vi.fn() }))
 vi.mock('./reviewsApi', async (orig) => ({ ...(await orig<typeof import('./reviewsApi')>()), ...api }))
 
 const review = {
@@ -39,6 +39,24 @@ describe('Avis clients (lot 7.3)', () => {
     vi.clearAllMocks()
     api.listReviews.mockResolvedValue([review])
     api.setReviewVisibility.mockResolvedValue(undefined)
+    api.replyToReview.mockResolvedValue(undefined)
+  })
+
+  it('réponse de la boutique (P2-A) : publier, filtres, réponse affichée et modifiable', async () => {
+    permissions.add('catalog.manage')
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Répondre/ }))
+    fireEvent.change(screen.getByLabelText('Répondre publiquement'), { target: { value: 'Merci Awa !' } })
+    expect(screen.getByText(/le client est prévenu/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Publier la réponse' }))
+    await waitFor(() => expect(api.replyToReview).toHaveBeenCalledWith('r1', 'Merci Awa !'))
+    expect(await screen.findByText('Réponse publiée sous l’avis.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Sans réponse' }))
+    await waitFor(() => expect(api.listReviews).toHaveBeenLastCalledWith('unanswered'))
+    api.listReviews.mockResolvedValue([{ ...review, reply: 'Merci Awa !', replied_at: '2026-12-16T10:00:00Z' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Avec réponse' }))
+    expect(await screen.findByText('Réponse de MON MOOD.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Répondre$/ })).toBeNull()
   })
 
   it('étoiles lisibles', () => expect(stars(4)).toBe('★★★★☆'))
