@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_setting_row.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
@@ -151,223 +152,287 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
-  Widget _num(String key, {String? label, double width = 72}) => SizedBox(
-    width: width,
-    child: TextField(
-      key: ValueKey('fi-$key'),
-      controller: _f[key],
-      keyboardType: TextInputType.number,
-      textAlign: TextAlign.right,
-      decoration: InputDecoration(isDense: true, labelText: label),
+  Widget _num(String key, String? unit, {double width = 112, String? label}) =>
+      MmNumberField(key: ValueKey('fi-$key'), controller: _f[key]!, unit: unit, width: width, label: label);
+
+  String _n(num v) => v.toInt().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202f');
+
+  Widget _simLine(String label, String value, {bool strong = false}) => Row(
+    children: [
+      Expanded(
+        child: Text(label, style: TextStyle(fontWeight: strong ? FontWeight.w700 : FontWeight.w400)),
+      ),
+      Text(value, style: TextStyle(fontWeight: strong ? FontWeight.w700 : FontWeight.w600)),
+    ],
+  );
+
+  Widget _stat(String value, String label) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+        Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+      ],
     ),
-  );
-
-  Widget _line(List<Widget> children) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: children),
-  );
-
-  Widget _switch(String label, bool v, ValueChanged<bool> on, {Key? key}) => SwitchListTile(
-    key: key,
-    contentPadding: EdgeInsets.zero,
-    dense: true,
-    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-    value: v,
-    activeThumbColor: Colors.white,
-    activeTrackColor: MmColors.success,
-    onChanged: (x) => setState(() => on(x)),
   );
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted);
     final d = _draft();
     final amount = _int('sim_amount') ?? 0;
     final nth = _int('sim_nth') ?? 1;
     final sim = d?.pointsFor(amount, nth);
     final overview = ref.watch(loyaltyOverviewProvider).value;
-    return ListView(
-      padding: const EdgeInsets.all(MmSizes.pageGutter),
+    const gap = SizedBox(height: MmSpace.s3);
+    return Column(
       children: [
-        MmTile(
-          title: 'Gagner des points',
-          icon: Icons.star_border,
-          children: [
-            Text('Les deux critères s’additionnent.', style: muted),
-            _switch('Selon le montant', _amountOn, (v) => _amountOn = v, key: const ValueKey('fi-amount-on')),
-            _line([
-              _num('amount_points'),
-              const Text('point par tranche de'),
-              _num('amount_per', width: 96),
-              const Text('FCFA'),
-            ]),
-            _line([const Text('à partir de'), _num('amount_min', width: 96), const Text('FCFA (0 : dès la première)')]),
-            _switch('Selon le nombre de commandes', _ordersOn, (v) => _ordersOn = v),
-            _line([_num('order_points'), const Text('points par commande terminée')]),
-            _line([
-              const Text('Bonus :'),
-              _num('bonus_points'),
-              const Text('points toutes les'),
-              _num('bonus_every'),
-              const Text('commandes'),
-            ]),
-            Text(
-              'Bonus à 0 : pas de bonus. Montant : articles payés, hors livraison, après remises et points. '
-              'Points crédités quand la commande est livrée ou retirée et entièrement payée.',
-              style: muted,
-            ),
-          ],
-        ),
-        const SizedBox(height: MmSpace.s3),
-        MmTile(
-          title: 'Utiliser les points',
-          icon: Icons.card_giftcard,
-          children: [
-            SegmentedButton<String>(
-              key: const ValueKey('fi-mode'),
-              segments: const [
-                ButtonSegment(value: 'value', label: Text('Valeur fixe')),
-                ButtonSegment(value: 'tiers', label: Text('Paliers')),
-              ],
-              selected: {_mode},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => setState(() => _mode = s.first),
-            ),
-            const SizedBox(height: MmSpace.s2),
-            if (_mode == 'value') ...[
-              _line([const Text('1 point ='), _num('point_value', width: 80), const Text('FCFA')]),
-              _line([const Text('Réduction sur un article, jusqu’à'), _num('max_pct'), const Text('% de son prix')]),
-              _line([const Text('Utilisation minimale :'), _num('min_points'), const Text('points')]),
-            ] else ...[
-              for (final (i, t) in _tiers.indexed)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    spacing: 6,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: t.points,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(isDense: true, labelText: 'Palier ${i + 1} : points'),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: t.pct,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(isDense: true, labelText: '− %'),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: t.cap,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(isDense: true, labelText: 'Plafond F'),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Retirer le palier',
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => setState(() => _tiers.removeAt(i)),
-                      ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(MmSizes.pageGutter),
+            children: [
+              // 1. État du programme, en tête.
+              MmTile(
+                highlighted: _enabled,
+                children: [
+                  MmSettingSwitch(
+                    key: const ValueKey('fi-enabled'),
+                    label: 'Programme de fidélité',
+                    hint: _enabled
+                        ? 'Actif : les clients voient et utilisent leurs points.'
+                        : 'En pause : l’application ne montre pas les points.',
+                    strong: true,
+                    value: _enabled,
+                    onChanged: (v) => setState(() => _enabled = v),
+                  ),
+                ],
+              ),
+              gap,
+              // 2. Gagner.
+              MmTile(
+                title: 'Gagner des points',
+                icon: Icons.star_border,
+                children: [
+                  MmSettingSwitch(
+                    key: const ValueKey('fi-amount-on'),
+                    label: 'Selon le montant payé',
+                    strong: true,
+                    value: _amountOn,
+                    onChanged: (v) => setState(() => _amountOn = v),
+                  ),
+                  MmSettingRow(
+                    label: 'Points gagnés',
+                    enabled: _amountOn,
+                    child: _num('amount_points', 'pts', width: 96),
+                  ),
+                  MmSettingRow(
+                    label: 'Par tranche de',
+                    enabled: _amountOn,
+                    child: _num('amount_per', 'FCFA', width: 132),
+                  ),
+                  MmSettingRow(
+                    label: 'Commande minimum',
+                    hint: '0 : dès la première',
+                    enabled: _amountOn,
+                    child: _num('amount_min', 'FCFA', width: 132),
+                  ),
+                  const MmSettingDivider(),
+                  MmSettingSwitch(
+                    key: const ValueKey('fi-orders-on'),
+                    label: 'Selon le nombre de commandes',
+                    strong: true,
+                    value: _ordersOn,
+                    onChanged: (v) => setState(() => _ordersOn = v),
+                  ),
+                  MmSettingRow(
+                    label: 'Par commande terminée',
+                    enabled: _ordersOn,
+                    child: _num('order_points', 'pts', width: 96),
+                  ),
+                  MmSettingRow(
+                    label: 'Bonus',
+                    hint: '0 : pas de bonus',
+                    enabled: _ordersOn,
+                    child: _num('bonus_points', 'pts', width: 96),
+                  ),
+                  MmSettingRow(
+                    label: 'Bonus toutes les',
+                    enabled: _ordersOn,
+                    child: _num('bonus_every', 'cmd', width: 96),
+                  ),
+                  const MmSettingNote(
+                    'Les deux critères s’additionnent. Montant pris en compte : articles payés, hors livraison, après '
+                    'remises et points. Points crédités quand la commande est livrée ou retirée et entièrement payée.',
+                  ),
+                ],
+              ),
+              gap,
+              // 3. Utiliser.
+              MmTile(
+                title: 'Utiliser les points',
+                icon: Icons.card_giftcard,
+                children: [
+                  SegmentedButton<String>(
+                    key: const ValueKey('fi-mode'),
+                    segments: const [
+                      ButtonSegment(value: 'value', label: Text('Valeur fixe')),
+                      ButtonSegment(value: 'tiers', label: Text('Paliers')),
                     ],
+                    selected: {_mode},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => setState(() => _mode = s.first),
                   ),
-                ),
-              if (_tiers.length < 5)
-                TextButton.icon(
-                  onPressed: () => setState(
-                    () => _tiers.add((
-                      points: TextEditingController(),
-                      pct: TextEditingController(),
-                      cap: TextEditingController(),
-                    )),
+                  if (_mode == 'value') ...[
+                    MmSettingRow(label: 'Valeur d’un point', child: _num('point_value', 'FCFA', width: 112)),
+                    MmSettingRow(
+                      label: 'Réduction maximale',
+                      hint: 'sur le prix d’un article',
+                      child: _num('max_pct', '%', width: 96),
+                    ),
+                    MmSettingRow(label: 'Utilisation minimale', child: _num('min_points', 'pts', width: 96)),
+                  ] else ...[
+                    const Row(
+                      children: [
+                        Expanded(child: MmSettingNote('Points')),
+                        Expanded(child: MmSettingNote('Réduction')),
+                        Expanded(child: MmSettingNote('Plafond')),
+                        SizedBox(width: 40),
+                      ],
+                    ),
+                    for (final (i, t) in _tiers.indexed)
+                      Row(
+                        spacing: 6,
+                        children: [
+                          Expanded(
+                            child: MmNumberField(controller: t.points, unit: 'pts', label: 'Palier ${i + 1} : points'),
+                          ),
+                          Expanded(
+                            child: MmNumberField(controller: t.pct, unit: '%', label: 'Palier ${i + 1} : réduction'),
+                          ),
+                          Expanded(
+                            child: MmNumberField(controller: t.cap, unit: 'F', label: 'Palier ${i + 1} : plafond'),
+                          ),
+                          SizedBox(
+                            width: 34,
+                            child: IconButton(
+                              tooltip: 'Retirer le palier ${i + 1}',
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () => setState(() => _tiers.removeAt(i)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (_tiers.length < 5)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => setState(
+                            () => _tiers.add((
+                              points: TextEditingController(),
+                              pct: TextEditingController(),
+                              cap: TextEditingController(),
+                            )),
+                          ),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Ajouter un palier'),
+                        ),
+                      ),
+                    const MmSettingNote('Plafond vide : sans plafond. 100 % = article offert.'),
+                  ],
+                  const MmSettingNote('Une seule réduction par commande, sur un seul article ; jamais la livraison.'),
+                ],
+              ),
+              gap,
+              // 4. Expiration et cumul.
+              MmTile(
+                title: 'Expiration et cumul',
+                icon: Icons.schedule,
+                children: [
+                  MmSettingRow(
+                    label: 'Validité des points',
+                    hint: '0 : n’expirent jamais',
+                    child: _num('expiry_months', 'mois', width: 104),
                   ),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter un palier'),
-                ),
-              Text('Plafond vide : sans plafond. 100 % = article offert.', style: muted),
-            ],
-            Text('Une seule réduction par commande, sur un seul article ; jamais la livraison.', style: muted),
-          ],
-        ),
-        const SizedBox(height: MmSpace.s3),
-        MmTile(
-          title: 'Règles',
-          icon: Icons.verified_user_outlined,
-          children: [
-            _switch('Programme actif (visible dans l’application)', _enabled, (v) => _enabled = v),
-            _line([const Text('Les points expirent'), _num('expiry_months'), const Text('mois après (0 : jamais)')]),
-            _line([const Text('Prévenir le client'), _num('notice_days'), const Text('jours avant')]),
-            _switch('Cumulable avec un code promo', _withPromo, (v) => _withPromo = v),
-            Text('Commandes passées avant l’ouverture du programme : pas de points.', style: muted),
-          ],
-        ),
-        const SizedBox(height: MmSpace.s3),
-        MmTile(
-          title: 'Simulateur',
-          icon: Icons.calculate_outlined,
-          children: [
-            Row(
-              spacing: 10,
-              children: [
-                Expanded(
-                  child: _num('sim_amount', label: 'Articles payés (FCFA)', width: double.infinity),
-                ),
-                Expanded(
-                  child: _num('sim_nth', label: 'Commande n°', width: double.infinity),
-                ),
-              ],
-            ),
-            const SizedBox(height: MmSpace.s2),
-            if (sim != null)
-              Container(
-                key: const ValueKey('fi-sim'),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(10)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  MmSettingRow(
+                    label: 'Prévenir le client',
+                    hint: 'avant l’expiration',
+                    child: _num('notice_days', 'jours', width: 104),
+                  ),
+                  MmSettingSwitch(
+                    label: 'Cumulable avec un code promo',
+                    value: _withPromo,
+                    onChanged: (v) => setState(() => _withPromo = v),
+                  ),
+                  const MmSettingNote('Commandes passées avant l’ouverture du programme : pas de points.'),
+                ],
+              ),
+              gap,
+              // 5. Contrôle : simulateur et points en circulation.
+              MmTile(
+                title: 'Simulateur',
+                icon: Icons.calculate_outlined,
+                children: [
+                  MmSettingRow(label: 'Articles payés', child: _num('sim_amount', 'FCFA', width: 140)),
+                  MmSettingRow(label: 'Commande n°', child: _num('sim_nth', null, width: 80)),
+                  if (sim != null)
+                    Container(
+                      key: const ValueKey('fi-sim'),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(10)),
+                      child: Column(
+                        spacing: 4,
+                        children: [
+                          _simLine('Selon le montant', '${sim.amount} pts'),
+                          _simLine('Commande terminée', '${sim.order} pts'),
+                          if (sim.bonus > 0) _simLine('Bonus', '${sim.bonus} pts'),
+                          const Divider(height: 8),
+                          _simLine('Total', '${sim.total} points', strong: true),
+                          if (d!.valueMode)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: MmSettingNote('soit ${fcfa(sim.total * d.pointValue)} de réduction plus tard'),
+                            ),
+                        ],
+                      ),
+                    )
+                  else
+                    const MmSettingNote('Complétez les réglages pour voir la simulation.'),
+                ],
+              ),
+              if (overview != null) ...[
+                gap,
+                MmTile(
+                  title: 'Points en circulation',
+                  icon: Icons.bar_chart,
                   children: [
-                    Text('Montant : ${sim.amount} points'),
-                    Text('Commande terminée : ${sim.order} points'),
-                    if (sim.bonus > 0) Text('Bonus : ${sim.bonus} points'),
-                    Text(
-                      '= ${sim.total} points'
-                      '${d!.valueMode ? ', soit ${fcfa(sim.total * d.pointValue)} de réduction plus tard' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _stat(_n(overview['points_held'] as num), 'points détenus'),
+                        _stat('${_n(overview['value_fcfa'] as num)} F', 'réductions possibles'),
+                        _stat(_n(overview['expiring_soon'] as num), 'expirent sous ${overview['notice_days']} j'),
+                      ],
                     ),
                   ],
                 ),
-              )
-            else
-              Text('Complétez les réglages pour voir la simulation.', style: muted),
-          ],
-        ),
-        if (overview != null) ...[
-          const SizedBox(height: MmSpace.s3),
-          MmTile(
-            title: 'Points en circulation',
-            icon: Icons.bar_chart,
-            children: [
-              Text(
-                '${overview['points_held']} points détenus · ${fcfa((overview['value_fcfa'] as num).toInt())} de réductions possibles',
-              ),
-              Text('${overview['expiring_soon']} expirent sous ${overview['notice_days']} jours', style: muted),
+              ],
+              if (_error != null) ...[gap, MmBanner(kind: MmBannerKind.error, message: _error!)],
             ],
           ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: MmSpace.s3),
-          MmBanner(kind: MmBannerKind.error, message: _error!),
-        ],
-        const SizedBox(height: MmSpace.s3),
-        MmButton(
-          key: const ValueKey('fi-save'),
-          label: 'Enregistrer la fidélité',
-          loading: _saving,
-          onPressed: _saving ? null : _save,
         ),
-        const SizedBox(height: MmSpace.s4),
+        MmActionBar(
+          children: [
+            MmButton(
+              key: const ValueKey('fi-save'),
+              label: 'Enregistrer la fidélité',
+              loading: _saving,
+              onPressed: _saving ? null : _save,
+            ),
+          ],
+        ),
       ],
     );
   }

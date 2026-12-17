@@ -18,8 +18,9 @@ void main() {
       expect(doc.id, id);
       expect(doc.blocks, isNotEmpty);
     }
-    expect(_load(LegalIds.terms).version, Env.termsVersion);
+    // Repli de l'APK : la version la plus récente des textes à accepter (confidentialité du 17/12/2026, D104).
     expect(_load(LegalIds.privacy).version, Env.termsVersion);
+    expect(_load(LegalIds.terms).version.compareTo(Env.termsVersion), lessThanOrEqualTo(0));
   });
 
   test('coordonnées et cadre légal présents', () {
@@ -33,6 +34,47 @@ void main() {
   test('gras et dates', () {
     expect(legalSpans('a **b** c'), [('a ', false), ('b', true), (' c', false)]);
     expect(legalVersionDate('2026-12-16'), '16/12/2026');
+    expect(legalVersionDate('2026-12-17.2'), '17/12/2026 (2)');
+  });
+
+  test('lecture du texte en base : même résultat que la copie de l’APK', () {
+    Object? shape(LegalBlock b) => switch (b.type) {
+      'h2' || 'p' => {'type': b.type, 'text': b.text},
+      'table' => {'type': b.type, 'header': b.header, 'rows': b.rows},
+      _ => {
+        'type': b.type,
+        'items': [
+          for (final i in b.items) {'text': i.text, if (i.children.isNotEmpty) 'children': i.children},
+        ],
+      },
+    };
+    for (final id in LegalIds.all) {
+      final md = File('../../docs/legal/$id.md').readAsStringSync();
+      final body = md.replaceFirst(RegExp(r'^---\n[\s\S]*?\n---\n'), '');
+      final raw = jsonDecode(File('assets/legal/$id.json').readAsStringSync()) as Map<String, dynamic>;
+      expect([for (final b in parseLegal(body)) shape(b)], raw['blocks'], reason: id);
+    }
+  });
+
+  testWidgets('texte publié depuis la console : lu en base avant la copie de l’APK', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          legalRemoteProvider.overrideWithValue(
+            (id) async => {
+              'id': id,
+              'title': 'Politique de confidentialité',
+              'version': '2026-12-17.2',
+              'body': '## Nouveau\n\nTexte **publié**.',
+            },
+          ),
+        ],
+        child: const MaterialApp(home: LegalPage(id: LegalIds.privacy)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Version du 17/12/2026 (2)'), findsOneWidget);
+    expect(find.text('Nouveau'), findsOneWidget);
   });
 
   testWidgets('lecture d’un texte : titre, version, sections, listes et tableau', (tester) async {
@@ -42,6 +84,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          legalRemoteProvider.overrideWithValue((id) async => null),
           legalLoaderProvider.overrideWithValue((id) async => File('assets/legal/$id.json').readAsStringSync()),
         ],
         child: const MaterialApp(home: LegalPage(id: LegalIds.privacy)),
@@ -49,7 +92,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Politique de confidentialité'), findsWidgets);
-    expect(find.text('Version du 16/12/2026'), findsOneWidget);
+    expect(find.text('Version du 17/12/2026'), findsOneWidget);
     expect(find.text('7. Vos droits'), findsOneWidget);
     expect(find.textContaining('Exécution du contrat'), findsWidgets);
   });

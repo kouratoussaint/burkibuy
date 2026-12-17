@@ -133,6 +133,12 @@ class AdminSettingsSectionPage extends ConsumerWidget {
         body: const ClientEmailSettingsView(),
       );
     }
+    if (section == SettingsSection.payments) {
+      return Scaffold(
+        appBar: AppBar(title: Text(section.title)),
+        body: const AdminPaymentSettingsView(),
+      );
+    }
     if (section == SettingsSection.loyalty) {
       return Scaffold(
         appBar: AppBar(title: Text(section.title)),
@@ -193,7 +199,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late bool _returns = widget.initial.display.returnsEnabled;
   late final _returnDays = TextEditingController(text: '${widget.initial.display.returnDays}');
   late final _returnCond = TextEditingController(text: widget.initial.display.returnConditions);
-  late bool _proofs = widget.initial.display.proofsEnabled;
+  late final bool _proofs = widget.initial.display.proofsEnabled;
   late final List<TextEditingController> _quick = [
     for (final m in widget.initial.quickMessages) TextEditingController(text: m),
   ];
@@ -475,29 +481,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       ),
     ];
   }
-
-  List<Widget> _payments(TextTheme text, TextStyle? muted) => [
-    _link(
-      Icons.phone_android,
-      'Orange Money et Moov Money',
-      'Numéros, titulaire, code à composer',
-      () => context.push(AdminMobileMoneySettingsPage.route),
-    ),
-    const SizedBox(height: MmSpace.s3),
-    MmTile(
-      title: 'Captures de paiement',
-      icon: Icons.receipt_long_outlined,
-      children: [
-        _switch(
-          'Le client peut envoyer la capture de sa transaction',
-          _proofs,
-          (v) => setState(() => _proofs = v),
-          key: const ValueKey('proofs'),
-        ),
-        Text('Conservées 12 mois après vérification (engagement des textes juridiques).', style: muted),
-      ],
-    ),
-  ];
 
   List<Widget> _texts(TextTheme text, TextStyle? muted) => [
     MmTile(
@@ -960,7 +943,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                   ],
                 ),
               ],
-              if (widget.section == SettingsSection.payments) ..._payments(text, muted),
               if (widget.section == SettingsSection.texts) ..._texts(text, muted),
               if (widget.section == SettingsSection.catalog) ..._catalog(text, muted),
               if (widget.section == SettingsSection.identity) ...[

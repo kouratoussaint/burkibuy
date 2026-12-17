@@ -131,11 +131,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('= 32 points, soit 320 FCFA'), findsOneWidget);
+    expect(find.text('32 points'), findsOneWidget);
+    expect(find.textContaining('soit 320 FCFA'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('fi-bonus_points')), '50');
     await tester.pump();
-    expect(find.textContaining('= 82 points'), findsOneWidget);
-    expect(find.textContaining('18420 points détenus'), findsOneWidget);
+    expect(find.text('82 points'), findsOneWidget);
+    expect(find.text('18\u202f420'), findsOneWidget);
+    expect(find.text('points détenus'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('fi-save')));
     await tester.pumpAndSettle();
     final saved = verify(() => repo.saveSettings(captureAny())).captured.single as LoyaltyConfig;

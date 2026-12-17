@@ -61,7 +61,8 @@ describe('Paramètres › Fidélité (FI-W-Reglages)', () => {
 
   it('simulateur et points en circulation', async () => {
     wrap(<Harness />)
-    expect(screen.getByTestId('loyalty-sim').textContent).toContain('= 32 points, soit 320 FCFA de réduction plus tard')
+    expect(screen.getByTestId('loyalty-sim').textContent).toContain('= 32 points')
+    expect(screen.getByTestId('loyalty-sim').textContent).toContain('soit 320 FCFA de réduction plus tard')
     fireEvent.change(screen.getByLabelText('Bonus'), { target: { value: '50' } })
     expect(screen.getByTestId('loyalty-sim').textContent).toContain('= 82 points')
     expect(await screen.findByText('18 420')).toBeTruthy()
