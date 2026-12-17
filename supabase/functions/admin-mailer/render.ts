@@ -204,8 +204,11 @@ export function emailText(e: EmailContent): string {
     }
   }
   if (e.link) lines.push(`${e.button || 'Ouvrir dans la console'} : ${e.link}`)
-  const foot = [e.footer?.trim() ? unmark(e.footer.trim()) : '', e.notice?.trim() ?? '',
-    e.unsubscribe ? `Ne plus recevoir ces e-mails : ${e.unsubscribe}` : ''].filter(Boolean)
+  const foot = [
+    e.footer?.trim() ? unmark(e.footer.trim()) : '',
+    e.notice?.trim() ?? '',
+    e.unsubscribe ? `Ne plus recevoir ces e-mails : ${e.unsubscribe}` : '',
+  ].filter(Boolean)
   if (foot.length) lines.push(`--\n${foot.join('\n')}`)
   return lines.join('\n\n')
 }

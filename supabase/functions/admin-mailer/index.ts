@@ -19,7 +19,13 @@ type AdminItem = {
   articles: EmailArticle[] | null
   footer: string | null
 }
-type AdminClaim = { sender: string | null; recipients: string[]; logo: string | null; shop: string | null; items: AdminItem[] }
+type AdminClaim = {
+  sender: string | null
+  recipients: string[]
+  logo: string | null
+  shop: string | null
+  items: AdminItem[]
+}
 type ClientItem = {
   id: number
   event: string

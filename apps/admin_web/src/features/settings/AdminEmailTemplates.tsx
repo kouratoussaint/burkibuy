@@ -5,7 +5,9 @@ import { Icon } from '../../ui/Icon'
 import { RichTextEditor } from '../../ui/RichText'
 import { type TagFieldHandle, TagInput, TagTextArea } from '../../ui/TagField'
 import {
+  type EmailPreview,
   type EmailTemplate,
+  type EmailTemplates,
   getTemplates,
   previewTemplate,
   resetTemplate,
@@ -14,6 +16,36 @@ import {
   testTemplate,
 } from './adminEmailApi'
 import { TagMenu } from './TagMenu'
+
+/** Ce qui change entre les modèles de l'équipe (ME2) et ceux des clients (D96). */
+export interface TemplatesApi {
+  key: string
+  list: () => Promise<EmailTemplates>
+  preview: (event: string, subject: string, body: string, footer?: string) => Promise<EmailPreview>
+  save: (event: string, subject: string, body: string, showButton: boolean) => Promise<void>
+  reset: (event: string) => Promise<void>
+  saveFooter: (footer: string) => Promise<void>
+  test: (event: string) => Promise<void>
+  /** Interrupteur « E-mail envoyé aux clients » dans l'éditeur. */
+  setEnabled?: (event: string, enabled: boolean) => Promise<void>
+  button: string
+  footerTitle: string
+  hint: string
+  footerHint?: string
+}
+
+const ADMIN_API: TemplatesApi = {
+  key: 'admin-email',
+  list: getTemplates,
+  preview: previewTemplate,
+  save: saveTemplate,
+  reset: resetTemplate,
+  saveFooter,
+  test: testTemplate,
+  button: 'Ouvrir dans la console',
+  footerTitle: 'Pied de page commun',
+  hint: 'Une information inconnue ou sans rapport avec cette action est refusée à l’enregistrement. Information vide : « — ».',
+}
 
 /** Valeur stabilisée après une courte pause de saisie (aperçu sans appel à chaque lettre). */
 function useSettled<T>(value: T, ms = 400): T {
@@ -63,8 +95,13 @@ function EmailFrame({ html }: { html: string }) {
 
 /** Paramètres › E-mails à l'administrateur › Modèles (maquette ME-W-Modeles validée le 17/12/2026). */
 export function AdminEmailTemplates() {
+  return <EmailTemplatesEditor api={ADMIN_API} />
+}
+
+/** Éditeur de modèles d'e-mails : liste, objet et texte avec balises, pied de page, aperçu exact, essai. */
+export function EmailTemplatesEditor({ api }: { api: TemplatesApi }) {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['admin-email-templates'], queryFn: getTemplates })
+  const query = useQuery({ queryKey: [`${api.key}-templates`], queryFn: api.list })
   const [selected, setSelected] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [footerDraft, setFooterDraft] = useState<string | null>(null)
@@ -86,15 +123,15 @@ export function AdminEmailTemplates() {
 
   const settled = useSettled({ event: form?.event ?? '', subject: form?.subject ?? '', body: form?.body ?? '', footer })
   const preview = useQuery({
-    queryKey: ['admin-email-preview', settled],
-    queryFn: () => previewTemplate(settled.event, settled.subject, settled.body, settled.footer),
+    queryKey: [`${api.key}-preview`, settled],
+    queryFn: () => api.preview(settled.event, settled.subject, settled.body, settled.footer),
     enabled: settled.event !== '',
     placeholderData: (previous) => previous,
   })
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin-email-templates'] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [`${api.key}-templates`] })
   const save = useMutation({
-    mutationFn: (d: Draft) => saveTemplate(d.event, d.subject, d.body, d.showButton),
+    mutationFn: (d: Draft) => api.save(d.event, d.subject, d.body, d.showButton),
     onSuccess: async () => {
       await refresh()
       setDraft(null)
@@ -102,7 +139,7 @@ export function AdminEmailTemplates() {
     },
   })
   const reset = useMutation({
-    mutationFn: (event: string) => resetTemplate(event),
+    mutationFn: (event: string) => api.reset(event),
     onSuccess: async () => {
       await refresh()
       setDraft(null)
@@ -110,18 +147,25 @@ export function AdminEmailTemplates() {
     },
   })
   const test = useMutation({
-    mutationFn: (event: string) => testTemplate(event),
+    mutationFn: (event: string) => api.test(event),
     onSuccess: () => setMessage('E-mail de test mis en file : il arrive dans quelques instants.'),
   })
   const saveFoot = useMutation({
-    mutationFn: (f: string) => saveFooter(f),
+    mutationFn: (f: string) => api.saveFooter(f),
     onSuccess: async () => {
       await refresh()
       setFooterDraft(null)
       setMessage('Pied de page enregistré.')
     },
   })
-  const error = save.error ?? reset.error ?? test.error ?? saveFoot.error
+  const toggle = useMutation({
+    mutationFn: ({ event, on }: { event: string; on: boolean }) => api.setEnabled!(event, on),
+    onSuccess: async (_, v) => {
+      await refresh()
+      setMessage(v.on ? 'E-mail activé : il part aux clients.' : 'E-mail coupé : il ne part plus aux clients.')
+    },
+  })
+  const error = save.error ?? reset.error ?? test.error ?? saveFoot.error ?? toggle.error
 
   if (query.isError) {
     return (
@@ -156,7 +200,10 @@ export function AdminEmailTemplates() {
         body: preview.data.body,
         articles: preview.data.articles,
         footer: preview.data.footer,
-        link: form.showButton ? '#' : null,
+        link: form.showButton ? (preview.data.link ?? '#') : null,
+        button: api.button,
+        notice: preview.data.notice ?? null,
+        unsubscribe: preview.data.unsubscribe ? 'https://exemple/desabonnement' : null,
         logo: logoUrl(),
         shop: values?.['boutique.nom'] ?? null,
       })
@@ -192,7 +239,7 @@ export function AdminEmailTemplates() {
                       >
                         <span>{t.label}</span>
                         <span className={t.modified ? 'me-badge me-badge--modified' : 'me-badge'}>
-                          {t.modified ? 'Modifié' : 'Par défaut'}
+                          {t.enabled === false ? 'Coupé' : t.modified ? 'Modifié' : 'Par défaut'}
                         </span>
                       </button>
                     </li>
@@ -223,6 +270,19 @@ export function AdminEmailTemplates() {
                 </button>
               )}
             </div>
+            {api.setEnabled && (
+              <label className="mm-switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={current.enabled !== false}
+                  disabled={toggle.isPending}
+                  onChange={(e) => toggle.mutate({ event: current.event, on: e.target.checked })}
+                />
+                <span className="mm-switch__track" aria-hidden="true" />
+                <span>E-mail envoyé aux clients</span>
+              </label>
+            )}
             <div className="mm-field">
               <span>Objet</span>
               <TagInput
@@ -254,7 +314,7 @@ export function AdminEmailTemplates() {
                 onChange={(e) => set({ showButton: e.target.checked })}
               />
               <span className="mm-switch__track" aria-hidden="true" />
-              <span>Bouton « Ouvrir dans la console »</span>
+              <span>Bouton « {api.button} »</span>
             </label>
             <div className="me-actions">
               <button
@@ -275,16 +335,13 @@ export function AdminEmailTemplates() {
                 <Icon name="msg" size={16} /> Envoyer ce modèle en test
               </button>
             </div>
-            <p className="mm-muted me-hint">
-              Une information inconnue ou sans rapport avec cette action est refusée à l’enregistrement. Information
-              vide : « — ».
-            </p>
+            <p className="mm-muted me-hint">{api.hint}</p>
           </section>
 
-          <section className="v3-card mm-stack" aria-label="Pied de page commun">
+          <section className="v3-card mm-stack" aria-label={api.footerTitle}>
             <div className="me-head">
               <h2>
-                <Icon name="doc" size={16} /> Pied de page commun
+                <Icon name="doc" size={16} /> {api.footerTitle}
               </h2>
               <TagMenu
                 compact
@@ -296,7 +353,7 @@ export function AdminEmailTemplates() {
             </div>
             <TagTextArea
               ref={footerRef}
-              label="Pied de page commun"
+              label={api.footerTitle}
               rows={3}
               maxLength={500}
               value={footer}
@@ -315,6 +372,7 @@ export function AdminEmailTemplates() {
                 Enregistrer le pied de page
               </button>
             </div>
+            {api.footerHint && <p className="mm-muted me-hint">{api.footerHint}</p>}
           </section>
         </div>
 

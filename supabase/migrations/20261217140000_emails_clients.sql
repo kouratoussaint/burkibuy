@@ -714,6 +714,27 @@ $$;
 revoke all on function public.client_email_save(jsonb) from public, anon;
 grant execute on function public.client_email_save(jsonb) to authenticated;
 
+-- Un e-mail activé ou coupé depuis son modèle (interrupteur « E-mail envoyé aux clients »).
+create or replace function public.client_email_set_event(p_event text, p_enabled boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_permission('settings.manage') then
+    raise exception 'Permission insuffisante.' using errcode = '42501';
+  end if;
+  if not exists (select 1 from private.client_email_catalog() where code = p_event) or p_enabled is null then
+    raise exception 'E-mail inconnu.' using errcode = '22023';
+  end if;
+  update public.app_settings set value = coalesce(value, '{}') || jsonb_build_object(p_event, p_enabled)
+   where key = 'client_email.events';
+end;
+$$;
+revoke all on function public.client_email_set_event(text, boolean) from public, anon;
+grant execute on function public.client_email_set_event(text, boolean) to authenticated;
+
 -- Contexte d'exemple : la dernière vraie commande (client, paiement) ; sinon fictif.
 create or replace function private.client_email_sample(p_event text)
 returns jsonb
@@ -764,6 +785,8 @@ stable
 security definer
 set search_path = ''
 as $$
+declare
+  v_events jsonb := coalesce((select value from public.app_settings where key = 'client_email.events'), '{}');
 begin
   if not private.has_permission('settings.manage') then
     raise exception 'Permission insuffisante.' using errcode = '42501';
@@ -771,7 +794,8 @@ begin
   return jsonb_build_object(
     'footer', (select value #>> '{}' from public.app_settings where key = 'client_email.footer'),
     'templates', (select jsonb_agg(jsonb_build_object(
-        'event', c.code, 'label', c.label, 'group', c.grp,
+        'event', c.code, 'label', c.label, 'group', case c.grp when 'orders' then 'Commandes' else 'Promotions' end,
+        'enabled', coalesce((v_events ->> c.code)::boolean, true),
         'subject', coalesce(t.subject, d.subject), 'body', coalesce(t.body, d.body), 'show_button', coalesce(t.show_button, true),
         'modified', t.event is not null, 'default_subject', d.subject, 'default_body', d.body,
         'tags', (select jsonb_agg(jsonb_build_object('tag', g.tag, 'family', g.family, 'label', g.label))

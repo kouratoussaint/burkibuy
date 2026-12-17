@@ -1,5 +1,6 @@
 import { LoyaltySettings } from './LoyaltySettings'
 import { AdminEmailSettingsTab } from './AdminEmailSettings'
+import { ClientEmailSettingsTab } from './ClientEmailSettings'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -21,7 +22,16 @@ import {
   TextSettings,
 } from './SettingsSections'
 
-type Tab = 'commandes' | 'boutique' | 'paiements' | 'textes' | 'catalogue' | 'identite' | 'fidelite' | 'emails'
+type Tab =
+  | 'commandes'
+  | 'boutique'
+  | 'paiements'
+  | 'textes'
+  | 'catalogue'
+  | 'identite'
+  | 'fidelite'
+  | 'emails'
+  | 'emails-clients'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'commandes', label: 'Commandes et livraison' },
   { id: 'boutique', label: 'Boutique en ligne' },
@@ -31,6 +41,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'identite', label: 'Identité' },
   { id: 'fidelite', label: 'Fidélité' },
   { id: 'emails', label: 'E-mails à l’administrateur' },
+  { id: 'emails-clients', label: 'E-mails aux clients' },
 ]
 
 const CANCEL_LABELS: Record<CancelRule, string> = {
@@ -286,8 +297,9 @@ export function SettingsPage() {
       )}
 
       {tab === 'emails' && <AdminEmailSettingsTab />}
+      {tab === 'emails-clients' && <ClientEmailSettingsTab />}
 
-      {tab !== 'emails' && (
+      {tab !== 'emails' && tab !== 'emails-clients' && (
         <div>
           <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
             {save.isPending ? 'Enregistrement…' : 'Enregistrer les paramètres'}

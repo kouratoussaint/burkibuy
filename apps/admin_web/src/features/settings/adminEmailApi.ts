@@ -63,6 +63,8 @@ const templateSchema = z.object({
   event: z.string(),
   label: z.string(),
   group: z.string(),
+  /** E-mails aux clients : envoi activé pour ce modèle. */
+  enabled: z.boolean().optional(),
   subject: z.string(),
   body: z.string(),
   show_button: z.boolean(),
@@ -84,6 +86,10 @@ const previewSchema = z.object({
     .array(z.object({ article: z.string(), variante: z.string().nullable(), quantite: z.number(), prix: z.string() }))
     .nullable(),
   values: z.record(z.string(), z.string()).nullable(),
+  /** E-mails aux clients : lien du bouton, mention automatique, lien de désabonnement (promotions). */
+  link: z.string().nullable().optional(),
+  notice: z.string().nullable().optional(),
+  unsubscribe: z.boolean().optional(),
 })
 export type EmailPreview = z.infer<typeof previewSchema>
 
@@ -92,6 +98,10 @@ export const TAG_FAMILIES: Record<string, string> = {
   client: 'Client',
   commande: 'Commande',
   paiement: 'Paiement',
+  fidelite: 'Fidélité',
+  article: 'Article',
+  annonce: 'Annonce',
+  reponse: 'Réponse',
   avis: 'Avis',
   retour: 'Retour',
   stock: 'Stock',
