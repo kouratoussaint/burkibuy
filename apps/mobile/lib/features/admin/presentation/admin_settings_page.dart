@@ -213,6 +213,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late final _weekly = TextEditingController(text: '${widget.initial.announcementsWeekly}');
   late final _growth = TextEditingController(text: '${widget.initial.growthThreshold}');
   late final _cancelRate = TextEditingController(text: '${widget.initial.cancelThreshold}');
+  late final _marginDrop = TextEditingController(text: '${widget.initial.marginDropPts}');
   late final _idName = TextEditingController(text: widget.initial.identity.name);
   late final _idAddress = TextEditingController(text: widget.initial.identity.address);
   late final _idCity = TextEditingController(text: widget.initial.identity.city);
@@ -244,6 +245,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       _weekly,
       _growth,
       _cancelRate,
+      _marginDrop,
       _idName,
       _idAddress,
       _idCity,
@@ -293,6 +295,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       'Annonces par semaine': _amount(_weekly.text),
       'Forte hausse': _amount(_growth.text),
       'Annulations à surveiller': _amount(_cancelRate.text),
+      'Baisse de marge à surveiller': _amount(_marginDrop.text),
     };
     final badInt = ints.entries.where((e) => e.value == null).firstOrNull?.key;
     final invalid = badInt != null
@@ -354,6 +357,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               announcementsWeekly: ints['Annonces par semaine']!,
               growthThreshold: ints['Forte hausse']!,
               cancelThreshold: ints['Annulations à surveiller']!,
+              marginDropPts: ints['Baisse de marge à surveiller']!,
               identity: ShopIdentity(
                 name: _idName.text,
                 address: _idAddress.text,
@@ -682,6 +686,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         children: [
           _num('Article en forte hausse à partir de (%)', _growth),
           _num('Annulations à surveiller à partir de (%)', _cancelRate),
+          _num('Baisse de marge brute à surveiller (points)', _marginDrop),
         ],
       ),
     ];

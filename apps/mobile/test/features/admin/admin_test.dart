@@ -36,6 +36,8 @@ void main() {
         'Commandes',
         'Catalogue',
         'Avis clients',
+        'Fournisseurs',
+        'Dépenses',
         'Accueil et bannières',
         'Promotions et codes',
         'Guides des tailles',
@@ -56,16 +58,15 @@ void main() {
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
     });
-    test(
-      '23 modules (16 de l\'admin Web + 6 du jalon 10 + promotions, caisse, journal)',
-      () => expect(adminModules, hasLength(25)),
-    );
+    test('27 modules (… + fournisseurs et dépenses, P2-B)', () => expect(adminModules, hasLength(27)));
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
         'Commandes',
         'Catalogue',
         'Avis clients',
+        'Fournisseurs',
+        'Dépenses',
         'Accueil et bannières',
         'Promotions et codes',
         'Guides des tailles',

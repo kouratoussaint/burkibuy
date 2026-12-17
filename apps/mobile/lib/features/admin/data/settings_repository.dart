@@ -37,6 +37,7 @@ class ShopSettings {
     this.announcementsWeekly = 2,
     this.growthThreshold = 10,
     this.cancelThreshold = 10,
+    this.marginDropPts = 5,
     this.identity = const ShopIdentity(),
   });
 
@@ -74,6 +75,7 @@ class ShopSettings {
       announcementsWeekly: (v['announcements.weekly_max'] as num? ?? 2).toInt(),
       growthThreshold: (v['stats.growth_threshold'] as num? ?? 10).toInt(),
       cancelThreshold: (v['stats.cancel_threshold'] as num? ?? 10).toInt(),
+      marginDropPts: (v['stats.margin_drop_pts'] as num? ?? 5).toInt(),
       identity: ShopIdentity.fromJson(v['shop.identity'] as Map? ?? const {}),
     );
   }
@@ -105,6 +107,9 @@ class ShopSettings {
   final int announcementsWeekly;
   final int growthThreshold;
   final int cancelThreshold;
+
+  /// Marge brute à surveiller si elle baisse de plus de N points (P2-B).
+  final int marginDropPts;
   final ShopIdentity identity;
 
   String get exampleNumber => '$prefix${'1'.padLeft(digits < 1 ? 1 : digits, '0')}';
@@ -136,6 +141,7 @@ class ShopSettings {
     'announcements.weekly_max': announcementsWeekly,
     'stats.growth_threshold': growthThreshold,
     'stats.cancel_threshold': cancelThreshold,
+    'stats.margin_drop_pts': marginDropPts,
     'shop.identity': identity.toJson(),
   };
 }

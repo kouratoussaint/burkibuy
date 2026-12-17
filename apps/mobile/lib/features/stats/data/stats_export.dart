@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../exports/export_document.dart';
 import 'stats.dart';
+import 'profit.dart';
 
 /// Parties à inclure (feuille « Exporter les statistiques », maquette ST-M-Export).
 enum StatsPart {
@@ -329,9 +330,10 @@ Future<Uint8List> buildStatsReportPdf(
   List<Map<String, dynamic>> orders = const [],
   DateTime? now,
   ReportRules rules = defaultReportRules,
+  Profit? profit,
 }) async {
   final kit = await PdfKit.load();
-  final r = buildReport(s, periodName, rules);
+  final r = buildReport(s, periodName, rules, profit);
   final c = s.current;
   final p = s.previous;
   final tiles = <(String, String, Trend?)>[
@@ -355,6 +357,7 @@ Future<Uint8List> buildStatsReportPdf(
       trend(c.handoverDays, p.handoverDays, TrendKind.days, true),
     ),
     ('Note des avis', c.rating == null ? '—' : '${fmt(c.rating!, 1)} / 5', trend(c.rating, p.rating, TrendKind.rating)),
+    ...profitTiles(profit),
   ];
   const muted = pw.TextStyle(fontSize: 8.5, color: pdfMuted);
 
