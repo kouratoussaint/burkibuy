@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -37,6 +38,7 @@ enum SettingsSection {
   texts('Textes et messages', 'Messages rapides, FAQ, garanties, fiche', Icons.chat_bubble_outline),
   catalog('Catalogue et clients', 'Tailles, teintes, fidélité, rapport', Icons.straighten),
   identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined),
+  loyalty('Fidélité', 'Points gagnés, réductions, expiration, simulateur', Icons.stars_outlined),
   emails('E-mails à l’administrateur', 'Adresses, actions reçues par e-mail', Icons.alternate_email);
 
   const SettingsSection(this.title, this.subtitle, this.icon);
@@ -121,6 +123,12 @@ class AdminSettingsSectionPage extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: Text(section.title)),
         body: const AdminEmailSettingsView(),
+      );
+    }
+    if (section == SettingsSection.loyalty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(section.title)),
+        body: const AdminLoyaltySettingsView(),
       );
     }
     final settings = ref.watch(adminSettingsProvider);

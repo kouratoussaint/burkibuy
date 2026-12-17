@@ -12,6 +12,8 @@ import '../../../design_system/tokens.g.dart';
 import '../../cart/presentation/cart_page.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../personalization/data/imports_repository.dart' show newAssetId;
+import '../../loyalty/data/loyalty_repository.dart';
+import '../../loyalty/presentation/loyalty_checkout.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
 import '../../profile/data/profile_repository.dart';
@@ -75,6 +77,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _promoField = TextEditingController();
   ({String code, int discountFcfa})? _promo;
   String? _promoError;
+  // Lot FI : récompense de fidélité choisie (un article, des points ou un palier).
+  LoyaltyReward? _reward;
   bool _checkingPromo = false;
   Fulfillment? _mode;
   String? _addressId;
@@ -165,10 +169,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             expectedTotalFcfa: expectedTotal,
             promoCode: _promo?.code,
+            loyalty: _reward == null
+                ? null
+                : {'variant_id': _reward!.variantId, 'points': _reward!.points, 'tier': ?_reward!.tier},
           );
       ref
         ..invalidate(cartProvider)
-        ..invalidate(myOrdersProvider);
+        ..invalidate(myOrdersProvider)
+        ..invalidate(myLoyaltyProvider);
       setState(() => _placed = order);
     } on CatalogFailure catch (e) {
       // Prix revu, ligne devenue indisponible… : le panier est rechargé pour afficher l'état réel.
@@ -207,7 +215,16 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final c = cart.value;
     final feeValue = mode == Fulfillment.pickup ? 0 : (fee?.hasError ?? true ? null : fee?.value);
     final discount = c == null ? 0 : (_promo?.discountFcfa ?? 0).clamp(0, c.totalFcfa);
-    final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount;
+    final loyalty = ref.watch(myLoyaltyProvider).value;
+    // La récompense suit le panier : un article retiré l'annule.
+    final reward = c != null && _reward != null && rewardLines(c).any((l) => l.variantId == _reward!.variantId)
+        ? _reward
+        : null;
+    final pointsOff = c == null || reward == null ? 0 : reward.discountFcfa.clamp(0, c.totalFcfa - discount);
+    final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount - pointsOff;
+    final willEarn = c == null || loyalty == null || !loyalty.enabled
+        ? 0
+        : loyalty.config.pointsFor(c.totalFcfa - discount - pointsOff, loyalty.completedOrders + 1).total;
     final ready =
         c != null &&
         c.items.isNotEmpty &&
@@ -225,6 +242,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
 
     void confirm() {
+      _reward = reward;
       _mode = mode;
       _addressId = mode == Fulfillment.delivery && !withAddress ? address?.id : null;
       _submit(expectedTotal: total!, withContact: withContact, withAddress: withAddress);
@@ -456,6 +474,16 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 Text('Vous payez à la livraison ou au retrait.'),
               ],
             ),
+            if (loyalty != null && loyalty.enabled && loyalty.balance > 0) ...[
+              const SizedBox(height: MmSpace.s3),
+              LoyaltyCheckoutTile(
+                summary: loyalty,
+                cart: c,
+                reward: reward,
+                promoActive: _promo != null,
+                onChanged: (r) => setState(() => _reward = r),
+              ),
+            ],
             const SizedBox(height: MmSpace.s3),
             MmTile(
               title: 'Note pour la boutique',
@@ -510,6 +538,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       ),
                     ],
                   )
+                else if (reward != null && !(loyalty?.config.withPromo ?? false))
+                  Padding(
+                    key: const ValueKey('promo-blocked'),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.sell_outlined, size: 18, color: MmColors.inkMuted),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text('Code promo indisponible : non cumulable avec les points.', style: muted)),
+                      ],
+                    ),
+                  )
                 else ...[
                   const SizedBox(height: MmSpace.s2),
                   Row(
@@ -536,8 +576,45 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     ],
                   ),
                 ],
+                if (reward != null)
+                  _row(
+                    text,
+                    'Points (${reward.points})',
+                    -pointsOff,
+                    key: const ValueKey('loyalty-discount'),
+                    style: text.bodyMedium?.copyWith(color: MmColors.error),
+                  ),
                 const Divider(height: MmSpace.s4),
                 _row(text, 'Total', total, style: text.titleMedium),
+                if (willEarn > 0) ...[
+                  const SizedBox(height: MmSpace.s2),
+                  Container(
+                    key: const ValueKey('loyalty-earn'),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(10)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.star_border, size: 18, color: Color(0xFF5B21B6)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                const TextSpan(text: 'Cette commande vous rapportera '),
+                                TextSpan(
+                                  text: '$willEarn points',
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                TextSpan(text: mode == Fulfillment.pickup ? ' une fois retirée.' : ' une fois livrée.'),
+                              ],
+                            ),
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: MmSpace.s2),
                 Text(
                   'Le prix est recalculé par MON MOOD. à la validation. La boutique confirme votre commande '

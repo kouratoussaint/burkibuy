@@ -18,6 +18,8 @@ import 'package:monmood/features/auth/presentation/guest_widgets.dart';
 import 'package:monmood/features/catalog/domain/shop_models.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 
+import 'package:monmood/features/loyalty/data/loyalty_repository.dart';
+
 import '../catalog/shop_test_data.dart';
 
 class _Catalog extends ShopCatalogNotifier {
@@ -243,6 +245,122 @@ void main() {
         note: any(named: 'note'),
         expectedTotalFcfa: 7312,
         promoCode: 'TABASKI25',
+      ),
+    ).called(1);
+  });
+
+  testWidgets('fidélité (FI-M-Validation) : points sur l’article choisi, code promo indisponible, points gagnés', (
+    tester,
+  ) async {
+    Map<String, dynamic> item(
+      String id,
+      String pid,
+      String name,
+      String v,
+      int unit,
+      int qty,
+      String color,
+      String size,
+    ) => {
+      'id': id,
+      'product_id': pid,
+      'product_name': name,
+      'title': name,
+      'lines': [
+        {'variant_id': v, 'quantity': qty, 'size': size, 'color_name': color},
+      ],
+      'quote': {
+        'quantity': qty,
+        'articles_fcfa': unit * qty,
+        'total_fcfa': unit * qty,
+        'unit_fcfa': unit,
+        'variants': [
+          {'variant_id': v, 'quantity': qty, 'unit_base_fcfa': unit},
+        ],
+      },
+    };
+    when(() => carts.get()).thenAnswer(
+      (_) async => Cart.fromJson({
+        'items': [
+          item('i1', 'p1', 'T-shirt Burkina Fière', 'v1', 4000, 2, 'Noir', 'M'),
+          item('i2', 'p2', 'T-shirt Ouaga Vibes', 'v2', 6000, 1, 'Blanc', 'L'),
+        ],
+        'total_fcfa': 14000,
+        'is_sample': false,
+        'complete': true,
+      }),
+    );
+    when(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: any(named: 'fulfillment'),
+        addressId: any(named: 'addressId'),
+        note: any(named: 'note'),
+        expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
+        promoCode: any(named: 'promoCode'),
+        loyalty: any(named: 'loyalty'),
+      ),
+    ).thenAnswer((_) async => (id: 'o1', number: 'MM-000002', totalFcfa: 13300, replayed: false));
+    final summary = LoyaltySummary.fromJson({
+      'enabled': true,
+      'balance': 320,
+      'completed_orders': 3,
+      'can_spend': true,
+      'config': const LoyaltyConfig().toJson(),
+      'pending': <dynamic>[],
+      'history': <dynamic>[],
+    });
+    tester.view.physicalSize = const Size(1080, 5000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ordersRepositoryProvider.overrideWithValue(orders),
+          cartRepositoryProvider.overrideWithValue(carts),
+          addressesProvider.overrideWith((ref) async => _addresses),
+          citiesProvider.overrideWith((ref) async => const <String>[]),
+          shopCatalogProvider.overrideWith(_Catalog.new),
+          availableStockProvider.overrideWith((ref, _) async => null),
+          shopRepositoryProvider.overrideWithValue(shop),
+          catalogImageLoaderProvider.overrideWithValue(
+            (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+          ),
+          myLoyaltyProvider.overrideWith((ref) async => summary),
+        ],
+        child: const MaterialApp(home: CheckoutPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(total(tester), '16 500 FCFA');
+    await tester.tap(find.byKey(const ValueKey('loyalty-toggle')));
+    await tester.pumpAndSettle();
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('loyalty-points'))).data!), '320');
+    expect(find.textContaining('offert à 600 points'), findsOneWidget);
+    expect(find.byKey(const ValueKey('loyalty-discount')), findsOneWidget);
+    expect(find.byKey(const ValueKey('promo-blocked')), findsOneWidget);
+    expect(total(tester), '13 300 FCFA');
+    expect(find.textContaining('15 points'), findsOneWidget);
+    // L'autre article : au plus 400 points (4 000 F l'unité).
+    await tester.tap(find.byKey(const ValueKey('loyalty-line-v1')));
+    await tester.pumpAndSettle();
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('loyalty-points'))).data!), '320');
+    await tester.tap(find.byKey(const ValueKey('loyalty-line-v2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loyalty-minus')));
+    await tester.pumpAndSettle();
+    expect(total(tester), '13 400 FCFA');
+    await tester.tap(validate());
+    await tester.pumpAndSettle();
+    verify(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: Fulfillment.delivery,
+        addressId: any(named: 'addressId'),
+        note: any(named: 'note'),
+        expectedTotalFcfa: 13400,
+        promoCode: null,
+        loyalty: {'variant_id': 'v2', 'points': 310},
       ),
     ).called(1);
   });

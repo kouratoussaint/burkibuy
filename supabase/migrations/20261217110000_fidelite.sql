@@ -331,7 +331,7 @@ begin
   if found then
     perform private.notify(o.owner_id, 'loyalty.earned',
       jsonb_build_object('numero', o.number, 'points', v_points, 'solde', private.loyalty_balance(o.owner_id)),
-      jsonb_build_object('screen', 'loyalty'));
+      jsonb_build_object('route', '/profil/points'));
   end if;
 end;
 $$;
@@ -750,7 +750,7 @@ begin
       perform private.notify(r.user_id, 'loyalty.expiring',
         jsonb_build_object('points', r.points,
                            'date', to_char(r.expires_at at time zone 'Africa/Ouagadougou', 'DD/MM/YYYY')),
-        jsonb_build_object('screen', 'loyalty'));
+        jsonb_build_object('route', '/profil/points'));
       update public.loyalty_ledger set notice_sent_at = now() where id = any(r.ids);
       v_notices := v_notices + 1;
     end loop;
