@@ -2,7 +2,9 @@
 
 Demande d'origine : réponse Q-A1 du 17/12/2026 (D91) : « E-mails aux clients : oui, dans un lot à part après la fidélité ».
 
-Statut : **à valider**. Après validation, je fais les maquettes (D22), puis le code.
+Statut : **validée le 17/12/2026 à 13:26 avec les réponses ci-dessous** (décision D96). Maquettes EC sur le canevas de design, à valider avant le code (D22).
+
+Réponses : Q1 liste proposée, chaque e-mail réglable dans la console ; Q2 Promotions coupées par défaut ; Q3 champ « E-mail (facultatif) » (invité et commande saisie) ; Q4 bouton « Ouvrir l'application » ; Q5 e-mails de compte par Brevo, en français, avec le logo ; Q6 offre Brevo gratuite ; Q7 reçu PDF joint.
 
 ---
 
