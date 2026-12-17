@@ -7,6 +7,7 @@ import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/catalog/domain/catalog_helpers.dart';
 import 'package:monmood/features/catalog/presentation/admin/catalog_admin_providers.dart';
+import 'package:monmood/features/loyalty/data/loyalty_repository.dart';
 import 'package:monmood/features/orders/data/admin_orders_repository.dart';
 import 'package:monmood/features/orders/presentation/admin/admin_new_order_page.dart';
 import 'package:monmood/features/orders/presentation/admin/admin_order_edit_page.dart';
@@ -53,6 +54,7 @@ void main() {
           adminOrdersRepositoryProvider.overrideWithValue(repo),
           myPermissionsProvider.overrideWith((ref) async => perms),
           citiesProvider.overrideWith((ref) async => const ['Ouagadougou']),
+          loyaltyPublicConfigProvider.overrideWith((ref) async => const LoyaltyConfig()),
           adminProductsProvider.overrideWith(
             (ref, _) async => const [
               ProductSummary(id: _p, slug: 't', name: 'T-shirt', status: PublicationStatus.published),
@@ -110,8 +112,37 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('new-order-phone')), '70000001');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('Client connu : Ouédraogo Awa · 3 commandes'), findsOneWidget);
+    expect(find.text('Client connu : Ouédraogo Awa · 3 commandes · 0 points'), findsOneWidget);
     expect(find.byKey(const ValueKey('new-order-last')), findsNothing);
+  });
+
+  testWidgets('client connu : ses points réduisent l’article, montant envoyé au serveur (FI-2)', (tester) async {
+    when(() => repo.findCustomer(any())).thenAnswer(
+      (_) async =>
+          const FoundCustomer(id: 'c1', lastName: 'Ouédraogo', firstName: 'Awa', ordersCount: 3, loyaltyBalance: 320),
+    );
+    await pump(tester);
+    await tester.enterText(find.byKey(const ValueKey('new-order-phone')), '70000001');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('320 points'), findsWidgets);
+    await choose(tester, 'Article', 'T-shirt');
+    await choose(tester, 'Couleur', 'Noir');
+    await choose(tester, 'Taille', 'M');
+    await tester.tap(find.byKey(const ValueKey('add-line')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('staff-loyalty-toggle')));
+    await tester.pumpAndSettle();
+    // T-shirt à 5 000 F : 320 points = −3 200 F.
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('new-order-recap')), matching: find.text(fcfa(1800))),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('create-order')));
+    await tester.pumpAndSettle();
+    final d = verify(() => repo.createOrder(captureAny())).captured.single as NewOrderDraft;
+    expect(d.pointsOff, 3200);
+    expect(d.toParams()['p_loyalty'], {'variant_id': 'v1', 'points': 320});
   });
 
   testWidgets('sans « Gérer les commandes » : page fermée', (tester) async {

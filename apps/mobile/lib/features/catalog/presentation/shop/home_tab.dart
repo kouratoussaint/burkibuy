@@ -16,6 +16,7 @@ import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import 'home_v2_widgets.dart';
+import '../../../loyalty/presentation/home_points_banner.dart';
 
 /// Accueil client, design A « Marché » retenu (D21) : en-tête blanc (logo, favoris, notifications), recherche,
 /// raccourcis ronds (promotions, nouveautés, catégories), bannière « Ventes flash » avec compte à rebours,
@@ -67,6 +68,7 @@ class HomeTab extends ConsumerWidget {
                 if (personalization) (icon: Icons.brush_outlined, label: 'Créer', onTap: onCreate),
               ],
             ),
+            const HomePointsBanner(),
             ...switch (catalog) {
               AsyncData(:final value) => [
                 if (value.fromCache)

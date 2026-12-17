@@ -228,6 +228,12 @@ class LoyaltyRepository {
     return (r['balance'] as num).toInt();
   });
 
+  /// Réglages tels que les voit l'application (lecture publique) : bloc points de la commande saisie (FI-2).
+  Future<LoyaltyConfig> publicConfig() => _guard(() async {
+    final row = await _client.from('app_settings').select('value').eq('key', 'loyalty.config').maybeSingle();
+    return LoyaltyConfig.fromJson((row?['value'] as Map?)?.cast<String, dynamic>() ?? const {'enabled': false});
+  });
+
   /// Réglages (console, permission « Paramètres ») : lus et enregistrés avec les autres paramètres.
   Future<LoyaltyConfig> settings() => _guard(() async {
     final all = await _client.rpc<Map<String, dynamic>>('admin_get_settings');
@@ -261,4 +267,7 @@ final loyaltySettingsProvider = FutureProvider.autoDispose<LoyaltyConfig>(
 );
 final loyaltyOverviewProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
   (ref) => ref.watch(loyaltyRepositoryProvider).overview(),
+);
+final loyaltyPublicConfigProvider = FutureProvider.autoDispose<LoyaltyConfig>(
+  (ref) => ref.watch(loyaltyRepositoryProvider).publicConfig(),
 );
