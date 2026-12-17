@@ -53,6 +53,9 @@ void main() {
     expect(v['orders.client_cancel_statuses'], ['received']);
     expect(v['orders.pickup_place'], isNull);
     expect(_initial.exampleNumber, 'MM-000001');
+    expect(v['shop.discount_as_amount'], isTrue, reason: 'boutique en ligne enregistrée avec le reste (lot F1)');
+    expect(v['shop.sales_badge_min'], 10);
+    expect(v['orders.limit_qty_to_stock'], isTrue);
   });
 
   testWidgets('réservé à settings.manage', (tester) async {
@@ -87,5 +90,22 @@ void main() {
     expect(saved.cancel, CancelRule.approved);
     expect(saved.digits, 5);
     expect(find.text('Paramètres enregistrés.'), findsOneWidget);
+  });
+
+  testWidgets('Boutique en ligne (lot F1) : remise en pourcentage, seuil des ventes', (tester) async {
+    await pump(tester, {'settings.manage'});
+    await tester.ensureVisible(find.byKey(const ValueKey('discount-percent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('discount-percent')));
+    await tester.enterText(
+      find.descendant(of: find.byKey(const ValueKey('sales-min')), matching: find.byType(TextField)),
+      '5',
+    );
+    await tester.tap(find.text('Enregistrer les paramètres'));
+    await tester.pumpAndSettle();
+    final saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
+    expect(saved.display.discountAsAmount, isFalse);
+    expect(saved.display.salesBadgeMin, 5);
+    expect(saved.toValues()['share.app_url'], 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood');
   });
 }

@@ -76,6 +76,7 @@ class FavoriteButton extends ConsumerWidget {
       size: 20,
     );
     return Semantics(
+      container: true,
       button: true,
       toggled: isFavorite,
       label: isFavorite ? 'Retirer ${product.name} des favoris' : 'Ajouter ${product.name} aux favoris',
@@ -123,10 +124,18 @@ double productCardExtent(TextScaler scaler, double width) {
       12; // marge basse (et arrondis des polices)
 }
 
-/// Carte article v2 (D27) : photo, cœur, remise, nom sur deux lignes, prix jamais tronqué, note et ventes.
-/// La mention de livraison de la maquette viendra avec les délais par ville (lot 10.4, donnée à fournir).
+/// Carte article (D27, maquette FP-M-Accueil) : photo, remise avant le nom (« −1 000 F » ou « −20 % », réglage
+/// de la boutique), nom sur deux lignes, prix jamais tronqué, ancien prix, note et ventes (seuil réglable).
+/// Le cœur n'est plus sur les cartes (16/12/2026) ; il reste sur la page Favoris pour retirer un article.
 class ProductCard extends ConsumerWidget {
-  const ProductCard({super.key, required this.product, required this.onTap, this.showPrice = true, this.flat = false});
+  const ProductCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    this.showPrice = true,
+    this.flat = false,
+    this.showFavorite = false,
+  });
 
   final ShopProduct product;
   final VoidCallback onTap;
@@ -137,11 +146,16 @@ class ProductCard extends ConsumerWidget {
   /// Carte posée sur une section blanche : bordure fine, sans ombre.
   final bool flat;
 
+  /// Cœur sur la photo (page Favoris seulement).
+  final bool showFavorite;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final price = showPrice ? product.fromPrice(DateTime.now()) : null;
     final rating = ref.watch(ratingSummariesProvider).value?[product.id];
-    final sold = ref.watch(salesCountsProvider).value?[product.id];
+    final display = shopDisplay(ref);
+    final sold = display.soldShown(ref.watch(salesCountsProvider).value?[product.id], product: false);
+    final discount = price == null ? null : display.discountLabel(price.current, price.regular);
     final scaler = MediaQuery.textScalerOf(context);
     final radius = BorderRadius.circular(12);
     return Semantics(
@@ -173,9 +187,7 @@ class ProductCard extends ConsumerWidget {
                           color: MmColors.surfaceMuted,
                           child: CatalogImage(path: product.thumbPath, decodeWidth: 400),
                         ),
-                        Positioned(top: 2, right: 2, child: FavoriteButton(product: product)),
-                        if (price != null && price.onPromo)
-                          Positioned(top: 8, left: 8, child: DiscountBadge(percent: price.discountPercent)),
+                        if (showFavorite) Positioned(top: 2, right: 2, child: FavoriteButton(product: product)),
                         if (!product.hasAvailableVariant && product.variants.isNotEmpty)
                           const Positioned(
                             left: 6,
@@ -193,12 +205,7 @@ class ProductCard extends ConsumerWidget {
                         children: [
                           SizedBox(
                             height: scaler.scale(13) * 1.3 * 2,
-                            child: Text(
-                              product.name,
-                              style: const TextStyle(fontSize: 13, height: 1.3, color: MmColors.ink),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            child: DiscountedName(name: product.name, discount: discount, fontSize: 13, maxLines: 2),
                           ),
                           const SizedBox(height: 4),
                           if (showPrice)
@@ -315,37 +322,52 @@ class ProductGridDelegate extends SliverGridDelegate {
       oldDelegate.scaler != scaler || oldDelegate.spacing != spacing || oldDelegate.columns != columns;
 }
 
-/// Pastille orange « −20 % » (texte #111827 sur orange, D2).
-class DiscountBadge extends StatelessWidget {
-  const DiscountBadge({super.key, required this.percent});
+/// Nom d'article précédé de sa remise sur la même ligne (« −1 000 F T-shirt… », maquette FP-M-Accueil).
+class DiscountedName extends StatelessWidget {
+  const DiscountedName({super.key, required this.name, this.discount, this.fontSize = 13, this.maxLines = 2});
 
-  final int percent;
+  final String name;
+  final String? discount;
+  final double fontSize;
+  final int maxLines;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(6)),
-    child: Text(
-      '−$percent %',
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        if (discount != null) ...[
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: MmDiscountChip(label: discount!),
+          ),
+          const TextSpan(text: ' '),
+        ],
+        TextSpan(text: name),
+      ],
     ),
+    style: TextStyle(fontSize: fontSize, height: 1.3, color: MmColors.ink),
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
+    semanticsLabel: discount == null ? name : '$name, remise $discount',
   );
 }
 
-/// Hauteur de la petite carte des ventes flash pour une largeur donnée.
+/// Hauteur de la petite carte des ventes flash pour une largeur donnée (nom sur deux lignes avec la remise).
 double flashCardExtent(TextScaler scaler, double width) =>
-    width + 6 + scaler.scale(12) * 1.3 + scaler.scale(14) * 1.2 + scaler.scale(12) * 1.3 + 2;
+    width + 6 + scaler.scale(12) * 1.3 * 2 + scaler.scale(14) * 1.2 + scaler.scale(12) * 1.3 + 2;
 
-/// Petite carte des ventes flash v2 : photo carrée avec réduction, nom, prix sur sa ligne, ancien prix dessous.
-class FlashProductCard extends StatelessWidget {
+/// Petite carte des ventes flash : photo carrée, remise et nom (deux lignes), prix sur sa ligne, ancien prix dessous.
+class FlashProductCard extends ConsumerWidget {
   const FlashProductCard({super.key, required this.product, required this.onTap});
 
   final ShopProduct product;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final price = product.fromPrice(DateTime.now());
+    final discount = price == null ? null : shopDisplay(ref).discountLabel(price.current, price.regular);
+    final scaler = MediaQuery.textScalerOf(context);
     return Semantics(
       button: true,
       label: product.name,
@@ -359,25 +381,16 @@ class FlashProductCard extends StatelessWidget {
               aspectRatio: 1,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(
-                      color: MmColors.surfaceMuted,
-                      child: CatalogImage(path: product.thumbPath, decodeWidth: 300),
-                    ),
-                    if (price != null && price.onPromo)
-                      Positioned(top: 6, left: 6, child: DiscountBadge(percent: price.discountPercent)),
-                  ],
+                child: ColoredBox(
+                  color: MmColors.surfaceMuted,
+                  child: CatalogImage(path: product.thumbPath, decodeWidth: 300),
                 ),
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              product.name,
-              style: const TextStyle(fontSize: 12, height: 1.3, color: MmColors.ink),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            SizedBox(
+              height: scaler.scale(12) * 1.3 * 2,
+              child: DiscountedName(name: product.name, discount: discount, fontSize: 12),
             ),
             if (price != null)
               MmPrice(
@@ -416,16 +429,19 @@ class ColorDot extends StatelessWidget {
 
 /// Grille 2 colonnes de produits (cartes v2 de même hauteur).
 class ProductGrid extends StatelessWidget {
-  const ProductGrid({super.key, required this.products, required this.onOpen});
+  const ProductGrid({super.key, required this.products, required this.onOpen, this.showFavorite = false});
 
   final List<ShopProduct> products;
   final ValueChanged<ShopProduct> onOpen;
+
+  /// Cœur sur les cartes (page Favoris).
+  final bool showFavorite;
 
   @override
   Widget build(BuildContext context) => SliverGrid(
     gridDelegate: ProductGridDelegate(scaler: MediaQuery.textScalerOf(context)),
     delegate: SliverChildBuilderDelegate(
-      (_, i) => ProductCard(product: products[i], onTap: () => onOpen(products[i])),
+      (_, i) => ProductCard(product: products[i], onTap: () => onOpen(products[i]), showFavorite: showFavorite),
       childCount: products.length,
     ),
   );
@@ -470,9 +486,13 @@ class ShopPriceText extends StatelessWidget {
     this.fromPrefix = false,
     this.large = false,
     this.compact = false,
+    this.discount,
   });
 
   final ShopPrice? price;
+
+  /// Remise affichée (réglage de la boutique) ; null : aucune.
+  final String? discount;
 
   /// « À partir de » quand le prix dépend de la variante.
   final bool fromPrefix;
@@ -497,6 +517,7 @@ class ShopPriceText extends StatelessWidget {
       size: large ? MmPriceSize.hero : MmPriceSize.card,
       inline: !compact,
       reserveSecondLine: compact,
+      discount: discount,
     );
     if (!fromPrefix || compact) {
       return compact ? MmPrice(current: p.current, regular: p.regular, fromPrefix: fromPrefix) : value;

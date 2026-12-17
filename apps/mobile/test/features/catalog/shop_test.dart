@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:monmood/design_system/components/mm_toast.dart';
+import 'package:monmood/design_system/components/mm_v2.dart';
 import 'package:monmood/design_system/theme.dart';
 import 'package:monmood/features/cart/data/cart_repository.dart';
 import 'package:monmood/core/features.dart';
@@ -13,7 +14,9 @@ import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/catalog/data/shop_repository.dart';
 import 'package:monmood/features/catalog/domain/shop_models.dart';
 import 'package:monmood/features/catalog/presentation/shop/home_tab.dart';
+import 'package:monmood/features/catalog/domain/shop_display.dart';
 import 'package:monmood/features/catalog/presentation/shop/product_page.dart';
+import 'package:monmood/features/catalog/presentation/shop/product_share.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_tab.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart';
@@ -26,6 +29,16 @@ import 'shop_test_data.dart';
 class _MockShop extends Mock implements ShopRepository {}
 
 class _MockCart extends Mock implements CartRepository {}
+
+/// Texte affiché, espaces insécables et pastilles (remise avant le nom) ramenés à du texte simple.
+String _shown(Text t) => (t.data ?? t.textSpan?.toPlainText() ?? '')
+    .replaceAll('\uFFFC', '')
+    .replaceAll(RegExp(r'[\s\u00a0\u202f]+'), ' ')
+    .trim();
+
+/// Nom d'article (la remise peut le précéder sur la même ligne).
+Finder nameText(String name) =>
+    find.byWidgetPredicate((w) => w is Text && _shown(w) == name, description: 'nom « $name »');
 
 ShopCatalog _catalog({bool fromCache = false}) => ShopCatalog.fromJson(shopCatalogJson, fromCache: fromCache);
 
@@ -142,6 +155,7 @@ void main() {
   group('Écrans boutique', () {
     late _MockShop repo;
     late _MockCart cart;
+    ({String text, String subject, String? imageUrl})? shared;
 
     setUp(() {
       repo = _MockShop();
@@ -190,6 +204,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            productSharerProvider.overrideWithValue(({required text, required subject, imageUrl}) async {
+              shared = (text: text, subject: subject, imageUrl: imageUrl);
+            }),
             shopRepositoryProvider.overrideWithValue(repo),
             cartRepositoryProvider.overrideWithValue(cart),
             personalizationEnabledProvider.overrideWith((ref) async => false),
@@ -219,12 +236,12 @@ void main() {
       expect(find.textContaining(' articles'), findsOneWidget);
       expect(find.text('Tous'), findsOneWidget);
       expect(find.text('T-shirts'), findsOneWidget);
-      expect(find.text('T-shirt unisexe'), findsOneWidget);
-      expect(find.text('Mug blanc'), findsOneWidget);
+      expect(nameText('T-shirt unisexe'), findsOneWidget);
+      expect(nameText('Mug blanc'), findsOneWidget);
       expect(find.text('Indisponible'), findsOneWidget);
       await tester.tap(find.text('Mugs'));
       await tester.pump();
-      expect(find.text('T-shirt unisexe'), findsNothing);
+      expect(nameText('T-shirt unisexe'), findsNothing);
     });
 
     testWidgets('Accueil design A : recherche, raccourcis, ventes flash, nouveautés, meilleures ventes, recommandés', (
@@ -248,22 +265,32 @@ void main() {
       await tester.tap(find.text('Mugs'));
       expect(category, 'c-mug');
       expect(find.text('VENTES FLASH'), findsOneWidget);
-      expect(find.text('Jusqu’à −20 % sur une sélection'), findsOneWidget);
+      expect(nameText('Jusqu’à −1 000 F sur une sélection'), findsOneWidget, reason: 'remise en montant (réglage)');
       expect(find.text('Fin dans'), findsNothing, reason: 'aucune date de fin : pas de compte à rebours');
       final promos = find.byKey(const ValueKey('strip-promos'));
       await tester.scrollUntilVisible(promos, 200, scrollable: find.byType(Scrollable).first);
-      expect(find.descendant(of: promos, matching: find.text('T-shirt unisexe')), findsOneWidget);
-      expect(find.descendant(of: promos, matching: find.text('Mug blanc')), findsNothing);
-      expect(find.descendant(of: promos, matching: find.text('−20 %')), findsOneWidget);
+      expect(find.descendant(of: promos, matching: nameText('T-shirt unisexe')), findsOneWidget);
+      expect(find.descendant(of: promos, matching: nameText('Mug blanc')), findsNothing);
+      expect(
+        find.descendant(
+          of: promos,
+          matching: find.byWidgetPredicate(
+            (w) => w is MmDiscountChip && w.label.replaceAll(RegExp(r'[\u00a0\u202f]'), ' ') == '−1 000 F',
+          ),
+        ),
+        findsOneWidget,
+        reason: 'remise en montant avant le nom',
+      );
       final newestStrip = find.byKey(const ValueKey('strip-newest'));
       await tester.scrollUntilVisible(newestStrip, 200, scrollable: find.byType(Scrollable).first);
       final names = [
-        for (final t in tester.widgetList<Text>(find.descendant(of: newestStrip, matching: find.byType(Text)))) t.data,
+        for (final t in tester.widgetList<Text>(find.descendant(of: newestStrip, matching: find.byType(Text))))
+          _shown(t),
       ].where((n) => n == 'Mug blanc' || n == 'T-shirt unisexe').toList();
       expect(names, ['Mug blanc', 'T-shirt unisexe'], reason: 'le plus récent d’abord');
       final best = find.byKey(const ValueKey('strip-best'));
       await tester.scrollUntilVisible(best, 200, scrollable: find.byType(Scrollable).first);
-      expect(find.descendant(of: best, matching: find.text('Mug blanc')), findsOneWidget);
+      expect(find.descendant(of: best, matching: nameText('Mug blanc')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Recommandé pour vous'),
         200,
@@ -311,7 +338,7 @@ void main() {
       await pump(tester, const ShopTab());
       List<String?> order() => tester
           .widgetList<Text>(find.byType(Text))
-          .map((t) => t.data)
+          .map(_shown)
           .where((n) => n == 'Mug blanc' || n == 'T-shirt unisexe')
           .toList();
       await tester.tap(find.byTooltip('Trier'));
@@ -339,31 +366,31 @@ void main() {
       await pump(tester, const ShopTab());
       await tester.tap(find.text('En promotion'));
       await tester.pumpAndSettle();
-      expect(find.text('Mug blanc'), findsNothing);
-      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(nameText('Mug blanc'), findsNothing);
+      expect(nameText('T-shirt unisexe'), findsOneWidget);
       await tester.tap(find.text('En promotion'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('shop-search')), 'mug');
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
-      expect(find.text('T-shirt unisexe'), findsNothing);
+      expect(nameText('T-shirt unisexe'), findsNothing);
       expect(find.text('1 article pour « mug »'), findsOneWidget);
       await tester.tap(find.byTooltip('Effacer la recherche'));
       await tester.pumpAndSettle();
-      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(nameText('T-shirt unisexe'), findsOneWidget);
     });
 
     testWidgets('Boutique lisible avec un grand texte système (×1,3), sans débordement', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pump(tester, const ShopTab());
-      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(nameText('T-shirt unisexe'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('Favori : ajout puis annulation si le réseau échoue', (tester) async {
       when(() => repo.setFavorite('p-ts', favorite: true)).thenThrow(const CatalogFailure('Connexion impossible.'));
-      await pump(tester, const ShopTab());
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
       await tester.tap(find.bySemanticsLabel('Ajouter T-shirt unisexe aux favoris'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -373,7 +400,7 @@ void main() {
 
     testWidgets('Fiche produit : couleur, tailles indisponibles barrées, prix et promotion', (tester) async {
       await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
-      expect(find.text('T-shirt unisexe'), findsOneWidget);
+      expect(nameText('T-shirt unisexe'), findsOneWidget);
       expect(find.text('Couleur : Blanc'), findsOneWidget);
       expect(find.bySemanticsLabel('Taille L, indisponible'), findsOneWidget);
       String price() => tester
@@ -382,14 +409,53 @@ void main() {
           )
           .map((t) => (t.data ?? t.textSpan?.toPlainText() ?? '').replaceAll(RegExp(r'[\s\u00a0\u202f]+'), ' ').trim())
           .join(' | ');
-      expect(price(), 'À partir de | 4 000 FCFA | 5 000 FCFA −20 %');
+      expect(price(), 'À partir de | 4 000 FCFA | 5 000 FCFA | −1 000 F');
       expect(find.text('Personnaliser'), findsNothing, reason: 'personnalisation en pause (D20)');
       await tester.tap(find.bySemanticsLabel('Noir'));
       await tester.pump();
       expect(find.text('Couleur : Noir'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Taille L'));
       await tester.pump();
-      expect(price(), '5 500 FCFA | 6 000 FCFA −8 %', reason: 'prix et promotion propres à la variante');
+      expect(price(), '5 500 FCFA | 6 000 FCFA | −500 F', reason: 'prix et promotion propres à la variante');
+    });
+
+    testWidgets('Fiche produit (lot F1) : N vendus, quantité limitée au stock, partage avec photo et lien', (
+      tester,
+    ) async {
+      when(() => repo.salesCounts()).thenAnswer((_) async => {'p-ts': 120});
+      when(() => repo.availableStock('p-ts')).thenAnswer((_) async => 2);
+      when(() => repo.display()).thenAnswer((_) async => const ShopDisplay());
+      shared = null;
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('product-sold')), findsOneWidget);
+      await tester.tap(find.byTooltip('Partager'));
+      await tester.pump();
+      expect(shared, isNotNull);
+      expect(shared!.text, contains('« T-shirt unisexe »'));
+      expect(shared!.text, endsWith('https://play.google.com/store/apps/details?id=com.fasosoft.monmood'));
+      expect(shared!.imageUrl, 'https://cdn.test/x.webp', reason: 'photo de la couleur choisie');
+      expect(find.byKey(const ValueKey('qty-max')), findsNothing);
+      await tester.ensureVisible(find.byTooltip('Augmenter la quantité'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Augmenter la quantité'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('qty-max')), findsOneWidget, reason: '2 en stock : quantité maximale atteinte');
+      final plus = find.byTooltip('Augmenter la quantité');
+      if (plus.evaluate().isNotEmpty) {
+        await tester.tap(plus, warnIfMissed: false);
+        await tester.pump();
+      }
+      expect(find.text('3'), findsNothing, reason: 'la quantité ne dépasse pas le stock');
+    });
+
+    testWidgets('Fiche produit (lot F1) : article épuisé → « Me prévenir du retour »', (tester) async {
+      when(() => repo.availableStock('p-ts')).thenAnswer((_) async => 0);
+      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
+      await tester.pump();
+      expect(find.text('Ce produit est momentanément indisponible.'), findsOneWidget);
+      expect(find.text('Commander'), findsNothing);
+      expect(find.text('Me prévenir du retour'), findsOneWidget);
     });
 
     testWidgets('Fiche produit : « Commander » ajoute l’article puis ouvre la commande', (tester) async {

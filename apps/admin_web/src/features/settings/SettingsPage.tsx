@@ -2,7 +2,21 @@ import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
-import { type CancelRule, exampleNumber, getSettings, saveSettings, type ShopSettings } from './settingsApi'
+import {
+  type CancelRule,
+  DEFAULT_APP_URL,
+  exampleNumber,
+  getSettings,
+  saveSettings,
+  sharePreview,
+  type ShopSettings,
+} from './settingsApi'
+
+type Tab = 'commandes' | 'boutique'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'commandes', label: 'Commandes et livraison' },
+  { id: 'boutique', label: 'Boutique en ligne' },
+]
 
 const CANCEL_LABELS: Record<CancelRule, string> = {
   none: 'Jamais (le client contacte la boutique)',
@@ -24,6 +38,7 @@ export function SettingsPage() {
   const [draft, setDraft] = useState<ShopSettings | null>(null)
   const form = draft ?? query.data ?? null
   const [saved, setSaved] = useState(false)
+  const [tab, setTab] = useState<Tab>('commandes')
   const save = useMutation({
     mutationFn: () => saveSettings(form!),
     onSuccess: async () => {
@@ -74,159 +89,180 @@ export function SettingsPage() {
         </p>
       )}
 
-      <div className="mm-tile mm-stack">
-        <h2>Remise des commandes</h2>
-        <label className="mm-checkbox">
-          <input
-            type="checkbox"
-            checked={form.deliveryEnabled}
-            onChange={(e) => set({ deliveryEnabled: e.target.checked })}
-          />
-          <span>Livraison proposée</span>
-        </label>
-        <label className="mm-checkbox">
-          <input
-            type="checkbox"
-            checked={form.pickupEnabled}
-            onChange={(e) => set({ pickupEnabled: e.target.checked })}
-          />
-          <span>Retrait à la boutique proposé</span>
-        </label>
-        <label className="mm-field">
-          <span>Lieu de retrait (montré au client)</span>
-          <input
-            className="mm-input"
-            value={form.pickupPlace}
-            maxLength={200}
-            placeholder="Ex. Boutique MON MOOD., Gounghin, près du marché"
-            onChange={(e) => set({ pickupPlace: e.target.value })}
-          />
-        </label>
-      </div>
+      <nav className="mm-tabs" role="tablist" aria-label="Sections des paramètres">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={tab === t.id ? 'mm-tab mm-tab--active' : 'mm-tab'}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
-      <div className="mm-tile mm-stack">
-        <h2>Frais de livraison</h2>
-        <p className="mm-muted">
-          Une ville listée prend ses frais ; les autres villes prennent les frais par défaut. Sans frais par défaut, la
-          livraison n’est proposée que dans les villes listées.
-        </p>
-        <label className="mm-field">
-          <span>Frais par défaut (FCFA, vide = pas de livraison hors des villes listées)</span>
-          <input
-            className="mm-input"
-            inputMode="numeric"
-            value={form.defaultFee}
-            onChange={(e) => set({ defaultFee: e.target.value })}
-          />
-        </label>
-        {form.cityFees.map((f, i) => (
-          <div key={i} className="mm-row">
-            <label className="mm-field">
-              <span>Ville</span>
-              <select
-                className="mm-input"
-                value={f.city}
-                onChange={(e) =>
-                  set({
-                    cityFees: form.cityFees.map((x, j) => (j === i ? { ...x, city: e.target.value } : x)),
-                  })
-                }
-              >
-                <option value="">Choisir…</option>
-                {form.cities
-                  .filter((c) => c === f.city || !used.has(c))
-                  .map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-              </select>
+      {tab === 'boutique' && <ShopDisplaySettings form={form} set={set} />}
+
+      {tab === 'commandes' && (
+        <>
+          <div className="mm-tile mm-stack">
+            <h2>Remise des commandes</h2>
+            <label className="mm-checkbox">
+              <input
+                type="checkbox"
+                checked={form.deliveryEnabled}
+                onChange={(e) => set({ deliveryEnabled: e.target.checked })}
+              />
+              <span>Livraison proposée</span>
+            </label>
+            <label className="mm-checkbox">
+              <input
+                type="checkbox"
+                checked={form.pickupEnabled}
+                onChange={(e) => set({ pickupEnabled: e.target.checked })}
+              />
+              <span>Retrait à la boutique proposé</span>
             </label>
             <label className="mm-field">
-              <span>Frais (FCFA)</span>
+              <span>Lieu de retrait (montré au client)</span>
+              <input
+                className="mm-input"
+                value={form.pickupPlace}
+                maxLength={200}
+                placeholder="Ex. Boutique MON MOOD., Gounghin, près du marché"
+                onChange={(e) => set({ pickupPlace: e.target.value })}
+              />
+            </label>
+          </div>
+
+          <div className="mm-tile mm-stack">
+            <h2>Frais de livraison</h2>
+            <p className="mm-muted">
+              Une ville listée prend ses frais ; les autres villes prennent les frais par défaut. Sans frais par défaut,
+              la livraison n’est proposée que dans les villes listées.
+            </p>
+            <label className="mm-field">
+              <span>Frais par défaut (FCFA, vide = pas de livraison hors des villes listées)</span>
               <input
                 className="mm-input"
                 inputMode="numeric"
-                value={f.fee}
-                onChange={(e) =>
-                  set({
-                    cityFees: form.cityFees.map((x, j) => (j === i ? { ...x, fee: e.target.value } : x)),
-                  })
-                }
+                value={form.defaultFee}
+                onChange={(e) => set({ defaultFee: e.target.value })}
               />
             </label>
-            <button
-              type="button"
-              className="mm-button mm-button--ghost"
-              aria-label={`Retirer ${f.city || 'cette ville'}`}
-              onClick={() => set({ cityFees: form.cityFees.filter((_, j) => j !== i) })}
-            >
-              Retirer
-            </button>
+            {form.cityFees.map((f, i) => (
+              <div key={i} className="mm-row">
+                <label className="mm-field">
+                  <span>Ville</span>
+                  <select
+                    className="mm-input"
+                    value={f.city}
+                    onChange={(e) =>
+                      set({
+                        cityFees: form.cityFees.map((x, j) => (j === i ? { ...x, city: e.target.value } : x)),
+                      })
+                    }
+                  >
+                    <option value="">Choisir…</option>
+                    {form.cities
+                      .filter((c) => c === f.city || !used.has(c))
+                      .map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label className="mm-field">
+                  <span>Frais (FCFA)</span>
+                  <input
+                    className="mm-input"
+                    inputMode="numeric"
+                    value={f.fee}
+                    onChange={(e) =>
+                      set({
+                        cityFees: form.cityFees.map((x, j) => (j === i ? { ...x, fee: e.target.value } : x)),
+                      })
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="mm-button mm-button--ghost"
+                  aria-label={`Retirer ${f.city || 'cette ville'}`}
+                  onClick={() => set({ cityFees: form.cityFees.filter((_, j) => j !== i) })}
+                >
+                  Retirer
+                </button>
+              </div>
+            ))}
+            <div>
+              <button
+                type="button"
+                className="mm-button mm-button--secondary"
+                onClick={() => set({ cityFees: [...form.cityFees, { city: '', fee: '' }] })}
+              >
+                + Ajouter une ville
+              </button>
+            </div>
           </div>
-        ))}
-        <div>
-          <button
-            type="button"
-            className="mm-button mm-button--secondary"
-            onClick={() => set({ cityFees: [...form.cityFees, { city: '', fee: '' }] })}
-          >
-            + Ajouter une ville
-          </button>
-        </div>
-      </div>
 
-      <div className="mm-tile mm-stack">
-        <h2>Contact</h2>
-        <label className="mm-field">
-          <span>Numéro WhatsApp de la boutique (bouton « Contacter la boutique »)</span>
-          <input
-            className="mm-input"
-            value={form.whatsapp}
-            placeholder="+22670000000"
-            onChange={(e) => set({ whatsapp: e.target.value })}
-          />
-        </label>
-      </div>
+          <div className="mm-tile mm-stack">
+            <h2>Contact</h2>
+            <label className="mm-field">
+              <span>Numéro WhatsApp de la boutique (bouton « Contacter la boutique »)</span>
+              <input
+                className="mm-input"
+                value={form.whatsapp}
+                placeholder="+22670000000"
+                onChange={(e) => set({ whatsapp: e.target.value })}
+              />
+            </label>
+          </div>
 
-      <div className="mm-tile mm-stack">
-        <h2>Annulation par le client</h2>
-        {(Object.keys(CANCEL_LABELS) as CancelRule[]).map((k) => (
-          <label key={k} className="mm-checkbox">
-            <input type="radio" name="cancel" checked={form.cancel === k} onChange={() => set({ cancel: k })} />
-            <span>{CANCEL_LABELS[k]}</span>
-          </label>
-        ))}
-      </div>
+          <div className="mm-tile mm-stack">
+            <h2>Annulation par le client</h2>
+            {(Object.keys(CANCEL_LABELS) as CancelRule[]).map((k) => (
+              <label key={k} className="mm-checkbox">
+                <input type="radio" name="cancel" checked={form.cancel === k} onChange={() => set({ cancel: k })} />
+                <span>{CANCEL_LABELS[k]}</span>
+              </label>
+            ))}
+          </div>
 
-      <div className="mm-tile mm-stack">
-        <h2>Numéro de commande</h2>
-        <div className="mm-row">
-          <label className="mm-field">
-            <span>Préfixe</span>
-            <input
-              className="mm-input"
-              value={form.prefix}
-              maxLength={8}
-              onChange={(e) => set({ prefix: e.target.value.toUpperCase() })}
-            />
-          </label>
-          <label className="mm-field">
-            <span>Chiffres</span>
-            <input
-              className="mm-input"
-              type="number"
-              min={4}
-              max={10}
-              value={form.digits}
-              onChange={(e) => set({ digits: Number(e.target.value) })}
-            />
-          </label>
-        </div>
-        <p className="mm-muted">
-          Exemple : {exampleNumber(form.prefix, form.digits)} (les numéros déjà attribués ne changent pas).
-        </p>
-      </div>
+          <div className="mm-tile mm-stack">
+            <h2>Numéro de commande</h2>
+            <div className="mm-row">
+              <label className="mm-field">
+                <span>Préfixe</span>
+                <input
+                  className="mm-input"
+                  value={form.prefix}
+                  maxLength={8}
+                  onChange={(e) => set({ prefix: e.target.value.toUpperCase() })}
+                />
+              </label>
+              <label className="mm-field">
+                <span>Chiffres</span>
+                <input
+                  className="mm-input"
+                  type="number"
+                  min={4}
+                  max={10}
+                  value={form.digits}
+                  onChange={(e) => set({ digits: Number(e.target.value) })}
+                />
+              </label>
+            </div>
+            <p className="mm-muted">
+              Exemple : {exampleNumber(form.prefix, form.digits)} (les numéros déjà attribués ne changent pas).
+            </p>
+          </div>
+        </>
+      )}
 
       <div>
         <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
@@ -234,5 +270,130 @@ export function SettingsPage() {
         </button>
       </div>
     </section>
+  )
+}
+
+/** Boutique en ligne (lot F1, maquette FP-W-Reglages) : remise, ventes, partage, quantité. */
+function ShopDisplaySettings({ form, set }: { form: ShopSettings; set: (patch: Partial<ShopSettings>) => void }) {
+  const example = (label: string) => (
+    <span className="st-off-example">
+      <b className="st-off-chip">{label}</b> T-shirt Burkina Fière
+    </span>
+  )
+  return (
+    <div className="st-settings-grid">
+      <div className="mm-tile mm-stack">
+        <h2>Affichage des promotions</h2>
+        <label className="mm-checkbox">
+          <input
+            type="radio"
+            name="discount"
+            checked={form.discountAsAmount}
+            onChange={() => set({ discountAsAmount: true })}
+          />
+          <span>Montant de la réduction (ce que le client économise) {example('−1 000 F')}</span>
+        </label>
+        <label className="mm-checkbox">
+          <input
+            type="radio"
+            name="discount"
+            checked={!form.discountAsAmount}
+            onChange={() => set({ discountAsAmount: false })}
+          />
+          <span>Pourcentage {example('−20 %')}</span>
+        </label>
+        <p className="mm-muted">S’applique partout : cartes de l’accueil (avant le nom), fiche article, recherche.</p>
+      </div>
+
+      <div className="mm-tile mm-stack">
+        <h2>Nombre de ventes</h2>
+        <label className="mm-field">
+          <span>Afficher « N vendus » à partir de (ventes)</span>
+          <input
+            className="mm-input"
+            inputMode="numeric"
+            value={form.salesMin}
+            onChange={(e) => set({ salesMin: e.target.value })}
+          />
+        </label>
+        <label className="mm-checkbox">
+          <input
+            type="checkbox"
+            checked={form.salesOnProduct}
+            onChange={(e) => set({ salesOnProduct: e.target.checked })}
+          />
+          <span>Sur la fiche article</span>
+        </label>
+        <label className="mm-checkbox">
+          <input
+            type="checkbox"
+            checked={form.salesOnCards}
+            onChange={(e) => set({ salesOnCards: e.target.checked })}
+          />
+          <span>Sur les cartes</span>
+        </label>
+        <p className="mm-muted">
+          Compté sur les commandes réelles non annulées. En dessous du seuil, rien n’est affiché.
+        </p>
+      </div>
+
+      <div className="mm-tile mm-stack">
+        <h2>Partage d’un article</h2>
+        <label className="mm-field">
+          <span>
+            Message (repères : {'{nom}'}, {'{prix}'}, {'{ancien_prix}'}, {'{lien}'})
+          </span>
+          <input
+            className="mm-input"
+            maxLength={200}
+            value={form.shareMessage}
+            onChange={(e) => set({ shareMessage: e.target.value })}
+          />
+        </label>
+        <label className="mm-field">
+          <span>Lien de l’application (vide = message sans lien)</span>
+          <input
+            className="mm-input"
+            maxLength={200}
+            value={form.appUrl}
+            placeholder={DEFAULT_APP_URL}
+            onChange={(e) => set({ appUrl: e.target.value })}
+          />
+        </label>
+        <p className="mm-muted" data-testid="share-preview">
+          Aperçu : {sharePreview(form.shareMessage, form.appUrl)}
+        </p>
+        <p className="mm-muted">La photo de la couleur choisie part avec le message.</p>
+      </div>
+
+      <div className="mm-tile mm-stack">
+        <h2>Quantité</h2>
+        <label className="mm-checkbox">
+          <input
+            type="checkbox"
+            checked={form.limitToStock}
+            onChange={(e) => set({ limitToStock: e.target.checked })}
+          />
+          <span>Limiter la quantité au stock disponible</span>
+        </label>
+        <label className="mm-field">
+          <span>Maximum par commande et par article (0 = sans maximum)</span>
+          <input
+            className="mm-input"
+            inputMode="numeric"
+            value={form.maxQty}
+            onChange={(e) => set({ maxQty: e.target.value })}
+          />
+        </label>
+        <label className="mm-checkbox">
+          <input
+            type="checkbox"
+            checked={form.lowStockNote}
+            onChange={(e) => set({ lowStockNote: e.target.checked })}
+          />
+          <span>Indiquer « Plus que N en stock » sous le seuil d’alerte de l’article</span>
+        </label>
+      </div>
+    </div>
   )
 }

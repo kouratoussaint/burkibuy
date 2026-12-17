@@ -25,6 +25,7 @@ import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
+import 'product_share.dart';
 import 'product_v2_widgets.dart';
 
 /// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
@@ -162,6 +163,20 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     final shownVariant = selectedVariant ?? (sizes.isEmpty ? variant : null);
     final shownPrice = shownVariant == null ? product.fromPrice(now) : product.priceOf(shownVariant, now);
     final forSale = template == null && product.isForSale;
+    final display = shopDisplay(ref);
+    // Quantité plafonnée au stock disponible (si la boutique l'a choisi) et au maximum par article (lot F1).
+    final available = forSale && display.limitToStock ? ref.watch(availableStockProvider(product.id)).value : null;
+    final maxQty = display.maxQuantity(available);
+    final soldOut = available != null && available <= 0;
+    final quantity = _quantity.clamp(1, maxQty < 1 ? 1 : maxQty);
+    final atMax = forSale && maxQty < 999 && quantity >= maxQty && !soldOut;
+    final sold = display.soldShown(ref.watch(salesCountsProvider).value?[product.id], product: true);
+    final discount = shownPrice == null ? null : display.discountLabel(shownPrice.current, shownPrice.regular);
+    final unavailableSizes = [
+      if (color != null)
+        for (final s in sizes)
+          if (!product.isSizeAvailable(s, color: color)) s,
+    ];
     Future<void> buy({required bool checkout}) async {
       final v = chosenVariant();
       if (v == null) return;
@@ -173,7 +188,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       try {
         await ref
             .read(cartRepositoryProvider)
-            .addArticle(productId: product.id, lines: [(variantId: v.id, quantity: _quantity)]);
+            .addArticle(productId: product.id, lines: [(variantId: v.id, quantity: quantity)]);
         ref.invalidate(cartProvider);
         if (!context.mounted) return;
         if (checkout) {
@@ -253,14 +268,25 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                       _RoundButton(
                         icon: Icons.share_outlined,
                         tooltip: 'Partager',
-                        onPressed: () => ref.read(externalLinkLauncherProvider)(
-                          Uri.https('wa.me', '/', {
-                            'text': 'Regarde « ${product.name} » sur MON MOOD. : l\'application de la boutique.',
-                          }),
-                        ),
+                        onPressed: () {
+                          final photo = images.isEmpty
+                              ? product.thumbPath
+                              : images[_page.clamp(0, images.length - 1)].path;
+                          unawaited(
+                            ref.read(productSharerProvider)(
+                              subject: product.name,
+                              imageUrl: photo == null ? null : ref.read(shopRepositoryProvider).publicUrl(photo),
+                              text: display.shareText(
+                                name: product.name,
+                                price: shownPrice == null ? '' : '${mmAmount(shownPrice.current)} FCFA',
+                                oldPrice: shownPrice != null && shownPrice.onPromo
+                                    ? '${mmAmount(shownPrice.regular)} FCFA'
+                                    : null,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                      const SizedBox(width: MmSpace.s2),
-                      FavoriteButton(product: product, onTile: false),
                       const SizedBox(width: MmSpace.s2),
                       _RoundButton(
                         icon: Icons.shopping_cart_outlined,
@@ -273,7 +299,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ),
                 if (images.length > 1)
                   Positioned(
-                    right: MmSpace.s3,
+                    left: MmSpace.s3,
                     bottom: MmSpace.s3,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -287,6 +313,12 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                       ),
                     ),
                   ),
+                // Favori en bas à droite de la photo (maquette FP-M-Fiche).
+                Positioned(
+                  right: MmSpace.s2,
+                  bottom: MmSpace.s2,
+                  child: FavoriteButton(product: product),
+                ),
               ],
             ),
           ),
@@ -304,9 +336,22 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 price: shownPrice,
                 fromPrefix: shownVariant == null && product.hasVariablePrice,
                 large: true,
+                discount: discount,
               ),
             Text(product.name, style: text.titleLarge?.copyWith(height: 1.3)),
-            if (rating != null) RatingBadge(summary: rating, large: true),
+            if (rating != null || sold != null)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (rating != null) RatingBadge(summary: rating, large: true),
+                  if (sold != null)
+                    Text(
+                      '${rating != null ? ' · ' : ''}${mmAmount(sold)} vendus',
+                      key: const ValueKey('product-sold'),
+                      style: text.bodyMedium?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w700),
+                    ),
+                ],
+              ),
           ]),
           if (widget.templateId != null)
             Padding(
@@ -400,12 +445,18 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                     ),
                 ],
               ),
+              if (unavailableSizes.isNotEmpty && unavailableSizes.length < sizes.length)
+                Text(
+                  '${_joinFr(unavailableSizes)} indisponible${unavailableSizes.length > 1 ? 's' : ''} en $color',
+                  style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+                ),
             ],
-            if (forSale) LowStockNote(productId: product.id, variantId: selectedVariant?.id),
+            if (forSale && display.lowStockNote && !atMax)
+              LowStockNote(productId: product.id, variantId: selectedVariant?.id),
             if (variant?.material != null) Text('Matière : ${variant!.material}', style: text.bodySmall),
             if (selectedVariant != null && !selectedVariant.available)
               const MmBanner(kind: MmBannerKind.warning, message: 'Cette combinaison est momentanément indisponible.'),
-            if (!product.hasAvailableVariant && product.variants.isNotEmpty)
+            if ((!product.hasAvailableVariant || soldOut) && product.variants.isNotEmpty)
               const MmBanner(kind: MmBannerKind.warning, message: 'Ce produit est momentanément indisponible.'),
             if (forSale)
               Row(
@@ -413,8 +464,41 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   Expanded(
                     child: Text('Quantité', style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
                   ),
-                  QuantityStepper(value: _quantity, onChanged: (q) => setState(() => _quantity = q), max: 999),
+                  QuantityStepper(
+                    value: quantity,
+                    onChanged: soldOut ? null : (q) => setState(() => _quantity = q),
+                    max: maxQty < 1 ? 1 : maxQty,
+                  ),
                 ],
+              ),
+            if (atMax)
+              Container(
+                key: const ValueKey('qty-max'),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(10)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline, size: 18, color: MmColors.discount),
+                    const SizedBox(width: MmSpace.s2),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: available != null && maxQty == available
+                              ? [
+                                  TextSpan(
+                                    text: 'Plus que $available en stock',
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                  const TextSpan(text: ' : vous avez atteint la quantité disponible.'),
+                                ]
+                              : [TextSpan(text: '$maxQty au plus par commande pour cet article.')],
+                        ),
+                        style: text.bodySmall?.copyWith(color: MmColors.ink),
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ]),
           if (forSale)
@@ -466,7 +550,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       ),
       bottomNavigationBar: MmActionBar(
         children: [
-          if (template == null && forSale && !canAct && product.variants.isNotEmpty)
+          if (template == null && forSale && (!canAct || soldOut) && product.variants.isNotEmpty)
             BackInStockButton(product: product, variantId: selectedVariant?.id)
           else if (template == null) ...[
             if (forSale || !personalization)
@@ -521,6 +605,10 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     );
   }
 }
+
+/// « XL », « XL et XXL », « L, XL et XXL ».
+String _joinFr(List<String> items) =>
+    items.length < 2 ? items.join() : '${items.sublist(0, items.length - 1).join(', ')} et ${items.last}';
 
 /// Modèle choisi : aperçu de la version publiée, nom, réglage D12.
 class _TemplateTile extends StatelessWidget {
@@ -583,10 +671,11 @@ class _SizeChip extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minWidth: MmSizes.touchTarget, minHeight: MmSizes.touchTarget - 8),
           padding: const EdgeInsets.symmetric(horizontal: MmSpace.s3),
+          // Indisponible : grisée, sans rayure (maquette FP-M-Fiche).
           decoration: BoxDecoration(
-            color: selected ? MmColors.ink : MmColors.tile,
+            color: selected ? MmColors.ink : (available ? MmColors.tile : MmColors.surfaceMuted),
             borderRadius: BorderRadius.circular(MmRadius.md),
-            border: Border.all(color: selected ? MmColors.ink : MmColors.border),
+            border: Border.all(color: selected ? MmColors.ink : (available ? MmColors.border : MmColors.surfaceMuted)),
           ),
           // Center à facteurs 1 : la pastille garde la taille de son texte (pas toute la largeur).
           child: Center(
@@ -599,7 +688,6 @@ class _SizeChip extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? Colors.white : (available ? MmColors.ink : MmColors.disabled),
-                  decoration: available ? null : TextDecoration.lineThrough,
                 ),
               ),
             ),
@@ -645,7 +733,11 @@ class FavoritesPage extends ConsumerWidget {
                 SliverToBoxAdapter(child: PriceAlertsSwitch(productIds: [for (final p in products) p.id])),
                 SliverPadding(
                   padding: const EdgeInsets.all(MmSizes.pageGutter),
-                  sliver: ProductGrid(products: products, onOpen: (p) => context.push(ProductPage.routeFor(p.id))),
+                  sliver: ProductGrid(
+                    products: products,
+                    showFavorite: true,
+                    onOpen: (p) => context.push(ProductPage.routeFor(p.id)),
+                  ),
                 ),
               ],
             ),
