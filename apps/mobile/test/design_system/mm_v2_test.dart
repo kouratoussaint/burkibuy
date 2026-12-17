@@ -35,10 +35,12 @@ void main() {
 
     testWidgets('montant, devise, ancien prix et remise ; deux lignes', (tester) async {
       final semantics = tester.ensureSemantics();
-      await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000));
-      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA | 5 000 FCFA −20 %');
+      await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000, discount: '−1 000 F'));
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA | 5 000 FCFA −1 000 F');
       expect(find.bySemanticsLabel(RegExp(r'^4.000 francs CFA$')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp(r'^Au lieu de 5.000 francs CFA, moins 20 pour cent$')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Au lieu de 5.000 francs CFA, remise −1 000 F$')), findsOneWidget);
+      await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000));
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA | 5 000 FCFA', reason: 'carte : remise avant le nom');
       semantics.dispose();
     });
 
@@ -62,12 +64,14 @@ void main() {
   group('Ligne note et ventes', () {
     Future<void> pumpLine(WidgetTester tester, Widget w) => tester.pumpWidget(MaterialApp(home: Scaffold(body: w)));
 
-    testWidgets('ventes affichées à partir de 10 seulement (Q2)', (tester) async {
+    testWidgets('ventes affichées seulement quand le réglage les laisse passer (seuil filtré en amont)', (
+      tester,
+    ) async {
       await pumpLine(tester, const MmRatingLine(average: 4.6, sold: 120));
       expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' 4,6 · 120 vendus'));
-      await pumpLine(tester, const MmRatingLine(average: 4.6, sold: 9));
+      await pumpLine(tester, const MmRatingLine(average: 4.6));
       expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' 4,6'));
-      await pumpLine(tester, const MmRatingLine(sold: 9));
+      await pumpLine(tester, const MmRatingLine());
       expect(find.byType(Text), findsNothing);
       expect(tester.getSize(find.byType(MmRatingLine)).height, greaterThan(0), reason: 'hauteur réservée');
     });

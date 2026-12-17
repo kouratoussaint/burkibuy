@@ -37,7 +37,8 @@ enum MmPriceSize {
   final double currency;
 }
 
-/// Prix v2 : « 4 000 FCFA » (montant en gras, devise plus petite) ; dessous, l'ancien prix barré et la remise.
+/// Prix v2 : « 4 000 FCFA » (montant en gras, devise plus petite) ; dessous, l'ancien prix barré et la remise
+/// ([discount], « −1 000 F » ou « −20 % » selon le réglage de la boutique ; rien si null).
 /// La seconde ligne est réservée même sans promotion, pour aligner les cartes. Le montant réduit sa taille plutôt
 /// que d'être coupé.
 class MmPrice extends StatelessWidget {
@@ -49,9 +50,13 @@ class MmPrice extends StatelessWidget {
     this.size = MmPriceSize.card,
     this.reserveSecondLine = true,
     this.inline = false,
+    this.discount,
   });
 
   final int current;
+
+  /// Remise affichée après l'ancien prix (pastille orange sur la fiche) ; null : pas de remise affichée.
+  final String? discount;
 
   /// Prix habituel ; une promotion s'affiche quand il est supérieur à [current].
   final int? regular;
@@ -65,7 +70,6 @@ class MmPrice extends StatelessWidget {
   final bool inline;
 
   bool get onPromo => regular != null && regular! > current;
-  int get discountPercent => onPromo ? (((regular! - current) / regular!) * 100).round() : 0;
 
   /// Hauteur totale (deux lignes), pour réserver la place dans une carte.
   static double extent(BuildContext context, {MmPriceSize size = MmPriceSize.card}) =>
@@ -114,24 +118,27 @@ class MmPrice extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: '${mmAmount(regular!)} FCFA',
+                  text: '${mmAmount(regular!)} FCFA',
                   style: const TextStyle(color: MmColors.inkMuted, decoration: TextDecoration.lineThrough),
                 ),
-                TextSpan(
-                  text: '  −$discountPercent %',
-                  style: const TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
-                ),
+                if (discount != null && !inline)
+                  TextSpan(
+                    text: '  $discount',
+                    style: const TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
+                  ),
               ],
             ),
-            style: const TextStyle(fontSize: 12, height: 1.3),
+            style: TextStyle(fontSize: inline ? 14 : 12, height: 1.3),
             maxLines: 1,
             overflow: TextOverflow.fade,
             softWrap: false,
-            semanticsLabel: 'Au lieu de ${mmAmount(regular!)} francs CFA, moins $discountPercent pour cent',
+            semanticsLabel:
+                'Au lieu de ${mmAmount(regular!)} francs CFA${discount == null ? '' : ', remise $discount'}',
           )
         : null;
+    final chip = onPromo && inline && discount != null ? MmDiscountChip(label: discount!, large: true) : null;
     if (inline) {
-      return Wrap(spacing: MmSpace.s2, crossAxisAlignment: WrapCrossAlignment.center, children: [main, ?second]);
+      return Wrap(spacing: MmSpace.s2, crossAxisAlignment: WrapCrossAlignment.center, children: [main, ?second, ?chip]);
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -151,13 +158,33 @@ class MmPrice extends StatelessWidget {
   }
 }
 
+/// Pastille orange de remise (« −1 000 F » ou « −20 % »), texte #111827 sur orange (D2).
+class MmDiscountChip extends StatelessWidget {
+  const MmDiscountChip({super.key, required this.label, this.large = false});
+
+  final String label;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(horizontal: large ? 7 : 5, vertical: large ? 2 : 1),
+    decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(large ? 6 : 5)),
+    child: Text(
+      label,
+      maxLines: 1,
+      softWrap: false,
+      style: TextStyle(fontSize: large ? 13 : 11, height: 1.3, fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+    ),
+  );
+}
+
 /// « ★ 4,6 · 120 vendus » ; vide (mais de même hauteur) quand il n'y a ni note ni ventes affichables.
 class MmRatingLine extends StatelessWidget {
   const MmRatingLine({super.key, this.average, this.sold, this.reserve = true});
 
   final double? average;
 
-  /// Ventes, affichées à partir de 10 (Q2 du plan du jalon 10).
+  /// Ventes déjà filtrées par le réglage de la boutique (seuil, cartes ou fiche) ; null : non affichées.
   final int? sold;
   final bool reserve;
 
@@ -181,7 +208,7 @@ class MmRatingLine extends StatelessWidget {
           ),
         );
     }
-    if (sold != null && sold! >= 10) {
+    if (sold != null) {
       parts.add(TextSpan(text: '${parts.isEmpty ? '' : ' · '}${mmAmount(sold!)} vendus'));
     }
     if (parts.isEmpty) return reserve ? SizedBox(height: extent(context)) : const SizedBox.shrink();

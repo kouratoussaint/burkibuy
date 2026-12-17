@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { SettingsPage } from './SettingsPage'
-import { exampleNumber, parseAmount } from './settingsApi'
+import { DEFAULT_SHARE_MESSAGE, exampleNumber, parseAmount, sharePreview } from './settingsApi'
 
 const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
@@ -45,6 +45,15 @@ const base = {
   prefix: 'MM-',
   digits: 6,
   cities: ['Ouagadougou', 'Bobo-Dioulasso', 'Koudougou'],
+  discountAsAmount: true,
+  salesMin: '10',
+  salesOnCards: true,
+  salesOnProduct: true,
+  shareMessage: DEFAULT_SHARE_MESSAGE,
+  appUrl: 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood',
+  limitToStock: true,
+  maxQty: '0',
+  lowStockNote: true,
 }
 
 describe('Paramètres (lot 8.1)', () => {
@@ -96,5 +105,32 @@ describe('Paramètres (lot 8.1)', () => {
       }),
     )
     expect(await screen.findByText('Paramètres enregistrés.')).toBeInTheDocument()
+  })
+
+  it('aperçu du message de partage', () => {
+    expect(sharePreview(DEFAULT_SHARE_MESSAGE, 'https://x.test/app')).toBe(
+      'Regarde « T-shirt Burkina Fière » sur MON MOOD. : 4 000 FCFA. https://x.test/app',
+    )
+    expect(sharePreview('{nom} à {prix} {lien}', '')).toBe('T-shirt Burkina Fière à 4 000 FCFA')
+  })
+
+  it('Boutique en ligne (lot F1) : remise en pourcentage, seuil des ventes, maximum par article', async () => {
+    permissions.add('settings.manage')
+    renderPage()
+    fireEvent.click(await screen.findByRole('tab', { name: 'Boutique en ligne' }))
+    expect(screen.getByRole('heading', { name: 'Affichage des promotions' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: /Pourcentage/ }))
+    fireEvent.change(screen.getByLabelText(/Afficher « N vendus » à partir de/), { target: { value: '5' } })
+    fireEvent.change(screen.getByLabelText(/Maximum par commande et par article/), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sur les cartes' }))
+    expect(screen.getByTestId('share-preview')).toHaveTextContent('com.fasosoft.monmood')
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
+    await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
+    expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({
+      discountAsAmount: false,
+      salesMin: '5',
+      maxQty: '3',
+      salesOnCards: false,
+    })
   })
 })

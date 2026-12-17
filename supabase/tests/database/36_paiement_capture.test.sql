@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(13);
+-- Stock non testé ici : la limite de quantité au stock (lot F1) est vérifiée dans 51_fiche_v6.
+update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'caisse@test.bf'),

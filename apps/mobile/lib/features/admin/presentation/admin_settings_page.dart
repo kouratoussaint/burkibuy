@@ -11,6 +11,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
+import '../../catalog/domain/shop_display.dart';
 import '../data/settings_repository.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -70,12 +71,22 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late final Map<String, int> _fees = {...widget.initial.cityFees};
   late CancelRule _cancel = widget.initial.cancel;
   late int _digits = widget.initial.digits;
+  // Boutique en ligne (lot F1, maquette FP-W-Reglages).
+  late bool _asAmount = widget.initial.display.discountAsAmount;
+  late final _salesMin = TextEditingController(text: '${widget.initial.display.salesBadgeMin}');
+  late bool _salesCards = widget.initial.display.salesOnCards;
+  late bool _salesProduct = widget.initial.display.salesOnProduct;
+  late final _shareMessage = TextEditingController(text: widget.initial.display.shareMessage);
+  late final _appUrl = TextEditingController(text: widget.initial.display.appUrl);
+  late bool _limitStock = widget.initial.display.limitToStock;
+  late final _maxQty = TextEditingController(text: '${widget.initial.display.maxQtyPerItem}');
+  late bool _lowNote = widget.initial.display.lowStockNote;
   bool _saving = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_place, _whatsapp, _defaultFee, _prefix]) {
+    for (final c in [_place, _whatsapp, _defaultFee, _prefix, _salesMin, _shareMessage, _appUrl, _maxQty]) {
       c.dispose();
     }
     super.dispose();
@@ -103,6 +114,20 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       setState(() => _error = 'Frais par défaut : un montant entier en FCFA, ou vide.');
       return;
     }
+    final salesMin = _amount(_salesMin.text);
+    final maxQty = _amount(_maxQty.text) ?? 0;
+    final url = _appUrl.text.trim();
+    final invalid = salesMin == null
+        ? 'Nombre de ventes : un nombre entier (0 ou plus).'
+        : _maxQty.text.trim().isNotEmpty && _amount(_maxQty.text) == null
+        ? 'Maximum par article : un nombre entier (0 = sans maximum).'
+        : url.isNotEmpty && !RegExp(r'^https://\S+$').hasMatch(url)
+        ? 'Lien de l’application : une adresse https://…'
+        : null;
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -122,6 +147,17 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               prefix: _prefix.text,
               digits: _digits,
               cities: widget.initial.cities,
+              display: ShopDisplay(
+                discountAsAmount: _asAmount,
+                salesBadgeMin: salesMin!,
+                salesOnCards: _salesCards,
+                salesOnProduct: _salesProduct,
+                shareMessage: _shareMessage.text,
+                appUrl: url,
+                limitToStock: _limitStock,
+                maxQtyPerItem: maxQty,
+                lowStockNote: _lowNote,
+              ),
             ),
           );
       if (mounted) MmToast.show(context, 'Paramètres enregistrés.', kind: MmBannerKind.success);
@@ -276,6 +312,119 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                     ],
                   ),
                   Text('Exemple : $example (les numéros déjà attribués ne changent pas).', style: muted),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s5),
+              Text('Boutique en ligne', style: text.titleLarge),
+              const SizedBox(height: MmSpace.s3),
+              MmTile(
+                title: 'Affichage des promotions',
+                icon: Icons.sell_outlined,
+                children: [
+                  RadioGroup<bool>(
+                    groupValue: _asAmount,
+                    onChanged: (v) => setState(() => _asAmount = v ?? _asAmount),
+                    child: const Column(
+                      children: [
+                        RadioListTile<bool>(
+                          key: ValueKey('discount-amount'),
+                          contentPadding: EdgeInsets.zero,
+                          value: true,
+                          activeColor: MmColors.primary,
+                          title: Text('Montant de la réduction (−1 000 F)'),
+                        ),
+                        RadioListTile<bool>(
+                          key: ValueKey('discount-percent'),
+                          contentPadding: EdgeInsets.zero,
+                          value: false,
+                          activeColor: MmColors.primary,
+                          title: Text('Pourcentage (−20 %)'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text('Cartes de l’accueil (avant le nom), fiche article, recherche.', style: muted),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s3),
+              MmTile(
+                title: 'Nombre de ventes',
+                icon: Icons.bar_chart,
+                children: [
+                  MmTextField(
+                    key: const ValueKey('sales-min'),
+                    label: 'Afficher « N vendus » à partir de (ventes)',
+                    controller: _salesMin,
+                    keyboardType: TextInputType.number,
+                    showLabelAbove: true,
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Sur la fiche article'),
+                    value: _salesProduct,
+                    activeTrackColor: MmColors.success,
+                    onChanged: (v) => setState(() => _salesProduct = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Sur les cartes'),
+                    value: _salesCards,
+                    activeTrackColor: MmColors.success,
+                    onChanged: (v) => setState(() => _salesCards = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s3),
+              MmTile(
+                title: 'Partage d’un article',
+                icon: Icons.share_outlined,
+                children: [
+                  MmTextField(
+                    label: 'Message ({nom}, {prix}, {ancien_prix}, {lien})',
+                    controller: _shareMessage,
+                    maxLines: 2,
+                    showLabelAbove: true,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  MmTextField(
+                    label: 'Lien de l’application (vide = sans lien)',
+                    hint: ShopDisplay.defaultAppUrl,
+                    controller: _appUrl,
+                    keyboardType: TextInputType.url,
+                    showLabelAbove: true,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  Text(
+                    'Aperçu : ${ShopDisplay(shareMessage: _shareMessage.text, appUrl: _appUrl.text).shareText(name: 'T-shirt Burkina Fière', price: '4 000 FCFA', oldPrice: '5 000 FCFA')}',
+                    style: muted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s3),
+              MmTile(
+                title: 'Quantité',
+                icon: Icons.shopping_cart_outlined,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Limiter la quantité au stock disponible'),
+                    value: _limitStock,
+                    activeTrackColor: MmColors.success,
+                    onChanged: (v) => setState(() => _limitStock = v),
+                  ),
+                  MmTextField(
+                    label: 'Maximum par commande et par article (0 = sans maximum)',
+                    controller: _maxQty,
+                    keyboardType: TextInputType.number,
+                    showLabelAbove: true,
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Indiquer « Plus que N en stock » sous le seuil d’alerte'),
+                    value: _lowNote,
+                    activeTrackColor: MmColors.success,
+                    onChanged: (v) => setState(() => _lowNote = v),
+                  ),
                 ],
               ),
             ],

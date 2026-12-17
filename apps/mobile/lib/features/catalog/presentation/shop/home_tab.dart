@@ -140,7 +140,12 @@ class HomeTab extends ConsumerWidget {
           child: IllustratedCategories(catalog: catalog, onOpen: onOpenShop),
         ),
       if (promos.isNotEmpty) ...[
-        FlashBanner(promos: promos, now: now, onTap: () => openFilter(const ShopFilter(promoOnly: true))),
+        FlashBanner(
+          promos: promos,
+          now: now,
+          discountAsAmount: shopDisplay(ref).discountAsAmount,
+          onTap: () => openFilter(const ShopFilter(promoOnly: true)),
+        ),
         _WhiteSection(
           title: 'Ventes flash',
           onSeeAll: () => openFilter(const ShopFilter(promoOnly: true)),
@@ -312,9 +317,18 @@ class _Header extends StatelessWidget {
 /// Bannière orange « Ventes flash » : plus forte réduction en cours et, si une promotion a une date de fin,
 /// compte à rebours jusqu'à la plus proche (texte #111827 sur orange, D2).
 class FlashBanner extends StatefulWidget {
-  const FlashBanner({super.key, required this.promos, required this.now, required this.onTap});
+  const FlashBanner({
+    super.key,
+    required this.promos,
+    required this.now,
+    required this.onTap,
+    this.discountAsAmount = true,
+  });
 
   final List<ShopProduct> promos;
+
+  /// Remise annoncée en montant (« −1 000 F ») ou en pourcentage (réglage de la boutique).
+  final bool discountAsAmount;
   final DateTime now;
   final VoidCallback onTap;
 
@@ -356,13 +370,14 @@ class _FlashBannerState extends State<FlashBanner> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // Plus forte remise de la sélection, en montant ou en pourcentage selon le réglage de la boutique.
+    final asAmount = widget.discountAsAmount;
     var maxOff = 0;
     for (final p in widget.promos) {
-      final price = p.fromPrice(_now);
-      if (price != null && price.discountPercent > maxOff) maxOff = price.discountPercent;
-      for (final v in p.variants) {
-        final vp = p.priceOf(v, _now);
-        if (vp != null && vp.discountPercent > maxOff) maxOff = vp.discountPercent;
+      for (final price in [p.fromPrice(_now), for (final v in p.variants) p.priceOf(v, _now)]) {
+        if (price == null || !price.onPromo) continue;
+        final off = asAmount ? price.regular - price.current : price.discountPercent;
+        if (off > maxOff) maxOff = off;
       }
     }
     final ends = _endsAt;
@@ -407,7 +422,9 @@ class _FlashBannerState extends State<FlashBanner> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        maxOff > 0 ? 'Jusqu’à −$maxOff % sur une sélection' : 'Promotions en cours',
+                        maxOff > 0
+                            ? 'Jusqu’à −${asAmount ? '${mmAmount(maxOff)} F' : '$maxOff %'} sur une sélection'
+                            : 'Promotions en cours',
                         style: text.headlineSmall?.copyWith(
                           color: MmColors.onPrimary,
                           fontWeight: FontWeight.w700,

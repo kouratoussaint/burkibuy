@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/shop_display.dart';
 import '../domain/shop_models.dart';
 import 'catalog_repository.dart';
 
@@ -78,6 +79,18 @@ class ShopRepository {
     return {
       for (final r in rows.cast<Map<String, dynamic>>()) r['variant_id'] as String: (r['remaining'] as num).toInt(),
     };
+  }
+
+  /// Stock disponible d'un article publié (lot F1) ; null si l'article n'est pas publié.
+  Future<int?> availableStock(String productId) async {
+    final r = await _client.rpc<dynamic>('product_available', params: {'p_product_id': productId});
+    return r is num ? r.toInt() : null;
+  }
+
+  /// Réglages d'affichage publics de la boutique (lot F1).
+  Future<ShopDisplay> display() async {
+    final rows = await _client.from('app_settings').select('key, value').inFilter('key', ShopDisplay.keys);
+    return ShopDisplay.fromSettings({for (final r in rows) r['key'] as String: r['value']});
   }
 
   /// Alertes de l'utilisateur : clés « produit:type[:variante] ».

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/supabase/providers.dart';
 import '../../data/catalog_repository.dart';
 import '../../data/shop_repository.dart';
+import '../../domain/shop_display.dart';
 import '../../domain/shop_models.dart';
 
 final shopRepositoryProvider = Provider<ShopRepository>(
@@ -184,5 +185,27 @@ final deliveryLeadProvider = FutureProvider<({Map<String, int> byCity, int fallb
     return await ref.watch(shopRepositoryProvider).deliveryLeadHours();
   } catch (_) {
     return (byCity: const <String, int>{'Bobo-Dioulasso': 24}, fallback: 48);
+  }
+});
+
+/// Réglages d'affichage de la boutique (lot F1) ; valeurs des maquettes en attendant ou hors connexion.
+final shopDisplayProvider = FutureProvider<ShopDisplay>((ref) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).display();
+  } catch (_) {
+    return const ShopDisplay();
+  }
+});
+
+/// Lecture synchrone des réglages d'affichage.
+ShopDisplay shopDisplay(WidgetRef ref) => ref.watch(shopDisplayProvider).value ?? const ShopDisplay();
+
+/// Stock disponible d'un article (fiche) ; null si inconnu (hors connexion) : la quantité n'est alors pas plafonnée,
+/// le serveur refusera un dépassement à la commande.
+final availableStockProvider = FutureProvider.autoDispose.family<int?, String>((ref, productId) async {
+  try {
+    return await ref.watch(shopRepositoryProvider).availableStock(productId);
+  } catch (_) {
+    return null;
   }
 });

@@ -3246,3 +3246,9 @@ body {
   padding: 0 12px;
   line-height: normal;
 }
+
+/* Paramètres › Boutique en ligne (lot F1, maquette FP-W-Reglages) */
+.st-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+.st-settings-grid .mm-input { width: 100%; }
+.st-off-example { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px; color: var(--mm-ink, #111827); }
+.st-off-chip { background: #ff7a00; color: #111827; border-radius: 5px; padding: 1px 6px; font-weight: 700; white-space: nowrap; }

@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
+import '../../catalog/domain/shop_display.dart';
 
 /// Paramètres de la boutique (lot 8.1), contrôlés et enregistrés par le serveur (settings.manage).
 enum CancelRule {
@@ -25,6 +26,7 @@ class ShopSettings {
     required this.prefix,
     required this.digits,
     required this.cities,
+    this.display = const ShopDisplay(),
   });
 
   factory ShopSettings.fromJson(Map<String, dynamic> v) {
@@ -45,6 +47,7 @@ class ShopSettings {
       prefix: v['orders.number_prefix'] as String? ?? 'MM-',
       digits: (v['orders.number_digits'] as num? ?? 6).toInt(),
       cities: (v['address.cities'] as List?)?.cast<String>() ?? const [],
+      display: ShopDisplay.fromSettings(v),
     );
   }
 
@@ -59,6 +62,9 @@ class ShopSettings {
   final int digits;
   final List<String> cities;
 
+  /// Boutique en ligne (lot F1) : remise, ventes, partage, quantité.
+  final ShopDisplay display;
+
   String get exampleNumber => '$prefix${'1'.padLeft(digits < 1 ? 1 : digits, '0')}';
 
   Map<String, dynamic> toValues() => {
@@ -71,6 +77,7 @@ class ShopSettings {
     'orders.client_cancel_statuses': cancel.statuses,
     'orders.number_prefix': prefix.trim().toUpperCase(),
     'orders.number_digits': digits,
+    ...display.toValues(),
   };
 }
 
