@@ -1,11 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type AdminEmailDraft, getAdminEmail, saveAdminEmail, sendTestEmail, toDraft } from './adminEmailApi'
+import { AdminEmailTemplates } from './AdminEmailTemplates'
 
 const at = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 
-/** Paramètres › E-mails à l'administrateur : adresses, expéditeur Brevo, actions à recevoir, test. */
+/** Paramètres › E-mails à l'administrateur : « Adresses et actions » | « Modèles » (ME2). */
 export function AdminEmailSettingsTab() {
+  const [part, setPart] = useState<'adresses' | 'modeles'>('adresses')
+  return (
+    <div className="mm-stack">
+      <div className="v3-tabs me-tabs" role="tablist" aria-label="E-mails à l’administrateur">
+        {(
+          [
+            ['adresses', 'Adresses et actions'],
+            ['modeles', 'Modèles'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={part === id}
+            className={part === id ? 'v3-tab is-on' : 'v3-tab'}
+            onClick={() => setPart(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {part === 'adresses' ? <AddressesPanel /> : <AdminEmailTemplates />}
+    </div>
+  )
+}
+
+/** Adresses, expéditeur Brevo, actions à recevoir, test. */
+function AddressesPanel() {
   const queryClient = useQueryClient()
   const query = useQuery({ queryKey: ['admin-email'], queryFn: getAdminEmail })
   const [draft, setDraft] = useState<AdminEmailDraft | null>(null)
