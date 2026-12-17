@@ -28,7 +28,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
 
   Future<void> _set(String key, bool value) async {
     final before = _local;
-    setState(() => _local = NotificationPreferences.fromJson({..._asJson(_local!), key: value}));
+    setState(() => _local = NotificationPreferences.fromJson({..._local!.toJson(), key: value}));
     try {
       final saved = await ref.read(notificationsRepositoryProvider).setPreferences({key: value});
       if (mounted) setState(() => _local = saved);
@@ -38,14 +38,6 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
       MmToast.show(context, mmErrorMessage(e, 'Enregistrement impossible.'), kind: MmBannerKind.error);
     }
   }
-
-  static Map<String, dynamic> _asJson(NotificationPreferences p) => {
-    'orders': p.orders,
-    'promotions': p.promotions,
-    'account': p.account,
-    'push': p.push,
-    'whatsapp': p.whatsapp,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +70,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                 _Toggle(
                   keyName: 'promotions',
                   title: 'Promotions et alertes',
-                  subtitle: 'Baisses de prix et retours en stock de mes favoris',
+                  subtitle: 'Points, baisses de prix et retours en stock de mes favoris',
                   value: p.promotions,
                   onChanged: _set,
                 ),
@@ -101,6 +93,36 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                   value: p.push,
                   onChanged: _set,
                 ),
+                // E-mails (D96, maquette EC-M-Preferences) : seulement si une adresse est connue.
+                if (p.email != null) ...[
+                  ListTile(
+                    key: const ValueKey('pref-email'),
+                    leading: const Icon(Icons.mail_outline, color: MmColors.ink),
+                    title: const Text('E-mails', style: TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(p.email!, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 14),
+                    child: Column(
+                      children: [
+                        _Toggle(
+                          keyName: 'email_orders',
+                          title: 'Mes commandes par e-mail',
+                          subtitle: 'Reçu de paiement en pièce jointe',
+                          value: p.emailOrders,
+                          onChanged: _set,
+                        ),
+                        _Toggle(
+                          keyName: 'email_promotions',
+                          title: 'Promotions par e-mail',
+                          subtitle: 'Points, retours en stock, baisses de prix, offres',
+                          value: p.emailPromotions,
+                          onChanged: _set,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 _Toggle(
                   keyName: 'whatsapp',
                   title: 'Messages WhatsApp',
@@ -114,7 +136,8 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
               padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
               child: Text(
                 'Les étapes de vos commandes restent toujours visibles dans l\'application, '
-                'dans Commandes et dans les notifications.',
+                'dans Commandes et dans les notifications. Les e-mails de sécurité du compte (confirmation, '
+                'mot de passe) sont toujours envoyés.',
                 style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
               ),
             ),

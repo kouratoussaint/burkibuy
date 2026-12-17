@@ -99,6 +99,10 @@ const emailTagFamilies = {
   'client': 'Client',
   'commande': 'Commande',
   'paiement': 'Paiement',
+  'fidelite': 'Fidélité',
+  'article': 'Article',
+  'annonce': 'Annonce',
+  'reponse': 'Réponse',
   'avis': 'Avis',
   'retour': 'Retour',
   'stock': 'Stock',
@@ -119,9 +123,11 @@ class EmailTemplate {
     required this.showButton,
     required this.modified,
     required this.tags,
+    this.enabled = true,
   });
 
   factory EmailTemplate.fromJson(Map<String, dynamic> j) => EmailTemplate(
+    enabled: j['enabled'] as bool? ?? true,
     event: j['event'] as String,
     label: j['label'] as String,
     group: j['group'] as String,
@@ -143,6 +149,9 @@ class EmailTemplate {
   final bool showButton;
   final bool modified;
   final List<EmailTag> tags;
+
+  /// E-mails aux clients (D96) : envoi activé pour ce modèle.
+  final bool enabled;
 }
 
 class EmailTemplates {
@@ -169,9 +178,13 @@ class EmailPreview {
     required this.footer,
     required this.articles,
     required this.values,
+    this.notice,
+    this.unsubscribe = false,
   });
 
   factory EmailPreview.fromJson(Map<String, dynamic> j) => EmailPreview(
+    notice: j['notice'] as String?,
+    unsubscribe: j['unsubscribe'] as bool? ?? false,
     subject: j['subject'] as String? ?? '',
     body: j['body'] as String? ?? '',
     footer: j['footer'] as String? ?? '',
@@ -192,15 +205,50 @@ class EmailPreview {
   final String footer;
   final List<EmailArticle> articles;
   final Map<String, String> values;
+
+  /// E-mails aux clients : mention automatique et lien « Ne plus recevoir ces e-mails » (promotions).
+  final String? notice;
+  final bool unsubscribe;
 }
 
 /// Texte sans les marques de valeur (U+E000 … U+E001) posées par le serveur autour des informations insérées.
 String unmarkEmail(String s) => s.replaceAll(RegExp('[\uE000\uE001]'), '');
 
+/// Modèles de l'équipe (ME2) ou des clients (D96) : mêmes fonctions serveur, préfixe différent.
+enum EmailKind {
+  admin(
+    'admin_email',
+    'Ouvrir dans la console',
+    'Pied de page commun',
+    '/admin/emails/modeles',
+    'Une information inconnue ou sans rapport avec cette action est refusée à l’enregistrement. Information vide : « — ».',
+  ),
+  client(
+    'client_email',
+    'Ouvrir l’application',
+    'Pied de page des e-mails clients',
+    '/admin/emails-clients/modeles',
+    'Le test part aux adresses de l’équipe, jamais à un client. Information absente : « — ».',
+  );
+
+  const EmailKind(this.prefix, this.button, this.footerTitle, this.route, this.hint);
+  final String prefix;
+  final String button;
+  final String footerTitle;
+  final String route;
+  final String hint;
+
+  String pathFor(String event) => '$route/${Uri.encodeComponent(event)}';
+  Provider<EmailTemplateRepository> get repository =>
+      this == admin ? emailTemplateRepositoryProvider : clientEmailTemplateRepositoryProvider;
+  FutureProvider<EmailTemplates> get templates => this == admin ? emailTemplatesProvider : clientEmailTemplatesProvider;
+}
+
 class EmailTemplateRepository {
-  EmailTemplateRepository(this._client);
+  EmailTemplateRepository(this._client, {this.prefix = 'admin_email'});
 
   final SupabaseClient _client;
+  final String prefix;
 
   Future<T> _guard<T>(Future<T> Function() op) async {
     try {
@@ -211,14 +259,13 @@ class EmailTemplateRepository {
     }
   }
 
-  Future<EmailTemplates> list() => _guard(
-    () async => EmailTemplates.fromJson(await _client.rpc<Map<String, dynamic>>('admin_email_templates_list')),
-  );
+  Future<EmailTemplates> list() =>
+      _guard(() async => EmailTemplates.fromJson(await _client.rpc<Map<String, dynamic>>('${prefix}_templates_list')));
 
   Future<EmailPreview> preview(String event, String subject, String body) => _guard(
     () async => EmailPreview.fromJson(
       await _client.rpc<Map<String, dynamic>>(
-        'admin_email_preview',
+        '${prefix}_preview',
         params: {'p_event': event, 'p_subject': subject, 'p_body': body, 'p_footer': null},
       ),
     ),
@@ -226,19 +273,23 @@ class EmailTemplateRepository {
 
   Future<void> save(String event, String subject, String body, bool showButton) => _guard(
     () => _client.rpc<dynamic>(
-      'admin_email_template_save',
+      '${prefix}_template_save',
       params: {'p_event': event, 'p_subject': subject, 'p_body': body, 'p_show_button': showButton},
     ),
   );
 
   Future<void> reset(String event) =>
-      _guard(() => _client.rpc<dynamic>('admin_email_template_reset', params: {'p_event': event}));
+      _guard(() => _client.rpc<dynamic>('${prefix}_template_reset', params: {'p_event': event}));
 
   Future<void> saveFooter(String footer) =>
-      _guard(() => _client.rpc<dynamic>('admin_email_footer_save', params: {'p_footer': footer}));
+      _guard(() => _client.rpc<dynamic>('${prefix}_footer_save', params: {'p_footer': footer}));
 
   Future<void> test(String event) =>
-      _guard(() => _client.rpc<dynamic>('admin_email_template_test', params: {'p_event': event}));
+      _guard(() => _client.rpc<dynamic>('${prefix}_template_test', params: {'p_event': event}));
+
+  /// E-mails aux clients : envoi activé ou coupé pour un modèle.
+  Future<void> setEnabled(String event, bool enabled) =>
+      _guard(() => _client.rpc<dynamic>('client_email_set_event', params: {'p_event': event, 'p_enabled': enabled}));
 }
 
 final emailTemplateRepositoryProvider = Provider<EmailTemplateRepository>(
@@ -246,4 +297,10 @@ final emailTemplateRepositoryProvider = Provider<EmailTemplateRepository>(
 );
 final emailTemplatesProvider = FutureProvider.autoDispose<EmailTemplates>(
   (ref) => ref.watch(emailTemplateRepositoryProvider).list(),
+);
+final clientEmailTemplateRepositoryProvider = Provider<EmailTemplateRepository>(
+  (ref) => EmailTemplateRepository(ref.watch(supabaseClientProvider), prefix: 'client_email'),
+);
+final clientEmailTemplatesProvider = FutureProvider.autoDispose<EmailTemplates>(
+  (ref) => ref.watch(clientEmailTemplateRepositoryProvider).list(),
 );

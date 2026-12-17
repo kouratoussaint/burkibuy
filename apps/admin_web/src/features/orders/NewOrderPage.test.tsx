@@ -77,6 +77,7 @@ describe('Nouvelle commande (C1)', () => {
     const base = {
       phone: '70000001',
       lastName: '',
+      email: '',
       firstName: '',
       customerId: null,
       lines: [],
@@ -110,6 +111,8 @@ describe('Nouvelle commande (C1)', () => {
     fireEvent.change(phone, { target: { value: '70000001' } })
     fireEvent.blur(phone)
     expect(await screen.findByText('Ouédraogo Awa')).toBeTruthy()
+    // D96 : client connu sans adresse → e-mail facultatif proposé.
+    fireEvent.change(screen.getByLabelText(/^E-mail \(facultatif\)/), { target: { value: 'awa@test.bf' } })
 
     await screen.findByRole('option', { name: 'T-shirt' })
     fireEvent.change(screen.getByLabelText('Article'), { target: { value: P } })
@@ -125,6 +128,7 @@ describe('Nouvelle commande (C1)', () => {
     await waitFor(() => expect(api.createOrder).toHaveBeenCalled())
     const input = api.createOrder.mock.calls[0]?.[0]
     expect(input.customerId).toBe('c1')
+    expect(input.email).toBe('awa@test.bf')
     expect(input.lines[0]).toMatchObject({ variantId: 'v1', quantity: 2, totalFcfa: 10000 })
     expect(await screen.findByText('Fiche commande')).toBeTruthy()
   })

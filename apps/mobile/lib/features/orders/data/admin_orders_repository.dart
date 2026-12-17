@@ -463,9 +463,11 @@ class FoundCustomer {
     this.isGuest = false,
     this.ordersCount = 0,
     this.loyaltyBalance = 0,
+    this.email,
   });
 
   factory FoundCustomer.fromJson(Map<String, dynamic> j) => FoundCustomer(
+    email: j['email'] as String?,
     id: j['id'] as String,
     lastName: j['last_name'] as String?,
     firstName: j['first_name'] as String?,
@@ -482,6 +484,9 @@ class FoundCustomer {
 
   /// Lot FI-2 : solde de points du client.
   final int loyaltyBalance;
+
+  /// D96 : adresse e-mail connue (compte ou facultative).
+  final String? email;
 
   /// Nom puis prénom (règle d'identité du 16/12).
   String get name => [lastName, firstName].whereType<String>().where((s) => s.isNotEmpty).join(' ');
@@ -526,6 +531,7 @@ class NewOrderDraft {
     this.phone = '',
     this.lastName = '',
     this.firstName = '',
+    this.email = '',
     this.customerId,
     this.lines = const [],
     this.delivery = false,
@@ -545,6 +551,9 @@ class NewOrderDraft {
   final String phone;
   final String lastName;
   final String firstName;
+
+  /// D96 : e-mail facultatif du client (nouveau client ou client connu sans adresse).
+  final String email;
   final String? customerId;
   final List<NewOrderLine> lines;
   final bool delivery;
@@ -581,9 +590,12 @@ class NewOrderDraft {
   }
 
   Map<String, dynamic> toParams() => {
-    'p_customer': customerId != null
-        ? {'user_id': customerId}
-        : {'phone': phone, 'last_name': lastName.trim(), 'first_name': firstName.trim()},
+    'p_customer': {
+      ...customerId != null
+          ? {'user_id': customerId}
+          : {'phone': phone, 'last_name': lastName.trim(), 'first_name': firstName.trim()},
+      if (email.trim().isNotEmpty) 'email': email.trim(),
+    },
     'p_items': [
       for (final l in lines)
         {
@@ -607,6 +619,7 @@ class NewOrderDraft {
     String? phone,
     String? lastName,
     String? firstName,
+    String? email,
     String? Function()? customerId,
     List<NewOrderLine>? lines,
     bool? delivery,
@@ -625,6 +638,7 @@ class NewOrderDraft {
     phone: phone ?? this.phone,
     lastName: lastName ?? this.lastName,
     firstName: firstName ?? this.firstName,
+    email: email ?? this.email,
     customerId: customerId != null ? customerId() : this.customerId,
     lines: lines ?? this.lines,
     delivery: delivery ?? this.delivery,

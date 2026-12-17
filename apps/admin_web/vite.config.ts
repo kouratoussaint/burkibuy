@@ -1,6 +1,30 @@
 /// <reference types="vitest/config" />
+import { copyFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+/**
+ * Pages publiques ouvertes depuis un lien d'e-mail (D96 : « Ne plus recevoir ces e-mails ») : une copie de
+ * index.html dans leur dossier, pour qu'elles s'ouvrent même si l'hébergeur ne renvoie pas les adresses inconnues vers
+ * la console.
+ */
+function publicPages(pages: string[]): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'monmood-public-pages',
+    apply: 'build',
+    configResolved(c) {
+      outDir = c.build.outDir
+    },
+    closeBundle() {
+      for (const p of pages) {
+        mkdirSync(join(outDir, p), { recursive: true })
+        copyFileSync(join(outDir, 'index.html'), join(outDir, p, 'index.html'))
+      }
+    },
+  }
+}
 
 /**
  * Chemin public de la console (ex. `/admin/` si elle est servie dans un sous-dossier du site).
@@ -13,7 +37,7 @@ function basePath(raw: string | undefined): string {
 
 export default defineConfig({
   base: basePath(process.env.VITE_BASE_PATH),
-  plugins: [react()],
+  plugins: [react(), publicPages(['desabonnement'])],
   build: { sourcemap: false },
   test: {
     environment: 'jsdom',

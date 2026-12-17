@@ -53,6 +53,9 @@
           "text": "**Compte** : adresse e-mail et mot de passe. Le mot de passe est stocké sous forme chiffrée et nous ne le connaissons pas."
         },
         {
+          "text": "**E-mail facultatif** : si vous commandez sans compte, ou si vous commandez auprès de la boutique, l'adresse e-mail que vous choisissez de donner pour recevoir le suivi de vos commandes."
+        },
+        {
           "text": "**Profil** : nom, prénom, numéro WhatsApp et, si vous l'ajoutez, une photo."
         },
         {
@@ -110,8 +113,12 @@
           "Exécution du contrat"
         ],
         [
-          "Vous envoyer les notifications liées à vos commandes",
+          "Vous envoyer les notifications et e-mails liés à vos commandes, avec le reçu de vos paiements",
           "Exécution du contrat"
+        ],
+        [
+          "Vous envoyer des e-mails de promotions (points de fidélité, retours en stock, baisses de prix, offres), seulement si vous les avez acceptés",
+          "Consentement, retirable à tout moment (lien « Ne plus recevoir ces e-mails » ou Profil › Notifications)"
         ],
         [
           "Sécuriser le service, prévenir la fraude, tracer les opérations sensibles",
@@ -192,6 +199,10 @@
         [
           "Journal des opérations sensibles",
           "3 ans, sans données personnelles d'un compte supprimé"
+        ],
+        [
+          "Historique des e-mails envoyés (date, objet, état)",
+          "12 mois"
         ],
         [
           "Journaux techniques de l'hébergeur",

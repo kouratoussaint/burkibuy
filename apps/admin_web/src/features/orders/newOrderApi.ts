@@ -30,6 +30,8 @@ export interface NewOrderInput {
   phone: string
   lastName: string
   firstName: string
+  /** D96 : e-mail facultatif (nouveau client, ou client connu sans adresse) pour le suivi par e-mail. */
+  email: string
   customerId: string | null
   lines: NewOrderLine[]
   fulfillment: 'pickup' | 'delivery'
@@ -54,6 +56,7 @@ const customerSchema = z.object({
   is_guest: z.boolean().nullable(),
   orders_count: z.number(),
   loyalty_balance: z.number().optional(),
+  email: z.string().nullable().optional(),
 })
 export type FoundCustomer = z.infer<typeof customerSchema>
 
@@ -112,9 +115,12 @@ export function newOrderTotals(f: NewOrderInput, config?: LoyaltyConfig | null) 
 
 export async function createOrder(f: NewOrderInput): Promise<{ id: string; number: string }> {
   const { data, error } = await supabase.rpc('admin_create_order', {
-    p_customer: f.customerId
-      ? { user_id: f.customerId }
-      : { phone: f.phone, last_name: f.lastName.trim(), first_name: f.firstName.trim() },
+    p_customer: {
+      ...(f.customerId
+        ? { user_id: f.customerId }
+        : { phone: f.phone, last_name: f.lastName.trim(), first_name: f.firstName.trim() }),
+      ...(f.email.trim() ? { email: f.email.trim() } : {}),
+    },
     p_items: f.lines.map((l) => ({
       product_id: l.productId,
       lines: [{ variant_id: l.variantId, quantity: l.quantity }],

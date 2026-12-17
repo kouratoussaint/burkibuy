@@ -35,6 +35,7 @@ import { CustomersPage } from './features/customers/CustomersPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { StatsPage } from './features/stats/StatsPage'
 import { LegalPage } from './features/legal/LegalPage'
+import { UnsubscribePage } from './features/emails/UnsubscribePage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
 import { OrderDetailPage } from './features/orders/OrderDetailPage'
@@ -55,6 +56,7 @@ const router = createBrowserRouter(
     { path: '/cgu', element: <LegalPage id="cgu" /> },
     { path: '/confidentialite', element: <LegalPage id="confidentialite" /> },
     { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
+    { path: '/desabonnement', element: <UnsubscribePage /> },
     {
       path: '/',
       element: <AdminLayout />,

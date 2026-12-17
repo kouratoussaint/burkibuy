@@ -27,6 +27,7 @@ const EMPTY: NewOrderInput = {
   phone: '',
   lastName: '',
   firstName: '',
+  email: '',
   customerId: null,
   lines: [],
   fulfillment: 'pickup',
@@ -162,6 +163,7 @@ export function NewOrderPage() {
                 {found.orders_count} commande{found.orders_count > 1 ? 's' : ''}
                 {found.is_guest ? ' · sans compte' : ''}{' '}
                 {cfg?.enabled && <span className="fi-chip">{balance.toLocaleString('fr-FR')} points</span>}
+                {found.email && <span className="no-email"> · e-mail : {found.email}</span>}
               </p>
             ) : (
               <>
@@ -185,6 +187,21 @@ export function NewOrderPage() {
                   </label>
                 </div>
               </>
+            )}
+            {!found?.email && (
+              <label className="mm-field">
+                <span>E-mail (facultatif)</span>
+                <input
+                  className="mm-input"
+                  type="email"
+                  value={form.email}
+                  placeholder="client@exemple.com"
+                  onChange={(e) => set({ email: e.target.value })}
+                />
+                <small className="mm-muted">
+                  Le client recevra les e-mails de sa commande. Les promotions restent coupées.
+                </small>
+              </label>
             )}
           </div>
 

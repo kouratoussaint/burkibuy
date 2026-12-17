@@ -1,4 +1,4 @@
-// Lot FI : tâche quotidienne de la fidélité (points expirés, préavis « vos points expirent le … »), par
+// Lot FI : tâche quotidienne de la fidélité (et des e-mails, D96) (points expirés, préavis « vos points expirent le … »), par
 // public.loyalty_daily() avec la clé serveur. La clé est lue via l'API de gestion Supabase dans le runner (masquée
 // dans les journaux), jamais écrite.
 const ref = process.env.SUPABASE_PROJECT_REF
@@ -27,6 +27,18 @@ for (const k of candidates) {
   if (res.ok) {
     const r = await res.json()
     console.log(`Points expirés : ${r.expired_points} · préavis envoyés : ${r.notices}`)
+    // E-mails (D96) : historique de plus de 12 mois effacé, puis réveil de l'expéditeur (promotions reportées la veille).
+    const mail = await fetch(`${base}/rest/v1/rpc/mail_daily`, {
+      method: 'POST',
+      headers: { ...headersFor(k), 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+    if (mail.ok) {
+      const m = await mail.json()
+      console.log(`E-mails : ${m.purged} anciens effacés · ${m.pending} en attente`)
+      const wake = await fetch(`${base}/functions/v1/admin-mailer`, { method: 'POST', body: '{}' })
+      console.log(`Expéditeur des e-mails : ${wake.status} ${(await wake.text()).slice(0, 200)}`)
+    } else console.log(`mail_daily refusé (${mail.status}).`)
     process.exit(0)
   }
   console.log(`Clé refusée (${res.status}).`)

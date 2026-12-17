@@ -213,4 +213,42 @@ void main() {
     );
     MmToast.hide();
   });
+
+  testWidgets('préférences : e-mails (D96) avec l’adresse, promotions coupées par défaut', (tester) async {
+    final r = _Repo();
+    when(r.preferences)
+        .thenAnswer((_) async => const NotificationPreferences(email: 'awa@test.bf', emailSource: 'compte'));
+    when(() => r.setPreferences({'email_promotions': true}))
+        .thenAnswer((_) async => const NotificationPreferences(email: 'awa@test.bf', emailPromotions: true));
+    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [notificationsRepositoryProvider.overrideWithValue(r)],
+        child: const MaterialApp(home: NotificationPreferencesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('awa@test.bf'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('pref-email_orders'))).value, isTrue);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('pref-email_promotions'))).value, isFalse);
+    await tester.tap(find.byKey(const ValueKey('pref-email_promotions')));
+    await tester.pumpAndSettle();
+    verify(() => r.setPreferences({'email_promotions': true})).called(1);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('pref-email_promotions'))).value, isTrue);
+  });
+
+  testWidgets('préférences : sans adresse, pas de ligne e-mail', (tester) async {
+    final r = _Repo();
+    when(r.preferences).thenAnswer((_) async => const NotificationPreferences());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [notificationsRepositoryProvider.overrideWithValue(r)],
+        child: const MaterialApp(home: NotificationPreferencesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pref-email')), findsNothing);
+  });
 }

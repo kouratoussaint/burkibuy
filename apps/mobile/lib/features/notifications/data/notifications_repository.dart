@@ -154,6 +154,14 @@ class NotificationsRepository {
     ),
   );
 
+  /// Invité (sans compte) : adresse facultative pour le suivi par e-mail, et accord pour les promotions (D96).
+  Future<void> setContactEmail(String? email, {bool promotions = false}) => _guard(
+    () async => _client.rpc<dynamic>(
+      'set_my_contact_email',
+      params: {'p_email': (email ?? '').trim().isEmpty ? null : email!.trim(), 'p_promotions': promotions},
+    ),
+  );
+
   Future<NotificationPreferences> setPreferences(Map<String, bool> changes) => _guard(
     () async => NotificationPreferences.fromJson(
       Map<String, dynamic>.from(
@@ -171,6 +179,10 @@ class NotificationPreferences {
     this.account = true,
     this.push = true,
     this.whatsapp = false,
+    this.emailOrders = true,
+    this.emailPromotions = false,
+    this.email,
+    this.emailSource,
   });
 
   factory NotificationPreferences.fromJson(Map<String, dynamic> j) => NotificationPreferences(
@@ -179,6 +191,10 @@ class NotificationPreferences {
     account: j['account'] as bool? ?? true,
     push: j['push'] as bool? ?? true,
     whatsapp: j['whatsapp'] as bool? ?? false,
+    emailOrders: j['email_orders'] as bool? ?? true,
+    emailPromotions: j['email_promotions'] as bool? ?? false,
+    email: j['email'] as String?,
+    emailSource: j['email_source'] as String?,
   );
 
   final bool orders;
@@ -187,11 +203,33 @@ class NotificationPreferences {
   final bool push;
   final bool whatsapp;
 
+  /// E-mails aux clients (D96) : commandes activées par défaut, promotions coupées (le client les active).
+  final bool emailOrders;
+  final bool emailPromotions;
+
+  /// Adresse d'envoi : celle du compte (« compte ») ou l'adresse facultative (« fiche ») ; null : pas d'e-mail.
+  final String? email;
+  final String? emailSource;
+
+  Map<String, dynamic> toJson() => {
+    'orders': orders,
+    'promotions': promotions,
+    'account': account,
+    'push': push,
+    'whatsapp': whatsapp,
+    'email_orders': emailOrders,
+    'email_promotions': emailPromotions,
+    'email': email,
+    'email_source': emailSource,
+  };
+
   bool operator [](String key) => switch (key) {
     'orders' => orders,
     'promotions' => promotions,
     'account' => account,
     'push' => push,
+    'email_orders' => emailOrders,
+    'email_promotions' => emailPromotions,
     _ => whatsapp,
   };
 }

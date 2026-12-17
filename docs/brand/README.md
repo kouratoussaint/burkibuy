@@ -10,6 +10,9 @@
 - `logo-fond-blanc.png` : version à fond blanc reçue le 13/12/2026 à 22 h (même dessin), gardée telle quelle.
   Utilisée sur les reçus PDF (choix du porteur de projet le 16/12/2026, D67). Copies identiques :
   `apps/admin_web/src/assets/brand/logo-fond-blanc.png`, `apps/mobile/assets/brand/logo-fond-blanc.png`.
+- `logo-recu-email.png` : `logo-fond-blanc.png` **seulement redimensionné** (480 × 320) pour le reçu PDF joint à l'e-mail
+  « Paiement reçu » (D96) : le PDF passe d'environ 4,7 Mo à moins de 0,5 Mo. Copie identique
+  `apps/admin_web/public/email/logo-recu.png`, publiée avec la console et lue par l'expéditeur des e-mails.
 
 ## Usage
 

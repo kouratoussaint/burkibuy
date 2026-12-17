@@ -1,3 +1,4 @@
+import { CustomerEmails } from './CustomerEmails'
 import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
 import { useOrderPoints } from './loyaltyHooks'
 import { ExportMenu } from '../../ui/ExportMenu'
@@ -288,6 +289,7 @@ function CustomerPanel(props: { id: string }) {
         Montant commandé : commandes non annulées. Reste à payer : commandé non encore encaissé.
       </p>
       <CustomerLoyalty userId={props.id} />
+      <CustomerEmails userId={props.id} />
       <h3>Adresses</h3>
       {c.addresses.length === 0 ? (
         <p className="mm-muted">Aucune adresse enregistrée.</p>
