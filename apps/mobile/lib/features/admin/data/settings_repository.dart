@@ -27,6 +27,16 @@ class ShopSettings {
     required this.digits,
     required this.cities,
     this.display = const ShopDisplay(),
+    this.leadHours = const {'Bobo-Dioulasso': 24},
+    this.defaultLeadHours = 48,
+    this.quickMessages = const [],
+    this.sizes = const ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'],
+    this.palette = const [],
+    this.loyalMin = 2,
+    this.relaunchDays = 60,
+    this.growthThreshold = 10,
+    this.cancelThreshold = 10,
+    this.identity = const ShopIdentity(),
   });
 
   factory ShopSettings.fromJson(Map<String, dynamic> v) {
@@ -48,6 +58,21 @@ class ShopSettings {
       digits: (v['orders.number_digits'] as num? ?? 6).toInt(),
       cities: (v['address.cities'] as List?)?.cast<String>() ?? const [],
       display: ShopDisplay.fromSettings(v),
+      leadHours: {
+        for (final e in (v['delivery.lead_hours'] as Map? ?? const {}).entries)
+          e.key as String: (e.value as num).toInt(),
+      },
+      defaultLeadHours: (v['delivery.default_lead_hours'] as num? ?? 48).toInt(),
+      quickMessages: (v['orders.quick_messages'] as List?)?.whereType<String>().toList() ?? const [],
+      sizes:
+          (v['catalog.sizes'] as List?)?.whereType<String>().toList() ??
+          const ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'],
+      palette: (v['catalog.color_palette'] as List?)?.whereType<String>().toList() ?? const [],
+      loyalMin: (v['customers.loyal_min_orders'] as num? ?? 2).toInt(),
+      relaunchDays: (v['customers.relaunch_days'] as num? ?? 60).toInt(),
+      growthThreshold: (v['stats.growth_threshold'] as num? ?? 10).toInt(),
+      cancelThreshold: (v['stats.cancel_threshold'] as num? ?? 10).toInt(),
+      identity: ShopIdentity.fromJson(v['shop.identity'] as Map? ?? const {}),
     );
   }
 
@@ -62,8 +87,20 @@ class ShopSettings {
   final int digits;
   final List<String> cities;
 
-  /// Boutique en ligne (lot F1) : remise, ventes, partage, quantité.
+  /// Boutique en ligne (lot F1) : remise, ventes, partage, quantité ; retours, captures, garanties, fiche (F2).
   final ShopDisplay display;
+
+  /// Lot F2 : délais de livraison, messages rapides, tailles et teintes, seuils, identité de la boutique.
+  final Map<String, int> leadHours;
+  final int defaultLeadHours;
+  final List<String> quickMessages;
+  final List<String> sizes;
+  final List<String> palette;
+  final int loyalMin;
+  final int relaunchDays;
+  final int growthThreshold;
+  final int cancelThreshold;
+  final ShopIdentity identity;
 
   String get exampleNumber => '$prefix${'1'.padLeft(digits < 1 ? 1 : digits, '0')}';
 
@@ -78,7 +115,71 @@ class ShopSettings {
     'orders.number_prefix': prefix.trim().toUpperCase(),
     'orders.number_digits': digits,
     ...display.toValues(),
+    'delivery.lead_hours': leadHours,
+    'delivery.default_lead_hours': defaultLeadHours,
+    'orders.quick_messages': [
+      for (final m in quickMessages)
+        if (m.trim().isNotEmpty) m.trim(),
+    ],
+    'catalog.sizes': [
+      for (final z in {for (final z in sizes) z.trim().toUpperCase()})
+        if (z.isNotEmpty) z,
+    ],
+    'catalog.color_palette': [for (final c in palette) c.toUpperCase()],
+    'customers.loyal_min_orders': loyalMin,
+    'customers.relaunch_days': relaunchDays,
+    'stats.growth_threshold': growthThreshold,
+    'stats.cancel_threshold': cancelThreshold,
+    'shop.identity': identity.toJson(),
   };
+}
+
+/// Identité de la boutique (reçus) ; un champ vide est absent du reçu.
+class ShopIdentity {
+  const ShopIdentity({
+    this.name = 'MON MOOD.',
+    this.address = '',
+    this.city = '',
+    this.phone = '',
+    this.rccm = '',
+    this.ifu = '',
+    this.receiptFooter = '',
+    this.showWhatsapp = true,
+  });
+
+  factory ShopIdentity.fromJson(Map<dynamic, dynamic> j) => ShopIdentity(
+    name: j['name'] as String? ?? 'MON MOOD.',
+    address: j['address'] as String? ?? '',
+    city: j['city'] as String? ?? '',
+    phone: j['phone'] as String? ?? '',
+    rccm: j['rccm'] as String? ?? '',
+    ifu: j['ifu'] as String? ?? '',
+    receiptFooter: j['receipt_footer'] as String? ?? '',
+    showWhatsapp: j['show_whatsapp'] != false,
+  );
+
+  final String name;
+  final String address;
+  final String city;
+  final String phone;
+  final String rccm;
+  final String ifu;
+  final String receiptFooter;
+  final bool showWhatsapp;
+
+  Map<String, dynamic> toJson() {
+    String? v(String s) => s.trim().isEmpty ? null : s.trim();
+    return {
+      'name': v(name) ?? 'MON MOOD.',
+      'address': v(address),
+      'city': v(city),
+      'phone': v(phone),
+      'rccm': v(rccm),
+      'ifu': v(ifu),
+      'receipt_footer': v(receiptFooter),
+      'show_whatsapp': showWhatsapp,
+    };
+  }
 }
 
 class SettingsRepository {

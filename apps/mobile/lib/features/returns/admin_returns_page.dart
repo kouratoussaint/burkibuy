@@ -1,3 +1,5 @@
+import '../catalog/presentation/shop/shop_providers.dart' show shopDisplay;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,10 +78,13 @@ class AdminReturnsPage extends ConsumerWidget {
           onRetry: () => ref.invalidate(openReturnsProvider),
         ),
         _ when list.value == null => const MmListSkeleton(rows: 3),
-        _ when list.value!.isEmpty => const MmEmptyState(
+        _ when list.value!.isEmpty => MmEmptyState(
           icon: Icons.assignment_return_outlined,
           title: 'Aucune demande de retour',
-          message: 'Les clients demandent un retour depuis leur commande, dans les 7 jours suivant la réception.',
+          message: shopDisplay(ref).returnsEnabled
+              ? 'Les clients demandent un retour depuis leur commande, dans les ${shopDisplay(ref).returnDays} jours '
+                    'suivant la réception.'
+              : 'Retours fermés (Paramètres › Commandes et livraison) : les clients ne peuvent pas en demander.',
         ),
         _ => ListView(
           padding: const EdgeInsets.all(12),

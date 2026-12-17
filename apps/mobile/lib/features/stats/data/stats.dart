@@ -479,8 +479,12 @@ typedef StatsReport = ({
 
 String _s(int n, [String plural = 's']) => n > 1 ? plural : '';
 
+/// Seuils des règles du rapport (Paramètres › Catalogue et clients, lot F2), identiques à la console Web.
+typedef ReportRules = ({int growth, int cancel, int relaunchDays});
+const defaultReportRules = (growth: 10, cancel: 10, relaunchDays: 60);
+
 /// Rapport de la boutique : phrases construites par des règles fixes sur les chiffres, identiques à la console Web.
-StatsReport buildReport(Stats s, String periodName) {
+StatsReport buildReport(Stats s, String periodName, [ReportRules rules = defaultReportRules]) {
   final c = s.current;
   final p = s.previous;
   final strengths = <String>[];
@@ -525,7 +529,8 @@ StatsReport buildReport(Stats s, String periodName) {
   }
   final rising = [
     for (final t in s.topProducts)
-      if ((growth(t.quantity, t.previousQuantity) ?? -1) >= 10) (t: t, g: growth(t.quantity, t.previousQuantity)!),
+      if ((growth(t.quantity, t.previousQuantity) ?? -1) >= rules.growth)
+        (t: t, g: growth(t.quantity, t.previousQuantity)!),
   ]..sort((a, b) => b.g.compareTo(a.g));
   if (rising.isNotEmpty) {
     strengths.add('${rising.first.t.name} progresse de ${rising.first.g} %.');
@@ -550,12 +555,12 @@ StatsReport buildReport(Stats s, String periodName) {
   }
   if (s.toRelaunch != null && s.toRelaunch!.isNotEmpty) {
     final n = s.toRelaunch!.length;
-    watch.add('$n client${_s(n)} sans commande depuis plus de 60 jours.');
+    watch.add('$n client${_s(n)} sans commande depuis plus de ${rules.relaunchDays} jours.');
   }
   if (cashT != null && cashT <= -5) watch.add('Encaissé en baisse de ${cashT.abs()} % (${fcfaOr(c.cashedFcfa)}).');
   final bT = s.canFinance && p.basket > 0 ? ((c.basket - p.basket) / p.basket * 100).round() : null;
   if (bT != null && bT <= -3) watch.add('Panier moyen en baisse de ${bT.abs()} % (${fcfaOr(c.basket)}).');
-  if (c.cancelRate >= 10) watch.add('Taux d’annulation de ${c.cancelRate} %.');
+  if (c.cancelRate >= rules.cancel) watch.add('Taux d’annulation de ${c.cancelRate} %.');
   if (c.returns > 0) watch.add('${c.returns} demande${_s(c.returns)} de retour.');
 
   final brief = <(String, String)>[];

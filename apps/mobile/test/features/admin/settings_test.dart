@@ -32,6 +32,11 @@ void main() {
   });
   tearDown(MmToast.hide);
 
+  Future<void> open(WidgetTester tester, SettingsSection section) async {
+    await tester.tap(find.byKey(ValueKey('settings-${section.name}')));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> pump(WidgetTester tester, Set<String> perms) async {
     tester.view.physicalSize = const Size(1080, 4400);
     tester.view.devicePixelRatio = 2;
@@ -66,8 +71,13 @@ void main() {
 
   testWidgets('ajoute une ville, choisit l’annulation et enregistre', (tester) async {
     await pump(tester, {'settings.manage'});
+    expect(find.text('Identité de la boutique'), findsOneWidget, reason: 'menu des sections (lot F2)');
+    await open(tester, SettingsSection.orders);
     expect(find.text('Ouagadougou'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'Gounghin');
+    await tester.enterText(
+      find.descendant(of: find.byKey(const ValueKey('pickup-place')), matching: find.byType(TextField)),
+      'Gounghin',
+    );
     await tester.tap(find.text('Ajouter une ville'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>));
@@ -94,6 +104,7 @@ void main() {
 
   testWidgets('Boutique en ligne (lot F1) : remise en pourcentage, seuil des ventes', (tester) async {
     await pump(tester, {'settings.manage'});
+    await open(tester, SettingsSection.shop);
     await tester.ensureVisible(find.byKey(const ValueKey('discount-percent')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('discount-percent')));
@@ -107,5 +118,53 @@ void main() {
     expect(saved.display.discountAsAmount, isFalse);
     expect(saved.display.salesBadgeMin, 5);
     expect(saved.toValues()['share.app_url'], 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood');
+  });
+
+  testWidgets('Lot F2 : délai de retour, messages rapides, tailles, identité', (tester) async {
+    await pump(tester, {'settings.manage'});
+    await open(tester, SettingsSection.orders);
+    await tester.enterText(
+      find.descendant(of: find.byKey(const ValueKey('return-days')), matching: find.byType(TextField)),
+      '10',
+    );
+    await tester.tap(find.text('Enregistrer les paramètres'));
+    await tester.pumpAndSettle();
+    var saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
+    expect(saved.display.returnDays, 10);
+    expect(saved.toValues()['returns.window_days'], 10);
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await open(tester, SettingsSection.texts);
+    await tester.tap(find.byKey(const ValueKey('quick-add')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const ValueKey('quick-0')), 'Prêt demain.');
+    await tester.tap(find.text('Enregistrer les paramètres'));
+    await tester.pumpAndSettle();
+    saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
+    expect(saved.quickMessages, ['Prêt demain.']);
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await open(tester, SettingsSection.catalog);
+    await tester.enterText(find.byKey(const ValueKey('new-size')), '38');
+    await tester.tap(find.text('Ajouter'));
+    await tester.pump();
+    await tester.tap(find.text('Enregistrer les paramètres'));
+    await tester.pumpAndSettle();
+    saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
+    expect(saved.sizes.last, '38');
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await open(tester, SettingsSection.identity);
+    await tester.enterText(
+      find.descendant(of: find.byKey(const ValueKey('rccm')), matching: find.byType(TextField)),
+      'BF-OUA-2026-B-1',
+    );
+    await tester.tap(find.text('Enregistrer les paramètres'));
+    await tester.pumpAndSettle();
+    saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
+    expect(saved.toValues()['shop.identity'], containsPair('rccm', 'BF-OUA-2026-B-1'));
   });
 }

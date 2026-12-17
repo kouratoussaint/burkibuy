@@ -330,42 +330,49 @@ class DeliveryEstimateRow extends ConsumerWidget {
   static String _hours(int h) => h % 24 == 0 ? '${h ~/ 24 * 24} h' : '$h h';
 }
 
-/// Paiement, retours et protection (renvoient aux conditions de vente).
-class PurchaseProtectionRows extends StatelessWidget {
+/// Paiement, retours et protection (renvoient aux conditions de vente) ; textes réglés dans la console
+/// (Paramètres › Textes et messages, lot F2). Retours fermés : la ligne des retours disparaît.
+class PurchaseProtectionRows extends ConsumerWidget {
   const PurchaseProtectionRows({super.key});
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const _Row(
-        icon: Icons.payments_outlined,
-        title: 'Paiement à la réception ou par Orange Money / Moov Money',
-        subtitle: 'Espèces à la livraison, ou paiement mobile avec capture de la transaction',
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            MobileMoneyLogo(code: 'orange_money', size: 28),
-            MobileMoneyLogo(code: 'moov_money', size: 28),
-          ],
-        ),
-      ),
-      InkWell(
-        onTap: () => context.push(LegalPage.routeFor(LegalIds.terms)),
-        child: const _Row(
-          icon: Icons.assignment_return_outlined,
-          title: 'Retour ou échange sous 7 jours',
-          subtitle: 'Article non porté, avec étiquettes · voir les conditions',
-          trailing: Icon(Icons.chevron_right, color: MmColors.inkMuted),
-        ),
-      ),
-      const _Row(
-        icon: Icons.verified_user_outlined,
-        title: 'Achat protégé',
-        subtitle: 'Article défectueux ou non conforme : échangé ou remboursé',
-      ),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = shopDisplay(ref);
+    final r = d.reassurance;
+    ({String title, String subtitle})? at(int i) => i < r.length && r[i].title.trim().isNotEmpty
+        ? (title: d.fill(r[i].title), subtitle: d.fill(r[i].subtitle))
+        : null;
+    final pay = at(0), ret = d.returnsEnabled ? at(1) : null, protect = at(2);
+    return Column(
+      children: [
+        if (pay != null)
+          _Row(
+            icon: Icons.payments_outlined,
+            title: pay.title,
+            subtitle: pay.subtitle,
+            trailing: const Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                MobileMoneyLogo(code: 'orange_money', size: 28),
+                MobileMoneyLogo(code: 'moov_money', size: 28),
+              ],
+            ),
+          ),
+        if (ret != null)
+          InkWell(
+            onTap: () => context.push(LegalPage.routeFor(LegalIds.terms)),
+            child: _Row(
+              icon: Icons.assignment_return_outlined,
+              title: ret.title,
+              subtitle: ret.subtitle,
+              trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+            ),
+          ),
+        if (protect != null) _Row(icon: Icons.verified_user_outlined, title: protect.title, subtitle: protect.subtitle),
+      ],
+    );
+  }
 }
 
 class _Row extends StatelessWidget {

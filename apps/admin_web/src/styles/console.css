@@ -3287,3 +3287,5 @@ body {
 .sz-cell .mm-input { width: 100%; min-width: 0; }
 .sz-cell--tool { flex: 0 0 36px; justify-content: center; }
 .sz-x { border: 0; background: none; cursor: pointer; color: #4b5563; font-size: 18px; padding: 0 6px; }
+.st-settings-grid select.mm-input,
+.sz-layout select.mm-input { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; line-height: 38px; }
