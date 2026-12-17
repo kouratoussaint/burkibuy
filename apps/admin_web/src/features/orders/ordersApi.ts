@@ -1,3 +1,4 @@
+import { type Reward, rewardParam } from '../settings/loyalty'
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
@@ -180,6 +181,14 @@ const detailSchema = z.object({
   loyalty_discount_fcfa: z.number().default(0),
   loyalty_earned: z.number().nullable().optional(),
   loyalty_pending: z.number().nullable().optional(),
+  // FI-2 : récompense appliquée, solde du client, réglages et prix d'une unité (bloc points de la modification).
+  loyalty_reward: z
+    .object({ variant_id: z.string(), points: z.number(), tier: z.number().optional() })
+    .nullable()
+    .optional(),
+  loyalty_balance: z.number().nullable().optional(),
+  loyalty_config: z.unknown().optional(),
+  loyalty_units: z.record(z.string(), z.number()).optional(),
   // Lot C2 : modification avant préparation.
   can_edit: z.boolean().default(false),
   edit_lines: z
@@ -323,6 +332,8 @@ export async function updateOrder(
     deliveryFee: number | null
     discount: number | null
     reason: string
+    /** FI-2 : undefined = points inchangés ; null = retirer les points ; sinon nouvelle récompense. */
+    loyalty?: Reward | null
   },
 ) {
   const { data, error } = await supabase.rpc('admin_update_order', {
@@ -334,6 +345,8 @@ export async function updateOrder(
     p_delivery_fee: change.deliveryFee,
     p_discount: change.discount,
     p_reason: change.reason.trim() || null,
+    p_loyalty:
+      change.loyalty === undefined ? null : change.loyalty === null ? { remove: true } : rewardParam(change.loyalty),
   })
   if (error) throw new Error(toFrench(error))
   return z.object({ total_fcfa: z.number() }).parse(data)

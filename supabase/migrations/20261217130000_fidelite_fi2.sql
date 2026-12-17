@@ -511,7 +511,13 @@ begin
   end if;
   return private.admin_get_order_fi(p_order_id) || coalesce(private.order_loyalty(p_order_id), '{}')
     || (select jsonb_build_object('loyalty_balance', case when o.owner_id is not null then private.loyalty_balance(o.owner_id) end,
-                                  'loyalty_config', private.loyalty_cfg())
+                                  'loyalty_config', private.loyalty_cfg(),
+                                  -- Prix d'une unité de chaque couleur · taille (bloc points de la modification).
+                                  'loyalty_units', coalesce((select jsonb_object_agg(v.variant_id, u.unit)
+                                                             from (select distinct l.variant_id from public.order_item_lines l
+                                                                   join public.order_items i on i.id = l.order_item_id
+                                                                   where i.order_id = o.id) v
+                                                             cross join lateral private.order_unit_price(o.id, v.variant_id) u), '{}'))
         from public.orders o where o.id = p_order_id);
 end;
 $$;

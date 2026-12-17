@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({ getStats: vi.fn() }))
 vi.mock('./statsApi', async (orig) => ({ ...(await orig<typeof import('./statsApi')>()), ...api }))
 const v2 = vi.hoisted(() => ({ fetchConsoleHeader: vi.fn() }))
 vi.mock('../v2/v2Api', async (orig) => ({ ...(await orig<typeof import('../v2/v2Api')>()), ...v2 }))
+const lapi = vi.hoisted(() => ({ getLoyaltyStats: vi.fn(), exportLoyaltyExcel: vi.fn() }))
+vi.mock('./loyaltyStatsApi', async (orig) => ({ ...(await orig<typeof import('./loyaltyStatsApi')>()), ...lapi }))
 const exp = vi.hoisted(() => ({ exportStatsExcel: vi.fn(), statsReportPdf: vi.fn() }))
 vi.mock('./statsExport', async (orig) => ({ ...(await orig<typeof import('./statsExport')>()), ...exp }))
 
@@ -57,6 +59,58 @@ describe('Statistiques v6', () => {
     // Regroupement par semaine : nouvel appel au serveur.
     fireEvent.click(screen.getByRole('button', { name: 'Semaine' }))
     await waitFor(() => expect(api.getStats).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), 'week'))
+  })
+
+  it('Fidélité (FI-2) : chiffres, origine, clients, effet, export', async () => {
+    permissions.add('stats.read')
+    const period = (k: number) => ({
+      earned: 4180 * k,
+      used: 2650 * k,
+      expired: 120,
+      removed: 30,
+      adjusted: 320,
+      from_amount: 3240,
+      from_orders: 620,
+      from_bonus: 0,
+      from_adjust: 320,
+      discount_fcfa: 26500 * k,
+      orders_with_points: 11,
+      orders: 124,
+    })
+    lapi.getLoyaltyStats.mockResolvedValue({
+      from: '2026-11-18',
+      to: '2026-12-17',
+      enabled: true,
+      point_value: 10,
+      current: period(1),
+      previous: { ...period(1), earned: 3426, used: 1963, discount_fcfa: 19630 },
+      held: 18420,
+      customers_with_points: 96,
+      customers_can_spend: 41,
+      expiring_soon: 1260,
+      notice_days: 30,
+      daily: [
+        { day: '2026-12-16', earned: 120, used: 40 },
+        { day: '2026-12-17', earned: 90, used: 60 },
+      ],
+      customers: [{ id: 'c1', name: 'Client sans nom', used: 600, balance: 320, discount_fcfa: 6000 }],
+      basket_with_points: 13400,
+      basket_without_points: 8900,
+      returning: { earners: 50, returned: 19 },
+      days_between_orders: 19,
+    })
+    lapi.exportLoyaltyExcel.mockResolvedValue(undefined)
+    renderPage('/statistiques?onglet=fidelite')
+    expect(await screen.findByText('4 180')).toBeTruthy()
+    expect(screen.getByText('+22 %')).toBeTruthy()
+    expect(screen.getByText('9 %')).toBeTruthy()
+    expect(screen.getByText('18 420')).toBeTruthy()
+    expect(screen.getByText('Client sans nom')).toBeTruthy()
+    expect(screen.getByText('38 %')).toBeTruthy()
+    expect(api.getStats).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Exporter/ }))
+    fireEvent.click(await screen.findByText('Excel (.xlsx)'))
+    await waitFor(() => expect(lapi.exportLoyaltyExcel).toHaveBeenCalled())
   })
 
   it('Clients : réachat, à relancer avec WhatsApp, reste à payer', async () => {

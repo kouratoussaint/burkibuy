@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import type { PaymentMethod } from '../payments/paymentsApi'
+import { type LoyaltyConfig, type Reward, rewardDiscount, rewardParam } from '../settings/loyalty'
 
 /**
  * Commande saisie par l'équipe pour un client (lot C1) : client retrouvé par son WhatsApp ou fiche créée,
@@ -41,6 +42,8 @@ export interface NewOrderInput {
   confirm: boolean
   paymentAmount: number
   paymentMethod: PaymentMethod
+  /** FI-2 : points du client utilisés sur un article. */
+  loyalty: Reward | null
 }
 
 const customerSchema = z.object({
@@ -50,6 +53,7 @@ const customerSchema = z.object({
   whatsapp: z.string().nullable(),
   is_guest: z.boolean().nullable(),
   orders_count: z.number(),
+  loyalty_balance: z.number().optional(),
 })
 export type FoundCustomer = z.infer<typeof customerSchema>
 
@@ -91,13 +95,19 @@ export function newOrderProblem(f: NewOrderInput): string | null {
   if (f.lines.length === 0) return 'Ajoutez au moins un article.'
   if (f.fulfillment === 'delivery' && !f.city.trim()) return 'Ville de livraison obligatoire.'
   if (f.paymentAmount < 0) return 'Montant payé invalide.'
+  if (f.paymentAmount > newOrderTotals(f).total && !f.loyalty) return 'Le montant payé dépasse le total.'
   return null
 }
 
-export function newOrderTotals(f: NewOrderInput) {
+/** Prix d'une unité d'une ligne (une couleur · taille par ligne). */
+export const unitOf = (l: NewOrderLine) => Math.round(l.totalFcfa / Math.max(l.quantity, 1))
+
+export function newOrderTotals(f: NewOrderInput, config?: LoyaltyConfig | null) {
   const items = f.lines.reduce((s, l) => s + l.totalFcfa, 0)
   const fee = f.fulfillment === 'delivery' ? (f.deliveryFee ?? 0) : 0
-  return { items, fee, total: items + fee }
+  const line = f.loyalty ? f.lines.find((l) => l.variantId === f.loyalty!.variantId) : undefined
+  const points = config && line ? Math.min(rewardDiscount(config, unitOf(line), f.loyalty), items) : 0
+  return { items, fee, points, total: items + fee - points }
 }
 
 export async function createOrder(f: NewOrderInput): Promise<{ id: string; number: string }> {
@@ -119,6 +129,7 @@ export async function createOrder(f: NewOrderInput): Promise<{ id: string; numbe
     p_channel: f.channel,
     p_confirm: f.confirm,
     p_payment: f.paymentAmount > 0 ? { amount: f.paymentAmount, method: f.paymentMethod } : null,
+    p_loyalty: f.loyalty && f.customerId ? rewardParam(f.loyalty) : null,
   })
   if (error) throw new Error(toFrench(error))
   return z.object({ id: z.string(), number: z.string() }).parse(data)

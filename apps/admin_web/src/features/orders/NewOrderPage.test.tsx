@@ -18,6 +18,11 @@ const api = vi.hoisted(() => ({
 vi.mock('./newOrderApi', async (orig) => ({ ...(await orig<typeof import('./newOrderApi')>()), ...api }))
 const catalog = vi.hoisted(() => ({ listProductOptions: vi.fn(), listVariants: vi.fn() }))
 vi.mock('../catalog/api', async (orig) => ({ ...(await orig<typeof import('../catalog/api')>()), ...catalog }))
+const loyalty = vi.hoisted(() => ({ getLoyaltyConfig: vi.fn() }))
+vi.mock('../settings/loyalty', async (orig) => ({
+  ...(await orig<typeof import('../settings/loyalty')>()),
+  ...loyalty,
+}))
 vi.mock('../pricing/pricingApi', async (orig) => ({
   ...(await orig<typeof import('../pricing/pricingApi')>()),
   listCities: vi.fn().mockResolvedValue(['Ouagadougou']),
@@ -55,6 +60,7 @@ function renderPage() {
 
 describe('Nouvelle commande (C1)', () => {
   beforeEach(() => {
+    loyalty.getLoyaltyConfig.mockResolvedValue({ enabled: false })
     permissions.clear()
     permissions.add('orders.manage')
     permissions.add('payments.record')
@@ -84,6 +90,7 @@ describe('Nouvelle commande (C1)', () => {
       confirm: true,
       paymentAmount: 0,
       paymentMethod: 'cash' as const,
+      loyalty: null,
     }
     expect(newOrderProblem(base)).toBe('Nom du client obligatoire pour un nouveau client.')
     expect(newOrderProblem({ ...base, customerId: 'c1' })).toBe('Ajoutez au moins un article.')
@@ -120,6 +127,39 @@ describe('Nouvelle commande (C1)', () => {
     expect(input.customerId).toBe('c1')
     expect(input.lines[0]).toMatchObject({ variantId: 'v1', quantity: 2, totalFcfa: 10000 })
     expect(await screen.findByText('Fiche commande')).toBeTruthy()
+  })
+
+  it('points du client (FI-2) : article réduit, total, points envoyés', async () => {
+    const { DEFAULT_LOYALTY } = await import('../settings/loyalty')
+    loyalty.getLoyaltyConfig.mockResolvedValue(DEFAULT_LOYALTY)
+    api.findCustomer.mockResolvedValue({
+      id: 'c1',
+      last_name: 'Ouédraogo',
+      first_name: 'Awa',
+      whatsapp: '+22670000001',
+      is_guest: false,
+      orders_count: 3,
+      loyalty_balance: 320,
+    })
+    renderPage()
+    const phone = screen.getByLabelText('WhatsApp du client')
+    fireEvent.change(phone, { target: { value: '70000001' } })
+    fireEvent.blur(phone)
+    expect(await screen.findByText('320 points')).toBeTruthy()
+    await screen.findByRole('option', { name: 'T-shirt' })
+    fireEvent.change(screen.getByLabelText('Article'), { target: { value: P } })
+    await screen.findByRole('option', { name: 'Noir' })
+    fireEvent.change(screen.getByLabelText('Couleur'), { target: { value: 'Noir' } })
+    fireEvent.change(screen.getByLabelText('Taille'), { target: { value: 'M' } })
+    fireEvent.change(screen.getByLabelText('Quantité'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+    fireEvent.click(await screen.findByRole('switch', { name: 'Utiliser les points du client' }))
+    expect((screen.getByLabelText('Points utilisés') as HTMLInputElement).value).toBe('320')
+    expect(screen.getByText('−3 200 F')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Moins de points' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la commande' }))
+    await waitFor(() => expect(api.createOrder).toHaveBeenCalled())
+    expect(api.createOrder.mock.calls[0]?.[0].loyalty).toEqual({ variantId: 'v1', points: 310, tier: null })
   })
 
   it('sans « Gérer les commandes » : page fermée', () => {

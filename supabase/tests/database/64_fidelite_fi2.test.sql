@@ -1,7 +1,7 @@
 -- FI-2 : points du client sur une commande saisie (C1) ou modifiée (C2) par l'équipe ; statistiques de la fidélité.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 
 alter sequence public.order_number_seq restart with 1;
@@ -43,6 +43,10 @@ select is(private.loyalty_balance('00000000-0000-0000-0000-0000000000c1'), 280, 
 select is((select created_by from public.loyalty_ledger where kind = 'used'), '00000000-0000-0000-0000-0000000000b1'::uuid,
   'mouvement noté au nom du vendeur');
 select is((select loyalty_reward ->> 'points' from public.orders where id = (select id from o)), '320', 'récompense gardée sur la commande');
+set local role authenticated;
+select is(public.admin_get_order((select id from o)) -> 'loyalty_units' ->> '30000000-0000-0000-0000-000000000002', '6000',
+  'fiche commande : prix d''une unité pour le bloc points');
+reset role;
 
 -- Modification : moins de points, puis sans points, puis de nouveau.
 set local role authenticated;
