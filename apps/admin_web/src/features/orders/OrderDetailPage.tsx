@@ -1,3 +1,4 @@
+import { PrintMenu } from './PrintMenu'
 import { OrderEditDialog } from './OrderEditDialog'
 import { CHANNEL_LABELS } from './newOrderApi'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -128,6 +129,7 @@ export function OrderDetailPage() {
         </Link>
         <b className="v3-order__title">{o.number}</b>
         <span className="v3-grow" />
+        <PrintMenu orderId={o.id} />
         {backward.map((t) => (
           <button
             key={t.to_status}

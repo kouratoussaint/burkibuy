@@ -25,6 +25,8 @@ import '../../features/orders/presentation/admin/admin_new_order_page.dart';
 import '../../features/orders/presentation/admin/admin_order_edit_page.dart';
 import '../../features/orders/presentation/admin/admin_order_page.dart';
 import '../../features/orders/presentation/admin/admin_orders_page.dart';
+import '../../features/orders/presentation/admin/print_pages.dart';
+import '../../features/orders/data/print_docs.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/checkout_page.dart';
 import '../../features/cart/presentation/cart_page.dart';
@@ -221,6 +223,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AdminOrdersPage.route,
         builder: (_, state) => AdminOrdersPage(initialStatus: state.uri.queryParameters['statut']),
+      ),
+      GoRoute(
+        path: AdminPrintPage.route,
+        builder: (_, state) {
+          final e = state.extra as ({List<String>? ids, PrintKind kind})?;
+          return AdminPrintPage(ids: e?.ids, kind: e?.kind ?? PrintKind.slips);
+        },
       ),
       GoRoute(path: AdminReviewsPage.route, builder: (_, _) => const AdminReviewsPage()),
       GoRoute(path: AdminExpensesPage.route, builder: (_, _) => const AdminExpensesPage()),

@@ -172,6 +172,49 @@ void main() {
     verify(() => repo.list(status: 'received', search: 'zongo')).called(1);
   });
 
+  testWidgets('liste : appui long pour sélectionner, « Imprimer (N) »', (tester) async {
+    when(
+      () => repo.list(
+        status: any(named: 'status'),
+        search: any(named: 'search'),
+      ),
+    ).thenAnswer(
+      (_) async => (
+        items: [
+          for (final id in ['o1', 'o2'])
+            AdminOrderRow.fromJson({
+              'id': id,
+              'number': 'MM-00000${id.substring(1)}',
+              'status': 'approved',
+              'fulfillment': 'delivery',
+              'total_fcfa': 8812,
+              'created_at': '2026-12-15T09:30:00Z',
+              'articles': 1,
+              'customer_name': 'Awa Zongo',
+              'pending_change': false,
+              'is_sample_pricing': false,
+            }),
+        ],
+        counts: {'approved': 2},
+      ),
+    );
+    await pump(tester, const AdminOrdersPage());
+    expect(find.byKey(const ValueKey('print-to-prepare')), findsOneWidget);
+    await tester.longPress(find.byKey(const ValueKey('admin-order-o1')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sélectionnée'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('admin-order-o2')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 sélectionnées'), findsOneWidget);
+    expect(find.text('Imprimer (2)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('selection-print')));
+    await tester.pumpAndSettle();
+    expect(find.text('Imprimer 2 commandes'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Commandes'), findsOneWidget);
+  });
+
   testWidgets('liste : réservée à orders.read', (tester) async {
     await pump(tester, const AdminOrdersPage(), perms: const {});
     expect(find.textContaining('Consulter les commandes'), findsOneWidget);

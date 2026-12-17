@@ -17,6 +17,8 @@ import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../exports/export_document.dart';
 import '../../../exports/export_widgets.dart';
+import 'print_pages.dart';
+import '../../../../design_system/components/mm_button.dart';
 
 final adminOrdersRepositoryProvider = Provider<AdminOrdersRepository>(
   (ref) => AdminOrdersRepository(ref.watch(supabaseClientProvider)),
@@ -87,6 +89,9 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
   late String? _status = widget.initialStatus;
   String _query = '';
 
+  /// Sélection pour l'impression groupée (P2-C) : appui long sur une commande.
+  final _selected = <String>{};
+
   @override
   void dispose() {
     _search.dispose();
@@ -114,8 +119,24 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     final orders = ref.watch(adminOrdersProvider(filter));
     final counts = orders.value?.counts ?? const <String, int>{};
     final total = counts.values.fold(0, (a, b) => a + b);
+    final selecting = _selected.isNotEmpty;
     return Scaffold(
-      floatingActionButton: perms.contains('orders.manage')
+      bottomNavigationBar: selecting
+          ? MmActionBar(
+              children: [
+                MmButton(
+                  key: const ValueKey('selection-print'),
+                  label: 'Imprimer (${_selected.length})',
+                  icon: Icons.print_outlined,
+                  onPressed: () async {
+                    await showBulkPrintSheet(context, ids: _selected.toList());
+                    if (mounted) setState(_selected.clear);
+                  },
+                ),
+              ],
+            )
+          : null,
+      floatingActionButton: !selecting && perms.contains('orders.manage')
           ? FloatingActionButton.extended(
               key: const ValueKey('new-order'),
               backgroundColor: MmColors.primary,
@@ -125,39 +146,59 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
               label: const Text('Nouvelle commande'),
             )
           : null,
-      appBar: AppBar(
-        title: const Text('Commandes'),
-        actions: [
-          ExportAction<AdminOrderRow>(
-            load: () async {
-              final l = await ref.read(adminOrdersProvider(filter).future);
-              return ExportSpec(
-                title: 'Commandes',
-                filename: exportName('commandes'),
-                totals: true,
-                rows: l.items,
-                columns: [
-                  ExportColumn('Commande', (o) => o.number, width: 13),
-                  ExportColumn('Date', (o) => _d(o.createdAt), width: 11),
-                  ExportColumn('Client', (o) => o.customerName ?? '', width: 22),
-                  ExportColumn(
-                    'Remise',
-                    (o) => o.fulfillment == Fulfillment.delivery
-                        ? 'Livraison${o.city != null ? ' · ${o.city}' : ''}'
-                        : 'Retrait',
-                    width: 20,
-                  ),
-                  ExportColumn('Étape', (o) => orderStatusLabel(o.status), width: 16),
-                  ExportColumn('Articles', (o) => o.articles, width: 9),
-                  ExportColumn('Total (FCFA)', (o) => o.totalFcfa, money: true),
-                  ExportColumn('Payé (FCFA)', (o) => o.paidFcfa, money: true),
-                  ExportColumn('Reste (FCFA)', (o) => (o.totalFcfa - o.paidFcfa).clamp(0, o.totalFcfa), money: true),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+      appBar: selecting
+          ? AppBar(
+              leading: IconButton(
+                key: const ValueKey('selection-close'),
+                icon: const Icon(Icons.close),
+                tooltip: 'Annuler la sélection',
+                onPressed: () => setState(_selected.clear),
+              ),
+              title: Text('${_selected.length} sélectionnée${_selected.length > 1 ? 's' : ''}'),
+            )
+          : AppBar(
+              title: const Text('Commandes'),
+              actions: [
+                IconButton(
+                  key: const ValueKey('print-to-prepare'),
+                  tooltip: 'Imprimer les commandes à préparer',
+                  icon: const Icon(Icons.print_outlined),
+                  onPressed: () => showBulkPrintSheet(context, ids: null),
+                ),
+                ExportAction<AdminOrderRow>(
+                  load: () async {
+                    final l = await ref.read(adminOrdersProvider(filter).future);
+                    return ExportSpec(
+                      title: 'Commandes',
+                      filename: exportName('commandes'),
+                      totals: true,
+                      rows: l.items,
+                      columns: [
+                        ExportColumn('Commande', (o) => o.number, width: 13),
+                        ExportColumn('Date', (o) => _d(o.createdAt), width: 11),
+                        ExportColumn('Client', (o) => o.customerName ?? '', width: 22),
+                        ExportColumn(
+                          'Remise',
+                          (o) => o.fulfillment == Fulfillment.delivery
+                              ? 'Livraison${o.city != null ? ' · ${o.city}' : ''}'
+                              : 'Retrait',
+                          width: 20,
+                        ),
+                        ExportColumn('Étape', (o) => orderStatusLabel(o.status), width: 16),
+                        ExportColumn('Articles', (o) => o.articles, width: 9),
+                        ExportColumn('Total (FCFA)', (o) => o.totalFcfa, money: true),
+                        ExportColumn('Payé (FCFA)', (o) => o.paidFcfa, money: true),
+                        ExportColumn(
+                          'Reste (FCFA)',
+                          (o) => (o.totalFcfa - o.paidFcfa).clamp(0, o.totalFcfa),
+                          money: true,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () => ref.refresh(adminOrdersProvider(filter).future),
@@ -229,7 +270,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
               AsyncData(:final value) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (perms.contains('orders.manage') && value.items.any((o) => o.status == 'received'))
+                  if (!selecting && perms.contains('orders.manage') && value.items.any((o) => o.status == 'received'))
                     Padding(
                       padding: const EdgeInsets.only(bottom: MmSpace.s2),
                       child: Row(
@@ -244,7 +285,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                     ),
                   for (final o in value.items) ...[
                     _SwipeToConfirm(
-                      enabled: perms.contains('orders.manage') && o.status == 'received',
+                      enabled: !selecting && perms.contains('orders.manage') && o.status == 'received',
                       onConfirm: () async {
                         try {
                           await ref
@@ -268,11 +309,32 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                       child: InkWell(
                         key: ValueKey('admin-order-${o.id}'),
                         borderRadius: BorderRadius.circular(16),
+                        onLongPress: () => setState(() => _toggle(o.id)),
                         onTap: () async {
+                          if (selecting) return setState(() => _toggle(o.id));
                           await context.push(AdminOrderPage.routeFor(o.id));
                           ref.invalidate(adminOrdersProvider);
                         },
-                        child: OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
+                        child: _selected.contains(o.id)
+                            ? DecoratedBox(
+                                key: ValueKey('selected-${o.id}'),
+                                position: DecorationPosition.foreground,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: MmColors.primary, width: 2),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
+                                    const Positioned(
+                                      top: 8,
+                                      right: 8,
+                                      child: Icon(Icons.check_circle, color: MmColors.primary, size: 22),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
                       ),
                     ),
                     const SizedBox(height: MmSpace.s2),
@@ -289,6 +351,8 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
       ),
     );
   }
+
+  void _toggle(String id) => _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
 
   static String _date(DateTime d) {
     final l = d.toLocal();

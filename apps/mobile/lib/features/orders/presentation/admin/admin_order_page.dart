@@ -18,6 +18,7 @@ import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
 import 'admin_order_edit_page.dart';
+import 'print_pages.dart';
 import 'admin_orders_page.dart';
 import 'console_v3_widgets.dart';
 import 'order_message_widgets.dart';
@@ -158,7 +159,18 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(o?.number ?? 'Commande')),
+      appBar: AppBar(
+        title: Text(o?.number ?? 'Commande'),
+        actions: [
+          if (o != null)
+            IconButton(
+              key: const ValueKey('order-print'),
+              tooltip: 'Imprimer',
+              icon: const Icon(Icons.print_outlined),
+              onPressed: () => showPrintSheet(context, orderId: o.id, number: o.number),
+            ),
+        ],
+      ),
       bottomNavigationBar: d == null || d.transitions.isEmpty
           ? null
           : MmActionBar(
