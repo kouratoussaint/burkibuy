@@ -10,6 +10,7 @@ import { count, fetchConsoleHeader, fetchOverview } from '../v2/v2Api'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Card, CardTitle, Chip, PayMethod, StatTile } from '../../ui/ui'
 import { money } from '../../ui/format'
+import { UnpaidCard } from './UnpaidCard'
 import { DEFINITIONS, dm, getDashboard, getOrdersReport, iso, reportToCsv, type Dashboard } from './dashboardApi'
 
 const PERIODS = {
@@ -248,6 +249,8 @@ function Body({
           </Card>
         )}
       </div>
+
+      <UnpaidCard />
 
       <div className="v3-dash__pair">
         <Card>

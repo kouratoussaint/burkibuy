@@ -8,6 +8,8 @@ import '../../orders/presentation/admin/admin_order_page.dart';
 import '../../orders/presentation/admin/admin_orders_page.dart' show StaffStatusBadge;
 import '../../profile/presentation/profile_providers.dart';
 import '../data/console_repository.dart';
+import '../data/unpaid_orders.dart';
+import '../../../core/supabase/providers.dart';
 
 /// Console · Accueil (lot 10.6, maquette ADM-Mobile-Accueil) : montants du jour, « À traiter » (chaque tuile
 /// ouvre la liste concernée), dernières commandes. Seul ce que le rôle permet est affiché.
@@ -32,7 +34,10 @@ class ConsoleHomePage extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         color: MmColors.primary,
-        onRefresh: () => ref.refresh(consoleOverviewProvider.future),
+        onRefresh: () {
+          ref.invalidate(unpaidOrdersProvider);
+          return ref.refresh(consoleOverviewProvider.future);
+        },
         child: switch (overview) {
           AsyncError(:final error) when overview.value == null => ListView(
             children: [
@@ -172,6 +177,7 @@ class _Body extends StatelessWidget {
             ],
           ),
         ],
+        const _UnpaidSection(),
         if (o.recent.isNotEmpty) ...[
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
@@ -197,6 +203,87 @@ class _Body extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Commandes pas encore encaissées (demande du 17/12/2026) : total, commandes déjà remises d'abord ; chaque ligne
+/// ouvre la commande pour encaisser. Visible avec « Statistiques financières » ou « Encaisser ».
+class _UnpaidSection extends ConsumerStatefulWidget {
+  const _UnpaidSection();
+
+  @override
+  ConsumerState<_UnpaidSection> createState() => _UnpaidSectionState();
+}
+
+class _UnpaidSectionState extends ConsumerState<_UnpaidSection> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
+    if (!perms.contains('stats.finance') && !perms.contains('payments.record')) return const SizedBox.shrink();
+    final d = ref.watch(unpaidOrdersProvider).value;
+    if (d == null) return const SizedBox.shrink();
+    final shown = _all ? d.items : d.items.take(5).toList();
+    return Column(
+      key: const ValueKey('home-unpaid'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Pas encore encaissées (${d.count})',
+                  style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 16),
+                ),
+              ),
+              Text('${mmAmount(d.total)} FCFA', style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+        Material(
+          color: MmColors.tile,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: d.count == 0
+              ? const ListTile(title: Text('Toutes les commandes sont encaissées.'))
+              : Column(
+                  children: [
+                    if (d.handedOverCount > 0)
+                      Container(
+                        width: double.infinity,
+                        color: const Color(0xFFFEF3C7),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: Text(
+                          '${d.handedOverCount} déjà remise${d.handedOverCount > 1 ? 's' : ''} : '
+                          '${mmAmount(d.handedOverTotal)} FCFA à récupérer',
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    for (final r in shown)
+                      ListTile(
+                        key: ValueKey('unpaid-${r.id}'),
+                        title: Text('${r.number} · ${r.customer}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                          'Reste ${mmAmount(r.balance)} FCFA'
+                          '${r.paid > 0 ? ' · payé ${mmAmount(r.paid)}' : ''}',
+                        ),
+                        trailing: StaffStatusBadge(status: r.status),
+                        onTap: () => context.push(AdminOrderPage.routeFor(r.id)),
+                      ),
+                    if (d.items.length > 5)
+                      TextButton(
+                        key: const ValueKey('unpaid-more'),
+                        onPressed: () => setState(() => _all = !_all),
+                        child: Text(_all ? 'Voir moins' : 'Voir les ${d.items.length} commandes'),
+                      ),
+                  ],
+                ),
+        ),
       ],
     );
   }

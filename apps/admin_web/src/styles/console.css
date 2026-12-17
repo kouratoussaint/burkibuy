@@ -5199,3 +5199,15 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Tableau de bord › Pas encore encaissées (17/12/2026) */
+.v3-dash__unpaid-chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.v3-dash__unpaid td:nth-child(n + 4),
+.v3-dash__unpaid th:nth-child(n + 4) {
+  text-align: right;
+  white-space: nowrap;
+}

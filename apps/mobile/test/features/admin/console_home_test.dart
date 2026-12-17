@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/features/admin/data/console_repository.dart';
+import 'package:monmood/features/admin/data/unpaid_orders.dart';
 import 'package:monmood/features/admin/presentation/console_home_page.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
 
@@ -39,5 +41,69 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('task-proofs')));
     await tester.pumpAndSettle();
     expect(find.text('Écran captures'), findsOneWidget);
+  });
+
+  testWidgets('accueil : commandes pas encore encaissées, déjà remises en tête, ouverture de la commande', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const ConsoleHomePage()),
+        GoRoute(
+          path: '/admin/commandes/:id',
+          builder: (_, s) => Scaffold(body: Text('Commande ${s.pathParameters['id']}')),
+        ),
+      ],
+    );
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          consoleOverviewProvider.overrideWith((ref) async => ConsoleOverview.fromJson({'cashed_today': 0})),
+          profileProvider.overrideWith((ref) => Future.error('x')),
+          myPermissionsProvider.overrideWith((ref) async => {'payments.record'}),
+          unpaidOrdersProvider.overrideWith(
+            (ref) async => unpaidOrdersFromJson({
+              'count': 2,
+              'total_fcfa': 9000,
+              'handed_over_count': 1,
+              'handed_over_fcfa': 6000,
+              'items': [
+                {
+                  'id': 'o1',
+                  'number': 'MM-000098',
+                  'customer': 'Zongo Awa',
+                  'status': 'collected',
+                  'total_fcfa': 10000,
+                  'paid_fcfa': 4000,
+                  'balance_fcfa': 6000,
+                  'handed_over': true,
+                },
+                {
+                  'id': 'o2',
+                  'number': 'MM-000131',
+                  'customer': 'Kaboré Issa',
+                  'status': 'received',
+                  'total_fcfa': 3000,
+                  'paid_fcfa': 0,
+                  'balance_fcfa': 3000,
+                  'handed_over': false,
+                },
+              ],
+            }),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pas encore encaissées (2)'), findsOneWidget);
+    expect(find.textContaining('1 déjà remise'), findsOneWidget);
+    expect(find.textContaining('payé 4'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('unpaid-o1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Commande o1'), findsOneWidget);
   });
 }
