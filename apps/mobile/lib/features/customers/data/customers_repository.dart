@@ -109,6 +109,7 @@ class CustomerDetail {
     required this.orders,
     required this.canManage,
     this.isGuest = false,
+    this.notesCount = 0,
     this.lastSeenAt,
     this.insights = (avgBasketFcfa: null, preferredPayment: null, sizes: const [], topCategory: null, loyal: false),
     this.reviews = const [],
@@ -121,6 +122,7 @@ class CustomerDetail {
     reviewsCount: (j['reviews_count'] as num? ?? 0).toInt(),
     canManage: j['can_manage'] as bool? ?? false,
     isGuest: j['is_guest'] as bool? ?? false,
+    notesCount: (j['notes_count'] as num? ?? 0).toInt(),
     lastSeenAt: DateTime.tryParse(j['last_seen_at'] as String? ?? '')?.toLocal(),
     insights: switch (j['insights']) {
       final Map<String, dynamic> i => (
@@ -176,6 +178,9 @@ class CustomerDetail {
   final List<CustomerAddress> addresses;
   final List<CustomerOrder> orders;
   final bool canManage;
+
+  /// Notes de l'équipe sur ce client (P2-A, C14).
+  final int notesCount;
   final bool isGuest;
   final DateTime? lastSeenAt;
   final CustomerInsights insights;

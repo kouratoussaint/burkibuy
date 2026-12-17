@@ -155,12 +155,14 @@ class AdminOrderDetail {
     this.loyaltyBalance,
     this.loyaltyConfig,
     this.loyaltyUnits = const {},
+    this.customerNotes,
   });
 
   factory AdminOrderDetail.fromJson(Map<String, dynamic> j) {
     final c = j['customer'] as Map? ?? const {};
     final reward = j['loyalty_reward'] as Map?;
     return AdminOrderDetail(
+      customerNotes: parseCustomerNotes(j['customer_notes'] as Map?),
       loyaltyReward: reward == null
           ? null
           : (
@@ -219,7 +221,21 @@ class AdminOrderDetail {
     );
   }
 
+  static ({int count, String body, DateTime at, String? author})? parseCustomerNotes(Map<dynamic, dynamic>? cn) {
+    final last = cn?['last'] as Map?;
+    if (cn == null || last == null || (cn['count'] as num? ?? 0) == 0) return null;
+    return (
+      count: (cn['count'] as num).toInt(),
+      body: last['body'] as String,
+      at: DateTime.parse(last['created_at'] as String),
+      author: last['author'] as String?,
+    );
+  }
+
   final OrderDetail order;
+
+  /// Rappel des notes de l'équipe sur le client (P2-A, C14) : nombre et dernière note.
+  final ({int count, String body, DateTime at, String? author})? customerNotes;
 
   /// Captures de paiement envoyées pour cette commande (payments.record).
   final List<OrderProof> proofs;

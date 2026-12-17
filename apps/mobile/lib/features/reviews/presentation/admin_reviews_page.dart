@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
@@ -101,6 +102,8 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
               children: [
                 for (final (code, label, n) in [
                   (null, 'Tous', stats?.total),
+                  ('unanswered', 'Sans réponse', null),
+                  ('answered', 'Avec réponse', null),
                   ('visible', 'En ligne', stats?.visible),
                   ('hidden', 'Masqués', stats?.hidden),
                 ])
@@ -374,6 +377,7 @@ class _ReviewCard extends ConsumerWidget {
           ),
           if (r.comment != null) ...[const SizedBox(height: 8), Text(r.comment!, style: const TextStyle(fontSize: 14))],
           if (r.hidden) Text('Masqué : ${r.hiddenReason}', style: muted),
+          ReviewReplyArea(key: ValueKey('reply-${r.id}-${r.reply}'), review: r),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -398,6 +402,196 @@ class _ReviewCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Réponse publique de la boutique sous un avis (P2-A, C11 ; maquette P2A-M-Avis) : une réponse par avis,
+/// 500 caractères, modifiable ou supprimable ; le client est prévenu à la première réponse.
+class ReviewReplyArea extends ConsumerStatefulWidget {
+  const ReviewReplyArea({super.key, required this.review});
+
+  final AdminReview review;
+
+  @override
+  ConsumerState<ReviewReplyArea> createState() => _ReviewReplyAreaState();
+}
+
+class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
+  TextEditingController? _ctrl;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _ctrl?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(String text) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(reviewsRepositoryProvider).reply(widget.review.id, text);
+      if (!mounted) return;
+      MmToast.show(
+        context,
+        text.trim().isEmpty ? 'Réponse supprimée.' : 'Réponse publiée sous l’avis.',
+        kind: MmBannerKind.success,
+      );
+      setState(() {
+        _ctrl?.dispose();
+        _ctrl = null;
+      });
+      ref.invalidate(adminReviewsProvider);
+    } on CatalogFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Supprimer la réponse ?'),
+        content: const Text('La réponse de la boutique disparaîtra sous l’avis.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+        ],
+      ),
+    );
+    if (ok ?? false) await _save('');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.review;
+    const link = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+    final ctrl = _ctrl;
+    if (ctrl != null) {
+      final first = r.reply == null;
+      final name = r.author.split(' ').first;
+      return Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          border: Border.all(color: MmColors.primary, width: 2),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Répondre publiquement', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            TextField(
+              key: ValueKey('reply-field-${r.id}'),
+              controller: ctrl,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 6,
+              maxLength: 500,
+              buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+              decoration: const InputDecoration(border: InputBorder.none, isDense: true, hintText: 'Votre réponse…'),
+              onChanged: (_) => setState(() {}),
+            ),
+            Text(
+              '${ctrl.text.length} / 500${first ? ' · $name est prévenu' : ''}',
+              style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: MmButton(
+                    label: 'Annuler',
+                    variant: MmButtonVariant.secondary,
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                            _ctrl?.dispose();
+                            _ctrl = null;
+                          }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: MmButton(
+                    key: ValueKey('reply-publish-${r.id}'),
+                    label: 'Publier',
+                    loading: _busy,
+                    onPressed: ctrl.text.trim().isEmpty || _busy ? null : () => _save(ctrl.text),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    if (r.reply == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: ValueKey('reply-open-${r.id}'),
+          onPressed: () => setState(() => _ctrl = TextEditingController()),
+          icon: const Icon(Icons.reply_rounded, size: 16, color: MmColors.discount),
+          label: const Text(
+            'Répondre',
+            style: TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFF7ED),
+            border: Border(left: BorderSide(color: MmColors.primary, width: 3)),
+            borderRadius: BorderRadius.horizontal(right: Radius.circular(10)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'Réponse de MON MOOD.',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    if (r.repliedAt != null)
+                      TextSpan(
+                        text: ' · le ${shortDate(r.repliedAt!.toLocal())}',
+                        style: const TextStyle(color: MmColors.inkMuted),
+                      ),
+                  ],
+                ),
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 2),
+              Text(r.reply!, style: const TextStyle(fontSize: 13.5)),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            TextButton(
+              key: ValueKey('reply-edit-${r.id}'),
+              onPressed: _busy ? null : () => setState(() => _ctrl = TextEditingController(text: r.reply)),
+              child: const Text('Modifier la réponse', style: link),
+            ),
+            TextButton(
+              key: ValueKey('reply-delete-${r.id}'),
+              onPressed: _busy ? null : _delete,
+              child: const Text('Supprimer', style: TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -189,6 +189,13 @@ const detailSchema = z.object({
   loyalty_balance: z.number().nullable().optional(),
   loyalty_config: z.unknown().optional(),
   loyalty_units: z.record(z.string(), z.number()).optional(),
+  // P2-A (C14) : notes de l'équipe sur le client, rappelées pour la préparation.
+  customer_notes: z
+    .object({
+      count: z.number(),
+      last: z.object({ body: z.string(), created_at: z.string(), author: z.string() }).nullable(),
+    })
+    .optional(),
   // Lot C2 : modification avant préparation.
   can_edit: z.boolean().default(false),
   edit_lines: z

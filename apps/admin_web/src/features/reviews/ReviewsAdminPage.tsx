@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
-import { listReviews, type Review, type ReviewStatus, setReviewVisibility, stars } from './reviewsApi'
+import { Icon } from '../../ui/Icon'
+import { listReviews, replyToReview, type Review, type ReviewStatus, setReviewVisibility, stars } from './reviewsApi'
 
 const FILTERS: { value: ReviewStatus | null; label: string }[] = [
   { value: null, label: 'Tous' },
+  { value: 'unanswered', label: 'Sans réponse' },
+  { value: 'answered', label: 'Avec réponse' },
   { value: 'visible', label: 'En ligne' },
   { value: 'hidden', label: 'Masqués' },
 ]
@@ -18,9 +21,19 @@ export function ReviewsAdminPage() {
   const [hiding, setHiding] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [replying, setReplying] = useState<{ id: string; text: string } | null>(null)
+  const reply = useMutation({
+    mutationFn: (v: { id: string; text: string }) => replyToReview(v.id, v.text),
+    onSuccess: (_, v) => {
+      setReplying(null)
+      setMessage(v.text.trim() ? 'Réponse publiée sous l’avis.' : 'Réponse supprimée.')
+      return queryClient.invalidateQueries({ queryKey: ['reviews'] })
+    },
+  })
   const reviews = useQuery({ queryKey: ['reviews', status], queryFn: () => listReviews(status), enabled: allowed })
   const visibility = useMutation({
-    mutationFn: (v: { review: Review; visible: boolean; reason?: string }) => setReviewVisibility(v.review.id, v.visible, v.reason),
+    mutationFn: (v: { review: Review; visible: boolean; reason?: string }) =>
+      setReviewVisibility(v.review.id, v.visible, v.reason),
     onSuccess: (_, v) => {
       setHiding(null)
       setReason('')
@@ -41,15 +54,18 @@ export function ReviewsAdminPage() {
       <header className="mm-page-header">
         <h1>Avis clients</h1>
       </header>
-      <p className="mm-muted">Les clients notent un article après l’avoir reçu. Un avis masqué disparaît de la boutique ; le motif est communiqué au client.</p>
+      <p className="mm-muted">
+        Les clients notent un article après l’avoir reçu. La boutique peut répondre publiquement (une réponse par avis).
+        Un avis masqué disparaît de la boutique avec sa réponse ; le motif est communiqué au client.
+      </p>
       {message && (
         <p className="mm-banner mm-banner--success" role="status">
           {message}
         </p>
       )}
-      {visibility.isError && (
+      {(visibility.error ?? reply.error) && (
         <p className="mm-banner mm-banner--error" role="alert">
-          {visibility.error.message}
+          {(visibility.error ?? reply.error)!.message}
         </p>
       )}
       <div className="mm-row" role="group" aria-label="Filtrer les avis">
@@ -82,6 +98,69 @@ export function ReviewsAdminPage() {
           </p>
           {r.comment && <p>{r.comment}</p>}
           {r.status === 'hidden' && <p className="mm-muted">Masqué : {r.hidden_reason}</p>}
+          {r.reply && replying?.id !== r.id && (
+            <div className="rv-reply">
+              <div className="rv-reply__head">
+                <b>Réponse de MON MOOD.</b>
+                {r.replied_at && (
+                  <span className="mm-muted">le {new Date(r.replied_at).toLocaleDateString('fr-FR')}</span>
+                )}
+                <span className="cn-actions">
+                  <button
+                    type="button"
+                    className="me-link"
+                    onClick={() => setReplying({ id: r.id, text: r.reply ?? '' })}
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    type="button"
+                    className="me-link cn-danger"
+                    disabled={reply.isPending}
+                    onClick={() => {
+                      if (window.confirm('Supprimer la réponse de la boutique ?')) reply.mutate({ id: r.id, text: '' })
+                    }}
+                  >
+                    Supprimer
+                  </button>
+                </span>
+              </div>
+              <p className="cn-text">{r.reply}</p>
+            </div>
+          )}
+          {replying?.id === r.id && (
+            <div className="rv-reply__edit mm-stack">
+              <label className="mm-field">
+                <span>Répondre publiquement</span>
+                <textarea
+                  className="mm-input"
+                  rows={3}
+                  maxLength={500}
+                  value={replying.text}
+                  onChange={(e) => setReplying({ id: r.id, text: e.target.value })}
+                />
+              </label>
+              <div className="cn-foot">
+                <span className="mm-muted">
+                  {replying.text.length} / 500
+                  {r.reply ? '' : ' · le client est prévenu (notification, et e-mail selon ses choix)'}
+                </span>
+                <span className="mm-row">
+                  <button type="button" className="mm-button mm-button--secondary" onClick={() => setReplying(null)}>
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    className="mm-button"
+                    disabled={!replying.text.trim() || reply.isPending}
+                    onClick={() => reply.mutate(replying)}
+                  >
+                    Publier la réponse
+                  </button>
+                </span>
+              </div>
+            </div>
+          )}
           {hiding === r.id ? (
             <div className="mm-stack">
               <label className="mm-field">
@@ -114,9 +193,16 @@ export function ReviewsAdminPage() {
                   Remettre en ligne
                 </button>
               ) : (
-                <button type="button" className="mm-button mm-button--secondary" onClick={() => setHiding(r.id)}>
-                  Masquer
-                </button>
+                <>
+                  {!r.reply && replying?.id !== r.id && (
+                    <button type="button" className="mm-button" onClick={() => setReplying({ id: r.id, text: '' })}>
+                      <Icon name="msg" size={16} /> Répondre
+                    </button>
+                  )}
+                  <button type="button" className="mm-button mm-button--secondary" onClick={() => setHiding(r.id)}>
+                    Masquer
+                  </button>
+                </>
               )}
             </div>
           )}

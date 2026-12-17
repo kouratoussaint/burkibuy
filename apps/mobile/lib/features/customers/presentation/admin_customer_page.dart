@@ -1,5 +1,7 @@
 import '../../admin/data/client_email_repository.dart' show customerEmailsProvider;
 import 'customer_emails_tile.dart';
+import 'customer_notes_tile.dart';
+import '../data/customer_notes_repository.dart' show customerNotesProvider;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -85,6 +87,7 @@ class AdminCustomerPage extends ConsumerWidget {
           onRefresh: () {
             ref.invalidate(customerLoyaltyProvider(customerId));
             ref.invalidate(customerEmailsProvider(customerId));
+            ref.invalidate(customerNotesProvider(customerId));
             return ref.refresh(customerProvider(customerId).future);
           },
           child: ListView(
@@ -92,6 +95,10 @@ class AdminCustomerPage extends ConsumerWidget {
             children: [
               _Hero(d: d, open: open),
               _Kpis(d: d),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: CustomerNotesTile(userId: customerId, customerName: d.row.displayName),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: CustomerLoyaltyTile(userId: customerId),
@@ -208,6 +215,11 @@ class _Hero extends StatelessWidget {
                         if (d.insights.loyal) const MmStatusPill(label: 'Fidèle', kind: MmPillKind.orange),
                         MmStatusPill(label: d.isGuest ? 'Invité' : 'Compte', kind: MmPillKind.info),
                         if (d.isStaff) const MmStatusPill(label: 'Équipe', kind: MmPillKind.mute),
+                        if (d.notesCount > 0)
+                          MmStatusPill(
+                            label: '${d.notesCount} note${d.notesCount > 1 ? 's' : ''}',
+                            kind: MmPillKind.warn,
+                          ),
                         r.suspended ? const SuspendedBadge() : const MmStatusPill(label: 'Actif', kind: MmPillKind.ok),
                       ],
                     ),
