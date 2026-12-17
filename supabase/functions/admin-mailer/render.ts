@@ -1,4 +1,5 @@
-// Mise en page des e-mails à l'administrateur (ME2, maquettes ME-W-Modeles / ME-M-Email validées le 17/12/2026).
+// Mise en page des e-mails à l'administrateur (ME2, maquettes ME-W-Modeles / ME-M-Email validées le 17/12/2026) et aux
+// clients (D96, maquettes EC : bouton « Ouvrir l'application », mention automatique, lien de désabonnement).
 // Fichier sans dépendance, partagé : l'expéditeur (Deno) l'utilise pour envoyer, la console Web pour l'aperçu, afin
 // que l'aperçu soit exactement l'e-mail reçu.
 // Mise en forme : la même grammaire que les textes de l'application (apps/admin_web/src/lib/richText.ts) :
@@ -24,6 +25,12 @@ export interface EmailContent {
   logo?: string | null
   /** Nom de la boutique : retiré du début de l'objet pour le titre de l'e-mail. */
   shop?: string | null
+  /** Texte du bouton (par défaut « Ouvrir dans la console »). */
+  button?: string | null
+  /** Mention automatique sous le pied de page (« Vous recevez cet e-mail parce que… »). */
+  notice?: string | null
+  /** Lien « Ne plus recevoir ces e-mails » (e-mails Promotions). */
+  unsubscribe?: string | null
 }
 
 const ARTICLES = '[[articles]]'
@@ -164,10 +171,17 @@ export function emailHtml(e: EmailContent): string {
     ? `<img src="${escape(e.logo)}" width="72" height="48" alt="" style="display:inline-block;vertical-align:middle;border:0">`
     : ''
   const button = e.link
-    ? `<p style="margin:20px 0 0"><a href="${escape(e.link)}" style="background:${ORANGE};color:${INK};text-decoration:none;font-weight:700;padding:10px 18px;border-radius:999px;display:inline-block">Ouvrir dans la console</a></p>`
+    ? `<p style="margin:20px 0 0"><a href="${escape(e.link)}" style="background:${ORANGE};color:${INK};text-decoration:none;font-weight:700;padding:10px 18px;border-radius:999px;display:inline-block">${escape(e.button || 'Ouvrir dans la console')}</a></p>`
     : ''
-  const footer = e.footer?.trim()
-    ? `<div style="padding:12px 18px;border-top:1px solid ${LINE};font-size:12px;line-height:1.5;color:${MUTED}">${escape(unmark(e.footer.trim())).replace(/\n/g, '<br>')}</div>`
+  const lines = [
+    e.footer?.trim() ? escape(unmark(e.footer.trim())).replace(/\n/g, '<br>') : '',
+    e.notice?.trim() ? escape(e.notice.trim()) : '',
+    e.unsubscribe && /^https:\/\/\S+$/.test(e.unsubscribe)
+      ? `<a href="${escape(e.unsubscribe)}" style="color:${INK};text-decoration:underline">Ne plus recevoir ces e-mails</a>`
+      : '',
+  ].filter(Boolean)
+  const footer = lines.length
+    ? `<div style="padding:12px 18px;border-top:1px solid ${LINE};font-size:12px;line-height:1.5;color:${MUTED}">${lines.join('<br>')}</div>`
     : ''
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background:#F3F4F6;font-family:Arial,Helvetica,sans-serif;color:${INK}">
 <div style="max-width:560px;margin:0 auto;padding:16px"><div style="background:#FFFFFF;border-radius:14px;overflow:hidden">
@@ -189,7 +203,9 @@ export function emailText(e: EmailContent): string {
       lines.push(b.kind === 'bullet' ? `• ${t}` : b.kind === 'numbered' ? `${b.number}. ${t}` : t)
     }
   }
-  if (e.link) lines.push(`Ouvrir dans la console : ${e.link}`)
-  if (e.footer?.trim()) lines.push(`--\n${unmark(e.footer.trim())}`)
+  if (e.link) lines.push(`${e.button || 'Ouvrir dans la console'} : ${e.link}`)
+  const foot = [e.footer?.trim() ? unmark(e.footer.trim()) : '', e.notice?.trim() ?? '',
+    e.unsubscribe ? `Ne plus recevoir ces e-mails : ${e.unsubscribe}` : ''].filter(Boolean)
+  if (foot.length) lines.push(`--\n${foot.join('\n')}`)
   return lines.join('\n\n')
 }

@@ -24,6 +24,7 @@ Le traitement est soumis à la loi n° 037-2026/ALP portant protection des perso
 ## 2. Données collectées
 
 - **Compte** : adresse e-mail et mot de passe. Le mot de passe est stocké sous forme chiffrée et nous ne le connaissons pas.
+- **E-mail facultatif** : si vous commandez sans compte, ou si vous commandez auprès de la boutique, l'adresse e-mail que vous choisissez de donner pour recevoir le suivi de vos commandes.
 - **Profil** : nom, prénom, numéro WhatsApp et, si vous l'ajoutez, une photo.
 - **Adresses** : ville, quartier, secteur, repère et téléphone de contact.
 - **Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes.
@@ -43,7 +44,8 @@ Nous ne collectons pas de données sensibles. Nous n'utilisons ni publicité cib
 | Traiter, livrer et suivre vos commandes, vous contacter à leur sujet | Exécution du contrat |
 | Enregistrer les paiements et émettre les reçus, tenir la comptabilité | Obligation légale |
 | Publier et modérer les avis | Exécution du contrat |
-| Vous envoyer les notifications liées à vos commandes | Exécution du contrat |
+| Vous envoyer les notifications et e-mails liés à vos commandes, avec le reçu de vos paiements | Exécution du contrat |
+| Vous envoyer des e-mails de promotions (points de fidélité, retours en stock, baisses de prix, offres), seulement si vous les avez acceptés | Consentement, retirable à tout moment (lien « Ne plus recevoir ces e-mails » ou Profil › Notifications) |
 | Sécuriser le service, prévenir la fraude, tracer les opérations sensibles | Intérêt légitime |
 | Établir des statistiques internes (ventes, commandes) | Intérêt légitime ; elles ne permettent pas de vous identifier |
 
@@ -72,6 +74,7 @@ Certains prestataires hébergent les données hors du Burkina Faso. Ces transfer
 | Captures de paiement | 12 mois après leur vérification ; le reçu reste la pièce comptable |
 | Demandes de retour et leurs photos | 12 mois après leur clôture |
 | Journal des opérations sensibles | 3 ans, sans données personnelles d'un compte supprimé |
+| Historique des e-mails envoyés (date, objet, état) | 12 mois |
 | Journaux techniques de l'hébergeur | Durée limitée fixée par l'hébergeur |
 
 ## 6. Suppression de votre compte

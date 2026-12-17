@@ -7,6 +7,7 @@ name: deploy
 #   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD
 #   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
 #   FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_TARGET_DIR
+# Facultatifs : FIREBASE_SERVICE_ACCOUNT (push), BREVO_API_KEY (e-mails), BREVO_SMTP_KEY (e-mails de compte, D96)
 on:
   workflow_dispatch:
     inputs:
@@ -97,6 +98,14 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          ADMIN_WEB_URL: ${{ vars.ADMIN_WEB_URL || 'https://fasosoft.com/projets/monmood/admin/' }}
+      - name: E-mails de compte par Brevo (si la clé SMTP Brevo est fournie)
+        run: node scripts/deploy/auth-mail-setup.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_SMTP_KEY: ${{ secrets.BREVO_SMTP_KEY }}
           ADMIN_WEB_URL: ${{ vars.ADMIN_WEB_URL || 'https://fasosoft.com/projets/monmood/admin/' }}
 
   admin-web:
