@@ -62,7 +62,7 @@ const consoleMenuGroups = <(String, List<String>)>[
     'Catalogue',
     [consoleStockRoute, '/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation'],
   ),
-  ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/faq', '/admin/notifications']),
+  ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/promotions', '/admin/faq', '/admin/notifications']),
   ('Administration', ['/admin/utilisateurs', '/admin/paiement-mobile', '/admin/parametres', '/admin/donnees-test']),
 ];
 
@@ -79,6 +79,7 @@ const consoleTileLabels = <String, String>{
   '/admin/tarification': 'Tarification',
   '/admin/personnalisation': 'Personnalisation',
   '/admin/accueil-boutique': 'Bannières',
+  '/admin/promotions': 'Promotions',
   '/admin/faq': 'Questions fréquentes',
   '/admin/notifications': 'Notifications',
   '/admin/utilisateurs': 'Équipe et rôles',
@@ -102,6 +103,7 @@ const consoleMenuHints = <String, String>{
   '/admin/personnalisation': 'Zones et modèles',
   '/admin/notifications': 'Modèles, envois',
   '/admin/accueil-boutique': 'Bannières de l\'accueil',
+  '/admin/promotions': 'Promotions groupées, codes promo',
   '/admin/utilisateurs': 'Équipe et rôles',
   '/admin/parametres': 'Livraison, numéros, boutique',
   '/admin/donnees-test': 'Articles de test',

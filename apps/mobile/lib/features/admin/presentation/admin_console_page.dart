@@ -169,6 +169,7 @@ const _menuIcons = <String, (IconData, Color)>{
   '/admin/tarification': (Icons.sell_outlined, Color(0xFF6B7280)),
   '/admin/personnalisation': (Icons.brush_outlined, Color(0xFF6B7280)),
   '/admin/accueil-boutique': (Icons.view_carousel_outlined, Color(0xFFFF7A00)),
+  '/admin/promotions': (Icons.local_offer_outlined, Color(0xFFDC2626)),
   '/admin/faq': (Icons.help_outline, Color(0xFF0E7490)),
   '/admin/notifications': (Icons.notifications_none_rounded, Color(0xFFDB2777)),
   '/admin/utilisateurs': (Icons.manage_accounts_outlined, Color(0xFF111827)),

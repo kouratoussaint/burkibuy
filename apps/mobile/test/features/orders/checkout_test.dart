@@ -112,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(total(tester), '7 312 FCFA');
 
-    await tester.enterText(find.byType(TextField).last, 'Après 17 h');
+    await tester.enterText(find.widgetWithText(TextField, 'Note (facultatif)'), 'Après 17 h');
     await tester.tap(validate());
     await tester.pumpAndSettle();
     verify(
@@ -125,6 +125,44 @@ void main() {
       ),
     ).called(1);
     expect(find.text('Commande MM-000001 reçue'), findsOneWidget);
+  });
+
+  testWidgets('code promo (C3) : refus expliqué, remise appliquée au total, code envoyé', (tester) async {
+    when(() => orders.checkPromoCode('FAUX')).thenThrow(const CatalogFailure('Ce code promo n\'existe pas.'));
+    when(() => orders.checkPromoCode('TABASKI25')).thenAnswer((_) async => (code: 'TABASKI25', discountFcfa: 1500));
+    when(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: any(named: 'fulfillment'),
+        addressId: any(named: 'addressId'),
+        note: any(named: 'note'),
+        expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
+        promoCode: any(named: 'promoCode'),
+      ),
+    ).thenAnswer((_) async => (id: 'o1', number: 'MM-000001', totalFcfa: 7312, replayed: false));
+    await pump(tester, const CheckoutPage());
+    expect(total(tester), '8 812 FCFA');
+    await tester.enterText(find.byKey(const ValueKey('promo-code')), 'FAUX');
+    await tester.tap(find.byKey(const ValueKey('promo-apply')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ce code promo n\'existe pas.'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('promo-code')), 'TABASKI25');
+    await tester.tap(find.byKey(const ValueKey('promo-apply')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('promo-discount')), findsOneWidget);
+    expect(total(tester), '7 312 FCFA');
+    await tester.tap(validate());
+    await tester.pumpAndSettle();
+    verify(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: Fulfillment.delivery,
+        addressId: any(named: 'addressId'),
+        note: any(named: 'note'),
+        expectedTotalFcfa: 7312,
+        promoCode: 'TABASKI25',
+      ),
+    ).called(1);
   });
 
   testWidgets('sans compte : coordonnées et adresse saisies, enregistrées avant la commande ; compte proposé', (

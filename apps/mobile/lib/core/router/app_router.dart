@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/legal/legal_page.dart';
 import '../../features/legal/terms_update_page.dart';
+import '../../features/promotions/admin_promotions_page.dart';
 import '../../features/profile/presentation/delete_account_page.dart';
 import '../../features/stats/presentation/stats_page.dart';
 import '../../features/customers/presentation/admin_customer_page.dart';
@@ -242,6 +243,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminMobileMoneySettingsPage.route, builder: (_, _) => const AdminMobileMoneySettingsPage()),
       GoRoute(path: AdminSizeGuidesPage.route, builder: (_, _) => const AdminSizeGuidesPage()),
       GoRoute(path: AdminHomeBannersPage.route, builder: (_, _) => const AdminHomeBannersPage()),
+      GoRoute(path: AdminPromotionsPage.route, builder: (_, _) => const AdminPromotionsPage()),
       GoRoute(path: NotificationPreferencesPage.route, builder: (_, _) => const NotificationPreferencesPage()),
       GoRoute(
         path: OrderDetailPage.route,
