@@ -560,6 +560,21 @@ class CatalogRepository {
     await _client.from('product_media').update({'position': a.position}).eq('id', b.id);
   });
 
+  /// Suppression de plusieurs photos en une opération serveur, puis effacement de leurs fichiers.
+  Future<int> deleteMediaMany(String productId, List<String> ids) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_delete_media',
+      params: {'p_product_id': productId, 'p_ids': ids},
+    );
+    final paths = [for (final p in (r['paths'] as List? ?? const [])) p as String];
+    if (paths.isNotEmpty) await _client.storage.from(catalogBucket).remove(paths);
+    return (r['deleted'] as num).toInt();
+  });
+
+  /// Nouvel ordre de toutes les photos (glisser-déposer) : la première sert de vignette.
+  Future<void> reorderMedia(String productId, List<String> ids) =>
+      _guard(() => _client.rpc<dynamic>('admin_reorder_media', params: {'p_product_id': productId, 'p_ids': ids}));
+
   Future<void> deleteMedia(ProductMedia m) => _guard(() async {
     await _client.from('product_media').delete().eq('id', m.id);
     await _client.storage.from(catalogBucket).remove([m.path]);

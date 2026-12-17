@@ -4286,3 +4286,51 @@ body {
 .fi-adjust {
   border: 1.5px solid var(--mm-color-primary);
 }
+
+/* Photos d'article : sélection multiple et glisser-déposer (17/12/2026) */
+.sg-photos__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 10px;
+}
+.sg-photo[draggable='true'] {
+  cursor: grab;
+}
+.sg-photo.is-dragging {
+  opacity: 0.4;
+}
+.sg-photo__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
+  cursor: pointer;
+}
+.sg-photo__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mm-color-primary);
+  cursor: pointer;
+}
+.sg-photo.is-selected img,
+.sg-photo.is-selected .sg-photo__file {
+  outline: 3px solid var(--mm-color-primary);
+  outline-offset: 1px;
+  filter: brightness(0.85);
+}
+.v3-btn--danger {
+  background: var(--mm-color-surface);
+  border-color: var(--mm-color-error);
+  color: var(--mm-color-error);
+}

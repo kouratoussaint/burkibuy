@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   listCategories: vi.fn(),
   listMedia: vi.fn(),
   listVariants: vi.fn(),
+  deleteMediaMany: vi.fn(),
+  reorderMedia: vi.fn(),
 }))
 vi.mock('./api', async (orig) => ({ ...(await orig<typeof import('./api')>()), ...api }))
 
@@ -123,5 +125,70 @@ describe('Fiche article : stock global, couleurs, tailles, prix par taille (D73)
     expect((screen.getByRole('button', { name: /Enregistrer/ }) as HTMLButtonElement).disabled).toBe(true)
     // Sans stock.manage : stock en lecture seule.
     expect(screen.queryByRole('button', { name: /Réception/ })).toBeNull()
+  })
+})
+
+describe('Photos : sélection multiple et glisser-déposer', () => {
+  const photo = (id: string, n: number) => ({
+    id,
+    product_id: P,
+    variant_id: null,
+    kind: 'photo' as const,
+    path: `products/${P}/${id}.webp`,
+    alt_text: `photo ${n}`,
+    position: n,
+  })
+  const ids = [
+    '30000000-0000-4000-8000-00000000000a',
+    '30000000-0000-4000-8000-00000000000b',
+    '30000000-0000-4000-8000-00000000000c',
+  ]
+  beforeEach(() => {
+    permissions.clear()
+    permissions.add('catalog.manage')
+    vi.clearAllMocks()
+    api.listCategories.mockResolvedValue([])
+    api.listVariants.mockResolvedValue([])
+    api.listMedia.mockResolvedValue(ids.map((id, i) => photo(id, i + 1)))
+    api.getProduct.mockResolvedValue({
+      id: P,
+      slug: 't-shirt-faso',
+      name: 'T-shirt Faso',
+      status: 'published',
+      category_id: null,
+      description: null,
+      product_kind: null,
+      position: 0,
+      price_fcfa: 5000,
+      promo_price_fcfa: null,
+      promo_starts_at: null,
+      promo_ends_at: null,
+      published_at: null,
+    })
+    api.getProductOptions.mockResolvedValue({ colors: [], sizes: [], size_prices: {}, stock: null })
+    api.deleteMediaMany.mockResolvedValue(2)
+    api.reorderMedia.mockResolvedValue(undefined)
+  })
+
+  it('cocher deux photos puis les supprimer en une fois', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderAt(`/catalogue/produits/${P}`)
+    fireEvent.click(await screen.findByLabelText('Sélectionner la photo 1'))
+    fireEvent.click(screen.getByLabelText('Sélectionner la photo 3'))
+    expect(screen.getByText('2 sélectionnées')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Supprimer la sélection/ }))
+    await waitFor(() => expect(api.deleteMediaMany).toHaveBeenCalledWith(P, [ids[0], ids[2]]))
+    expect(await screen.findByText('2 photos supprimées.')).toBeTruthy()
+  })
+
+  it('glisser la 3e photo sur la 1re : nouvel ordre enregistré', async () => {
+    renderAt(`/catalogue/produits/${P}`)
+    await screen.findByLabelText('Sélectionner la photo 1')
+    const items = () => [...document.querySelectorAll('.sg-photo')]
+    const data = { effectAllowed: '', setData: vi.fn() }
+    fireEvent.dragStart(items()[2]!, { dataTransfer: data })
+    fireEvent.dragOver(items()[0]!, { dataTransfer: data })
+    fireEvent.drop(items()[0]!, { dataTransfer: data })
+    await waitFor(() => expect(api.reorderMedia).toHaveBeenCalledWith(P, [ids[2], ids[0], ids[1]]))
   })
 })

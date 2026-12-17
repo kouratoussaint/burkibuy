@@ -11,11 +11,13 @@ import {
   createProductFull,
   dayToInstant,
   deleteMedia,
+  deleteMediaMany,
   getProduct,
   getProductOptions,
   instantToDay,
   listCategories,
   listMedia,
+  reorderMedia,
   listVariants,
   parseFcfa,
   publicUrl,
@@ -634,6 +636,18 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
     mutationFn: ({ m, c }: { m: Media; c: string }) => setMediaColor(m.id, c === ALL ? null : c),
     onSuccess: invalidate,
   })
+  // Ordre affiché pendant un glisser-déposer (avant l'enregistrement) ; sinon l'ordre enregistré.
+  const [order, setOrder] = useState<string[] | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [notice, setNotice] = useState<string | null>(null)
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => reorderMedia(product.id, ids),
+    onSettled: async () => {
+      await invalidate()
+      setOrder(null)
+    },
+  })
   const move = useMutation({
     mutationFn: async ({ a, b }: { a: Media; b: Media }) => {
       await updateMedia(a.id, { position: b.position })
@@ -642,8 +656,44 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
     onSuccess: invalidate,
   })
   const remove = useMutation({ mutationFn: deleteMedia, onSuccess: invalidate })
-  const error = media.error ?? upload.error ?? move.error ?? remove.error ?? recolor.error
-  const list = media.data ?? []
+  const removeMany = useMutation({
+    mutationFn: (ids: string[]) => deleteMediaMany(product.id, ids),
+    onSuccess: async (n) => {
+      setSelected(new Set())
+      setNotice(`${n} photo${n > 1 ? 's' : ''} supprimée${n > 1 ? 's' : ''}.`)
+      await invalidate()
+    },
+  })
+  const error =
+    media.error ?? upload.error ?? move.error ?? remove.error ?? recolor.error ?? reorder.error ?? removeMany.error
+  const saved = media.data ?? []
+  const list = order
+    ? order.map((id) => saved.find((m) => m.id === id)).filter((m): m is Media => m !== undefined)
+    : saved
+  const toggle = (id: string) => {
+    setNotice(null)
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelected(next)
+  }
+  /** Pendant le glisser : la photo saisie prend la place de celle survolée. */
+  const dragOver = (overId: string) => {
+    if (!dragging || dragging === overId) return
+    const ids = list.map((m) => m.id)
+    const from = ids.indexOf(dragging)
+    const to = ids.indexOf(overId)
+    if (from < 0 || to < 0) return
+    ids.splice(to, 0, ...ids.splice(from, 1))
+    setOrder(ids)
+  }
+  const drop = () => {
+    const ids = list.map((m) => m.id)
+    setDragging(null)
+    if (ids.join() !== saved.map((m) => m.id).join()) reorder.mutate(ids)
+    else setOrder(null)
+  }
+  const selectedCount = list.filter((m) => selected.has(m.id)).length
 
   return (
     <Card>
@@ -705,6 +755,54 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
           {error.message}
         </p>
       )}
+      {notice && (
+        <p role="status" className="mm-banner mm-banner--success">
+          {notice}
+        </p>
+      )}
+      {list.length > 1 && (
+        <div className="sg-photos__bar" aria-label="Sélection des photos">
+          {selectedCount > 0 ? (
+            <>
+              <b>
+                {selectedCount} sélectionnée{selectedCount > 1 ? 's' : ''}
+              </b>
+              <button
+                type="button"
+                className="v3-btn v3-btn--sm v3-btn--danger"
+                disabled={removeMany.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Supprimer ${selectedCount} photo${selectedCount > 1 ? 's' : ''} ? Cette action est définitive.`,
+                    )
+                  )
+                    removeMany.mutate(list.filter((m) => selected.has(m.id)).map((m) => m.id))
+                }}
+              >
+                <Icon name="trash" size={14} />
+                {removeMany.isPending ? 'Suppression…' : 'Supprimer la sélection'}
+              </button>
+              {selectedCount < list.length && (
+                <button
+                  type="button"
+                  className="v3-btn v3-btn--sm"
+                  onClick={() => setSelected(new Set(list.map((m) => m.id)))}
+                >
+                  Tout sélectionner
+                </button>
+              )}
+              <button type="button" className="v3-btn v3-btn--sm" onClick={() => setSelected(new Set())}>
+                Annuler
+              </button>
+            </>
+          ) : (
+            <span className="v3-hint">
+              Glissez une photo pour changer l’ordre ; cochez-en plusieurs pour les supprimer ensemble.
+            </span>
+          )}
+        </div>
+      )}
       {list.length === 0 ? (
         <p className="v3-hint">Aucune photo. La première photo sert de vignette dans la boutique.</p>
       ) : (
@@ -714,7 +812,35 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
             const next = list[i + 1]
             const c = colorOf(m)
             return (
-              <li key={m.id} className={`sg-photo${i === 0 ? ' is-main' : ''}`}>
+              <li
+                key={m.id}
+                className={`sg-photo${i === 0 ? ' is-main' : ''}${dragging === m.id ? ' is-dragging' : ''}${
+                  selected.has(m.id) ? ' is-selected' : ''
+                }`}
+                draggable={!reorder.isPending}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', m.id)
+                  setDragging(m.id)
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  dragOver(m.id)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  drop()
+                }}
+                onDragEnd={() => dragging && drop()}
+              >
+                <label className="sg-photo__check">
+                  <input
+                    type="checkbox"
+                    aria-label={`Sélectionner la photo ${i + 1}`}
+                    checked={selected.has(m.id)}
+                    onChange={() => toggle(m.id)}
+                  />
+                </label>
                 {m.kind === 'model_3d' ? (
                   <span className="sg-photo__file">Modèle 3D (.glb)</span>
                 ) : (
@@ -739,7 +865,7 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
                     type="button"
                     className="v3-iconbtn"
                     aria-label="Avancer"
-                    disabled={!prev || move.isPending}
+                    disabled={!prev || move.isPending || reorder.isPending}
                     onClick={() => prev && move.mutate({ a: m, b: prev })}
                   >
                     ←
@@ -748,7 +874,7 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
                     type="button"
                     className="v3-iconbtn"
                     aria-label="Reculer"
-                    disabled={!next || move.isPending}
+                    disabled={!next || move.isPending || reorder.isPending}
                     onClick={() => next && move.mutate({ a: m, b: next })}
                   >
                     →
