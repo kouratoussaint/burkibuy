@@ -159,7 +159,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('MM-000001 · Awa Zongo'), findsOneWidget);
+    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('Awa Zongo'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('validate-p1')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('validate-amount')), '5000');

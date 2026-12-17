@@ -11,7 +11,7 @@ import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/orders_repository.dart';
 import '../../data/payments_repository.dart';
 import '../payments_widgets.dart';
-import 'admin_order_page.dart';
+import '../../../admin/presentation/peek_panels.dart';
 import 'console_v3_widgets.dart';
 import '../../../admin/data/console_repository.dart' show consoleOverviewProvider;
 import '../../../../design_system/components/mm_v2.dart';
@@ -209,29 +209,20 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(Icons.shopping_bag_outlined, size: 16, color: MmColors.inkMuted),
-                            const SizedBox(width: 4),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              onPressed: () => context.push(AdminOrderPage.routeFor(e.orderId)),
-                              child: Text(e.orderNumber),
-                            ),
-                            if (e.payment.reference != null) ...[
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  'Réf. ${e.payment.reference}',
-                                  style: muted,
-                                  overflow: TextOverflow.ellipsis,
+                        PeekLinks(
+                          key: ValueKey('peek-pay-${e.payment.id}'),
+                          customerName: 'Client',
+                          orderId: e.orderId,
+                          orderNumber: e.orderNumber,
+                          trailing: e.payment.reference == null
+                              ? null
+                              : Flexible(
+                                  child: Text(
+                                    'Réf. ${e.payment.reference}',
+                                    style: muted,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ],
                         ),
                         if (e.note != null) Text(e.note!, style: text.bodySmall),
                         if (e.payment.voided)

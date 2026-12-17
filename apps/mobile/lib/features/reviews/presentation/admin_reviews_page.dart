@@ -11,18 +11,10 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../data/reviews_repository.dart';
 import 'review_widgets.dart';
-
-import 'package:go_router/go_router.dart';
+import '../../admin/presentation/peek_panels.dart';
 
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
-import '../../customers/presentation/admin_customer_page.dart';
 import '../../customers/presentation/admin_customers_page.dart' show shortDate;
-import '../../orders/data/orders_repository.dart' show PaymentMethod;
-import '../../orders/presentation/admin/admin_order_page.dart';
-import '../../orders/presentation/admin/admin_orders_page.dart' show StaffStatusBadge;
-import '../../orders/presentation/admin/console_v3_widgets.dart' show InitialsAvatar;
-import '../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
-import '../../pricing/data/pricing_repository.dart' show fcfa;
 
 final adminReviewsProvider = FutureProvider.autoDispose.family<List<AdminReview>, String?>(
   (ref, status) => ref.watch(reviewsRepositoryProvider).adminList(status: status),
@@ -395,8 +387,18 @@ class _ReviewCard extends ConsumerWidget {
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.topCenter,
             child: switch (open) {
-              _Panel.customer => _CustomerPanel(r: r, canOpen: canCustomer, onClose: () => onToggle(_Panel.customer)),
-              _Panel.order => _OrderPanel(r: r, canOpen: canOrder, onClose: () => onToggle(_Panel.order)),
+              _Panel.customer => CustomerPeekPanel(
+                c: r.customer,
+                fallbackName: r.author,
+                canOpen: canCustomer,
+                onClose: () => onToggle(_Panel.customer),
+              ),
+              _Panel.order => OrderPeekPanel(
+                o: r.order,
+                number: r.orderNumber,
+                canOpen: canOrder,
+                onClose: () => onToggle(_Panel.order),
+              ),
               null => const SizedBox(width: double.infinity),
             },
           ),
@@ -592,230 +594,6 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
           ],
         ),
       ],
-    );
-  }
-}
-
-Widget _mini(String label, String value) => Expanded(
-  child: Container(
-    padding: const EdgeInsets.all(8),
-    decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(10)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: MmColors.inkMuted)),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 15),
-          ),
-        ),
-      ],
-    ),
-  ),
-);
-
-Widget _panelButton(
-  String label,
-  IconData icon,
-  VoidCallback onTap, {
-  Color bg = MmColors.tile,
-  Color fg = MmColors.ink,
-}) => Expanded(
-  child: Material(
-    color: bg,
-    borderRadius: BorderRadius.circular(999),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: SizedBox(
-        height: 40,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 16, color: fg),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: fg),
-            ),
-          ],
-        ),
-      ),
-    ),
-  ),
-);
-
-class _CustomerPanel extends ConsumerWidget {
-  const _CustomerPanel({required this.r, required this.canOpen, required this.onClose});
-
-  final AdminReview r;
-  final bool canOpen;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = r.customer;
-    final stats = (c['stats'] as Map?) ?? const {};
-    final name = c['name'] as String? ?? r.author;
-    final since = DateTime.tryParse(c['since'] as String? ?? '');
-    final wa = c['whatsapp'] as String?;
-    return Container(
-      key: const ValueKey('panel-customer'),
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFE8F0FE), borderRadius: BorderRadius.circular(12)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              InitialsAvatar(name: name),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(
-                      [
-                        ?c['city'] as String?,
-                        if (since != null) 'client depuis ${shortDate(since.toLocal())}',
-                      ].join(' · '),
-                      style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(tooltip: 'Fermer', onPressed: onClose, icon: const Icon(Icons.close, size: 20)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _mini('Commandes', '${stats['orders_count'] ?? 0}'),
-              const SizedBox(width: 6),
-              _mini('Commandé', fcfa((stats['ordered_fcfa'] as num? ?? 0).toInt())),
-              const SizedBox(width: 6),
-              _mini('Avis', '${c['reviews_count'] ?? 1}'),
-            ],
-          ),
-          if (wa != null || canOpen) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                if (wa != null)
-                  _panelButton(
-                    'WhatsApp',
-                    Icons.chat,
-                    () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
-                    bg: const Color(0xFF25D366),
-                    fg: Colors.white,
-                  ),
-                if (wa != null && canOpen) const SizedBox(width: 8),
-                if (canOpen && c['id'] != null)
-                  _panelButton(
-                    'Fiche client',
-                    Icons.person_outline,
-                    () => context.push(AdminCustomerPage.routeFor(c['id'] as String)),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _OrderPanel extends StatelessWidget {
-  const _OrderPanel({required this.r, required this.canOpen, required this.onClose});
-
-  final AdminReview r;
-  final bool canOpen;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final o = r.order;
-    final created = DateTime.tryParse(o['created_at'] as String? ?? '');
-    final total = (o['total_fcfa'] as num? ?? 0).toInt();
-    final paid = (o['paid_fcfa'] as num? ?? 0).toInt();
-    final method = PaymentMethod.values.where((m) => m.code == o['pay_method']).firstOrNull;
-    final thumbs = [for (final t in (o['thumbs'] as List? ?? const [])) t as String];
-    final articles = (o['articles'] as num? ?? 0).toInt();
-    return Container(
-      key: const ValueKey('panel-order'),
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(12)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Commande ${r.orderNumber}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-              if (o['status'] != null) StaffStatusBadge(status: o['status'] as String),
-              IconButton(tooltip: 'Fermer', onPressed: onClose, icon: const Icon(Icons.close, size: 20)),
-            ],
-          ),
-          Text(
-            [
-              if (created != null) 'Passée le ${shortDate(created.toLocal())}',
-              o['fulfillment'] == 'pickup'
-                  ? 'retrait boutique'
-                  : 'livraison${o['city'] == null ? '' : ' · ${o['city']}'}',
-              if (paid >= total && total > 0)
-                'payée${method == null ? '' : ' ${method.label}'}'
-              else
-                'reste ${fcfa(total - paid)}',
-            ].join(' · '),
-            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final t in thumbs)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox.square(
-                      dimension: 40,
-                      child: ColoredBox(
-                        color: MmColors.tile,
-                        child: CatalogImage(path: t, decodeWidth: 120),
-                      ),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: Text(
-                  '$articles article${articles > 1 ? 's' : ''}',
-                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                ),
-              ),
-              Text(fcfa(total), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ],
-          ),
-          if (canOpen && o['id'] != null) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _panelButton(
-                  'Ouvrir la commande',
-                  Icons.inventory_2_outlined,
-                  () => context.push(AdminOrderPage.routeFor(o['id'] as String)),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

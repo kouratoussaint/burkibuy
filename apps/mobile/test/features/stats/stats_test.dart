@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:monmood/core/supabase/providers.dart';
+import 'package:monmood/features/admin/presentation/peek_panels.dart';
 import 'package:monmood/features/profile/data/profile_repository.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
 import 'package:monmood/features/stats/data/loyalty_stats.dart';
@@ -306,6 +307,19 @@ void main() {
               return LoyaltyStats.fromJson(loyaltyJson);
             }),
             myPermissionsProvider.overrideWith((ref) async => perms),
+            orderPeekProvider.overrideWith(
+              (ref, id) async => {
+                'id': id,
+                'number': 'MM-000128',
+                'status': 'delivered',
+                'fulfillment': 'pickup',
+                'created_at': '2026-12-10T10:00:00Z',
+                'total_fcfa': 9000,
+                'paid_fcfa': 4000,
+                'articles': 2,
+                'thumbs': <String>[],
+              },
+            ),
             profileProvider.overrideWith((ref) async => const Profile(firstName: 'Moussa', lastName: 'Koura')),
           ],
           child: MaterialApp.router(routerConfig: router),
@@ -362,14 +376,19 @@ void main() {
       expect(find.textContaining(RegExp(r'\d F\b')), findsNothing);
     });
 
-    testWidgets('Clients : à relancer, reste à payer ouvre la commande', (tester) async {
-      final router = await pump(tester, {'stats.read', 'stats.finance', 'customers.read'});
+    testWidgets('Clients : à relancer, reste à payer : aperçu de la commande puis ouverture', (tester) async {
+      final router = await pump(tester, {'stats.read', 'stats.finance', 'customers.read', 'orders.read'});
       await tester.tap(find.byKey(const ValueKey('stats-tab-clients')));
       await tester.pumpAndSettle();
       verify(() => repo.load(DateTime(2026, 11, 17), DateTime(2026, 12, 16), StatsGroup.day)).called(1);
       expect(find.text('Taux de réachat'), findsOneWidget);
       expect(find.byKey(const ValueKey('relaunch-c3')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('due-MM-000128')));
+      // Appui sur la commande : carte d'aperçu (D106), puis « Ouvrir la commande ».
+      await tester.tap(find.byKey(const ValueKey('peek-order-o1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Commande MM-000128'), findsOneWidget);
+      expect(find.textContaining('reste 5'), findsOneWidget);
+      await tester.tap(find.text('Ouvrir la commande'));
       await tester.pumpAndSettle();
       expect(router.state.uri.toString(), '/admin/commandes/o1');
     });

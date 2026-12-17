@@ -5691,3 +5691,82 @@ body {
 .pay2-state {
   display: block;
 }
+
+/* Lecteur d'image interne (captures, justificatifs) */
+.iv {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 12, 16, 0.94);
+  display: flex;
+  flex-direction: column;
+  animation: iv-in 0.18s ease-out;
+}
+@keyframes iv-in {
+  from {
+    opacity: 0;
+  }
+}
+.iv__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  color: #fff;
+}
+.iv__title {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.iv__zoom {
+  min-width: 56px;
+  text-align: center;
+  font-size: 13px;
+  color: #d1d5db;
+}
+.iv__btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.iv__btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.iv__btn:focus-visible {
+  outline: 2px solid var(--mm-color-primary);
+  outline-offset: 2px;
+}
+.iv__stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+}
+.iv__stage img {
+  max-width: 92vw;
+  max-height: calc(100vh - 90px);
+  object-fit: contain;
+  transition: transform 0.15s ease-out;
+  cursor: zoom-in;
+  user-select: none;
+}
+.iv__stage img.is-zoomed {
+  cursor: grab;
+  transition: none;
+}
+button.v3-proof__img {
+  border: 0;
+  padding: 0;
+  cursor: zoom-in;
+}

@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/supabase/providers.dart';
 import '../../design_system/components/mm_banner.dart';
+import '../../design_system/components/mm_image_viewer.dart';
 import '../../design_system/components/mm_toast.dart';
 import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
 import 'mobile_money.dart';
+import '../admin/presentation/peek_panels.dart';
 import 'payment_logos.dart';
 
 /// Lien signé d'une capture (remplaçable dans les tests).
@@ -98,7 +100,7 @@ class AdminPaymentProofsPage extends ConsumerWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                '${p.number} · ${p.customer}',
+                                p.method == 'orange_money' ? 'Orange Money' : 'Moov Money',
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
                             ),
@@ -108,10 +110,15 @@ class AdminPaymentProofsPage extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        Text(
-                          '${p.method == 'orange_money' ? 'Orange Money' : 'Moov Money'} · reste à payer '
-                          '${mmAmount(p.balanceFcfa)} FCFA',
-                          style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                        PeekLinks(
+                          key: ValueKey('peek-proof-${p.id}'),
+                          customerName: p.customer,
+                          orderId: p.orderId,
+                          orderNumber: p.number,
+                          trailing: Text(
+                            'reste ${mmAmount(p.balanceFcfa)} F',
+                            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                          ),
                         ),
                         if (p.imagePath != null) ProofImage(path: p.imagePath!),
                         Row(
@@ -156,7 +163,7 @@ class AdminPaymentProofsPage extends ConsumerWidget {
   }
 }
 
-/// Capture de la transaction (bucket privé, lien signé) ; plein écran avec zoom au toucher.
+/// Capture de la transaction (bucket privé, lien signé) ; un toucher l'ouvre dans le lecteur interne.
 class ProofImage extends ConsumerWidget {
   const ProofImage({super.key, required this.path, this.height = 260});
 
@@ -175,15 +182,7 @@ class ProofImage extends ConsumerWidget {
         child: url == null
             ? const Center(child: Icon(Icons.image_outlined, color: MmColors.disabled, size: 40))
             : GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      backgroundColor: Colors.black,
-                      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-                      body: InteractiveViewer(maxScale: 5, child: Center(child: Image.network(url))),
-                    ),
-                  ),
-                ),
+                onTap: () => showMmImageViewer(context, url: url, title: 'Capture de la transaction'),
                 child: Image.network(url, fit: BoxFit.contain, semanticLabel: 'Capture de la transaction'),
               ),
       ),

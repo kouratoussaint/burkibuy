@@ -11,6 +11,7 @@ import '../../../catalog/data/catalog_repository.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/admin_orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
+import '../../../admin/presentation/peek_panels.dart';
 import '../payments_widgets.dart';
 import 'admin_orders_page.dart';
 import '../../../admin/data/console_repository.dart';
@@ -217,9 +218,15 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                         child: Text(staffStatusLabel(d.status), style: text.labelMedium),
                       ),
                       children: [
-                        Text(
-                          '${d.customerName ?? 'Client'} · ${d.articles} article${d.articles > 1 ? 's' : ''}',
-                          style: text.bodyLarge,
+                        PeekLinks(
+                          key: ValueKey('peek-delivery-${d.id}'),
+                          customerName: d.customerName ?? 'Client',
+                          orderId: d.id,
+                          orderNumber: d.number,
+                          trailing: Text(
+                            '${d.articles} article${d.articles > 1 ? 's' : ''}',
+                            style: text.bodyMedium?.copyWith(color: MmColors.inkMuted),
+                          ),
                         ),
                         if (d.address case final a?)
                           Text(

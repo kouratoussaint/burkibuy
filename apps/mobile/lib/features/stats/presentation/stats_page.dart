@@ -1,7 +1,6 @@
 import '../../admin/data/console_settings.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,7 +10,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../exports/export_document.dart';
-import '../../orders/presentation/admin/admin_order_page.dart';
+import '../../admin/presentation/peek_panels.dart';
 import '../../payments/payment_logos.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/stats.dart';
@@ -1246,28 +1245,15 @@ class _TopCustomers extends StatelessWidget {
         for (final t in list.take(limit))
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              children: [
-                _Initials(t.name),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: t.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        TextSpan(
-                          text: ' · ${t.orders} cmd',
-                          style: const TextStyle(color: MmColors.inkMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (s.canFinance) Text(fcfaOr(t.amountFcfa), style: const TextStyle(fontWeight: FontWeight.w600)),
-              ],
+            child: PeekLinks(
+              key: ValueKey('peek-top-${t.id}'),
+              leading: _Initials(t.name),
+              customerName: t.name,
+              customerId: t.id,
+              subtitle: '${t.orders} cmd',
+              trailing: s.canFinance
+                  ? Text(fcfaOr(t.amountFcfa), style: const TextStyle(fontWeight: FontWeight.w600))
+                  : null,
             ),
           ),
       ],
@@ -1438,38 +1424,28 @@ class _ClientsView extends ConsumerWidget {
                 for (final t in list)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        _Initials(t.name),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(t.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text(
-                                'il y a ${t.days} jours · ${t.orders} cmd',
-                                style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                    child: PeekLinks(
+                      key: ValueKey('peek-relaunch-${t.id}'),
+                      leading: _Initials(t.name),
+                      customerName: t.name,
+                      customerId: t.id,
+                      subtitle: 'il y a ${t.days} jours · ${t.orders} cmd',
+                      trailing: t.whatsapp == null
+                          ? null
+                          : TextButton.icon(
+                              key: ValueKey('relaunch-${t.id}'),
+                              style: TextButton.styleFrom(
+                                backgroundColor: _greenSoft,
+                                foregroundColor: MmColors.successInk,
+                                visualDensity: VisualDensity.compact,
                               ),
-                            ],
-                          ),
-                        ),
-                        if (t.whatsapp != null)
-                          TextButton.icon(
-                            key: ValueKey('relaunch-${t.id}'),
-                            style: TextButton.styleFrom(
-                              backgroundColor: _greenSoft,
-                              foregroundColor: MmColors.successInk,
-                              visualDensity: VisualDensity.compact,
+                              onPressed: () => launchUrl(
+                                Uri.https('wa.me', '/${t.whatsapp!.replaceAll(RegExp(r'\D'), '')}'),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                              icon: const Icon(Icons.chat_outlined, size: 16),
+                              label: const Text('WhatsApp'),
                             ),
-                            onPressed: () => launchUrl(
-                              Uri.https('wa.me', '/${t.whatsapp!.replaceAll(RegExp(r'\D'), '')}'),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                            icon: const Icon(Icons.chat_outlined, size: 16),
-                            label: const Text('WhatsApp'),
-                          ),
-                      ],
                     ),
                   ),
               ],
@@ -1488,27 +1464,15 @@ class _ClientsView extends ConsumerWidget {
             final list => Column(
               children: [
                 for (final d in list)
-                  InkWell(
+                  Padding(
                     key: ValueKey('due-${d.number}'),
-                    onTap: () => context.push(AdminOrderPage.routeFor(d.orderId)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          _Initials(d.name),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                Text(d.number, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
-                              ],
-                            ),
-                          ),
-                          Text(fcfaOr(d.balanceFcfa), style: const TextStyle(fontWeight: FontWeight.w600)),
-                        ],
-                      ),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: PeekLinks(
+                      leading: _Initials(d.name),
+                      customerName: d.name,
+                      orderId: d.orderId,
+                      orderNumber: d.number,
+                      trailing: Text(fcfaOr(d.balanceFcfa), style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
                   ),
               ],

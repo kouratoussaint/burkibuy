@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { fetchPendingProofs, METHOD_NAMES, type PendingProof, proofUrl, reviewProof } from './v2Api'
 import { Icon } from '../../ui/Icon'
+import { ImageViewer } from '../../ui/ImageViewer'
 import { Avatar, Card, Kbd, PayMethod } from '../../ui/ui'
 import { money, shortWhen } from '../../ui/format'
 
@@ -112,6 +113,7 @@ function Viewer({ proof }: { proof: PendingProof }) {
   })
   const [zoom, setZoom] = useState(false)
   const [turn, setTurn] = useState(0)
+  const [full, setFull] = useState(false)
   return (
     <div className="v3-station__viewer">
       {url.data ? (
@@ -119,6 +121,7 @@ function Viewer({ proof }: { proof: PendingProof }) {
           src={url.data}
           alt={`Capture ${METHOD_NAMES[proof.method]} de ${proof.customer}`}
           className={zoom ? 'is-zoom' : ''}
+          onDoubleClick={() => setFull(true)}
           style={{ transform: `rotate(${turn}deg)${zoom ? ' scale(1.6)' : ''}` }}
         />
       ) : (
@@ -132,11 +135,18 @@ function Viewer({ proof }: { proof: PendingProof }) {
           <Icon name="ret" label="Tourner" />
         </button>
         {url.data && (
-          <a className="v3-darkbtn" href={url.data} target="_blank" rel="noreferrer">
-            <Icon name="chev" label="Ouvrir dans un nouvel onglet" />
-          </a>
+          <button type="button" className="v3-darkbtn" onClick={() => setFull(true)}>
+            <Icon name="eye" label="Plein écran" />
+          </button>
         )}
       </div>
+      {full && url.data && (
+        <ImageViewer
+          src={url.data}
+          alt={`Capture ${METHOD_NAMES[proof.method]} de ${proof.customer}`}
+          onClose={() => setFull(false)}
+        />
+      )}
     </div>
   )
 }

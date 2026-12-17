@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { proofUrl, METHOD_NAMES } from '../v2/v2Api'
 import { Icon } from '../../ui/Icon'
+import { ImageViewer } from '../../ui/ImageViewer'
 import { PayMethod } from '../../ui/ui'
 import { money } from '../../ui/format'
 
@@ -13,17 +14,21 @@ export interface ReviewableProof {
   created_at: string
 }
 
-/** Image d'une capture (lien signé 10 min) ; un clic l'ouvre en grand dans un nouvel onglet. */
+/** Image d'une capture (lien signé 10 min) ; un clic l'ouvre en grand dans le lecteur interne. */
 export function ProofImage({ path, height = 200 }: { path: string | null; height?: number }) {
   const url = useQuery({ queryKey: ['proof-url', path], queryFn: () => proofUrl(path ?? ''), enabled: !!path })
+  const [open, setOpen] = useState(false)
   if (!url.data) return <div className="v3-proof__img v3-proof__img--empty" style={{ height }} aria-hidden="true" />
   return (
-    <a className="v3-proof__img" style={{ height }} href={url.data} target="_blank" rel="noreferrer">
-      <img src={url.data} alt="Capture de la transaction" />
-      <span className="v3-proof__zoom">
-        <Icon name="zoom" label="Agrandir" />
-      </span>
-    </a>
+    <>
+      <button type="button" className="v3-proof__img" style={{ height }} onClick={() => setOpen(true)}>
+        <img src={url.data} alt="Capture de la transaction" />
+        <span className="v3-proof__zoom">
+          <Icon name="zoom" label="Agrandir" />
+        </span>
+      </button>
+      {open && <ImageViewer src={url.data} alt="Capture de la transaction" onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
