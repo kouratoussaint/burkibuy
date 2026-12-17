@@ -4,6 +4,7 @@
 - Empreinte SHA-256 : `a4dc9e5eaea970d415345d65dbcddc8370abc0341dd2d5b32e1d2544b6e8eb19`.
 - Copies **identiques octet pour octet** : `apps/mobile/assets/brand/logo.png`, `apps/admin_web/src/assets/brand/logo.png` (vérifié par `logo_test.dart`).
 - `logo-email.png` : même image **seulement redimensionnée** (468 px de large, soit 156 px affichés × 3 pour les écrans haute densité) pour alléger les e-mails (le fichier de référence pèse 1,2 Mo).
+  Copie identique `apps/admin_web/public/email/logo.png`, publiée avec la console : en tête des e-mails à l'administrateur (ME2, D92).
 - Règle du dossier : le logo n'est ni redessiné, ni recoloré, ni recadré.
 
 - `logo-fond-blanc.png` : version à fond blanc reçue le 13/12/2026 à 22 h (même dessin), gardée telle quelle.

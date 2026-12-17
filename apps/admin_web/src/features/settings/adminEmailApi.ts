@@ -52,3 +52,98 @@ export async function sendTestEmail(): Promise<void> {
   const { error } = await supabase.rpc('admin_email_test')
   if (error) throw new Error(toFrench(error))
 }
+
+/* ------------------------------------------------------------------------------------------------------------------
+ * Modèles d'e-mails (ME2) : objet et texte modifiables avec balises, pied de page commun, aperçu, test.
+ * ---------------------------------------------------------------------------------------------------------------- */
+const tagSchema = z.object({ tag: z.string(), family: z.string(), label: z.string() })
+export type EmailTag = z.infer<typeof tagSchema>
+
+const templateSchema = z.object({
+  event: z.string(),
+  label: z.string(),
+  group: z.string(),
+  subject: z.string(),
+  body: z.string(),
+  show_button: z.boolean(),
+  modified: z.boolean(),
+  default_subject: z.string(),
+  default_body: z.string(),
+  tags: z.array(tagSchema),
+})
+export type EmailTemplate = z.infer<typeof templateSchema>
+
+const templatesSchema = z.object({ footer: z.string().nullable(), templates: z.array(templateSchema) })
+export type EmailTemplates = z.infer<typeof templatesSchema>
+
+const previewSchema = z.object({
+  subject: z.string(),
+  body: z.string(),
+  footer: z.string(),
+  articles: z
+    .array(z.object({ article: z.string(), variante: z.string().nullable(), quantite: z.number(), prix: z.string() }))
+    .nullable(),
+  values: z.record(z.string(), z.string()).nullable(),
+})
+export type EmailPreview = z.infer<typeof previewSchema>
+
+/** Familles de balises, dans l'ordre du menu « Insérer une information ». */
+export const TAG_FAMILIES: Record<string, string> = {
+  client: 'Client',
+  commande: 'Commande',
+  paiement: 'Paiement',
+  avis: 'Avis',
+  retour: 'Retour',
+  stock: 'Stock',
+  caisse: 'Caisse',
+  promo: 'Code promo',
+  boutique: 'Boutique',
+  action: 'Action',
+}
+
+export async function getTemplates(): Promise<EmailTemplates> {
+  const { data, error } = await supabase.rpc('admin_email_templates_list')
+  if (error) throw new Error(toFrench(error))
+  return templatesSchema.parse(data)
+}
+
+export async function previewTemplate(
+  event: string,
+  subject: string,
+  body: string,
+  footer?: string,
+): Promise<EmailPreview> {
+  const { data, error } = await supabase.rpc('admin_email_preview', {
+    p_event: event,
+    p_subject: subject,
+    p_body: body,
+    p_footer: footer ?? null,
+  })
+  if (error) throw new Error(toFrench(error))
+  return previewSchema.parse(data)
+}
+
+export async function saveTemplate(event: string, subject: string, body: string, showButton: boolean): Promise<void> {
+  const { error } = await supabase.rpc('admin_email_template_save', {
+    p_event: event,
+    p_subject: subject,
+    p_body: body,
+    p_show_button: showButton,
+  })
+  if (error) throw new Error(toFrench(error))
+}
+
+export async function resetTemplate(event: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_email_template_reset', { p_event: event })
+  if (error) throw new Error(toFrench(error))
+}
+
+export async function saveFooter(footer: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_email_footer_save', { p_footer: footer })
+  if (error) throw new Error(toFrench(error))
+}
+
+export async function testTemplate(event: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_email_template_test', { p_event: event })
+  if (error) throw new Error(toFrench(error))
+}

@@ -17,7 +17,7 @@ insert into public.product_variants (id, product_id, sku, size, color_name) valu
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'TS-M', 'M', 'Noir');
 
 -- Sans adresse : rien en file.
-select private.admin_email('order.new', 'x', 'y');
+select private.admin_email_send('order.new', '{}');
 select is((select count(*)::int from private.admin_email_outbox), 0, 'sans adresse : rien');
 
 set local role authenticated;
@@ -41,10 +41,10 @@ reset role;
 set constraints all immediate;
 select is((select string_agg(event, ',' order by id) from private.admin_email_outbox), 'order.staff,payment.received',
   'création et paiement en file');
-select ok((select body from private.admin_email_outbox where event = 'order.staff') like '%Client : Ouédraogo Awa · +22670000001%',
+select ok((select body from private.admin_email_outbox where event = 'order.staff') like '%Ouédraogo Awa%+22670000001%',
   'client dans l''e-mail');
-select ok((select body from private.admin_email_outbox where event = 'order.staff') like '%T-shirt (Noir · M × 2)%',
-  'articles dans l''e-mail');
+select is((select articles from private.admin_email_outbox where event = 'order.staff'),
+  '[{"article":"T-shirt","variante":"Noir · M","quantite":2,"prix":"10 000 FCFA"}]'::jsonb, 'articles dans l''e-mail');
 select is((select subject from private.admin_email_outbox where event = 'payment.received'),
   'MON MOOD. · Paiement 10 000 FCFA · MM-000001', 'objet du paiement');
 

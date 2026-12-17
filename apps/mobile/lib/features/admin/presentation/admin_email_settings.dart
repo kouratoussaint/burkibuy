@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_banner.dart';
@@ -7,6 +8,7 @@ import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/admin_email_repository.dart';
+import 'admin_email_templates_page.dart';
 
 /// Paramètres › E-mails à l'administrateur : adresses, expéditeur Brevo, actions à recevoir, test.
 class AdminEmailSettingsView extends ConsumerWidget {
@@ -119,6 +121,25 @@ class _EmailFormState extends ConsumerState<_EmailForm> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(onPressed: _test, child: const Text('Envoyer un e-mail de test')),
+            ),
+          ],
+        ),
+        const SizedBox(height: MmSpace.s3),
+        MmTile(
+          title: 'Modèles des e-mails',
+          icon: Icons.edit_note,
+          children: [
+            Text(
+              'Objet, texte avec les informations du client, de la commande et de la boutique, pied de page.',
+              style: muted,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey('mail-templates'),
+                onPressed: () => context.push(AdminEmailTemplatesPage.route),
+                child: const Text('Modifier les modèles'),
+              ),
             ),
           ],
         ),
