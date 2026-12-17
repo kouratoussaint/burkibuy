@@ -2,7 +2,7 @@
 
 Source : `ANALYSE_CONSOLE_2026-12-16.md` §2 « Priorité 2 » (C8 à C14), « selon vos choix » (D76). Accord pour lancer : « Vasy » (17/12/2026, 14:58).
 
-Statut : **à valider**. Après vos réponses, je fais les maquettes de chaque lot (D22), puis le code, lot par lot, avec l'APK à chaque livraison.
+Statut : **validée le 17/12/2026 à 15:27 : « tout validé »** (décision D99) : les sept points dans l'ordre P2-A, P2-B, P2-C, P2-D ; Q2 prix d'achat par article avec prix par taille facultatif ; Q3 bénéfice sur les commandes terminées ; Q4 coût moyen pondéré ; Q5 catégories de dépenses proposées ; Q6 client prévenu de la réponse à son avis ; Q7 case « correction mineure, sans nouvelle acceptation » ; Q8 imprimante de bureau A4 (2 bons ou 4 étiquettes par page). Maquettes P2-A sur le canevas, à valider avant le code (D22).
 
 ---
 
