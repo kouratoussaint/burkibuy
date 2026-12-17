@@ -30,7 +30,13 @@ const summary = z.object({
 })
 export type Summary = z.infer<typeof summary>
 
-const schema = z.object({
+/** Client sans nom (fiche créée par la boutique, invité) : jamais de page refusée pour autant. */
+const personName = z
+  .string()
+  .nullable()
+  .transform((v) => v?.trim() || 'Client sans nom')
+
+export const statsSchema = z.object({
   from: z.string(),
   to: z.string(),
   prev_from: z.string(),
@@ -66,23 +72,23 @@ const schema = z.object({
     basket_new_fcfa: optNum,
     basket_returning_fcfa: optNum,
   }),
-  top_customers: z.array(z.object({ id: z.string(), name: z.string(), orders: num, amount_fcfa: optNum })).nullable(),
+  top_customers: z.array(z.object({ id: z.string(), name: personName, orders: num, amount_fcfa: optNum })).nullable(),
   to_relaunch: z
-    .array(z.object({ id: z.string(), name: z.string(), orders: num, days: num, whatsapp: z.string().nullable() }))
+    .array(z.object({ id: z.string(), name: personName, orders: num, days: num, whatsapp: z.string().nullable() }))
     .nullable(),
   dues: z
     .array(
-      z.object({ order_id: z.string(), number: z.string(), name: z.string(), status: z.string(), balance_fcfa: num }),
+      z.object({ order_id: z.string(), number: z.string(), name: personName, status: z.string(), balance_fcfa: num }),
     )
     .nullable(),
 })
-export type Stats = z.infer<typeof schema>
+export type Stats = z.infer<typeof statsSchema>
 export type Group = Stats['group']
 
 export async function getStats(from: string, to: string, group: Group): Promise<Stats> {
   const { data, error } = await supabase.rpc('admin_stats', { p_from: from, p_to: to, p_group: group })
   if (error) throw new Error(toFrench(error))
-  return schema.parse(data)
+  return statsSchema.parse(data)
 }
 
 // ------------------------------------------------------------------------------------------------ Périodes

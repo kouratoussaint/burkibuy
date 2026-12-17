@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { statsFixture as s } from './fixture'
-import { buildReport, defaultGroup, heatGrid, methods, peak, periodRange, trend } from './statsApi'
+import { buildReport, defaultGroup, heatGrid, methods, peak, periodRange, statsSchema, trend } from './statsApi'
 import { statsSheets } from './statsExport'
 
 describe('Statistiques : calculs', () => {
+  it('client sans nom (fiche boutique, invité) : la page s’affiche quand même', () => {
+    const raw = { ...s, top_customers: [{ id: 'c1', name: null, orders: 1, amount_fcfa: 5000 }] }
+    expect(statsSchema.parse(raw).top_customers?.[0]?.name).toBe('Client sans nom')
+  })
+
   it('périodes', () => {
     const now = new Date(2026, 11, 16)
     expect(periodRange('week', now)).toEqual(['2026-12-10', '2026-12-16'])

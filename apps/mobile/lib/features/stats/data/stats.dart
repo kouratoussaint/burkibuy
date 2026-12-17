@@ -189,7 +189,7 @@ class Stats {
               for (final c in _list(j['top_customers']))
                 (
                   id: c['id'] as String,
-                  name: c['name'] as String,
+                  name: _person(c['name']),
                   orders: _int(c['orders']),
                   amountFcfa: _intN(c['amount_fcfa']),
                 ),
@@ -200,7 +200,7 @@ class Stats {
               for (final c in _list(j['to_relaunch']))
                 (
                   id: c['id'] as String,
-                  name: c['name'] as String,
+                  name: _person(c['name']),
                   orders: _int(c['orders']),
                   days: _int(c['days']),
                   whatsapp: c['whatsapp'] as String?,
@@ -213,7 +213,7 @@ class Stats {
                 (
                   orderId: d['order_id'] as String,
                   number: d['number'] as String,
-                  name: d['name'] as String,
+                  name: _person(d['name']),
                   status: d['status'] as String,
                   balanceFcfa: _int(d['balance_fcfa']),
                 ),
@@ -583,3 +583,6 @@ StatsReport buildReport(Stats s, String periodName, [ReportRules rules = default
     brief: brief,
   );
 }
+
+/// Client sans nom (fiche créée par la boutique, invité) : jamais de page refusée pour autant.
+String _person(Object? v) => v is String && v.trim().isNotEmpty ? v : 'Client sans nom';
