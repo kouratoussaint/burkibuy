@@ -26,9 +26,19 @@ class AuthFailure implements Exception {
 /// depuis cette session garde le même identifiant (commandes conservées) : l'e-mail est relié, puis le mot de
 /// passe est posé une fois l'e-mail confirmé. Se connecter à un compte existant ne rattache rien.
 class AuthRepository {
-  AuthRepository(this._auth);
+  AuthRepository(this._auth, [this._termsVersion]);
 
   final GoTrueClient _auth;
+  final Future<String?> Function()? _termsVersion;
+
+  /// Version des CGU et de la confidentialité acceptée à l'inscription : celle publiée, sinon celle de l'APK.
+  Future<String> _terms() async {
+    try {
+      return await _termsVersion?.call() ?? Env.termsVersion;
+    } catch (_) {
+      return Env.termsVersion;
+    }
+  }
 
   /// Mot de passe choisi pendant la création du compte d'un invité, gardé en mémoire seulement jusqu'à la
   /// confirmation de l'e-mail (jamais enregistré sur le téléphone).
@@ -48,11 +58,12 @@ class AuthRepository {
   });
 
   Future<void> signUp({required String email, required String password}) => _guard(() async {
+    final terms = await _terms();
     if (isGuest) {
       // Invité : on relie l'e-mail à la session existante pour garder ses commandes.
       _pendingPassword = password;
       await _auth.updateUser(
-        UserAttributes(email: email.trim(), data: {'terms_version': Env.termsVersion, 'mm_linking': true}),
+        UserAttributes(email: email.trim(), data: {'terms_version': terms, 'mm_linking': true}),
         emailRedirectTo: Env.authRedirect,
       );
       return;
@@ -61,7 +72,7 @@ class AuthRepository {
       email: email.trim(),
       password: password,
       emailRedirectTo: Env.authRedirect,
-      data: {'terms_version': Env.termsVersion},
+      data: {'terms_version': terms},
     );
   });
 

@@ -33,11 +33,11 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
   'Visiteur : fonctions internes limitées à celles des règles de lecture du catalogue');
 select is((select array_agg(distinct schemaname || '.' || tablename order by schemaname || '.' || tablename)
            from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]),
-  array['public.app_settings', 'public.categories', 'public.home_banners', 'public.personalization_zones', 'public.product_3d_models',
+  array['public.app_settings', 'public.categories', 'public.home_banners', 'public.legal_documents', 'public.personalization_zones', 'public.product_3d_models',
         'public.product_media', 'public.product_variants', 'public.products', 'public.size_guides', 'public.techniques',
         'public.template_collections', 'public.template_versions', 'public.templates', 'public.zone_techniques',
         'storage.objects'],
-  'Visiteur : lecture limitée au catalogue, aux réglages publics et aux fichiers publics');
+  'Visiteur : lecture limitée au catalogue, aux réglages publics, aux textes juridiques publiés et aux fichiers publics');
 select is((select count(*)::int from pg_policies
            where schemaname in ('public', 'storage') and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
              and roles && array['anon', 'public']::name[]), 0,

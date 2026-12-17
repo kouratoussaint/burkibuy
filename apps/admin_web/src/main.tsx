@@ -37,6 +37,7 @@ import { CustomersPage } from './features/customers/CustomersPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { StatsPage } from './features/stats/StatsPage'
 import { LegalPage } from './features/legal/LegalPage'
+import { LegalAdminPage } from './features/legal/LegalAdminPage'
 import { UnsubscribePage } from './features/emails/UnsubscribePage'
 import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
 import { OrdersPage } from './features/orders/OrdersPage'
@@ -86,6 +87,7 @@ const router = createBrowserRouter(
         { path: 'statistiques', element: <StatsPage /> },
         { path: 'depenses', element: <ExpensesPage /> },
         { path: 'fournisseurs', element: <SuppliersPage /> },
+        { path: 'textes-juridiques', element: <LegalAdminPage /> },
         // Ancienne adresse (lot 10.8) : les captures sont l'onglet par défaut de Paiements.
         { path: 'captures', element: <Navigate to="/paiements" replace /> },
         { path: 'retours', element: <ReturnsPage /> },

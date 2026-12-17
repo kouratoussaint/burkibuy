@@ -50,6 +50,7 @@ void main() {
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
+        'Textes juridiques',
         'Journal des opérations',
         'Paiement mobile',
         'Questions fréquentes',
@@ -58,7 +59,7 @@ void main() {
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
     });
-    test('27 modules (… + fournisseurs et dépenses, P2-B)', () => expect(adminModules, hasLength(27)));
+    test('28 modules (… + textes juridiques, P2-D)', () => expect(adminModules, hasLength(28)));
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
@@ -81,6 +82,7 @@ void main() {
         'Utilisateurs & Rôles',
         'Notifications',
         'Paramètres',
+        'Textes juridiques',
         'Journal des opérations',
         'Paiement mobile',
         'Questions fréquentes',

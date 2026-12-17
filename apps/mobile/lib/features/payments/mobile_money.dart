@@ -198,12 +198,14 @@ class MobileMoneyRepository {
     return r['receipt_number'] as String?;
   });
 
-  Future<void> saveMethods(List<MobileMoneyMethod> methods) => _guard(
+  /// Enregistre Orange Money et Moov Money et, si donné, l'envoi des captures (une seule opération serveur).
+  Future<void> saveMethods(List<MobileMoneyMethod> methods, {bool? proofsEnabled}) => _guard(
     () async => _client.rpc<dynamic>(
       'admin_update_settings',
       params: {
         'p_values': {
           'payments.mobile_money': {for (final m in methods) m.code: m.toJson()},
+          'payments.proofs_enabled': ?proofsEnabled,
         },
       },
     ),

@@ -1,3 +1,5 @@
+import { Icon } from '../../ui/Icon'
+import { SettingRow, Toggle } from '../../ui/SettingRow'
 import { RichTextEditor } from '../../ui/RichText'
 import { useState } from 'react'
 import receiptLogoUrl from '../../assets/brand/logo-fond-blanc.png'
@@ -159,55 +161,75 @@ const MM_NAMES: Record<MobileMoneyCode, string> = { orange_money: 'Orange Money'
 
 export function PaymentSettings({ form, set }: Props) {
   return (
-    <div className="st-settings-grid">
-      {(Object.keys(MM_NAMES) as MobileMoneyCode[]).map((code) => {
-        const m = form.mobileMoney[code]
-        const put = (patch: Partial<typeof m>) =>
-          set({ mobileMoney: { ...form.mobileMoney, [code]: { ...m, ...patch } } })
-        return (
-          <div key={code} className="mm-tile mm-stack">
-            <h2 className="st-pay-title">
-              <img src={`${import.meta.env.BASE_URL}payments/${code}_icone.png`} alt="" width={32} height={32} />
-              {MM_NAMES[code]}
-            </h2>
-            <label className="mm-checkbox">
-              <input type="checkbox" checked={m.enabled} onChange={(e) => put({ enabled: e.target.checked })} />
-              <span>Proposé aux clients</span>
-            </label>
-            <div className="mm-row">
-              <label className="mm-field">
-                <span>Numéro marchand</span>
-                <input className="mm-input" value={m.number} onChange={(e) => put({ number: e.target.value })} />
-              </label>
-              <label className="mm-field">
-                <span>Titulaire</span>
-                <input className="mm-input" value={m.holder} onChange={(e) => put({ holder: e.target.value })} />
-              </label>
-            </div>
-            <label className="mm-field">
-              <span>
-                Code à composer (repères : {'{numero}'}, {'{montant}'})
-              </span>
-              <input className="mm-input" value={m.ussd} onChange={(e) => put({ ussd: e.target.value })} />
-            </label>
-            <p className="st-preview">
-              Aperçu pour une commande de 12 500 F : <b>{ussdPreview(m.ussd, m.number, 12500)}</b>
-            </p>
-          </div>
-        )
-      })}
-      <div className="mm-tile mm-stack">
-        <h2>Captures de paiement</h2>
-        <label className="mm-checkbox">
-          <input
-            type="checkbox"
-            checked={form.proofsEnabled}
-            onChange={(e) => set({ proofsEnabled: e.target.checked })}
-          />
-          <span>Le client peut envoyer la capture de sa transaction</span>
-        </label>
-        <p className="mm-muted">Conservées 12 mois après vérification (engagement des textes juridiques).</p>
+    <div className="pay2">
+      <div className="pay2-grid">
+        {(Object.keys(MM_NAMES) as MobileMoneyCode[]).map((code) => {
+          const m = form.mobileMoney[code]
+          const put = (patch: Partial<typeof m>) =>
+            set({ mobileMoney: { ...form.mobileMoney, [code]: { ...m, ...patch } } })
+          return (
+            <section key={code} className="set-card" aria-label={MM_NAMES[code]}>
+              <div className="pay2-head">
+                <img src={`${import.meta.env.BASE_URL}payments/${code}_icone.png`} alt="" width={40} height={40} />
+                <div>
+                  <b>{MM_NAMES[code]}</b>
+                  <span className={`pay2-state${m.enabled ? ' pay2-state--on' : ''}`}>
+                    {m.enabled ? 'Proposé aux clients' : 'Non proposé'}
+                  </span>
+                </div>
+                <Toggle
+                  checked={m.enabled}
+                  onChange={(v) => put({ enabled: v })}
+                  label={`${MM_NAMES[code]} proposé aux clients`}
+                />
+              </div>
+              <div className="pay2-fields">
+                <div className="mm-row">
+                  <label className="mm-field">
+                    <span>Numéro marchand</span>
+                    <input className="mm-input" value={m.number} onChange={(e) => put({ number: e.target.value })} />
+                  </label>
+                  <label className="mm-field">
+                    <span>Titulaire (affiché au client)</span>
+                    <input className="mm-input" value={m.holder} onChange={(e) => put({ holder: e.target.value })} />
+                  </label>
+                </div>
+                <label className="mm-field">
+                  <span>Code à composer</span>
+                  <input className="mm-input" value={m.ussd} onChange={(e) => put({ ussd: e.target.value })} />
+                </label>
+                <div className="pay2-dial">
+                  <Icon name="phone" size={18} />
+                  <span>
+                    Le client compose, pour une commande de 12 500 F :<b>{ussdPreview(m.ussd, m.number, 12500)}</b>
+                  </span>
+                </div>
+                <p className="set-note">
+                  {'{numero}'} et {'{montant}'} sont remplacés par votre numéro et le montant de la commande.
+                </p>
+              </div>
+            </section>
+          )
+        })}
       </div>
+      <section className="set-card" aria-label="Captures de paiement">
+        <div className="set-card__head">
+          <span className="set-card__icon">
+            <Icon name="img" size={16} />
+          </span>
+          <h2>Captures de paiement</h2>
+        </div>
+        <SettingRow
+          label="Le client peut envoyer la capture de sa transaction"
+          hint="Conservées 12 mois après vérification (engagement des textes juridiques)."
+        >
+          <Toggle
+            checked={form.proofsEnabled}
+            onChange={(v) => set({ proofsEnabled: v })}
+            label="Le client peut envoyer la capture de sa transaction"
+          />
+        </SettingRow>
+      </section>
     </div>
   )
 }

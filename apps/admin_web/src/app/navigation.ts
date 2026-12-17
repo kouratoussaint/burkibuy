@@ -109,6 +109,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     milestone: 'J8',
   },
   { path: '/parametres', label: 'Paramètres', group: 'Administration', icon: 'gear', anyOf: ['settings.manage'] },
+  {
+    path: '/textes-juridiques',
+    label: 'Textes juridiques',
+    group: 'Administration',
+    icon: 'doc',
+    anyOf: ['settings.manage'],
+  },
   { path: '/journal', label: 'Journal des opérations', group: 'Administration', icon: 'list', anyOf: ['audit.read'] },
   // Rangée dans Paramètres (maquette W3) : la page reste, le menu ne la montre plus.
   {

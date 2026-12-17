@@ -1,40 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Icon } from '../../ui/Icon'
+import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
 import { fcfa as formatFcfa } from '../orders/ordersApi'
 import { getLoyaltyOverview, type LoyaltyDraft, pointsFor, parseLoyalty, fromLoyaltyDraft } from './loyalty'
-
-function Num({
-  value,
-  onChange,
-  label,
-  wide,
-}: {
-  value: string
-  onChange: (v: string) => void
-  label: string
-  wide?: boolean
-}) {
-  return (
-    <input
-      className={wide ? 'mm-input fi-num fi-num--wide' : 'mm-input fi-num'}
-      inputMode="numeric"
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  )
-}
-
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <label className="mm-switch fi-switch">
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="mm-switch__track" aria-hidden="true" />
-      <span className="fi-switch__label">{label}</span>
-    </label>
-  )
-}
 
 /** Simulation sur le brouillon (sans erreur si un champ est en cours de saisie). */
 function simulate(d: LoyaltyDraft, amount: number, nth: number) {
@@ -62,255 +31,354 @@ export function LoyaltySettings({ value, set }: { value: LoyaltyDraft; set: (v: 
   const setTier = (i: number, patch: Partial<LoyaltyDraft['tiers'][number]>) =>
     up({ tiers: tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)) })
 
+  const amountOff = !d.amount_on
+  const ordersOff = !d.orders_on
+  const n = (v: number) => v.toLocaleString('fr-FR')
   return (
-    <div className="fi-grid">
-      <div className="mm-stack">
-        <section className="v3-card mm-stack" aria-label="Gagner des points">
-          <div className="me-head">
-            <h2>
-              <Icon name="star" size={16} /> Gagner des points
-            </h2>
-            <span className="mm-muted fi-small">les deux critères s’additionnent</span>
-          </div>
-          <Switch checked={d.amount_on} onChange={(v) => up({ amount_on: v })} label="Selon le montant" />
-          <div className="fi-line fi-indent">
-            <Num label="Points par tranche" value={d.amount_points} onChange={(v) => up({ amount_points: v })} />
-            <span>point par tranche de</span>
-            <Num label="Tranche en FCFA" wide value={d.amount_per} onChange={(v) => up({ amount_per: v })} />
-            <span>FCFA d’articles payés</span>
-          </div>
-          <div className="fi-line fi-indent">
-            <span>à partir de</span>
-            <Num label="Montant minimum" wide value={d.amount_min} onChange={(v) => up({ amount_min: v })} />
-            <span>FCFA par commande</span>
-            <span className="mm-muted fi-small">(0 : dès la première)</span>
-          </div>
-          <hr className="fi-sep" />
-          <Switch checked={d.orders_on} onChange={(v) => up({ orders_on: v })} label="Selon le nombre de commandes" />
-          <div className="fi-line fi-indent">
-            <Num label="Points par commande" value={d.order_points} onChange={(v) => up({ order_points: v })} />
-            <span>points par commande terminée</span>
-          </div>
-          <div className="fi-line fi-indent">
-            <span>Bonus :</span>
-            <Num label="Bonus" value={d.bonus_points} onChange={(v) => up({ bonus_points: v })} />
-            <span>points toutes les</span>
-            <Num label="Rythme du bonus" value={d.bonus_every} onChange={(v) => up({ bonus_every: v })} />
-            <span>commandes</span>
-          </div>
-          <p className="mm-muted fi-small fi-indent">Bonus à 0 : pas de bonus.</p>
-          <p className="mm-muted fi-small">
-            Montant pris en compte : articles réellement payés, hors livraison, après remise et points utilisés. Les
-            points arrivent quand la commande est « Livrée » ou « Retirée » et entièrement payée.
-          </p>
-        </section>
-
-        <section className="v3-card mm-stack" aria-label="Règles">
-          <h2 className="fi-h">
-            <Icon name="shield" size={16} /> Règles
-          </h2>
-          <Switch
+    <div className="mm-stack">
+      <section className={`set-card set-status${d.enabled ? ' set-status--on' : ''}`} aria-label="État du programme">
+        <SettingRow
+          strong
+          label="Programme de fidélité"
+          hint={
+            d.enabled
+              ? 'Actif : les clients voient et utilisent leurs points dans l’application.'
+              : 'En pause : l’application ne montre pas les points.'
+          }
+        >
+          <Toggle
             checked={d.enabled}
             onChange={(v) => up({ enabled: v })}
             label="Programme actif (visible dans l’application)"
           />
-          <div className="fi-line">
-            <span>Les points expirent</span>
-            <Num label="Expiration" value={d.expiry_months} onChange={(v) => up({ expiry_months: v })} />
-            <span>mois après avoir été gagnés</span>
-            <span className="mm-muted fi-small">(0 : jamais)</span>
-          </div>
-          <div className="fi-line">
-            <span>Prévenir le client</span>
-            <Num label="Prévenir le client" value={d.notice_days} onChange={(v) => up({ notice_days: v })} />
-            <span>jours avant</span>
-          </div>
-          <Switch checked={d.with_promo} onChange={(v) => up({ with_promo: v })} label="Cumulable avec un code promo" />
-          <p className="mm-muted fi-small">
-            Commandes passées avant l’ouverture du programme : pas de points (décision du 17/12).
-          </p>
-        </section>
-      </div>
+        </SettingRow>
+      </section>
 
-      <div className="mm-stack">
-        <section className="v3-card mm-stack" aria-label="Utiliser les points">
-          <h2 className="fi-h">
-            <Icon name="bag" size={16} /> Utiliser les points
-          </h2>
-          <div className="fi-line">
-            <span>Système</span>
-            <div className="fi-seg" role="radiogroup" aria-label="Système">
-              {(
-                [
-                  ['value', 'Valeur fixe'],
-                  ['tiers', 'Paliers'],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={d.mode === m}
-                  className={d.mode === m ? 'is-on' : ''}
-                  onClick={() => up({ mode: m })}
-                >
-                  {label}
-                </button>
-              ))}
+      <div className="fi2-grid">
+        <div className="fi2-main">
+          <section className="set-card" aria-label="Gagner des points">
+            <div className="set-card__head">
+              <span className="set-card__icon">
+                <Icon name="star" size={16} />
+              </span>
+              <h2>Gagner des points</h2>
+              <span className="mm-muted fi-small">les deux critères s’additionnent</span>
             </div>
-          </div>
-          {d.mode === 'value' ? (
-            <>
-              <div className="fi-line">
-                <span>1 point =</span>
-                <Num label="Valeur du point" wide value={d.point_value} onChange={(v) => up({ point_value: v })} />
-                <span>FCFA</span>
-              </div>
-              <div className="fi-line">
-                <span>Réduction sur un article, jusqu’à</span>
-                <Num label="Réduction maximale" value={d.max_pct} onChange={(v) => up({ max_pct: v })} />
-                <span>% de son prix</span>
-              </div>
-              <div className="fi-line">
-                <span>Utilisation minimale :</span>
-                <Num label="Utilisation minimale" value={d.min_points} onChange={(v) => up({ min_points: v })} />
-                <span>points</span>
-              </div>
-              <p className="fi-note">
-                <b>Paliers</b> (si « Paliers » est choisi) : jusqu’à 5 lignes « N points → −X % sur un article, plafond
-                en FCFA facultatif ». Ex. 100 → −10 %, 250 → −25 %, 500 → −50 %, 1 000 → article offert.
-              </p>
-            </>
-          ) : (
-            <div className="mm-stack fi-tiers">
-              {tiers.map((t, i) => (
-                <div key={i} className="fi-line">
-                  <Num
-                    label={`Palier ${i + 1} : points`}
-                    wide
-                    value={t.points}
-                    onChange={(v) => setTier(i, { points: v })}
-                  />
-                  <span>points → −</span>
-                  <Num label={`Palier ${i + 1} : réduction`} value={t.pct} onChange={(v) => setTier(i, { pct: v })} />
-                  <span>% sur un article, plafond</span>
-                  <Num
-                    label={`Palier ${i + 1} : plafond`}
-                    wide
-                    value={t.cap}
-                    onChange={(v) => setTier(i, { cap: v })}
-                  />
-                  <span>FCFA</span>
+            <SettingRow strong label="Selon le montant payé">
+              <Toggle checked={d.amount_on} onChange={(v) => up({ amount_on: v })} label="Selon le montant" />
+            </SettingRow>
+            <SettingRow label="Points gagnés" disabled={amountOff}>
+              <UnitInput
+                label="Points par tranche"
+                unit="pts"
+                width={110}
+                value={d.amount_points}
+                onChange={(v) => up({ amount_points: v })}
+              />
+            </SettingRow>
+            <SettingRow label="Par tranche de" hint="d’articles payés" disabled={amountOff}>
+              <UnitInput
+                label="Tranche en FCFA"
+                unit="FCFA"
+                width={150}
+                value={d.amount_per}
+                onChange={(v) => up({ amount_per: v })}
+              />
+            </SettingRow>
+            <SettingRow label="Commande minimum" hint="0 : dès la première commande" disabled={amountOff}>
+              <UnitInput
+                label="Montant minimum"
+                unit="FCFA"
+                width={150}
+                value={d.amount_min}
+                onChange={(v) => up({ amount_min: v })}
+              />
+            </SettingRow>
+            <div className="set-group">
+              <SettingRow strong label="Selon le nombre de commandes">
+                <Toggle
+                  checked={d.orders_on}
+                  onChange={(v) => up({ orders_on: v })}
+                  label="Selon le nombre de commandes"
+                />
+              </SettingRow>
+            </div>
+            <SettingRow label="Par commande terminée" disabled={ordersOff}>
+              <UnitInput
+                label="Points par commande"
+                unit="pts"
+                width={110}
+                value={d.order_points}
+                onChange={(v) => up({ order_points: v })}
+              />
+            </SettingRow>
+            <SettingRow label="Bonus" hint="0 : pas de bonus" disabled={ordersOff}>
+              <UnitInput
+                label="Bonus"
+                unit="pts"
+                width={110}
+                value={d.bonus_points}
+                onChange={(v) => up({ bonus_points: v })}
+              />
+            </SettingRow>
+            <SettingRow label="Bonus toutes les" disabled={ordersOff}>
+              <UnitInput
+                label="Rythme du bonus"
+                unit="commandes"
+                width={150}
+                value={d.bonus_every}
+                onChange={(v) => up({ bonus_every: v })}
+              />
+            </SettingRow>
+            <p className="set-note">
+              Montant pris en compte : articles réellement payés, hors livraison, après remise et points utilisés. Les
+              points arrivent quand la commande est « Livrée » ou « Retirée » et entièrement payée.
+            </p>
+          </section>
+
+          <section className="set-card" aria-label="Utiliser les points">
+            <div className="set-card__head">
+              <span className="set-card__icon">
+                <Icon name="bag" size={16} />
+              </span>
+              <h2>Utiliser les points</h2>
+              <div className="fi-seg" role="radiogroup" aria-label="Système">
+                {(
+                  [
+                    ['value', 'Valeur fixe'],
+                    ['tiers', 'Paliers'],
+                  ] as const
+                ).map(([m, label]) => (
                   <button
+                    key={m}
                     type="button"
-                    className="mm-button mm-button--secondary fi-x"
-                    aria-label={`Retirer le palier ${i + 1}`}
-                    onClick={() => up({ tiers: tiers.filter((_, j) => j !== i) })}
+                    role="radio"
+                    aria-checked={d.mode === m}
+                    className={d.mode === m ? 'is-on' : ''}
+                    onClick={() => up({ mode: m })}
                   >
-                    <Icon name="x" size={14} />
+                    {label}
                   </button>
+                ))}
+              </div>
+            </div>
+            {d.mode === 'value' ? (
+              <>
+                <SettingRow label="Valeur d’un point">
+                  <UnitInput
+                    label="Valeur du point"
+                    unit="FCFA"
+                    width={130}
+                    value={d.point_value}
+                    onChange={(v) => up({ point_value: v })}
+                  />
+                </SettingRow>
+                <SettingRow label="Réduction maximale" hint="sur le prix d’un article">
+                  <UnitInput
+                    label="Réduction maximale"
+                    unit="%"
+                    width={110}
+                    value={d.max_pct}
+                    onChange={(v) => up({ max_pct: v })}
+                  />
+                </SettingRow>
+                <SettingRow label="Utilisation minimale">
+                  <UnitInput
+                    label="Utilisation minimale"
+                    unit="pts"
+                    width={110}
+                    value={d.min_points}
+                    onChange={(v) => up({ min_points: v })}
+                  />
+                </SettingRow>
+              </>
+            ) : (
+              <>
+                <div className="fi2-tiers">
+                  <small>Points</small>
+                  <small>Réduction sur un article</small>
+                  <small>Plafond (facultatif)</small>
+                  <span />
+                  {tiers.map((t, i) => (
+                    <Fragment key={i}>
+                      <UnitInput
+                        label={`Palier ${i + 1} : points`}
+                        unit="pts"
+                        value={t.points}
+                        onChange={(v) => setTier(i, { points: v })}
+                      />
+                      <UnitInput
+                        label={`Palier ${i + 1} : réduction`}
+                        unit="%"
+                        value={t.pct}
+                        onChange={(v) => setTier(i, { pct: v })}
+                      />
+                      <UnitInput
+                        label={`Palier ${i + 1} : plafond`}
+                        unit="FCFA"
+                        value={t.cap}
+                        onChange={(v) => setTier(i, { cap: v })}
+                      />
+                      <button
+                        type="button"
+                        className="v3-iconbtn"
+                        aria-label={`Retirer le palier ${i + 1}`}
+                        onClick={() => up({ tiers: tiers.filter((_, j) => j !== i) })}
+                      >
+                        <Icon name="x" size={14} />
+                      </button>
+                    </Fragment>
+                  ))}
                 </div>
-              ))}
-              {tiers.length < 5 && (
+                {tiers.length < 5 && (
+                  <div>
+                    <button
+                      type="button"
+                      className="mm-button mm-button--secondary"
+                      onClick={() => up({ tiers: [...tiers, { points: '', pct: '', cap: '' }] })}
+                    >
+                      + Ajouter un palier
+                    </button>
+                  </div>
+                )}
+                <p className="set-note">Plafond vide : sans plafond. 100 % = article offert.</p>
+              </>
+            )}
+            <p className="set-note">
+              Une seule réduction par commande, sur un seul article ; la livraison n’est jamais couverte.
+            </p>
+          </section>
+
+          <section className="set-card" aria-label="Expiration et cumul">
+            <div className="set-card__head">
+              <span className="set-card__icon">
+                <Icon name="clock" size={16} />
+              </span>
+              <h2>Expiration et cumul</h2>
+            </div>
+            <SettingRow label="Validité des points" hint="après avoir été gagnés · 0 : n’expirent jamais">
+              <UnitInput
+                label="Expiration"
+                unit="mois"
+                width={120}
+                value={d.expiry_months}
+                onChange={(v) => up({ expiry_months: v })}
+              />
+            </SettingRow>
+            <SettingRow label="Prévenir le client" hint="avant l’expiration">
+              <UnitInput
+                label="Prévenir le client"
+                unit="jours"
+                width={120}
+                value={d.notice_days}
+                onChange={(v) => up({ notice_days: v })}
+              />
+            </SettingRow>
+            <SettingRow label="Cumulable avec un code promo">
+              <Toggle
+                checked={d.with_promo}
+                onChange={(v) => up({ with_promo: v })}
+                label="Cumulable avec un code promo"
+              />
+            </SettingRow>
+            <p className="set-note">
+              Commandes passées avant l’ouverture du programme : pas de points (décision du 17/12).
+            </p>
+          </section>
+        </div>
+
+        <div className="fi2-side">
+          <section className="set-card" aria-label="Simulateur">
+            <div className="set-card__head">
+              <span className="set-card__icon">
+                <Icon name="doc" size={16} />
+              </span>
+              <h2>Simulateur</h2>
+            </div>
+            <SettingRow label="Articles payés">
+              <span className="set-num" style={{ width: 150 }}>
+                <input
+                  inputMode="numeric"
+                  aria-label="Articles payés"
+                  value={simAmount}
+                  onChange={(e) => setSimAmount(e.target.value)}
+                />
+                <span className="set-num__unit">FCFA</span>
+              </span>
+            </SettingRow>
+            <SettingRow label="Commande n°">
+              <UnitInput label="Commande n°" width={90} value={simNth} onChange={setSimNth} />
+            </SettingRow>
+            {sim ? (
+              <div className="fi2-sim" data-testid="loyalty-sim">
                 <div>
-                  <button
-                    type="button"
-                    className="mm-button mm-button--secondary"
-                    onClick={() => up({ tiers: [...tiers, { points: '', pct: '', cap: '' }] })}
-                  >
-                    + Ajouter un palier
-                  </button>
+                  <span>Selon le montant</span>
+                  <span>{sim.p.amount} pts</span>
                 </div>
-              )}
-              <p className="mm-muted fi-small">Plafond vide : sans plafond. 100 % = article offert.</p>
-            </div>
-          )}
-          <p className="mm-muted fi-small">
-            Une seule réduction par commande, sur un seul article ; la livraison n’est jamais couverte.
-          </p>
-        </section>
+                <div>
+                  <span>Commande terminée</span>
+                  <span>{sim.p.order} pts</span>
+                </div>
+                {sim.p.bonus > 0 && (
+                  <div>
+                    <span>Bonus</span>
+                    <span>{sim.p.bonus} pts</span>
+                  </div>
+                )}
+                <div className="fi2-sim__total">
+                  <span>Total</span>
+                  <span>= {sim.p.total} points</span>
+                </div>
+                {sim.c.mode === 'value' && (
+                  <small>soit {formatFcfa(sim.p.total * sim.c.point_value)} de réduction plus tard</small>
+                )}
+              </div>
+            ) : (
+              <p className="set-note">Complétez les réglages pour voir la simulation.</p>
+            )}
+            {sim && sim.c.mode === 'value' && sim.p.total > 0 && (
+              <p className="set-note">
+                Pour offrir un T-shirt à 5 000 FCFA : {tshirtPoints} points ≈ {Math.round(tshirtPoints / sim.p.total)}{' '}
+                commandes de ce montant.
+              </p>
+            )}
+          </section>
 
-        <section className="v3-card mm-stack" aria-label="Simulateur">
-          <h2 className="fi-h">
-            <Icon name="doc" size={16} /> Simulateur
-          </h2>
-          <div className="fi-sim">
-            <label className="mm-field">
-              <span>Articles payés</span>
-              <input
-                className="mm-input fi-right"
-                inputMode="numeric"
-                value={simAmount}
-                onChange={(e) => setSimAmount(e.target.value)}
-                onBlur={() => setSimAmount(amount ? formatFcfa(amount) : '0 FCFA')}
-                onFocus={() => setSimAmount(String(amount))}
-              />
-            </label>
-            <label className="mm-field">
-              <span>Commande n°</span>
-              <input
-                className="mm-input fi-right"
-                inputMode="numeric"
-                value={simNth}
-                onChange={(e) => setSimNth(e.target.value)}
-              />
-            </label>
-          </div>
-          {sim ? (
-            <div className="fi-result" data-testid="loyalty-sim">
-              <div>Montant : {sim.p.amount} points</div>
-              <div>Commande terminée : {sim.p.order} points</div>
-              {sim.p.bonus > 0 && <div>Bonus : {sim.p.bonus} points</div>}
-              <strong>
-                = {sim.p.total} points
-                {sim.c.mode === 'value'
-                  ? `, soit ${formatFcfa(sim.p.total * sim.c.point_value)} de réduction plus tard`
-                  : ''}
-              </strong>
+          <section className="set-card" aria-label="Points en circulation">
+            <div className="set-card__head">
+              <span className="set-card__icon">
+                <Icon name="chart" size={16} />
+              </span>
+              <h2>Points en circulation</h2>
             </div>
-          ) : (
-            <p className="mm-muted">Complétez les réglages pour voir la simulation.</p>
-          )}
-          {sim && sim.c.mode === 'value' && sim.p.total > 0 && (
-            <p className="mm-muted fi-small">
-              Pour offrir un T-shirt à 5 000 FCFA : {tshirtPoints} points ≈ {Math.round(tshirtPoints / sim.p.total)}{' '}
-              commandes de ce montant.
-            </p>
-          )}
-        </section>
-
-        <section className="v3-card mm-stack" aria-label="Points en circulation">
-          <h2 className="fi-h">
-            <Icon name="chart" size={16} /> Points en circulation
-          </h2>
-          {overview.data ? (
-            <div className="fi-kpis">
-              <div>
-                <strong>{overview.data.points_held.toLocaleString('fr-FR')}</strong>
-                <span>points détenus</span>
-              </div>
-              <div>
-                <strong>{overview.data.value_fcfa.toLocaleString('fr-FR')} F</strong>
-                <span>réductions possibles</span>
-              </div>
-              <div>
-                <strong>{overview.data.expiring_soon.toLocaleString('fr-FR')}</strong>
-                <span>expirent sous {overview.data.notice_days} j</span>
-              </div>
-            </div>
-          ) : overview.isError ? (
-            <p className="mm-muted">{overview.error.message}</p>
-          ) : (
-            <p className="mm-muted">Chargement…</p>
-          )}
-          {overview.data && (
-            <p className="mm-muted fi-small">
-              30 derniers jours : {overview.data.earned_30d.toLocaleString('fr-FR')} points gagnés,{' '}
-              {overview.data.used_30d.toLocaleString('fr-FR')} utilisés ({formatFcfa(overview.data.discount_30d)} de
-              réductions).
-            </p>
-          )}
-        </section>
+            {overview.data ? (
+              <>
+                <div className="fi2-kpis">
+                  <div>
+                    <strong>{n(overview.data.points_held)}</strong>
+                    <span>points détenus</span>
+                  </div>
+                  <div>
+                    <strong>{n(overview.data.value_fcfa)} F</strong>
+                    <span>réductions possibles</span>
+                  </div>
+                  <div>
+                    <strong>{n(overview.data.expiring_soon)}</strong>
+                    <span>expirent sous {overview.data.notice_days} j</span>
+                  </div>
+                </div>
+                <p className="set-note">
+                  30 derniers jours : {n(overview.data.earned_30d)} points gagnés, {n(overview.data.used_30d)} utilisés
+                  ({formatFcfa(overview.data.discount_30d)} de réductions).
+                </p>
+              </>
+            ) : overview.isError ? (
+              <p className="set-note">{overview.error.message}</p>
+            ) : (
+              <p className="set-note">Chargement…</p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   )

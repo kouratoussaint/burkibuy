@@ -1,36 +1,59 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LEGAL_DOCS } from './legalDocs'
+import { legalDate, parseLegal } from './legalMarkdown'
 import { LegalPage } from './LegalPage'
 
-describe('Pages publiques des textes juridiques (lot 9.3)', () => {
-  it('les trois textes sont publiés à la même version', () => {
-    const versions = new Set(Object.values(LEGAL_DOCS).map((d) => d.version))
-    expect(versions).toEqual(new Set(['2026-12-16']))
+vi.mock('./legalApi', () => ({
+  getPublishedLegal: vi.fn(async (id: string) => ({
+    id,
+    title: id === 'confidentialite' ? 'Politique de confidentialité' : 'Texte',
+    version: '2026-12-17.2',
+    blocks: parseLegal('## Nouveau\n\nTexte **publié** en base.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |'),
+  })),
+}))
+
+const wrap = (node: ReactNode) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter>{node}</MemoryRouter>
+  </QueryClientProvider>
+)
+
+describe('Pages publiques des textes juridiques (lot 9.3, P2-D)', () => {
+  it('copies intégrées : confidentialité au 17/12/2026, CGU et suppression au 16/12/2026', () => {
+    expect(LEGAL_DOCS.confidentialite!.version).toBe('2026-12-17')
+    expect(LEGAL_DOCS.cgu!.version).toBe('2026-12-16')
   })
 
-  it('politique de confidentialité : titre, version, tableau et contact', () => {
-    render(
-      <MemoryRouter>
-        <LegalPage id="confidentialite" />
-      </MemoryRouter>,
-    )
+  it('montre la copie intégrée puis le texte publié en base', async () => {
+    render(wrap(<LegalPage id="confidentialite" />))
     expect(screen.getByRole('heading', { level: 1, name: 'Politique de confidentialité' })).toBeTruthy()
-    expect(screen.getByText('Version du 16/12/2026')).toBeTruthy()
-    expect(screen.getAllByRole('table').length).toBeGreaterThan(0)
     expect(screen.getByText(/ARCOD\)/)).toBeTruthy()
+    expect(await screen.findByText('Version du 17/12/2026 (2)')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Nouveau' })).toBeTruthy()
+    expect(screen.getAllByRole('table').length).toBe(1)
     expect(screen.getAllByRole('link', { name: 'Suppression de compte' })[0]!.getAttribute('href')).toBe(
       '/suppression-compte',
     )
   })
 
-  it('suppression de compte : marche à suivre sans application', () => {
-    render(
-      <MemoryRouter>
-        <LegalPage id="suppression-compte" />
-      </MemoryRouter>,
+  it('lecture du texte : intertitres, listes et sous-listes, tableau ; dates de version', () => {
+    const b = parseLegal(
+      '# Titre\n\n## Un\n\nLigne 1\nligne 2\n\n- a\n  - a1\n- b\n\n1. x\n2. y\n\n| H | I |\n| -- | -- |\n| c | d |',
     )
-    expect(screen.getByRole('heading', { level: 2, name: "Sans l'application" })).toBeTruthy()
+    expect(b.map((x) => x.type)).toEqual(['h2', 'p', 'ul', 'ol', 'table'])
+    expect(b[1]).toEqual({ type: 'p', text: 'Ligne 1 ligne 2' })
+    expect(b[2]).toEqual({ type: 'ul', items: [{ text: 'a', children: ['a1'] }, { text: 'b' }] })
+    expect(b[4]).toEqual({ type: 'table', header: ['H', 'I'], rows: [['c', 'd']] })
+    expect(legalDate('2026-12-17')).toBe('17/12/2026')
+  })
+
+  it('la lecture donne le même résultat que le générateur des copies intégrées', async () => {
+    const raw = (await import('../../../../../docs/legal/cgu.md?raw')).default as string
+    const body = raw.replace(/^---\n[\s\S]*?\n---\n/, '')
+    expect(parseLegal(body)).toEqual(LEGAL_DOCS.cgu!.blocks)
   })
 })

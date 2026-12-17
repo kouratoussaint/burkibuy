@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/legal/legal_page.dart';
+import '../../features/legal/admin/admin_legal_pages.dart';
 import '../../features/legal/terms_update_page.dart';
 import '../../features/promotions/admin_promotions_page.dart';
 import '../../features/profile/presentation/delete_account_page.dart';
@@ -230,6 +231,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           final e = state.extra as ({List<String>? ids, PrintKind kind})?;
           return AdminPrintPage(ids: e?.ids, kind: e?.kind ?? PrintKind.slips);
         },
+      ),
+      GoRoute(path: AdminLegalPage.route, builder: (_, _) => const AdminLegalPage()),
+      GoRoute(
+        path: AdminLegalEditPage.route,
+        builder: (_, state) => AdminLegalEditPage(id: state.pathParameters['id']!),
       ),
       GoRoute(path: AdminReviewsPage.route, builder: (_, _) => const AdminReviewsPage()),
       GoRoute(path: AdminExpensesPage.route, builder: (_, _) => const AdminExpensesPage()),

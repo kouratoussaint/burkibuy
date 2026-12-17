@@ -6,9 +6,16 @@ import '../../features/auth/data/auth_repository.dart';
 /// Client Supabase (initialisé dans main.dart). Remplacé dans les tests.
 final supabaseClientProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
-final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepository(ref.watch(supabaseClientProvider).auth),
-);
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  // Version des textes juridiques en vigueur au moment de l'inscription (P2-D : publiée depuis la console).
+  Future<String?> terms() async {
+    final row = await client.from('app_settings').select('value').eq('key', 'legal.terms_version').maybeSingle();
+    return row?['value'] as String?;
+  }
+
+  return AuthRepository(client.auth, terms);
+});
 
 /// Événements de session (connexion, invité devenu compte…). Flux vide si le client n'est pas disponible.
 final authEventsProvider = StreamProvider<AuthState>((ref) {

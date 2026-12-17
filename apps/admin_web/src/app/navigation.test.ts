@@ -33,7 +33,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
 
   it('range « Données de test » dans Paramètres : page permise, absente du menu', () => {
     const perms = new Set(['settings.manage'])
-    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Paramètres'])
+    expect(visibleNavItems(perms).map((i) => i.label)).toEqual(['Paramètres', 'Textes juridiques'])
     expect(allowedNavItems(perms).map((i) => i.path)).toContain('/donnees-test')
   })
 
