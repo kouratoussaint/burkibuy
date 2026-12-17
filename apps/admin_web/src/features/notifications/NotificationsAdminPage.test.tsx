@@ -7,8 +7,15 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ listTemplates: vi.fn(), updateTemplate: vi.fn(), getChannels: vi.fn(), setChannels: vi.fn() }))
+const api = vi.hoisted(() => ({
+  listTemplates: vi.fn(),
+  updateTemplate: vi.fn(),
+  getChannels: vi.fn(),
+  setChannels: vi.fn(),
+}))
 vi.mock('./notificationsApi', async (orig) => ({ ...(await orig<typeof import('./notificationsApi')>()), ...api }))
+const ann = vi.hoisted(() => ({ previewAnnouncement: vi.fn(), sendAnnouncement: vi.fn(), listAnnouncements: vi.fn() }))
+vi.mock('./announcementsApi', async (orig) => ({ ...(await orig<typeof import('./announcementsApi')>()), ...ann }))
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -24,6 +31,9 @@ describe('Notifications (lot 6.6)', () => {
     permissions.clear()
     vi.clearAllMocks()
     api.getChannels.mockResolvedValue({ push: false, whatsapp: false, sms: false, email: false })
+    ann.previewAnnouncement.mockResolvedValue({ recipients: 12, weekly_max: 2, sent_this_week: 0 })
+    ann.sendAnnouncement.mockResolvedValue({ recipients: 12 })
+    ann.listAnnouncements.mockResolvedValue([])
     api.setChannels.mockResolvedValue(undefined)
     api.updateTemplate.mockResolvedValue(undefined)
     api.listTemplates.mockResolvedValue([
@@ -52,7 +62,9 @@ describe('Notifications (lot 6.6)', () => {
     const sms = await screen.findByRole('checkbox', { name: /SMS/ })
     await waitFor(() => expect((sms as HTMLInputElement).disabled).toBe(false))
     fireEvent.click(sms)
-    await waitFor(() => expect(api.setChannels).toHaveBeenCalledWith({ push: false, whatsapp: false, sms: true, email: false }))
+    await waitFor(() =>
+      expect(api.setChannels).toHaveBeenCalledWith({ push: false, whatsapp: false, sms: true, email: false }),
+    )
   })
 
   it('modèle modifié et désactivé', async () => {
@@ -71,5 +83,23 @@ describe('Notifications (lot 6.6)', () => {
       }),
     )
     expect(await screen.findByText('Modèle enregistré.')).toBeTruthy()
+  })
+
+  it('annonce aux clients (C5) : destinataires, envoi', async () => {
+    permissions.add('notifications.manage')
+    renderPage()
+    expect(await screen.findByText(/12 destinataires · 0 annonce sur 2/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'Nouvelle collection' } })
+    fireEvent.change(screen.getByLabelText(/Message \(/), { target: { value: 'Les T-shirts sont arrivés !' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer l’annonce' }))
+    await waitFor(() =>
+      expect(ann.sendAnnouncement).toHaveBeenCalledWith(
+        'Nouvelle collection',
+        'Les T-shirts sont arrivés !',
+        'all',
+        null,
+      ),
+    )
+    expect(await screen.findByText('Annonce envoyée à 12 clients.')).toBeTruthy()
   })
 })

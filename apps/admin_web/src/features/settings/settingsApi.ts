@@ -41,6 +41,7 @@ export interface ShopSettings {
   palette: string[]
   loyalMin: string
   relaunchDays: string
+  announcementsWeekly: string
   growthThreshold: string
   cancelThreshold: string
   identity: ShopIdentity
@@ -145,6 +146,7 @@ export async function getSettings(): Promise<ShopSettings> {
     palette: strList(v['catalog.color_palette'], []),
     loyalMin: num(v['customers.loyal_min_orders'], 2),
     relaunchDays: num(v['customers.relaunch_days'], 60),
+    announcementsWeekly: num(v['announcements.weekly_max'], 2),
     growthThreshold: num(v['stats.growth_threshold'], 10),
     cancelThreshold: num(v['stats.cancel_threshold'], 10),
     identity: identity(rec(v['shop.identity'])),
@@ -271,6 +273,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
       'catalog.color_palette': s.palette.map((c) => c.toUpperCase()),
       'customers.loyal_min_orders': int('Seuil « Fidèle »', s.loyalMin, 1),
       'customers.relaunch_days': int('Seuil « À relancer »', s.relaunchDays, 1),
+      'announcements.weekly_max': int('Annonces par semaine', s.announcementsWeekly),
       'stats.growth_threshold': int('Forte hausse', s.growthThreshold),
       'stats.cancel_threshold': int('Annulations à surveiller', s.cancelThreshold),
       'shop.identity': {

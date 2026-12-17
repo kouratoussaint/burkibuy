@@ -483,6 +483,15 @@ export function CatalogClientSettings({ form, set }: Props) {
           />
         </label>
         <p className="mm-muted">Fiche client, liste des clients, statistiques et rapport de la boutique.</p>
+        <label className="mm-field">
+          <span>Annonces aux clients par semaine (au plus)</span>
+          <input
+            className="mm-input"
+            inputMode="numeric"
+            value={form.announcementsWeekly}
+            onChange={(e) => set({ announcementsWeekly: e.target.value })}
+          />
+        </label>
       </div>
 
       <div className="mm-tile mm-stack">

@@ -186,6 +186,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late final List<String> _palette = [...widget.initial.palette];
   late final _loyal = TextEditingController(text: '${widget.initial.loyalMin}');
   late final _relaunch = TextEditingController(text: '${widget.initial.relaunchDays}');
+  late final _weekly = TextEditingController(text: '${widget.initial.announcementsWeekly}');
   late final _growth = TextEditingController(text: '${widget.initial.growthThreshold}');
   late final _cancelRate = TextEditingController(text: '${widget.initial.cancelThreshold}');
   late final _idName = TextEditingController(text: widget.initial.identity.name);
@@ -216,6 +217,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       _newSize,
       _loyal,
       _relaunch,
+      _weekly,
       _growth,
       _cancelRate,
       _idName,
@@ -264,6 +266,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       'Délai de retour': _amount(_returnDays.text),
       'Seuil « Fidèle »': _amount(_loyal.text),
       'Seuil « À relancer »': _amount(_relaunch.text),
+      'Annonces par semaine': _amount(_weekly.text),
       'Forte hausse': _amount(_growth.text),
       'Annulations à surveiller': _amount(_cancelRate.text),
     };
@@ -324,6 +327,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               palette: _palette,
               loyalMin: ints['Seuil « Fidèle »']!,
               relaunchDays: ints['Seuil « À relancer »']!,
+              announcementsWeekly: ints['Annonces par semaine']!,
               growthThreshold: ints['Forte hausse']!,
               cancelThreshold: ints['Annulations à surveiller']!,
               identity: ShopIdentity(
@@ -644,6 +648,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         children: [
           _num('« Fidèle » à partir de (commandes)', _loyal, key: const ValueKey('loyal')),
           _num('« À relancer » après (jours sans commande)', _relaunch),
+          _num('Annonces aux clients par semaine (au plus)', _weekly),
         ],
       ),
       const SizedBox(height: MmSpace.s3),

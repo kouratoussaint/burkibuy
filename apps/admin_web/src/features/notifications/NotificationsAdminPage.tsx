@@ -1,7 +1,17 @@
+import { AnnouncementsTile } from './AnnouncementsTile'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
-import { CHANNEL_PROVIDERS, CHANNELS, type Channel, getChannels, listTemplates, setChannels, type Template, updateTemplate } from './notificationsApi'
+import {
+  CHANNEL_PROVIDERS,
+  CHANNELS,
+  type Channel,
+  getChannels,
+  listTemplates,
+  setChannels,
+  type Template,
+  updateTemplate,
+} from './notificationsApi'
 
 /** Administration des notifications (lot 6.6) : canaux et modèles de messages. */
 export function NotificationsAdminPage() {
@@ -39,6 +49,7 @@ export function NotificationsAdminPage() {
           {toggle.error.message}
         </p>
       )}
+      <AnnouncementsTile />
       <div className="mm-tile mm-stack">
         <h2>Canaux</h2>
         <p>Notifications dans l’application : toujours actives.</p>
@@ -55,11 +66,15 @@ export function NotificationsAdminPage() {
             </span>
           </label>
         ))}
-        <p className="mm-muted">Un canal activé met les messages en file d’envoi ; ils partent dès que son fournisseur est branché.</p>
+        <p className="mm-muted">
+          Un canal activé met les messages en file d’envoi ; ils partent dès que son fournisseur est branché.
+        </p>
       </div>
       <div className="mm-tile mm-stack">
         <h2>Modèles de messages</h2>
-        <p className="mm-muted">Variables : {'{{numero}}'} (numéro de commande), {'{{total}}'} (montant, équipe).</p>
+        <p className="mm-muted">
+          Variables : {'{{numero}}'} (numéro de commande), {'{{total}}'} (montant, équipe).
+        </p>
         {templates.isError && (
           <p className="mm-banner mm-banner--error" role="alert">
             {templates.error.message}
@@ -96,7 +111,13 @@ export function NotificationsAdminPage() {
                   <td>{t.audience === 'client' ? 'Client' : 'Équipe'}</td>
                   <td>{t.description}</td>
                   <td>{t.title_tpl}</td>
-                  <td>{t.active ? <span className="mm-badge mm-badge--success">Actif</span> : <span className="mm-badge">Désactivé</span>}</td>
+                  <td>
+                    {t.active ? (
+                      <span className="mm-badge mm-badge--success">Actif</span>
+                    ) : (
+                      <span className="mm-badge">Désactivé</span>
+                    )}
+                  </td>
                   <td>
                     <button type="button" className="mm-button mm-button--secondary" onClick={() => setEditing(t.code)}>
                       Modifier
@@ -119,7 +140,8 @@ function TemplateForm(props: { template: Template; onCancel: () => void; onSaved
   const [push, setPush] = useState(t.push_body_tpl)
   const [active, setActive] = useState(t.active)
   const save = useMutation({
-    mutationFn: () => updateTemplate(t.code, { title_tpl: title.trim(), body_tpl: body.trim(), push_body_tpl: push.trim(), active }),
+    mutationFn: () =>
+      updateTemplate(t.code, { title_tpl: title.trim(), body_tpl: body.trim(), push_body_tpl: push.trim(), active }),
     onSuccess: props.onSaved,
   })
   const valid = title.trim() !== '' && body.trim() !== '' && push.trim() !== ''
@@ -142,7 +164,13 @@ function TemplateForm(props: { template: Template; onCancel: () => void; onSaved
       </label>
       <label className="mm-field">
         <span>Message</span>
-        <textarea className="mm-input" maxLength={500} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
+        <textarea
+          className="mm-input"
+          maxLength={500}
+          rows={3}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
       </label>
       <label className="mm-field">
         <span>Texte de l’écran verrouillé (push)</span>

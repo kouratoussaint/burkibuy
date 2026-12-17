@@ -10,6 +10,7 @@ import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
+import 'announcements_tile.dart';
 import '../data/notifications_repository.dart';
 import 'notifications_page.dart';
 
@@ -73,10 +74,12 @@ class _AdminNotificationsPageState extends ConsumerState<AdminNotificationsPage>
     final channels = ref.watch(notificationChannelsProvider).value;
     final templates = ref.watch(notificationTemplatesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Canaux et modèles')),
+      appBar: AppBar(title: const Text('Notifications et annonces')),
       body: ListView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         children: [
+          const AnnouncementsTile(),
+          const SizedBox(height: MmSpace.s3),
           MmTile(
             title: 'Canaux',
             icon: Icons.campaign_outlined,
