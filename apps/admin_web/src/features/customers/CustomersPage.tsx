@@ -1,4 +1,5 @@
-import { CustomerLoyalty, LoyaltyChip, useOrderPoints } from './CustomerLoyalty'
+import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
+import { useOrderPoints } from './loyaltyHooks'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
 import { Avatar } from '../../ui/ui'

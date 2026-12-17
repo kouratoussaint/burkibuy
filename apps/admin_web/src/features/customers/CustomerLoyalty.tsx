@@ -3,33 +3,17 @@ import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
 import { fcfa } from '../orders/ordersApi'
 import { adjustLoyalty, getCustomerLoyalty, parseLoyalty } from '../settings/loyalty'
+import { customerLoyaltyKey } from './loyaltyHooks'
 
 const day = (v: string) => new Date(v).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
 const longDay = (v: string) => new Date(v).toLocaleDateString('fr-FR')
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
-
-export const customerLoyaltyKey = (id: string) => ['customer-loyalty', id]
 
 /** Solde de points à côté du nom (pastille de la maquette FI-W-Client). */
 export function LoyaltyChip({ userId }: { userId: string }) {
   const q = useQuery({ queryKey: customerLoyaltyKey(userId), queryFn: () => getCustomerLoyalty(userId) })
   if (!q.data?.enabled) return null
   return <span className="fi-chip">{q.data.balance.toLocaleString('fr-FR')} points</span>
-}
-
-/** Points d'une commande dans la liste de la fiche client (« +32 », « −200 utilisés »). */
-export function useOrderPoints(userId: string) {
-  const q = useQuery({ queryKey: customerLoyaltyKey(userId), queryFn: () => getCustomerLoyalty(userId) })
-  const d = q.data
-  return (orderId: string): string | null => {
-    if (!d?.enabled) return null
-    const earned = d.orders[orderId]
-    if (earned !== undefined) return signed(earned)
-    const pending = d.pending.find((p) => p.order_id === orderId)
-    if (pending?.points) return `+${pending.points} en attente`
-    const used = d.history.find((h) => h.order_id === orderId && h.kind === 'used')
-    return used ? `${used.points} utilisés` : null
-  }
 }
 
 /** Fiche client › Points de fidélité, avec ajustement manuel (maquette FI-W-Client validée le 17/12/2026). */
