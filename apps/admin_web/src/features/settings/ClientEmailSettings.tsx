@@ -267,8 +267,9 @@ function ClientEmailPanel() {
               </div>
             ))}
             <p className="mm-muted">
-              Envoyés par Brevo dès que le secret GitHub <b>BREVO_SMTP_KEY</b> existe (clé SMTP Brevo, différente de la
-              clé API), au déploiement suivant. Textes fixes : toujours envoyés, le client ne peut pas les couper.
+              Envoyés par Brevo quand le SMTP Brevo est réglé dans Supabase (ou par le secret GitHub{' '}
+              <b>BREVO_SMTP_KEY</b>) ; textes en français avec le logo posés au déploiement. Textes fixes : toujours
+              envoyés, le client ne peut pas les couper.
             </p>
           </section>
         </div>

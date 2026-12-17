@@ -241,8 +241,8 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
               leading: const Icon(Icons.lock_outline),
               title: const Text('E-mails de compte', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
-                'Confirmation d’adresse, mot de passe : en français avec le logo, envoyés par Brevo dès que le '
-                'secret GitHub BREVO_SMTP_KEY existe.',
+                'Confirmation d’adresse, mot de passe : en français avec le logo, envoyés par Brevo quand le SMTP '
+                'Brevo est réglé dans Supabase.',
                 style: muted,
               ),
               trailing: s.accountSmtp
