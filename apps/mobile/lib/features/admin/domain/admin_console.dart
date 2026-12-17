@@ -57,7 +57,17 @@ const consoleStockRoute = '/admin/catalogue?section=stock';
 
 /// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026).
 const consoleMenuGroups = <(String, List<String>)>[
-  ('Ventes', ['/admin/captures', '/admin/paiements', '/admin/retours', '/admin/clients', '/admin/tableau-de-bord']),
+  (
+    'Ventes',
+    [
+      '/admin/captures',
+      '/admin/paiements',
+      '/admin/caisse',
+      '/admin/retours',
+      '/admin/clients',
+      '/admin/tableau-de-bord',
+    ],
+  ),
   (
     'Catalogue',
     [consoleStockRoute, '/admin/avis', '/admin/guides-tailles', '/admin/tarification', '/admin/personnalisation'],
@@ -70,6 +80,7 @@ const consoleMenuGroups = <(String, List<String>)>[
 const consoleTileLabels = <String, String>{
   '/admin/captures': 'Captures',
   '/admin/paiements': 'Paiements',
+  '/admin/caisse': 'Caisse',
   '/admin/retours': 'Retours',
   '/admin/clients': 'Clients',
   '/admin/tableau-de-bord': 'Statistiques',
@@ -95,6 +106,7 @@ const consoleMenuHints = <String, String>{
   '/admin/faq': 'Centre d\'aide des clients',
   '/admin/tableau-de-bord': 'Ventes, périodes, rapports',
   '/admin/paiements': 'Encaissements, reçus, journal',
+  '/admin/caisse': 'Espèces détenues, remises, clôture',
   '/admin/paiement-mobile': 'Numéros Orange Money et Moov Money',
   '/admin/clients': 'Fiches, historique, suspension',
   '/admin/avis': 'Modération',

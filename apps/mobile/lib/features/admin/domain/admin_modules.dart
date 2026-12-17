@@ -30,6 +30,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/captures', 'Captures de paiement', ['payments.record']),
   AdminModule('/admin/retours', 'Retours', ['orders.manage']),
   AdminModule('/admin/paiements', 'Paiements', ['payments.record', 'payments.void']),
+  AdminModule('/admin/caisse', 'Caisse et remises', ['payments.record', 'payments.void']),
   AdminModule('/admin/utilisateurs', 'Utilisateurs & Rôles', ['users.manage']),
   AdminModule('/admin/statistiques', 'Statistiques & Rapports', ['stats.read'], milestone: 'J7'),
   AdminModule('/admin/fichiers', 'Fichiers de production', ['production.files'], milestone: 'J8'),
