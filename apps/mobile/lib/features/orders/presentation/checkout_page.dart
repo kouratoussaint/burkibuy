@@ -18,6 +18,10 @@ import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/address_form_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/orders_repository.dart';
+import 'checkout_items.dart';
+import '../../../core/router/app_router.dart' show Routes;
+import '../../../design_system/components/mm_v2.dart' show MmEmptyState;
+import '../../home/presentation/home_shell_page.dart' show homeTabRequestProvider, homeShopTab;
 import '../../payments/mobile_money_widgets.dart';
 import '../../auth/presentation/guest_widgets.dart' show GuestAccountOffer;
 import '../../profile/domain/phone.dart';
@@ -206,6 +210,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount;
     final ready =
         c != null &&
+        c.items.isNotEmpty &&
         c.complete &&
         mode != null &&
         total != null &&
@@ -213,6 +218,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         (!withAddress || _spot.text.trim().isNotEmpty) &&
         contactOk &&
         !_placing;
+
+    void openShop() {
+      ref.read(homeTabRequestProvider.notifier).open(homeShopTab);
+      context.go(Routes.home);
+    }
 
     void confirm() {
       _mode = mode;
@@ -273,9 +283,21 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               MmBanner(kind: MmBannerKind.error, message: _error!),
               const SizedBox(height: MmSpace.s3),
             ],
+            // Maquettes VC (17/12/2026) : articles modifiables en tête ; commande vide = confirmation impossible.
             if (c!.items.isEmpty)
-              const MmBanner(kind: MmBannerKind.info, message: 'Votre panier est vide.')
-            else if (!c.complete)
+              MmEmptyState(
+                key: const ValueKey('checkout-empty'),
+                icon: Icons.shopping_bag_outlined,
+                title: 'Votre commande est vide',
+                message: 'Ajoutez des articles pour pouvoir commander.',
+                actionLabel: 'Retour à la boutique',
+                onAction: openShop,
+              )
+            else ...[
+              CheckoutItems(cart: c, onAddMore: openShop),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            if (c.items.isNotEmpty && !c.complete)
               const MmBanner(
                 kind: MmBannerKind.warning,
                 message: 'Certaines lignes du panier ne peuvent pas être chiffrées : corrigez-les avant de commander.',
@@ -452,7 +474,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
                   const SizedBox(height: MmSpace.s3),
                 ],
-                for (final item in c.items) _row(text, '${item.title} (${item.quantity})', item.quote?.totalFcfa),
+                _row(
+                  text,
+                  'Articles (${c.items.fold<int>(0, (n, i) => n + i.quantity)})',
+                  c.complete ? c.totalFcfa : null,
+                ),
                 if (mode == Fulfillment.delivery)
                   // Une erreur reste affichée pendant les nouvelles tentatives automatiques.
                   if (fee?.error case final error?)

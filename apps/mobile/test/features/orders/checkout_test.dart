@@ -6,19 +6,60 @@ import 'package:monmood/features/cart/data/cart_repository.dart';
 import 'package:monmood/features/cart/presentation/cart_page.dart';
 import 'package:monmood/features/catalog/data/catalog_repository.dart';
 import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart' show PillButton;
+import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart'
+    show PillButton, catalogImageLoaderProvider;
+import 'package:monmood/features/catalog/data/shop_repository.dart';
 import 'package:monmood/features/orders/presentation/checkout_page.dart';
 import 'package:monmood/features/orders/presentation/my_orders_section.dart';
 import 'package:monmood/features/profile/data/profile_repository.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
 import 'package:monmood/core/supabase/providers.dart' show isGuestProvider;
 import 'package:monmood/features/auth/presentation/guest_widgets.dart';
+import 'package:monmood/features/catalog/domain/shop_models.dart';
+import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
+
+import '../catalog/shop_test_data.dart';
+
+class _Catalog extends ShopCatalogNotifier {
+  @override
+  Future<ShopCatalog> build() async => ShopCatalog.fromJson(shopCatalogJson);
+}
+
+final _shopCart = Cart.fromJson({
+  'items': [
+    {
+      'id': 'i9',
+      'product_id': 'p-ts',
+      'product_name': 'T-shirt unisexe',
+      'title': 'T-shirt unisexe',
+      'creation_version_id': null,
+      'template_version_id': null,
+      'lines': [
+        {'variant_id': 'v1', 'quantity': 1, 'size': 'M', 'color_name': 'Blanc'},
+      ],
+      'quote': {
+        'rule_set': null,
+        'quantity': 1,
+        'articles_fcfa': 4000,
+        'setup_fcfa': 0,
+        'total_fcfa': 4000,
+        'unit_fcfa': 4000,
+      },
+      'error': null,
+    },
+  ],
+  'total_fcfa': 4000,
+  'is_sample': false,
+  'complete': true,
+});
 
 class _Orders extends Mock implements OrdersRepository {}
 
 class _Carts extends Mock implements CartRepository {}
 
 class _Profiles extends Mock implements ProfileRepository {}
+
+class _Shop extends Mock implements ShopRepository {}
 
 final _cart = Cart.fromJson({
   'items': [
@@ -63,6 +104,8 @@ String _plain(String s) => s.replaceAll(' ', ' ');
 void main() {
   late _Orders orders;
   late _Carts carts;
+  final shop = _Shop();
+  when(() => shop.publicUrl(any())).thenReturn('https://cdn.test/x.webp');
   setUpAll(() => registerFallbackValue(Fulfillment.pickup));
   setUp(() {
     orders = _Orders();
@@ -84,6 +127,12 @@ void main() {
           cartRepositoryProvider.overrideWithValue(carts),
           addressesProvider.overrideWith((ref) async => _addresses),
           citiesProvider.overrideWith((ref) async => const <String>[]),
+          shopCatalogProvider.overrideWith(_Catalog.new),
+          availableStockProvider.overrideWith((ref, _) async => null),
+          shopRepositoryProvider.overrideWithValue(shop),
+          catalogImageLoaderProvider.overrideWithValue(
+            (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+          ),
         ],
         child: MaterialApp(home: child),
       ),
@@ -93,6 +142,39 @@ void main() {
 
   Finder validate() => find.text('Confirmer la commande');
   String total(WidgetTester tester) => _plain(tester.widget<Text>(find.byKey(const ValueKey('checkout-total'))).data!);
+
+  testWidgets('articles modifiables (VC) : quantité, retrait avec « Annuler »', (tester) async {
+    when(() => carts.get()).thenAnswer((_) async => _shopCart);
+    when(() => carts.update(any(), lines: any(named: 'lines'))).thenAnswer((_) async {});
+    when(() => carts.remove(any())).thenAnswer((_) async {});
+    when(
+      () => carts.addArticle(
+        productId: any(named: 'productId'),
+        lines: any(named: 'lines'),
+      ),
+    ).thenAnswer((_) async {});
+    await pump(tester, const CheckoutPage());
+    expect(find.text('Articles (1)'), findsWidgets);
+    expect(find.text('Blanc · M'), findsOneWidget);
+    await tester.tap(find.byTooltip('Augmenter la quantité'));
+    await tester.pumpAndSettle();
+    verify(() => carts.update('i9', lines: [(variantId: 'v1', quantity: 2)])).called(1);
+    await tester.tap(find.byTooltip('Retirer T-shirt unisexe'));
+    await tester.pumpAndSettle();
+    verify(() => carts.remove('i9')).called(1);
+    expect(find.text('« T-shirt unisexe » retiré de la commande.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Annuler'));
+    await tester.pumpAndSettle();
+    verify(() => carts.addArticle(productId: 'p-ts', lines: [(variantId: 'v1', quantity: 1)])).called(1);
+  });
+
+  testWidgets('commande vide : message et confirmation impossible', (tester) async {
+    when(() => carts.get()).thenAnswer((_) async => Cart.empty);
+    await pump(tester, const CheckoutPage());
+    expect(find.text('Votre commande est vide'), findsOneWidget);
+    expect(find.text('Retour à la boutique'), findsOneWidget);
+    expect(tester.widget<PillButton>(find.widgetWithText(PillButton, 'Confirmer la commande')).onPressed, isNull);
+  });
 
   testWidgets('livraison : adresse par défaut, frais de la ville, total, commande confirmée', (tester) async {
     when(

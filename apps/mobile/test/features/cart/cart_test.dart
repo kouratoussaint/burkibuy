@@ -200,11 +200,47 @@ void main() {
       }),
     );
     expect(find.text('Panier (1)'), findsOneWidget);
-    expect(find.text('M · Blanc'), findsOneWidget);
+    expect(find.text('Blanc · M'), findsOneWidget);
     expect(find.textContaining('Vous économisez'), findsOneWidget);
     expect(find.text('Commander (1)'), findsOneWidget);
     await tester.tap(find.byTooltip('Augmenter la quantité'));
     await tester.pumpAndSettle();
     verify(() => repo.update('i9', lines: [(variantId: 'v1', quantity: 2)])).called(1);
+  });
+
+  testWidgets('feuille « Modifier l’article » (VC) : changer de couleur ajuste la taille, puis enregistrer', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      Cart.fromJson({
+        'items': [
+          {
+            'id': 'i9',
+            'product_id': 'p-ts',
+            'product_name': 'T-shirt unisexe',
+            'title': 'T-shirt unisexe',
+            'creation_version_id': null,
+            'template_version_id': null,
+            'lines': [
+              {'variant_id': 'v1', 'quantity': 2, 'size': 'M', 'color_name': 'Blanc'},
+            ],
+            'quote': {..._quote(8000), 'rule_set': null},
+            'error': null,
+          },
+        ],
+        'total_fcfa': 8000,
+        'is_sample': false,
+        'complete': true,
+      }),
+    );
+    await tester.tap(find.text('Blanc · M'));
+    await tester.pumpAndSettle();
+    expect(find.text('L indisponible en Blanc'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('edit-color-Noir')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('edit-save')));
+    await tester.pumpAndSettle();
+    verify(() => repo.update('i9', lines: [(variantId: 'v3', quantity: 2)])).called(1);
   });
 }
