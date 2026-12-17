@@ -1,4 +1,5 @@
 import { SizeGuidesPage } from './features/sizeGuides/SizeGuidesPage'
+import { NewOrderPage } from './features/orders/NewOrderPage'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
@@ -61,6 +62,7 @@ const router = createBrowserRouter(
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
         { path: 'personnalisation', element: <PersonalizationPage /> },
         { path: 'commandes', element: <OrdersPage /> },
+        { path: 'commandes/nouvelle', element: <NewOrderPage /> },
         { path: 'commandes/:id', element: <OrderDetailPage /> },
         { path: 'tarification', element: <PricingPage /> },
         { path: 'notifications', element: <NotificationsAdminPage /> },

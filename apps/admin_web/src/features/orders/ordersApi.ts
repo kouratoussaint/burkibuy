@@ -170,6 +170,11 @@ const detailSchema = z.object({
   step_messages: z
     .array(z.object({ to_status: statusSchema, message: z.string(), at: z.string(), author: z.string().nullable() }))
     .default([]),
+  // Lot C1 : origine de la commande (app ou saisie par l'équipe) ; C2/C3 : remise.
+  channel: z.enum(['app', 'whatsapp', 'phone', 'shop']).default('app'),
+  created_by_name: z.string().nullable().optional(),
+  discount_fcfa: z.number().default(0),
+  promo_code: z.string().nullable().optional(),
 })
 export type OrderDetail = z.infer<typeof detailSchema>
 

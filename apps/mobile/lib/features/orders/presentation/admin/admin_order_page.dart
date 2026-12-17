@@ -223,6 +223,12 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                               o.contactPhone ?? 'Compte supprimé : commande gardée sans données personnelles.',
                               style: muted,
                             ),
+                            if (d.channel != 'app')
+                              Text(
+                                'Saisie par la boutique (${orderChannels[d.channel] ?? d.channel})'
+                                '${d.createdByName != null ? ' · ${d.createdByName}' : ''}',
+                                style: muted,
+                              ),
                           ],
                         ),
                       ),

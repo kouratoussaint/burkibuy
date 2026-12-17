@@ -1,3 +1,4 @@
+import { CHANNEL_LABELS } from './newOrderApi'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -402,6 +403,12 @@ export function OrderDetailPage() {
                     <b>{o.customer?.name ?? 'Client sans nom'}</b>
                     <small>{o.contact_phone}</small>
                     {o.customer?.email && <small>{o.customer.email}</small>}
+                    {o.channel !== 'app' && (
+                      <small>
+                        Saisie par la boutique ({CHANNEL_LABELS[o.channel]})
+                        {o.created_by_name ? ` · ${o.created_by_name}` : ''}
+                      </small>
+                    )}
                   </span>
                 </div>
                 <div className="v3-row v3-row--2">

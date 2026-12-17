@@ -146,6 +146,10 @@ class AdminOrderDetail {
     this.proofs = const [],
     this.canReviewProofs = false,
     this.quickMessages = const [],
+    this.channel = 'app',
+    this.createdByName,
+    this.discountFcfa = 0,
+    this.promoCode,
   });
 
   factory AdminOrderDetail.fromJson(Map<String, dynamic> j) {
@@ -160,6 +164,10 @@ class AdminOrderDetail {
       customerWhatsapp: c['whatsapp'] as String?,
       customerEmail: c['email'] as String?,
       canDecideChanges: j['can_decide_changes'] as bool? ?? false,
+      channel: j['channel'] as String? ?? 'app',
+      createdByName: j['created_by_name'] as String?,
+      discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
+      promoCode: j['promo_code'] as String?,
       transitions: [
         for (final t in (j['transitions'] as List? ?? const []).cast<Map<String, dynamic>>())
           (
@@ -192,6 +200,14 @@ class AdminOrderDetail {
   final String? customerName;
   final String? customerWhatsapp;
   final String? customerEmail;
+
+  /// Origine : app (le client) ou saisie par l'équipe (whatsapp, phone, shop) — lot C1.
+  final String channel;
+  final String? createdByName;
+
+  /// Remise sur la commande (C2 remise manuelle, C3 code promo).
+  final int discountFcfa;
+  final String? promoCode;
   final bool canDecideChanges;
   final List<OrderTransition> transitions;
   final List<OrderNote> notes;
@@ -330,4 +346,205 @@ class AdminOrdersRepository {
 
   Future<void> addNote(String orderId, String body) =>
       _guard(() async => _client.rpc<dynamic>('add_order_note', params: {'p_order_id': orderId, 'p_body': body}));
+
+  // --- Lot C1 : commande saisie par l'équipe ---------------------------------------------------------------
+
+  /// Client retrouvé par son WhatsApp (préremplit le nom), null si inconnu.
+  Future<FoundCustomer?> findCustomer(String phone) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>?>('admin_find_customer', params: {'p_phone': phone});
+    return r == null ? null : FoundCustomer.fromJson(r);
+  });
+
+  /// Prix d'une ligne calculé par le serveur (sans devis enregistré) ; refusé si le stock ne suffit pas.
+  Future<int> quoteLine(String productId, String variantId, int quantity) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'compute_quote',
+      params: {
+        'p_product_id': productId,
+        'p_lines': [
+          {'variant_id': variantId, 'quantity': quantity},
+        ],
+      },
+    );
+    return (r['total_fcfa'] as num).toInt();
+  });
+
+  /// Frais de livraison réglés pour une ville (null si aucun).
+  Future<int?> deliveryFee(String city) async {
+    try {
+      return (await _client.rpc<num?>('delivery_quote', params: {'p_city': city}))?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<({String id, String number})> createOrder(NewOrderDraft d) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('admin_create_order', params: d.toParams());
+    return (id: r['id'] as String, number: r['number'] as String);
+  });
+}
+
+/// Client trouvé par son numéro (lot C1).
+class FoundCustomer {
+  const FoundCustomer({required this.id, this.lastName, this.firstName, this.isGuest = false, this.ordersCount = 0});
+
+  factory FoundCustomer.fromJson(Map<String, dynamic> j) => FoundCustomer(
+    id: j['id'] as String,
+    lastName: j['last_name'] as String?,
+    firstName: j['first_name'] as String?,
+    isGuest: j['is_guest'] as bool? ?? false,
+    ordersCount: (j['orders_count'] as num?)?.toInt() ?? 0,
+  );
+
+  final String id;
+  final String? lastName;
+  final String? firstName;
+  final bool isGuest;
+  final int ordersCount;
+
+  /// Nom puis prénom (règle d'identité du 16/12).
+  String get name => [lastName, firstName].whereType<String>().where((s) => s.isNotEmpty).join(' ');
+}
+
+/// Ligne d'une commande saisie par l'équipe.
+class NewOrderLine {
+  const NewOrderLine({
+    required this.productId,
+    required this.productName,
+    required this.variantId,
+    required this.quantity,
+    required this.totalFcfa,
+    this.color,
+    this.size,
+  });
+
+  final String productId;
+  final String productName;
+  final String variantId;
+  final String? color;
+  final String? size;
+  final int quantity;
+  final int totalFcfa;
+
+  String get detail => [?color, ?size, '× $quantity'].where((s) => s.isNotEmpty).join(' · ');
+}
+
+/// Canaux d'une commande saisie par l'équipe.
+const orderChannels = {'whatsapp': 'WhatsApp', 'phone': 'Téléphone', 'shop': 'En boutique'};
+
+/// Normalise un numéro saisi : 8 chiffres → +226… ; null si invalide.
+String? normalizePhone(String raw) {
+  final v = raw.replaceAll(RegExp(r'[\s.-]'), '');
+  final full = RegExp(r'^[0-9]{8}$').hasMatch(v) ? '+226$v' : v;
+  return RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(full) ? full : null;
+}
+
+/// Brouillon d'une commande saisie par l'équipe (lot C1).
+class NewOrderDraft {
+  const NewOrderDraft({
+    this.phone = '',
+    this.lastName = '',
+    this.firstName = '',
+    this.customerId,
+    this.lines = const [],
+    this.delivery = false,
+    this.city = '',
+    this.district = '',
+    this.landmark = '',
+    this.deliveryFee,
+    this.note = '',
+    this.channel = 'whatsapp',
+    this.confirm = true,
+    this.paymentAmount = 0,
+    this.paymentMethod = 'cash',
+  });
+
+  final String phone;
+  final String lastName;
+  final String firstName;
+  final String? customerId;
+  final List<NewOrderLine> lines;
+  final bool delivery;
+  final String city;
+  final String district;
+  final String landmark;
+  final int? deliveryFee;
+  final String note;
+  final String channel;
+  final bool confirm;
+  final int paymentAmount;
+  final String paymentMethod;
+
+  int get itemsTotal => lines.fold(0, (s, l) => s + l.totalFcfa);
+  int get fee => delivery ? (deliveryFee ?? 0) : 0;
+  int get total => itemsTotal + fee;
+
+  /// Problème bloquant, ou null si la commande peut être créée.
+  String? get problem {
+    if (normalizePhone(phone) == null) {
+      return 'Numéro WhatsApp du client : 8 chiffres, ou format international (+226…).';
+    }
+    if (customerId == null && lastName.trim().isEmpty && firstName.trim().isEmpty) {
+      return 'Nom du client obligatoire pour un nouveau client.';
+    }
+    if (lines.isEmpty) return 'Ajoutez au moins un article.';
+    if (delivery && city.trim().isEmpty) return 'Ville de livraison obligatoire.';
+    return null;
+  }
+
+  Map<String, dynamic> toParams() => {
+    'p_customer': customerId != null
+        ? {'user_id': customerId}
+        : {'phone': phone, 'last_name': lastName.trim(), 'first_name': firstName.trim()},
+    'p_items': [
+      for (final l in lines)
+        {
+          'product_id': l.productId,
+          'lines': [
+            {'variant_id': l.variantId, 'quantity': l.quantity},
+          ],
+        },
+    ],
+    'p_fulfillment': delivery ? 'delivery' : 'pickup',
+    'p_address': delivery ? {'city': city.trim(), 'district': district.trim(), 'landmark': landmark.trim()} : null,
+    'p_delivery_fee': delivery ? deliveryFee : null,
+    'p_note': note.trim().isEmpty ? null : note.trim(),
+    'p_channel': channel,
+    'p_confirm': confirm,
+    'p_payment': paymentAmount > 0 ? {'amount': paymentAmount, 'method': paymentMethod} : null,
+  };
+
+  NewOrderDraft copyWith({
+    String? phone,
+    String? lastName,
+    String? firstName,
+    String? Function()? customerId,
+    List<NewOrderLine>? lines,
+    bool? delivery,
+    String? city,
+    String? district,
+    String? landmark,
+    int? Function()? deliveryFee,
+    String? note,
+    String? channel,
+    bool? confirm,
+    int? paymentAmount,
+    String? paymentMethod,
+  }) => NewOrderDraft(
+    phone: phone ?? this.phone,
+    lastName: lastName ?? this.lastName,
+    firstName: firstName ?? this.firstName,
+    customerId: customerId != null ? customerId() : this.customerId,
+    lines: lines ?? this.lines,
+    delivery: delivery ?? this.delivery,
+    city: city ?? this.city,
+    district: district ?? this.district,
+    landmark: landmark ?? this.landmark,
+    deliveryFee: deliveryFee != null ? deliveryFee() : this.deliveryFee,
+    note: note ?? this.note,
+    channel: channel ?? this.channel,
+    confirm: confirm ?? this.confirm,
+    paymentAmount: paymentAmount ?? this.paymentAmount,
+    paymentMethod: paymentMethod ?? this.paymentMethod,
+  );
 }
