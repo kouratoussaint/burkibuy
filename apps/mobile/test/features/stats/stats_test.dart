@@ -112,6 +112,8 @@ Map<String, dynamic> json({bool finance = true, bool people = true}) => {
       ? [
           {'id': 'c1', 'name': 'Ouédraogo Mariam', 'orders': 3, 'amount_fcfa': 41000},
           {'id': 'c2', 'name': 'Zongo Awa', 'orders': 2, 'amount_fcfa': 18000},
+          // Client sans nom (fiche créée par la boutique) : la page s'affiche quand même.
+          {'id': 'c4', 'name': null, 'orders': 1, 'amount_fcfa': 5000},
         ]
       : null,
   'to_relaunch': people
@@ -135,6 +137,8 @@ Map<String, dynamic> json({bool finance = true, bool people = true}) => {
 void main() {
   group('calculs (mêmes règles que la console Web)', () {
     final s = Stats.fromJson(json());
+
+    test('client sans nom : « Client sans nom »', () => expect(s.topCustomers!.last.name, 'Client sans nom'));
 
     test('périodes', () {
       final now = DateTime(2026, 12, 16, 15);
