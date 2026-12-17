@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/features/profile/data/profile_repository.dart';
 import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:monmood/features/stats/data/loyalty_stats.dart';
 import 'package:monmood/features/stats/data/stats.dart';
 import 'package:monmood/features/stats/data/stats_export.dart';
 import 'package:monmood/features/stats/presentation/stats_page.dart';
@@ -134,6 +135,45 @@ Map<String, dynamic> json({bool finance = true, bool people = true}) => {
       : null,
 };
 
+final loyaltyQueries = <({DateTime from, DateTime to})>[];
+
+Map<String, dynamic> _lp(int earned, int withPoints, int orders) => {
+  'earned': earned,
+  'used': 640,
+  'expired': 0,
+  'removed': 12,
+  'adjusted': 0,
+  'from_amount': 800,
+  'from_orders': 200,
+  'from_bonus': 50,
+  'from_adjust': 10,
+  'discount_fcfa': 6400,
+  'orders_with_points': withPoints,
+  'orders': orders,
+};
+
+final loyaltyJson = <String, dynamic>{
+  'from': '2026-11-17',
+  'to': '2026-12-16',
+  'enabled': true,
+  'point_value': 10,
+  'current': _lp(1060, 6, 24),
+  'previous': _lp(900, 4, 20),
+  'held': 2380,
+  'customers_with_points': 18,
+  'customers_can_spend': 9,
+  'expiring_soon': 120,
+  'notice_days': 30,
+  'daily': null,
+  'customers': [
+    {'id': 'c1', 'name': null, 'used': 320, 'balance': 40, 'discount_fcfa': 3200},
+  ],
+  'basket_with_points': 18500,
+  'basket_without_points': 14200,
+  'returning': {'earners': 10, 'returned': 6},
+  'days_between_orders': 21.4,
+};
+
 void main() {
   group('calculs (mêmes règles que la console Web)', () {
     final s = Stats.fromJson(json());
@@ -235,7 +275,10 @@ void main() {
       registerFallbackValue(DateTime(2026));
       registerFallbackValue(StatsGroup.day);
     });
-    setUp(() => repo = _Repo());
+    setUp(() {
+      repo = _Repo();
+      loyaltyQueries.clear();
+    });
 
     Future<GoRouter> pump(WidgetTester tester, Set<String> perms, {bool finance = true}) async {
       tester.view.physicalSize = const Size(1080, 5200);
@@ -256,6 +299,10 @@ void main() {
         ProviderScope(
           overrides: [
             statsRepositoryProvider.overrideWithValue(repo),
+            loyaltyStatsProvider.overrideWith((ref, q) async {
+              loyaltyQueries.add(q);
+              return LoyaltyStats.fromJson(loyaltyJson);
+            }),
             myPermissionsProvider.overrideWith((ref) async => perms),
             profileProvider.overrideWith((ref) async => const Profile(firstName: 'Moussa', lastName: 'Koura')),
           ],
@@ -324,6 +371,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('export-pdf')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('export-go')), findsOneWidget);
+    });
+
+    testWidgets('Fidélité (FI-2) : chiffres clés, origine des points, effet, clients', (tester) async {
+      await pump(tester, {'stats.read', 'stats.finance'});
+      await tester.tap(find.byKey(const ValueKey('stats-tab-loyalty')));
+      await tester.pumpAndSettle();
+      expect(loyaltyQueries.last, (from: DateTime(2026, 11, 17), to: DateTime(2026, 12, 16)));
+      expect(find.text('Points gagnés'), findsOneWidget);
+      expect(find.text(fmt(1060)), findsOneWidget);
+      expect(find.text('25 %'), findsOneWidget);
+      expect(find.text('D’où viennent les points'), findsOneWidget);
+      expect(find.text('Retirés après un retour : 12 points.'), findsOneWidget);
+      expect(find.text('60 %'), findsOneWidget, reason: '6 clients revenus sur 10');
+      expect(find.text('21 jours'), findsOneWidget);
+      expect(find.text('Client sans nom'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('period-week')));
+      await tester.pumpAndSettle();
+      expect(loyaltyQueries.last, (from: DateTime(2026, 12, 10), to: DateTime(2026, 12, 16)));
+      expect(loyaltyQueries.length, 2);
     });
 
     testWidgets('sans permission : page fermée', (tester) async {

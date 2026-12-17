@@ -5,6 +5,8 @@ import { useSession } from '../../app/session-context'
 import { money } from '../../ui/format'
 import { listCities } from '../pricing/pricingApi'
 import { ArticlePicker, type PickedArticle } from './ArticlePicker'
+import { LoyaltyPicker } from './LoyaltyPicker'
+import { getLoyaltyConfig, pointsFor } from '../settings/loyalty'
 import { METHOD_LABELS, type PaymentMethod, SELECTABLE_METHODS } from '../payments/paymentsApi'
 import {
   CHANNEL_LABELS,
@@ -18,6 +20,7 @@ import {
   newOrderTotals,
   normalizePhone,
   quoteLine,
+  unitOf,
 } from './newOrderApi'
 
 const EMPTY: NewOrderInput = {
@@ -36,6 +39,7 @@ const EMPTY: NewOrderInput = {
   confirm: true,
   paymentAmount: 0,
   paymentMethod: 'cash',
+  loyalty: null,
 }
 
 /** Commandes › Nouvelle commande (lot C1) : vente reçue par WhatsApp, par téléphone ou en boutique. */
@@ -51,12 +55,13 @@ export function NewOrderPage() {
   const [tried, setTried] = useState(false)
 
   const cities = useQuery({ queryKey: ['cities'], queryFn: listCities, enabled: allowed })
+  const loyaltyConfig = useQuery({ queryKey: ['loyalty-config'], queryFn: getLoyaltyConfig, enabled: allowed })
 
   const lookup = useMutation({
     mutationFn: (phone: string) => findCustomer(phone),
     onSuccess: (c) => {
       setFound(c)
-      set({ customerId: c?.id ?? null })
+      set({ customerId: c?.id ?? null, loyalty: null })
     },
   })
   const addLine = async (a: PickedArticle) => {
@@ -86,8 +91,14 @@ export function NewOrderPage() {
     )
   }
 
-  const totals = newOrderTotals(form)
-  const problem = newOrderProblem(form)
+  const cfg = loyaltyConfig.data ?? null
+  const totals = newOrderTotals(form, cfg)
+  const balance = found?.loyalty_balance ?? 0
+  const customerName = found ? [found.last_name, found.first_name].filter(Boolean).join(' ') || 'Le client' : ''
+  const willEarn =
+    cfg?.enabled && found ? pointsFor(cfg, totals.items - totals.points, found.orders_count + 1).total : 0
+  const paidTooMuch = form.paymentAmount > totals.total
+  const problem = newOrderProblem(form) ?? (paidTooMuch ? 'Le montant payé dépasse le total.' : null)
   const onPhoneBlur = () => {
     const phone = normalizePhone(form.phone)
     if (phone) lookup.mutate(phone)
@@ -122,7 +133,7 @@ export function NewOrderPage() {
                   placeholder="70 00 00 00"
                   value={form.phone}
                   onChange={(e) => {
-                    set({ phone: e.target.value, customerId: null })
+                    set({ phone: e.target.value, customerId: null, loyalty: null })
                     setFound(undefined)
                   }}
                   onBlur={onPhoneBlur}
@@ -149,7 +160,8 @@ export function NewOrderPage() {
                 <strong>{[found.last_name, found.first_name].filter(Boolean).join(' ') || 'sans nom'}</strong>
                 {' · '}
                 {found.orders_count} commande{found.orders_count > 1 ? 's' : ''}
-                {found.is_guest ? ' · sans compte' : ''}
+                {found.is_guest ? ' · sans compte' : ''}{' '}
+                {cfg?.enabled && <span className="fi-chip">{balance.toLocaleString('fr-FR')} points</span>}
               </p>
             ) : (
               <>
@@ -204,6 +216,23 @@ export function NewOrderPage() {
             <ArticlePicker onAdd={addLine} />
           </div>
 
+          {cfg?.enabled && found && form.lines.length > 0 && (
+            <LoyaltyPicker
+              config={cfg}
+              available={balance}
+              customer={customerName}
+              lines={form.lines.map((l) => ({
+                variantId: l.variantId,
+                name: l.productName,
+                detail: [l.color, l.size].filter(Boolean).join(' · '),
+                unit: unitOf(l),
+              }))}
+              value={
+                form.loyalty && form.lines.some((l) => l.variantId === form.loyalty!.variantId) ? form.loyalty : null
+              }
+              onChange={(loyalty) => set({ loyalty })}
+            />
+          )}
           <div className="mm-tile mm-stack">
             <h2>Remise</h2>
             <div className="mm-row" role="radiogroup" aria-label="Mode de remise">
@@ -295,9 +324,21 @@ export function NewOrderPage() {
                 <dd>{form.deliveryFee == null ? 'à indiquer' : money(totals.fee)}</dd>
               </>
             )}
+            {totals.points > 0 && (
+              <>
+                <dt>Points ({form.loyalty?.points})</dt>
+                <dd className="no-totals__minus">−{money(totals.points)}</dd>
+              </>
+            )}
             <dt className="no-totals__total">Total</dt>
             <dd className="no-totals__total">{money(totals.total)}</dd>
           </dl>
+          {willEarn > 0 && (
+            <p className="no-earn">
+              Rapportera <b>{willEarn} points</b> au client une fois{' '}
+              {form.fulfillment === 'pickup' ? 'retirée' : 'livrée'} et payée.
+            </p>
+          )}
           <label className="no-check">
             <input type="checkbox" checked={form.confirm} onChange={(e) => set({ confirm: e.target.checked })} />
             Confirmer la commande tout de suite

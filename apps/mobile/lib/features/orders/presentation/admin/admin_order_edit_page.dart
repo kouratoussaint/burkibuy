@@ -7,6 +7,7 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../loyalty/presentation/staff_loyalty_picker.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart' show Fulfillment;
@@ -35,6 +36,10 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
   final _reason = TextEditingController();
   String? _error;
   bool _saving = false;
+  // Lot FI-2 : récompense choisie (null = sans points) et prix d'une unité des articles ajoutés.
+  StaffReward? _reward;
+  bool _rewardSet = false;
+  final _units = <String, int>{};
 
   @override
   void dispose() {
@@ -52,12 +57,18 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
     final lines = _lines!;
     final fee = int.tryParse(_fee.text.trim()) ?? o.deliveryFeeFcfa;
     final discount = int.tryParse(_discount.text.trim()) ?? 0;
+    final shopDiscount = o.discountFcfa - o.loyaltyDiscountFcfa;
     final linesChanged = _key(lines) != _key(d.editLines);
+    final initial = d.loyaltyReward;
+    final reward = _reward != null && lines.any((l) => l.variantId == _reward!.variantId) ? _reward : null;
+    final loyaltyChanged = reward != initial;
+    // Article réduit retiré : le serveur rend les points de lui-même.
+    final sendLoyalty = loyaltyChanged && (reward != null || lines.any((l) => l.variantId == initial?.variantId));
     if (lines.isEmpty) {
       setState(() => _error = 'Gardez au moins un article (pour tout retirer, annulez la commande).');
       return;
     }
-    if (!linesChanged && fee == o.deliveryFeeFcfa && discount == o.discountFcfa) {
+    if (!linesChanged && fee == o.deliveryFeeFcfa && discount == shopDiscount && !loyaltyChanged) {
       setState(() => _error = 'Aucun changement à enregistrer.');
       return;
     }
@@ -72,8 +83,13 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
             widget.orderId,
             lines: linesChanged ? lines : null,
             deliveryFee: o.fulfillment == Fulfillment.delivery && fee != o.deliveryFeeFcfa ? fee : null,
-            discount: discount != o.discountFcfa ? discount : null,
+            discount: discount != shopDiscount ? discount : null,
             reason: _reason.text,
+            loyalty: !sendLoyalty
+                ? null
+                : reward == null
+                ? const {'remove': true}
+                : staffRewardParam(reward),
           );
       if (!mounted) return;
       MmToast.show(context, 'Commande modifiée : ${fcfa(total)}. Le client est prévenu.', kind: MmBannerKind.success);
@@ -105,6 +121,13 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
   });
 
   Future<void> _add(PickedArticle a) async {
+    if (!_units.containsKey(a.variantId)) {
+      try {
+        _units[a.variantId] = await ref.read(adminOrdersRepositoryProvider).quoteLine(a.productId, a.variantId, 1);
+      } catch (_) {
+        // prix inconnu : l'article pourra recevoir des points après l'enregistrement
+      }
+    }
     final ls = _lines!;
     final i = ls.indexWhere((l) => l.variantId == a.variantId);
     if (i >= 0) {
@@ -148,8 +171,15 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
     if (_lines == null) {
       _lines = [...d.editLines];
       _fee.text = '${o.deliveryFeeFcfa}';
-      _discount.text = '${o.discountFcfa}';
+      _discount.text = '${o.discountFcfa - o.loyaltyDiscountFcfa}';
     }
+    if (!_rewardSet) {
+      _reward = d.loyaltyReward;
+      _units.addAll(d.loyaltyUnits);
+      _rewardSet = true;
+    }
+    final cfg = d.loyaltyConfig;
+    final showPoints = cfg != null && cfg.enabled && d.loyaltyBalance != null;
     final lines = _lines!;
     return Scaffold(
       appBar: AppBar(title: Text('Modifier ${o.number}')),
@@ -205,6 +235,25 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
               ArticlePicker(onAdd: _add),
             ],
           ),
+          if (showPoints) ...[
+            const SizedBox(height: MmSpace.s3),
+            StaffLoyaltyPicker(
+              config: cfg,
+              available: d.loyaltyBalance! + o.loyaltyPointsUsed,
+              customer: d.customerName ?? 'Le client',
+              lines: [
+                for (final l in lines)
+                  (
+                    variantId: l.variantId,
+                    name: l.productName,
+                    detail: [?l.color, ?l.size].join(' · '),
+                    unit: _units[l.variantId],
+                  ),
+              ],
+              value: _reward != null && lines.any((l) => l.variantId == _reward!.variantId) ? _reward : null,
+              onChanged: (r) => setState(() => _reward = r),
+            ),
+          ],
           const SizedBox(height: MmSpace.s3),
           MmTile(
             title: 'Montants',
@@ -223,7 +272,7 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
                 key: const ValueKey('edit-discount'),
                 controller: _discount,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Remise (FCFA)'),
+                decoration: InputDecoration(labelText: showPoints ? 'Remise de la boutique (FCFA)' : 'Remise (FCFA)'),
               ),
               const SizedBox(height: MmSpace.s2),
               TextField(

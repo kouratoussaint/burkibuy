@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
+import '../../loyalty/data/loyalty_repository.dart' show LoyaltyConfig;
 import 'orders_repository.dart';
 
 /// Libellé équipe d'un statut interne (rapport de phase 1 §7.5).
@@ -150,11 +151,30 @@ class AdminOrderDetail {
     this.createdByName,
     this.canEdit = false,
     this.editLines = const [],
+    this.loyaltyReward,
+    this.loyaltyBalance,
+    this.loyaltyConfig,
+    this.loyaltyUnits = const {},
   });
 
   factory AdminOrderDetail.fromJson(Map<String, dynamic> j) {
     final c = j['customer'] as Map? ?? const {};
+    final reward = j['loyalty_reward'] as Map?;
     return AdminOrderDetail(
+      loyaltyReward: reward == null
+          ? null
+          : (
+              variantId: reward['variant_id'] as String,
+              points: (reward['points'] as num).toInt(),
+              tier: (reward['tier'] as num?)?.toInt(),
+            ),
+      loyaltyBalance: (j['loyalty_balance'] as num?)?.toInt(),
+      loyaltyConfig: j['loyalty_config'] is Map
+          ? LoyaltyConfig.fromJson((j['loyalty_config'] as Map).cast<String, dynamic>())
+          : null,
+      loyaltyUnits: {
+        for (final e in ((j['loyalty_units'] as Map?) ?? const {}).entries) e.key.toString(): (e.value as num).toInt(),
+      },
       proofs: [for (final p in (j['proofs'] as List? ?? const []).cast<Map<String, dynamic>>()) OrderProof.fromJson(p)],
       canReviewProofs: j['can_review_proofs'] as bool? ?? false,
       quickMessages: [for (final m in (j['quick_messages'] as List? ?? const [])) m.toString()],
@@ -219,6 +239,12 @@ class AdminOrderDetail {
   /// Lot C2 : modifiable avant la préparation, avec ses lignes actuelles.
   final bool canEdit;
   final List<NewOrderLine> editLines;
+
+  /// Lot FI-2 : récompense de fidélité appliquée, solde du client, réglages et prix d'une unité par couleur · taille.
+  final StaffReward? loyaltyReward;
+  final int? loyaltyBalance;
+  final LoyaltyConfig? loyaltyConfig;
+  final Map<String, int> loyaltyUnits;
   final bool canDecideChanges;
   final List<OrderTransition> transitions;
   final List<OrderNote> notes;
@@ -396,6 +422,7 @@ class AdminOrdersRepository {
     int? deliveryFee,
     int? discount,
     String reason = '',
+    Map<String, dynamic>? loyalty,
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'admin_update_order',
@@ -415,6 +442,7 @@ class AdminOrdersRepository {
         'p_delivery_fee': deliveryFee,
         'p_discount': discount,
         'p_reason': reason.trim().isEmpty ? null : reason.trim(),
+        'p_loyalty': loyalty,
       },
     );
     return (r['total_fcfa'] as num).toInt();
@@ -428,7 +456,14 @@ class AdminOrdersRepository {
 
 /// Client trouvé par son numéro (lot C1).
 class FoundCustomer {
-  const FoundCustomer({required this.id, this.lastName, this.firstName, this.isGuest = false, this.ordersCount = 0});
+  const FoundCustomer({
+    required this.id,
+    this.lastName,
+    this.firstName,
+    this.isGuest = false,
+    this.ordersCount = 0,
+    this.loyaltyBalance = 0,
+  });
 
   factory FoundCustomer.fromJson(Map<String, dynamic> j) => FoundCustomer(
     id: j['id'] as String,
@@ -436,6 +471,7 @@ class FoundCustomer {
     firstName: j['first_name'] as String?,
     isGuest: j['is_guest'] as bool? ?? false,
     ordersCount: (j['orders_count'] as num?)?.toInt() ?? 0,
+    loyaltyBalance: (j['loyalty_balance'] as num?)?.toInt() ?? 0,
   );
 
   final String id;
@@ -443,6 +479,9 @@ class FoundCustomer {
   final String? firstName;
   final bool isGuest;
   final int ordersCount;
+
+  /// Lot FI-2 : solde de points du client.
+  final int loyaltyBalance;
 
   /// Nom puis prénom (règle d'identité du 16/12).
   String get name => [lastName, firstName].whereType<String>().where((s) => s.isNotEmpty).join(' ');
@@ -499,6 +538,8 @@ class NewOrderDraft {
     this.confirm = true,
     this.paymentAmount = 0,
     this.paymentMethod = 'cash',
+    this.reward,
+    this.pointsOff = 0,
   });
 
   final String phone;
@@ -517,9 +558,13 @@ class NewOrderDraft {
   final int paymentAmount;
   final String paymentMethod;
 
+  /// Lot FI-2 : points du client utilisés sur un article, et la réduction qu'ils donnent.
+  final StaffReward? reward;
+  final int pointsOff;
+
   int get itemsTotal => lines.fold(0, (s, l) => s + l.totalFcfa);
   int get fee => delivery ? (deliveryFee ?? 0) : 0;
-  int get total => itemsTotal + fee;
+  int get total => itemsTotal + fee - pointsOff;
 
   /// Problème bloquant, ou null si la commande peut être créée.
   String? get problem {
@@ -531,6 +576,7 @@ class NewOrderDraft {
     }
     if (lines.isEmpty) return 'Ajoutez au moins un article.';
     if (delivery && city.trim().isEmpty) return 'Ville de livraison obligatoire.';
+    if (paymentAmount > total) return 'Le montant payé dépasse le total.';
     return null;
   }
 
@@ -554,6 +600,7 @@ class NewOrderDraft {
     'p_channel': channel,
     'p_confirm': confirm,
     'p_payment': paymentAmount > 0 ? {'amount': paymentAmount, 'method': paymentMethod} : null,
+    'p_loyalty': reward != null && customerId != null ? staffRewardParam(reward!) : null,
   };
 
   NewOrderDraft copyWith({
@@ -572,6 +619,8 @@ class NewOrderDraft {
     bool? confirm,
     int? paymentAmount,
     String? paymentMethod,
+    StaffReward? Function()? reward,
+    int? pointsOff,
   }) => NewOrderDraft(
     phone: phone ?? this.phone,
     lastName: lastName ?? this.lastName,
@@ -588,5 +637,16 @@ class NewOrderDraft {
     confirm: confirm ?? this.confirm,
     paymentAmount: paymentAmount ?? this.paymentAmount,
     paymentMethod: paymentMethod ?? this.paymentMethod,
+    reward: reward != null ? reward() : this.reward,
+    pointsOff: pointsOff ?? this.pointsOff,
   );
 }
+
+/// Récompense choisie par l'équipe (lot FI-2) : un article (couleur · taille), des points ou un palier.
+typedef StaffReward = ({String variantId, int points, int? tier});
+
+Map<String, dynamic> staffRewardParam(StaffReward r) => {
+  'variant_id': r.variantId,
+  'points': r.points,
+  'tier': ?r.tier,
+};

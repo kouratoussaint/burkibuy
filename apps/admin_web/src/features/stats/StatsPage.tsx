@@ -39,8 +39,9 @@ import {
   type Trend,
 } from './statsApi'
 import { exportStatsExcel, statsReportPdf } from './statsExport'
+import { exportLoyaltyExcel, getLoyaltyStats, type LoyaltyStats, shareWithPoints } from './loyaltyStatsApi'
 
-const TABS = { ventes: 'Ventes', clients: 'Clients', rapport: 'Rapport' } as const
+const TABS = { ventes: 'Ventes', clients: 'Clients', fidelite: 'Fidélité', rapport: 'Rapport' } as const
 type Tab = keyof typeof TABS
 const GROUPS: Record<Group, string> = { day: 'Jour', week: 'Semaine', month: 'Mois' }
 const GROUP_TITLE: Record<Group, string> = { day: 'par jour', week: 'par semaine', month: 'par mois' }
@@ -54,17 +55,30 @@ export function StatsPage() {
   const tab: Tab = (Object.keys(TABS) as Tab[]).find((t) => t === params.get('onglet')) ?? 'ventes'
   const [salesPeriod, setSalesPeriod] = useState<Period | 'custom'>('week')
   const [clientPeriod, setClientPeriod] = useState<Period>('month')
+  const [loyaltyPeriod, setLoyaltyPeriod] = useState<Period>('month')
   const [reportPeriod, setReportPeriod] = useState<Period>('calendar')
   const [custom, setCustom] = useState<[string, string]>(() => periodRange('month'))
   const [groupChoice, setGroupChoice] = useState<Group | null>(null)
 
-  const period = tab === 'ventes' ? salesPeriod : tab === 'clients' ? clientPeriod : reportPeriod
+  const period =
+    tab === 'ventes'
+      ? salesPeriod
+      : tab === 'clients'
+        ? clientPeriod
+        : tab === 'fidelite'
+          ? loyaltyPeriod
+          : reportPeriod
   const [from, to] = period === 'custom' ? custom : periodRange(period)
   const group = tab === 'ventes' ? (groupChoice ?? defaultGroup(from, to)) : defaultGroup(from, to)
   const data = useQuery({
     queryKey: ['admin_stats', from, to, group],
     queryFn: () => getStats(from, to, group),
-    enabled: allowed,
+    enabled: allowed && tab !== 'fidelite',
+  })
+  const loyalty = useQuery({
+    queryKey: ['admin_loyalty_stats', from, to],
+    queryFn: () => getLoyaltyStats(from, to),
+    enabled: allowed && tab === 'fidelite',
   })
   const header = useQuery({ queryKey: ['console_header'], queryFn: fetchConsoleHeader, enabled: allowed })
 
@@ -134,9 +148,31 @@ export function StatsPage() {
               clientPeriod,
               setClientPeriod,
             )}
+          {tab === 'fidelite' && (
+            <>
+              {chips(
+                { week: '7 jours', month: '30 jours', calendar: 'Ce mois', year: 'Cette année' },
+                loyaltyPeriod,
+                setLoyaltyPeriod,
+              )}
+              <span className="st-vs">vs période précédente</span>
+            </>
+          )}
           {tab === 'rapport' && chips(REPORT_PERIODS, reportPeriod, setReportPeriod)}
         </div>
-        {s && tab !== 'rapport' && <StatsExport s={s} />}
+        {s && tab !== 'rapport' && tab !== 'fidelite' && <StatsExport s={s} />}
+        {loyalty.data && tab === 'fidelite' && (
+          <ExportMenu
+            items={[
+              {
+                tag: 'XLS',
+                label: 'Excel (.xlsx)',
+                hint: 'Chiffres, par jour, clients',
+                run: () => exportLoyaltyExcel(loyalty.data),
+              },
+            ]}
+          />
+        )}
         {s && tab === 'rapport' && (
           <PdfButton run={() => statsReportPdf(s, periodName, header.data?.name ?? null, rules)} />
         )}
@@ -165,12 +201,13 @@ export function StatsPage() {
           </label>
         </div>
       )}
-      {data.error && (
+      {(tab === 'fidelite' ? loyalty.error : data.error) && (
         <p className="mm-banner mm-banner--error" role="alert">
-          {data.error.message}
+          {(tab === 'fidelite' ? loyalty.error : data.error)!.message}
         </p>
       )}
-      {data.isPending && <p>Chargement…</p>}
+      {(tab === 'fidelite' ? loyalty.isPending : data.isPending) && <p>Chargement…</p>}
+      {loyalty.data && tab === 'fidelite' && <LoyaltyTab l={loyalty.data} />}
       {s && tab === 'ventes' && <SalesTab s={s} group={group} setGroup={setGroupChoice} />}
       {s && tab === 'clients' && <CustomersTab s={s} />}
       {s && tab === 'rapport' && <ReportTab s={s} periodName={periodName} author={header.data?.name ?? null} />}
@@ -1117,5 +1154,178 @@ function useReportRules(): ReportRules {
   return useMemo(
     () => ({ growth: p.growthThreshold, cancel: p.cancelThreshold, relaunchDays: p.relaunchDays }),
     [p.growthThreshold, p.cancelThreshold, p.relaunchDays],
+  )
+}
+
+// ------------------------------------------------------------------------------------------------ Fidélité (FI-2)
+/** Statistiques › Fidélité (maquette FI2-W-Stats validée le 17/12/2026). */
+function LoyaltyTab({ l }: { l: LoyaltyStats }) {
+  const c = l.current
+  const p = l.previous
+  const n = (x: number) => x.toLocaleString('fr-FR')
+  const days = l.daily ?? []
+  const max = Math.max(1, ...days.flatMap((d) => [d.earned, d.used]))
+  const origin = [
+    ['Montant des commandes', c.from_amount],
+    ['Commandes terminées', c.from_orders],
+    ['Bonus', c.from_bonus],
+    ['Ajustements de l’équipe', c.from_adjust],
+  ] as const
+  const originTotal = Math.max(
+    1,
+    origin.reduce((s, [, v]) => s + v, 0),
+  )
+  return (
+    <>
+      {!l.enabled && (
+        <p className="mm-banner mm-banner--info" role="status">
+          Le programme de fidélité est en pause (Paramètres › Fidélité).
+        </p>
+      )}
+      <div className="st-kpis">
+        <Kpi icon="star" tone="violet" label="Points gagnés" value={n(c.earned)} t={trend(c.earned, p.earned)} />
+        <Kpi icon="bag" tone="orange" label="Points utilisés" value={n(c.used)} t={trend(c.used, p.used)} />
+        <Kpi
+          icon="tag"
+          tone="red"
+          label="Réductions accordées"
+          value={fcfa(c.discount_fcfa)}
+          t={trend(c.discount_fcfa, p.discount_fcfa)}
+        />
+        <Kpi
+          icon="list"
+          tone="blue"
+          label="Commandes avec des points"
+          value={`${shareWithPoints(c)} %`}
+          t={trend(shareWithPoints(c), shareWithPoints(p), 'pts')}
+        />
+        <Kpi
+          icon="clock"
+          tone="grey"
+          label="Points expirés"
+          value={n(c.expired)}
+          t={trend(c.expired, p.expired, 'pct', true)}
+        />
+        <Kpi icon="wallet" tone="green" label="Solde en circulation" value={n(l.held)} t={null} />
+        <Kpi icon="users" tone="blue" label="Clients avec des points" value={n(l.customers_with_points)} t={null} />
+        <Kpi
+          icon="clock"
+          tone="amber"
+          label={`Expirent sous ${l.notice_days} jours`}
+          value={n(l.expiring_soon)}
+          t={null}
+        />
+      </div>
+      <p className="mm-muted st-note">
+        {c.orders_with_points} commande{c.orders_with_points > 1 ? 's' : ''} sur {c.orders} avec des points ·{' '}
+        {fcfa(l.held * l.point_value)} de réductions possibles · {l.customers_can_spend} client
+        {l.customers_can_spend > 1 ? 's peuvent' : ' peut'} déjà utiliser ses points · clients prévenus avant
+        l’expiration.
+      </p>
+      <div className="st-grid st-grid--chart">
+        <Card>
+          <CardTitle
+            icon="chart"
+            right={
+              <span className="v3-legend">
+                <span>
+                  <i className="st-key st-key--a" /> Gagnés
+                </span>
+                <span>
+                  <i className="st-key st-key--b" /> Utilisés
+                </span>
+              </span>
+            }
+          >
+            Points gagnés et utilisés par jour
+          </CardTitle>
+          {days.length === 0 ? (
+            <p className="mm-muted">Aucun mouvement sur la période.</p>
+          ) : (
+            <div className="fi-bars" role="img" aria-label="Points gagnés et utilisés par jour">
+              {days.map((d, i) => (
+                <span key={d.day} className="fi-bars__day" title={`${d.day} : ${d.earned} gagnés, ${d.used} utilisés`}>
+                  <span className="fi-bars__pair">
+                    <i style={{ height: `${(d.earned / max) * 100}%` }} />
+                    <i className="ink" style={{ height: `${(d.used / max) * 100}%` }} />
+                  </span>
+                  {i % Math.ceil(days.length / 10) === 0 && (
+                    <small>
+                      {Number(d.day.slice(8, 10))}/{Number(d.day.slice(5, 7))}
+                    </small>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+        </Card>
+        <Card>
+          <CardTitle icon="spark">D’où viennent les points</CardTitle>
+          {origin.map(([label, v]) => (
+            <Bar
+              key={label}
+              label={label}
+              value={
+                <b>
+                  {n(v)} <span className="mm-muted">{Math.round((v / originTotal) * 100)} %</span>
+                </b>
+              }
+              share={(v / originTotal) * 100}
+            />
+          ))}
+          {c.removed > 0 && <p className="mm-muted st-note">Retirés après un retour : {n(c.removed)} points.</p>}
+        </Card>
+      </div>
+      <div className="st-grid st-grid--chart">
+        <Card>
+          <CardTitle icon="users">Clients qui utilisent leurs points</CardTitle>
+          {l.customers.length === 0 ? (
+            <p className="mm-muted">Aucun point utilisé sur la période.</p>
+          ) : (
+            <table className="fi-history">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th className="num">Utilisés</th>
+                  <th className="num">Réduction</th>
+                  <th className="num">Solde</th>
+                </tr>
+              </thead>
+              <tbody>
+                {l.customers.map((x) => (
+                  <tr key={x.id}>
+                    <td>
+                      <span className="v3-cell-person">
+                        <Avatar name={x.name} size={28} />
+                        <b>{x.name}</b>
+                      </span>
+                    </td>
+                    <td className="num">{n(x.used)}</td>
+                    <td className="num">
+                      <b>{fcfa(x.discount_fcfa)}</b>
+                    </td>
+                    <td className="num">{n(x.balance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+        <Card>
+          <CardTitle icon="trophy">Effet sur les commandes</CardTitle>
+          <Kv k="Panier moyen avec des points" v={fcfa(l.basket_with_points)} />
+          <Kv k="Panier moyen sans points" v={fcfa(l.basket_without_points)} />
+          <Kv
+            k="Clients revenus après avoir gagné des points"
+            v={l.returning.earners ? `${Math.round((l.returning.returned / l.returning.earners) * 100)} %` : '—'}
+          />
+          <Kv
+            k="Délai moyen entre deux commandes"
+            v={l.days_between_orders == null ? '—' : `${Math.round(l.days_between_orders)} jours`}
+          />
+          <p className="mm-muted st-note">Comparaisons simples sur la période, sans interprétation.</p>
+        </Card>
+      </div>
+    </>
   )
 }

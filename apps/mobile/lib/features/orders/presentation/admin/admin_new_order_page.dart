@@ -8,6 +8,8 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../loyalty/data/loyalty_repository.dart';
+import '../../../loyalty/presentation/staff_loyalty_picker.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../../profile/presentation/profile_providers.dart';
 import '../../data/admin_orders_repository.dart';
@@ -45,6 +47,17 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
 
   AdminOrdersRepository get _repo => ref.read(adminOrdersRepositoryProvider);
 
+  /// Brouillon avec la réduction des points (lot FI-2) : la récompense suit les articles de la commande.
+  NewOrderDraft _effective(LoyaltyConfig? cfg) {
+    final r = _d.reward;
+    final line = r == null ? null : _d.lines.where((l) => l.variantId == r.variantId).firstOrNull;
+    if (cfg == null || !cfg.enabled || line == null || _found == null) {
+      return _d.copyWith(reward: () => null, pointsOff: 0);
+    }
+    final off = staffRewardDiscount(cfg, line.totalFcfa ~/ (line.quantity < 1 ? 1 : line.quantity), r);
+    return _d.copyWith(pointsOff: off > _d.itemsTotal ? _d.itemsTotal : off);
+  }
+
   Future<void> _lookup() async {
     final phone = normalizePhone(_phone.text);
     if (phone == null) return;
@@ -54,7 +67,7 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
       setState(() {
         _found = c;
         _looked = true;
-        _d = _d.copyWith(customerId: () => c?.id);
+        _d = _d.copyWith(customerId: () => c?.id, reward: () => null);
       });
     } catch (_) {
       // recherche facultative : la saisie du nom reste possible
@@ -83,7 +96,7 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
   }
 
   Future<void> _save() async {
-    final d = _d.copyWith(phone: _phone.text);
+    final d = _effective(ref.read(loyaltyPublicConfigProvider).value).copyWith(phone: _phone.text);
     final problem = d.problem;
     if (problem != null) {
       setState(() => _error = problem);
@@ -125,6 +138,12 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final cities = ref.watch(citiesProvider).value ?? const <String>[];
     final canPay = perms.contains('payments.record');
+    final cfg = ref.watch(loyaltyPublicConfigProvider).value;
+    final eff = _effective(cfg);
+    final showPoints = cfg != null && cfg.enabled && _found != null && _d.lines.isNotEmpty;
+    final willEarn = cfg != null && cfg.enabled && _found != null
+        ? cfg.pointsFor(eff.itemsTotal - eff.pointsOff, _found!.ordersCount + 1).total
+        : 0;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nouvelle commande')),
@@ -133,7 +152,7 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
           Row(
             children: [
               Expanded(child: Text('Total', style: text.titleMedium)),
-              Text(fcfa(_d.total), key: const ValueKey('new-order-total'), style: text.titleLarge),
+              Text(fcfa(eff.total), key: const ValueKey('new-order-total'), style: text.titleLarge),
             ],
           ),
           if (_error != null) ...[
@@ -174,7 +193,8 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
                 Text(
                   'Client connu : ${_found!.name.isEmpty ? 'sans nom' : _found!.name} · '
                   '${_found!.ordersCount} commande${_found!.ordersCount > 1 ? 's' : ''}'
-                  '${_found!.isGuest ? ' · sans compte' : ''}',
+                  '${_found!.isGuest ? ' · sans compte' : ''}'
+                  '${cfg != null && cfg.enabled ? ' · ${_found!.loyaltyBalance} points' : ''}',
                   key: const ValueKey('known-customer'),
                   style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 )
@@ -228,6 +248,46 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
               ArticlePicker(onAdd: _addLine),
             ],
           ),
+          if (showPoints) ...[
+            const SizedBox(height: MmSpace.s3),
+            StaffLoyaltyPicker(
+              config: cfg,
+              available: _found!.loyaltyBalance,
+              customer: _found!.name.isEmpty ? 'Le client' : _found!.name,
+              lines: [
+                for (final l in _d.lines)
+                  (
+                    variantId: l.variantId,
+                    name: l.productName,
+                    detail: [?l.color, ?l.size].join(' · '),
+                    unit: l.totalFcfa ~/ (l.quantity < 1 ? 1 : l.quantity),
+                  ),
+              ],
+              value: eff.reward,
+              onChanged: (r) => setState(() => _d = _d.copyWith(reward: () => r)),
+            ),
+            const SizedBox(height: MmSpace.s3),
+            MmTile(
+              key: const ValueKey('new-order-recap'),
+              children: [
+                _row(text, 'Articles', fcfa(eff.itemsTotal)),
+                if (eff.delivery) _row(text, 'Livraison', fcfa(eff.fee)),
+                if (eff.pointsOff > 0)
+                  _row(text, 'Points (${eff.reward!.points})', '−${fcfa(eff.pointsOff)}', color: MmColors.error),
+                _row(text, 'Total', fcfa(eff.total), bold: true),
+                if (willEarn > 0)
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(10)),
+                    child: Text(
+                      'Rapportera $willEarn points une fois ${eff.delivery ? 'livrée' : 'retirée'} et payée.',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: MmSpace.s3),
           MmTile(
             title: 'Remise',
@@ -325,4 +385,16 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
       ),
     );
   }
+
+  static Widget _row(TextTheme text, String label, String value, {bool bold = false, Color? color}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: bold ? text.titleSmall : text.bodyMedium?.copyWith(color: color)),
+        ),
+        Text(value, style: bold ? text.titleMedium : text.bodyMedium?.copyWith(color: color)),
+      ],
+    ),
+  );
 }

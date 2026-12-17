@@ -2,7 +2,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { money } from '../../ui/format'
 import { ArticlePicker, type PickedArticle } from './ArticlePicker'
+import { LoyaltyPicker } from './LoyaltyPicker'
+import { quoteLine } from './newOrderApi'
 import { type OrderDetail, updateOrder } from './ordersApi'
+import { parseLoyalty, type Reward } from '../settings/loyalty'
 
 type Line = OrderDetail['edit_lines'][number]
 
@@ -22,24 +25,49 @@ export function OrderEditDialog({
 }) {
   const [lines, setLines] = useState<Line[]>(order.edit_lines)
   const [fee, setFee] = useState(order.delivery_fee_fcfa)
-  const [discount, setDiscount] = useState(order.discount_fcfa)
+  // FI-2 : la remise saisie ici est celle de la boutique ; la réduction des points est gérée par le bloc points.
+  const shopDiscount = order.discount_fcfa - order.loyalty_discount_fcfa
+  const [discount, setDiscount] = useState(shopDiscount)
   const [reason, setReason] = useState('')
+  const initialReward: Reward | null = order.loyalty_reward
+    ? {
+        variantId: order.loyalty_reward.variant_id,
+        points: order.loyalty_reward.points,
+        tier: order.loyalty_reward.tier ?? null,
+      }
+    : null
+  const [reward, setReward] = useState<Reward | null>(initialReward)
+  const [units, setUnits] = useState<Record<string, number>>(order.loyalty_units ?? {})
+  const config = order.loyalty_config ? parseLoyalty(order.loyalty_config) : null
+  const showPoints = !!config?.enabled && order.loyalty_balance != null
+  // L'article réduit retiré de la commande : ses points seront rendus.
+  const effectiveReward = reward && lines.some((l) => l.variant_id === reward.variantId) ? reward : null
+  const loyaltyChanged = JSON.stringify(effectiveReward) !== JSON.stringify(initialReward)
   const linesChanged = !sameLines(lines, order.edit_lines)
-  const changed = linesChanged || fee !== order.delivery_fee_fcfa || discount !== order.discount_fcfa
+  const changed = linesChanged || fee !== order.delivery_fee_fcfa || discount !== shopDiscount || loyaltyChanged
 
   const save = useMutation({
     mutationFn: () =>
       updateOrder(order.id, {
         lines: linesChanged ? lines : null,
         deliveryFee: order.fulfillment === 'delivery' && fee !== order.delivery_fee_fcfa ? fee : null,
-        discount: discount !== order.discount_fcfa ? discount : null,
+        discount: discount !== shopDiscount ? discount : null,
         reason,
+        // Article réduit retiré : le serveur rend les points de lui-même.
+        loyalty:
+          loyaltyChanged && (effectiveReward || lines.some((l) => l.variant_id === initialReward?.variantId))
+            ? effectiveReward
+            : undefined,
       }),
     onSuccess: (r) => onSaved(`Commande modifiée : nouveau total ${money(r.total_fcfa)}. Le client est prévenu.`),
   })
   const setQty = (i: number, q: number) =>
     setLines((ls) => (q <= 0 ? ls.filter((_, j) => j !== i) : ls.map((l, j) => (j === i ? { ...l, quantity: q } : l))))
   const add = async (a: PickedArticle) => {
+    if (showPoints && units[a.variantId] === undefined) {
+      const unit = await quoteLine(a.productId, a.variantId, 1).catch(() => null)
+      if (unit) setUnits((u) => ({ ...u, [a.variantId]: unit }))
+    }
     setLines((ls) => {
       const i = ls.findIndex((l) => l.variant_id === a.variantId)
       if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, quantity: l.quantity + a.quantity } : l))
@@ -107,6 +135,21 @@ export function OrderEditDialog({
           </p>
         )}
         <ArticlePicker onAdd={add} />
+        {showPoints && (
+          <LoyaltyPicker
+            config={config!}
+            available={(order.loyalty_balance ?? 0) + order.loyalty_points_used}
+            customer="Le client"
+            lines={lines.map((l) => ({
+              variantId: l.variant_id,
+              name: l.product_name,
+              detail: [l.color, l.size].filter(Boolean).join(' · '),
+              unit: units[l.variant_id] ?? null,
+            }))}
+            value={effectiveReward}
+            onChange={setReward}
+          />
+        )}
         <div className="mm-row">
           {order.fulfillment === 'delivery' && (
             <label className="mm-field">
@@ -121,7 +164,7 @@ export function OrderEditDialog({
             </label>
           )}
           <label className="mm-field">
-            <span>Remise (FCFA)</span>
+            <span>{showPoints ? 'Remise de la boutique (FCFA)' : 'Remise (FCFA)'}</span>
             <input
               className="mm-input"
               type="number"

@@ -15,6 +15,7 @@ import '../../orders/presentation/admin/admin_order_page.dart';
 import '../../payments/payment_logos.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/stats.dart';
+import '../data/loyalty_stats.dart';
 import '../data/stats_export.dart';
 
 final statsRepositoryProvider = Provider<StatsRepository>((ref) => StatsRepository(ref.watch(supabaseClientProvider)));
@@ -25,9 +26,14 @@ final statsProvider = FutureProvider.autoDispose.family<Stats, StatsQuery>(
   (ref, q) => ref.watch(statsRepositoryProvider).load(q.from, q.to, q.group),
 );
 
+final loyaltyStatsProvider = FutureProvider.autoDispose.family<LoyaltyStats, ({DateTime from, DateTime to})>(
+  (ref, q) => loadLoyaltyStats(ref.watch(supabaseClientProvider), q.from, q.to),
+);
+
 enum StatsTab {
   sales('Ventes'),
   clients('Clients'),
+  loyalty('Fidélité'),
   report('Rapport');
 
   const StatsTab(this.label);
@@ -57,12 +63,14 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
   StatsTab _tab = StatsTab.sales;
   StatsPeriod _sales = StatsPeriod.week;
   StatsPeriod _clients = StatsPeriod.month;
+  StatsPeriod _loyalty = StatsPeriod.month;
   StatsPeriod _report = StatsPeriod.calendar;
   StatsGroup? _group;
 
   StatsPeriod get _period => switch (_tab) {
     StatsTab.sales => _sales,
     StatsTab.clients => _clients,
+    StatsTab.loyalty => _loyalty,
     StatsTab.report => _report,
   };
 
@@ -97,8 +105,11 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
       );
     }
     final q = _query;
-    final data = ref.watch(statsProvider(q));
+    final isLoyalty = _tab == StatsTab.loyalty;
+    // L'onglet Fidélité a ses propres chiffres : les statistiques de ventes ne sont pas chargées pour lui.
+    final data = isLoyalty ? const AsyncValue<Stats>.loading() : ref.watch(statsProvider(q));
     final stats = data.value;
+    final loyalty = isLoyalty ? ref.watch(loyaltyStatsProvider((from: q.from, to: q.to))) : null;
     return Scaffold(
       backgroundColor: MmColors.background,
       appBar: AppBar(
@@ -108,7 +119,11 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
             key: const ValueKey('stats-export'),
             tooltip: 'Exporter les statistiques',
             icon: const Icon(Icons.share_outlined),
-            onPressed: stats == null ? null : () => _openExport(stats),
+            onPressed: isLoyalty
+                ? (loyalty?.value == null ? null : () => _shareLoyalty(loyalty!.value!))
+                : stats == null
+                ? null
+                : () => _openExport(stats),
           ),
         ],
       ),
@@ -127,7 +142,9 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
           : null,
       body: RefreshIndicator(
         color: MmColors.primary,
-        onRefresh: () => ref.refresh(statsProvider(q).future),
+        onRefresh: () => isLoyalty
+            ? ref.refresh(loyaltyStatsProvider((from: q.from, to: q.to)).future)
+            : ref.refresh(statsProvider(q).future),
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
@@ -143,7 +160,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 children: [
                   for (final p in switch (_tab) {
                     StatsTab.sales => StatsPeriod.sales,
-                    StatsTab.clients => StatsPeriod.clients,
+                    StatsTab.clients || StatsTab.loyalty => StatsPeriod.clients,
                     StatsTab.report => StatsPeriod.report,
                   })
                     Padding(
@@ -165,6 +182,8 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                               _group = null;
                             case StatsTab.clients:
                               _clients = p;
+                            case StatsTab.loyalty:
+                              _loyalty = p;
                             case StatsTab.report:
                               _report = p;
                           }
@@ -174,22 +193,37 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 ],
               ),
             ),
-            switch (data) {
-              AsyncError(:final error) when stats == null => Padding(
-                padding: const EdgeInsets.all(16),
-                child: MmErrorState(
-                  message: mmErrorMessage(error, 'Chargement impossible.'),
-                  offline: mmIsOffline(error),
-                  onRetry: () => ref.invalidate(statsProvider(q)),
+            if (loyalty != null)
+              switch (loyalty) {
+                AsyncData(:final value) => _LoyaltyView(l: value),
+                AsyncError(:final error) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: MmErrorState(
+                    message: mmErrorMessage(error, 'Chargement impossible.'),
+                    offline: mmIsOffline(error),
+                    onRetry: () => ref.invalidate(loyaltyStatsProvider((from: q.from, to: q.to))),
+                  ),
                 ),
-              ),
-              _ when stats == null => const MmListSkeleton(rows: 4, thumbnail: false),
-              _ => switch (_tab) {
-                StatsTab.sales => _SalesView(s: stats, onGroup: (g) => setState(() => _group = g)),
-                StatsTab.clients => _ClientsView(s: stats),
-                StatsTab.report => _ReportView(s: stats, periodName: _period.label, author: _author),
+                _ => const MmListSkeleton(rows: 4, thumbnail: false),
+              }
+            else
+              switch (data) {
+                AsyncError(:final error) when stats == null => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: MmErrorState(
+                    message: mmErrorMessage(error, 'Chargement impossible.'),
+                    offline: mmIsOffline(error),
+                    onRetry: () => ref.invalidate(statsProvider(q)),
+                  ),
+                ),
+                _ when stats == null => const MmListSkeleton(rows: 4, thumbnail: false),
+                _ => switch (_tab) {
+                  StatsTab.sales => _SalesView(s: stats, onGroup: (g) => setState(() => _group = g)),
+                  StatsTab.clients => _ClientsView(s: stats),
+                  StatsTab.report => _ReportView(s: stats, periodName: _period.label, author: _author),
+                  StatsTab.loyalty => const SizedBox.shrink(),
+                },
               },
-            },
           ],
         ),
       ),
@@ -216,6 +250,15 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
       } else {
         await shareBytes(buildStatsWorkbook(s, parts, orders: orders), '$name.xlsx', xlsxMime, subject: 'Statistiques');
       }
+    } catch (e) {
+      if (mounted) MmToast.show(context, 'Export impossible : ${mmErrorMessage(e, '$e')}', kind: MmBannerKind.error);
+    }
+  }
+
+  Future<void> _shareLoyalty(LoyaltyStats l) async {
+    try {
+      final name = exportName('fidelite', widget.now);
+      await shareBytes(buildLoyaltyWorkbook(l, name), '$name.xlsx', xlsxMime, subject: 'Statistiques · Fidélité');
     } catch (e) {
       if (mounted) MmToast.show(context, 'Export impossible : ${mmErrorMessage(e, '$e')}', kind: MmBannerKind.error);
     }
@@ -1701,4 +1744,142 @@ class _ExportSheetState extends State<_ExportSheet> {
 ReportRules reportRules(WidgetRef ref) {
   final c = consoleSettings(ref);
   return (growth: c.growthThreshold, cancel: c.cancelThreshold, relaunchDays: c.relaunchDays);
+}
+
+/// Statistiques › Fidélité (lot FI-2, maquette FI2-M-Stats validée le 17/12/2026).
+class _LoyaltyView extends StatelessWidget {
+  const _LoyaltyView({required this.l});
+
+  final LoyaltyStats l;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = l.current;
+    final p = l.previous;
+    const vs = 'vs période précédente';
+    final origin = [
+      ('Montant des commandes', c.fromAmount),
+      ('Commandes terminées', c.fromOrders),
+      ('Bonus', c.fromBonus),
+      ('Ajustements de l’équipe', c.fromAdjust),
+    ];
+    final originTotal = origin.fold(0, (s, o) => s + o.$2);
+    int share(int v) => originTotal == 0 ? 0 : (v * 100 / originTotal).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!l.enabled)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(10, 8, 10, 0),
+            child: MmBanner(kind: MmBannerKind.info, message: 'Le programme de fidélité est en pause.'),
+          ),
+        _KpiGrid([
+          _Kpi(label: 'Points gagnés', value: fmt(c.earned), t: trend(c.earned, p.earned), suffix: vs),
+          _Kpi(label: 'Points utilisés', value: fmt(c.used), t: trend(c.used, p.used), suffix: vs),
+          _Kpi(
+            label: 'Réductions accordées',
+            value: fcfaOr(c.discountFcfa),
+            t: trend(c.discountFcfa, p.discountFcfa),
+            suffix: vs,
+          ),
+          _Kpi(
+            label: 'Commandes avec points',
+            value: '${c.sharePct} %',
+            t: trend(c.sharePct, p.sharePct, TrendKind.pts),
+            suffix: vs,
+          ),
+          _Kpi(
+            label: 'Solde en circulation',
+            value: fmt(l.held),
+            t: null,
+            suffix: '${fcfaOr(l.held * l.pointValue)} possibles',
+          ),
+          _Kpi(
+            label: 'Expirent sous ${l.noticeDays} j',
+            value: fmt(l.expiringSoon),
+            t: null,
+            suffix: 'clients prévenus',
+          ),
+          _Kpi(
+            label: 'Points expirés',
+            value: fmt(c.expired),
+            t: trend(c.expired, p.expired, TrendKind.pct, true),
+            suffix: vs,
+          ),
+          _Kpi(
+            label: 'Clients avec des points',
+            value: fmt(l.customersWithPoints),
+            t: null,
+            suffix: '${l.customersCanSpend} peuvent en utiliser',
+          ),
+        ]),
+        _Section(
+          icon: Icons.auto_awesome_outlined,
+          title: 'D’où viennent les points',
+          child: Column(
+            children: [
+              for (final (label, v) in origin) _Bar(label: label, value: fmt(v), share: share(v), sub: '${share(v)} %'),
+              if (c.removed > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Retirés après un retour : ${fmt(c.removed)} points.',
+                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _Section(
+          icon: Icons.trending_up,
+          title: 'Effet sur les commandes',
+          child: Column(
+            children: [
+              _Kv('Panier moyen avec des points', fcfaOr(l.basketWithPoints)),
+              _Kv('Panier moyen sans points', fcfaOr(l.basketWithoutPoints)),
+              _Kv(
+                'Clients revenus après avoir gagné des points',
+                l.earners == 0 ? '—' : '${(l.returned * 100 / l.earners).round()} %',
+              ),
+              _Kv(
+                'Délai moyen entre deux commandes',
+                l.daysBetweenOrders == null ? '—' : '${l.daysBetweenOrders!.round()} jours',
+              ),
+            ],
+          ),
+        ),
+        _Section(
+          icon: Icons.people_outline,
+          title: 'Clients qui utilisent leurs points',
+          child: l.customers.isEmpty
+              ? const Text('Aucun point utilisé sur la période.', style: TextStyle(color: MmColors.inkMuted))
+              : Column(
+                  children: [
+                    for (final x in l.customers)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(x.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  Text(
+                                    '${fmt(x.used)} points utilisés · solde ${fmt(x.balance)}',
+                                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(fcfaOr(x.discountFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
 }

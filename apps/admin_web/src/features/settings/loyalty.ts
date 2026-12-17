@@ -211,3 +211,58 @@ export async function getLoyaltyOverview(): Promise<LoyaltyOverview> {
   if (error) throw new Error(toFrench(error))
   return overviewSchema.parse(data)
 }
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * Récompense sur une commande (FI-2 : commande saisie ou modifiée par l'équipe) — mêmes calculs que le serveur.
+ * -------------------------------------------------------------------------------------------------------------- */
+export interface Reward {
+  variantId: string
+  points: number
+  tier: number | null
+}
+
+/** Valeur fixe : points utilisables au plus sur une unité à ce prix. */
+export const maxPointsFor = (c: LoyaltyConfig, unit: number) =>
+  Math.floor((unit * c.max_pct) / 100 / Math.max(c.point_value, 1))
+
+/** Points minimum pour une récompense (valeur fixe : minimum réglé ; paliers : premier palier). */
+export const minPointsFor = (c: LoyaltyConfig) =>
+  c.mode === 'tiers' ? (c.tiers[0]?.points ?? 1) : Math.max(c.min_points, 1)
+
+export function rewardDiscount(c: LoyaltyConfig, unit: number, r: Reward | null): number {
+  if (!r) return 0
+  if (c.mode === 'tiers') {
+    const t = r.tier ? c.tiers[r.tier - 1] : undefined
+    if (!t) return 0
+    const d = Math.floor((unit * t.pct) / 100)
+    return t.cap === null ? d : Math.min(d, t.cap)
+  }
+  return r.points * c.point_value
+}
+
+/** Récompense par défaut sur un article : le plus de points possible (solde, plafond de l'article). */
+export function defaultReward(c: LoyaltyConfig, unit: number, variantId: string, available: number): Reward | null {
+  if (c.mode === 'tiers') {
+    let tier: number | null = null
+    c.tiers.forEach((t, i) => {
+      if (t.points <= available) tier = i + 1
+    })
+    return tier ? { variantId, points: c.tiers[tier - 1]!.points, tier } : null
+  }
+  const p = Math.min(available, maxPointsFor(c, unit))
+  return p >= minPointsFor(c) ? { variantId, points: p, tier: null } : null
+}
+
+/** Réglages lus par l'équipe (lecture publique : ce que voit aussi l'application). */
+export async function getLoyaltyConfig(): Promise<LoyaltyConfig> {
+  const { data, error } = await supabase.from('app_settings').select('value').eq('key', 'loyalty.config').maybeSingle()
+  if (error) throw new Error(toFrench(error))
+  return parseLoyalty(data?.value ?? { enabled: false })
+}
+
+/** Pour l'appel serveur (p_loyalty). */
+export const rewardParam = (r: Reward) => ({
+  variant_id: r.variantId,
+  points: r.points,
+  ...(r.tier ? { tier: r.tier } : {}),
+})
