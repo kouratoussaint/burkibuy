@@ -14,6 +14,8 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
 import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
+import '../../reviews/data/reviews_repository.dart';
+import '../../reviews/presentation/review_photos_widgets.dart';
 import '../../reviews/presentation/review_widgets.dart';
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
@@ -659,10 +661,214 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
   bool _saving = false;
   String? _error;
 
+  /// Photos (R2) : celles déjà publiées (sauf celles retirées ici) puis les nouvelles, 8 au plus.
+  List<ReviewPhoto> _existing = const [];
+  final _removed = <String>{};
+  final _added = <PickedReviewPhoto>[];
+  bool _photosLoaded = false;
+
+  int get _photoCount => _existing.where((p) => !_removed.contains(p.path)).length + _added.length;
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.item.review?.id;
+    if (id == null) {
+      _photosLoaded = true;
+      return;
+    }
+    ref
+        .read(reviewsRepositoryProvider)
+        .myPhotos(id)
+        .then((v) {
+          if (mounted) setState(() => _existing = v);
+        })
+        .catchError((Object _) {})
+        .whenComplete(() {
+          if (mounted) setState(() => _photosLoaded = true);
+        });
+  }
+
   @override
   void dispose() {
     _comment.dispose();
     super.dispose();
+  }
+
+  Future<void> _addPhoto() async {
+    final camera = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('review-photo-camera'),
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Prendre une photo'),
+              onTap: () => Navigator.pop(c, true),
+            ),
+            ListTile(
+              key: const ValueKey('review-photo-gallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choisir dans la galerie'),
+              onTap: () => Navigator.pop(c, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (camera == null || !mounted) return;
+    final picked = await ref.read(reviewPhotoPickerProvider)(camera: camera);
+    if (picked == null || !mounted) return;
+    if (picked.bytes.lengthInBytes > 15 * 1024 * 1024) {
+      setState(() => _error = 'Photo trop lourde (15 Mo au plus).');
+      return;
+    }
+    setState(() {
+      _error = null;
+      if (_photoCount < maxReviewPhotos) _added.add(picked);
+    });
+  }
+
+  /// Publie l'avis, puis envoie les nouvelles photos et la liste complète (ordre gardé).
+  Future<void> _publish() async {
+    final repo = ref.read(reviewsRepositoryProvider);
+    final id = await repo.submit(
+      widget.item.id,
+      rating: _rating,
+      comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
+    );
+    if (_added.isEmpty && _removed.isEmpty) return;
+    final paths = [
+      for (final p in _existing)
+        if (!_removed.contains(p.path)) p.path,
+    ];
+    for (final a in _added) {
+      paths.add(await repo.uploadPhoto(a.bytes, extension: a.extension));
+    }
+    await repo.setPhotos(id, paths);
+  }
+
+  Widget _photos(TextTheme text) {
+    final kept = [
+      for (final p in _existing)
+        if (!_removed.contains(p.path)) p,
+    ];
+    final hiddenReasons = [
+      for (final p in kept)
+        if (p.hidden && p.hiddenReason != null) p.hiddenReason!,
+    ];
+    Widget remove(VoidCallback onTap, String label) => Positioned(
+      top: -6,
+      right: -6,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          onTap: _saving ? null : onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: MmColors.ink,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: const Icon(Icons.close, size: 14, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      key: const ValueKey('review-photos'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: MmSpace.s2,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Photos (facultatif)', style: text.labelLarge)),
+            Text('$_photoCount sur $maxReviewPhotos', style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+          ],
+        ),
+        LayoutBuilder(
+          builder: (context, c) {
+            final size = (c.maxWidth - 3 * 10) / 4;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final (i, p) in kept.indexed)
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ReviewPhotoThumb(
+                        key: ValueKey('review-photo-existing-$i'),
+                        path: p.path,
+                        size: size,
+                        hidden: p.hidden,
+                      ),
+                      remove(() => setState(() => _removed.add(p.path)), 'Retirer la photo ${i + 1}'),
+                    ],
+                  ),
+                for (final (i, a) in _added.indexed)
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        key: ValueKey('review-photo-new-$i'),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(
+                          a.bytes,
+                          width: size,
+                          height: size,
+                          fit: BoxFit.cover,
+                          cacheWidth: (size * 3).round(),
+                          semanticLabel: 'Nouvelle photo ${i + 1}',
+                        ),
+                      ),
+                      remove(() => setState(() => _added.removeAt(i)), 'Retirer la nouvelle photo ${i + 1}'),
+                    ],
+                  ),
+                if (_photoCount < maxReviewPhotos && _photosLoaded)
+                  SizedBox.square(
+                    dimension: size,
+                    child: OutlinedButton(
+                      key: const ValueKey('review-photo-add'),
+                      onPressed: _saving ? null : _addPhoto,
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        backgroundColor: const Color(0xFFFFF7ED),
+                        foregroundColor: MmColors.discount,
+                        side: const BorderSide(color: MmColors.primary, width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 2,
+                        children: [
+                          Icon(Icons.photo_camera_outlined, size: 24),
+                          Text('Ajouter', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        for (final r in hiddenReasons)
+          Text('Photo masquée par la boutique : $r', style: text.bodySmall?.copyWith(color: MmColors.discount)),
+        Text(
+          'Jusqu’à $maxReviewPhotos photos, prises ou choisies dans la galerie. Montrez l’article reçu ; évitez les '
+          'visages et les informations personnelles.',
+          style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+        ),
+      ],
+    );
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -712,23 +918,18 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
               controller: _comment,
               maxLines: 4,
             ),
+            const SizedBox(height: MmSpace.s3),
+            _photos(text),
+            const SizedBox(height: MmSpace.s3),
             Text(
-              'Votre prénom et l’initiale de votre nom s’afficheront avec votre avis.',
+              'Votre prénom et l’initiale de votre nom s’afficheront avec votre avis et vos photos.',
               style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
             ),
             const SizedBox(height: MmSpace.s3),
             MmButton(
               label: 'Publier mon avis',
               loading: _saving,
-              onPressed: _saving || _rating == 0
-                  ? null
-                  : () => _run(
-                      () => repo.submit(
-                        widget.item.id,
-                        rating: _rating,
-                        comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
-                      ),
-                    ),
+              onPressed: _saving || _rating == 0 ? null : () => _run(_publish),
             ),
             if (existing != null)
               MmButton(

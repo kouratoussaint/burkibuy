@@ -83,9 +83,9 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 
 ## 10. Avis clients
 
-- Vous pouvez noter et commenter un article une fois la commande livrée ou retirée, et modifier ou retirer votre avis.
-- Un avis doit porter sur l'article et rester courtois. Sont interdits les propos injurieux, discriminatoires ou diffamatoires, les données personnelles d'autrui, la publicité et les liens.
-- La boutique peut masquer un avis qui ne respecte pas ces règles. Le motif vous est communiqué dans le suivi de votre commande.
+- Vous pouvez noter et commenter un article une fois la commande livrée ou retirée, y joindre jusqu'à 8 photos de l'article, et modifier ou retirer votre avis.
+- Un avis et ses photos doivent porter sur l'article et rester courtois. Sont interdits les propos injurieux, discriminatoires ou diffamatoires, les données personnelles d'autrui, la publicité et les liens.
+- La boutique peut masquer un avis, ou une seule de ses photos, qui ne respecte pas ces règles. Le motif vous est communiqué dans le suivi de votre commande.
 - Votre avis s'affiche avec votre prénom et l'initiale de votre nom.
 
 ## 11. Bon usage de l'application

@@ -30,7 +30,7 @@ Le traitement est soumis à la loi n° 037-2026/ALP portant protection des perso
 - **Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes.
 - **Paiements** : montant, moyen de paiement, référence de transaction éventuelle, reçu et, si vous payez à l'avance par Orange Money ou Moov Money, la capture de la transaction que vous envoyez. Nous ne collectons aucune donnée de carte bancaire ni code secret de paiement.
 - **Retours** : motif, description et photos éventuelles de l'article à retourner.
-- **Avis** : note et commentaire sur les articles reçus.
+- **Avis** : note, commentaire et photos éventuelles (8 au plus) des articles reçus. Un avis en ligne et ses photos sont visibles de tous dans la boutique, avec votre prénom et l'initiale de votre nom.
 - **Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone.
 - **Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service.
 
@@ -69,7 +69,7 @@ Certains prestataires hébergent les données hors du Burkina Faso. Ces transfer
 | Données | Durée |
 | --- | --- |
 | Compte, profil, adresses, favoris, panier, notifications | Jusqu'à la suppression du compte |
-| Avis | Jusqu'à leur retrait ou la suppression du compte |
+| Avis et leurs photos | Jusqu'à leur retrait ou la suppression du compte |
 | Commandes et paiements | 10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte |
 | Captures de paiement | 12 mois après leur vérification ; le reçu reste la pièce comptable |
 | Demandes de retour et leurs photos | 12 mois après leur clôture |
@@ -81,7 +81,7 @@ Certains prestataires hébergent les données hors du Burkina Faso. Ces transfer
 
 Vous pouvez supprimer votre compte à tout moment, depuis l'application (Compte → Supprimer mon compte) ou en nous écrivant (voir la page « Suppression de compte »).
 
-- **Sont effacés** : le compte, le profil, les adresses, les avis, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises).
+- **Sont effacés** : le compte, le profil, les adresses, les avis et leurs photos, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises).
 - **Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement.
 - **Commandes terminées et paiements** : conservés pour la comptabilité, sans votre nom, votre téléphone, votre adresse détaillée ni vos notes. Seule la ville reste, pour les statistiques.
 - **Journal des opérations** : vos données personnelles en sont retirées.

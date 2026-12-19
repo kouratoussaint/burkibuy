@@ -71,7 +71,7 @@
           "text": "**Retours** : motif, description et photos éventuelles de l'article à retourner."
         },
         {
-          "text": "**Avis** : note et commentaire sur les articles reçus."
+          "text": "**Avis** : note, commentaire et photos éventuelles (8 au plus) des articles reçus. Un avis en ligne et ses photos sont visibles de tous dans la boutique, avec votre prénom et l'initiale de votre nom."
         },
         {
           "text": "**Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone."
@@ -181,7 +181,7 @@
           "Jusqu'à la suppression du compte"
         ],
         [
-          "Avis",
+          "Avis et leurs photos",
           "Jusqu'à leur retrait ou la suppression du compte"
         ],
         [
@@ -222,7 +222,7 @@
       "type": "ul",
       "items": [
         {
-          "text": "**Sont effacés** : le compte, le profil, les adresses, les avis, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises)."
+          "text": "**Sont effacés** : le compte, le profil, les adresses, les avis et leurs photos, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises)."
         },
         {
           "text": "**Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement."

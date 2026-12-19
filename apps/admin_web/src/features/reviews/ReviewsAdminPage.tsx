@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { Icon } from '../../ui/Icon'
+import { PeekLinks } from '../peek/Peek'
+import { ReviewPhotos } from './ReviewPhotos'
 import { listReviews, replyToReview, type Review, type ReviewStatus, setReviewVisibility, stars } from './reviewsApi'
 
 const FILTERS: { value: ReviewStatus | null; label: string }[] = [
   { value: null, label: 'Tous' },
   { value: 'unanswered', label: 'Sans réponse' },
   { value: 'answered', label: 'Avec réponse' },
+  { value: 'photos', label: 'Avec photos' },
   { value: 'visible', label: 'En ligne' },
   { value: 'hidden', label: 'Masqués' },
 ]
@@ -56,7 +59,8 @@ export function ReviewsAdminPage() {
       </header>
       <p className="mm-muted">
         Les clients notent un article après l’avoir reçu. La boutique peut répondre publiquement (une réponse par avis).
-        Un avis masqué disparaît de la boutique avec sa réponse ; le motif est communiqué au client.
+        Un avis masqué disparaît de la boutique avec sa réponse et ses photos ; une photo peut aussi être masquée seule. Le
+        motif est communiqué au client.
       </p>
       {message && (
         <p className="mm-banner mm-banner--success" role="status">
@@ -92,11 +96,18 @@ export function ReviewsAdminPage() {
           <h2>{r.product_name}</h2>
           <p>
             <span aria-label={`${r.rating} sur 5`}>{stars(r.rating)}</span>{' '}
-            <span className="mm-muted">
-              {r.author} · commande {r.order_number} · {new Date(r.created_at).toLocaleDateString('fr-FR')}
-            </span>
+            <span className="mm-muted">{new Date(r.created_at).toLocaleDateString('fr-FR')}</span>
+          </p>
+          <p>
+            <PeekLinks
+              customerName={r.author}
+              customerId={r.customer?.id}
+              orderId={r.order?.id}
+              orderNumber={r.order_number}
+            />
           </p>
           {r.comment && <p>{r.comment}</p>}
+          <ReviewPhotos review={r} onDone={setMessage} />
           {r.status === 'hidden' && <p className="mm-muted">Masqué : {r.hidden_reason}</p>}
           {r.reply && replying?.id !== r.id && (
             <div className="rv-reply">

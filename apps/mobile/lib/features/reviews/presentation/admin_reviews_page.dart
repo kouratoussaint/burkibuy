@@ -10,6 +10,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../data/reviews_repository.dart';
+import 'review_photos_widgets.dart';
 import 'review_widgets.dart';
 import '../../admin/presentation/peek_panels.dart';
 
@@ -67,6 +68,36 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
     }
   }
 
+  /// Masque (motif communiqué au client) ou remet une seule photo (R2, Q3).
+  Future<void> _setPhoto(AdminReview r, ReviewPhoto ph, int index) async {
+    String? reason;
+    if (!ph.hidden) {
+      reason = await showDialog<String>(
+        context: context,
+        builder: (_) => _HideDialog(title: 'Masquer la photo ${index + 1}'),
+      );
+      if (reason == null) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(reviewsRepositoryProvider).setPhotoVisibility(ph.id, visible: ph.hidden, reason: reason);
+      ref
+        ..invalidate(adminReviewsProvider)
+        ..invalidate(adminReviewStatsProvider);
+      if (mounted) {
+        MmToast.show(
+          context,
+          ph.hidden ? 'Photo remise en ligne.' : 'Photo masquée ; le client est prévenu.',
+          kind: MmBannerKind.success,
+        );
+      }
+    } on CatalogFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
@@ -96,6 +127,7 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
                   (null, 'Tous', stats?.total),
                   ('unanswered', 'Sans réponse', null),
                   ('answered', 'Avec réponse', null),
+                  ('photos', 'Avec photos', stats?.withPhotos),
                   ('visible', 'En ligne', stats?.visible),
                   ('hidden', 'Masqués', stats?.hidden),
                 ])
@@ -153,6 +185,7 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
                     canOrder: perms.contains('orders.read'),
                     onToggle: (p) => _toggle(r.id, p),
                     onVisibility: () => _set(r, visible: r.hidden),
+                    onPhoto: (ph, i) => _setPhoto(r, ph, i),
                   ),
               ],
             ),
@@ -289,6 +322,7 @@ class _ReviewCard extends ConsumerWidget {
     required this.canOrder,
     required this.onToggle,
     required this.onVisibility,
+    required this.onPhoto,
   });
 
   final AdminReview review;
@@ -298,6 +332,7 @@ class _ReviewCard extends ConsumerWidget {
   final bool canOrder;
   final ValueChanged<_Panel> onToggle;
   final VoidCallback onVisibility;
+  final void Function(ReviewPhoto photo, int index) onPhoto;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -369,6 +404,61 @@ class _ReviewCard extends ConsumerWidget {
           ),
           if (r.comment != null) ...[const SizedBox(height: 8), Text(r.comment!, style: const TextStyle(fontSize: 14))],
           if (r.hidden) Text('Masqué : ${r.hiddenReason}', style: muted),
+          if (r.photos.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              key: ValueKey('review-photos-${r.id}'),
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final (i, ph) in r.photos.indexed)
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      ReviewPhotoThumb(
+                        path: ph.path,
+                        size: 92,
+                        hidden: ph.hidden,
+                        label: 'Photo ${i + 1}',
+                        onTap: () => showReviewPhotosViewer(context, [
+                          for (final x in r.photos)
+                            (
+                              photo: x,
+                              review: ReviewItem(
+                                id: r.id,
+                                rating: r.rating,
+                                author: r.author,
+                                createdAt: r.createdAt,
+                                comment: r.comment,
+                              ),
+                            ),
+                        ], initial: i),
+                      ),
+                      SizedBox(
+                        height: 32,
+                        child: OutlinedButton(
+                          key: ValueKey('review-photo-toggle-${ph.id}'),
+                          onPressed: busy ? null : () => onPhoto(ph, i),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: const StadiumBorder(),
+                            side: const BorderSide(color: MmColors.border),
+                            foregroundColor: MmColors.ink,
+                          ),
+                          child: Text(
+                            ph.hidden ? 'Remettre' : 'Masquer',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            for (final (i, ph) in r.photos.indexed)
+              if (ph.hidden) Text('Photo ${i + 1} masquée : ${ph.hiddenReason ?? ''}', style: muted),
+          ],
           ReviewReplyArea(key: ValueKey('reply-${r.id}-${r.reply}'), review: r),
           const SizedBox(height: 4),
           Row(
@@ -599,7 +689,9 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
 }
 
 class _HideDialog extends StatefulWidget {
-  const _HideDialog();
+  const _HideDialog({this.title = 'Masquer l’avis'});
+
+  final String title;
 
   @override
   State<_HideDialog> createState() => _HideDialogState();
@@ -616,7 +708,7 @@ class _HideDialogState extends State<_HideDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Masquer l’avis'),
+    title: Text(widget.title),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
