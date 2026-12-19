@@ -5,6 +5,9 @@ import 'package:flutter/rendering.dart' show SliverConstraints, SliverGridLayout
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/feedback/feedback.dart';
+import '../../../../design_system/components/mm_motion.dart';
+
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/components/mm_v2.dart';
@@ -61,14 +64,24 @@ class CatalogImage extends ConsumerWidget {
 }
 
 /// Cœur des favoris (mise à jour optimiste ; toast d'erreur si hors connexion).
-class FavoriteButton extends ConsumerWidget {
+class FavoriteButton extends ConsumerStatefulWidget {
   const FavoriteButton({super.key, required this.product, this.onTile = true});
 
   final ShopProduct product;
   final bool onTile;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FavoriteButton> createState() => _FavoriteButtonState();
+}
+
+class _FavoriteButtonState extends ConsumerState<FavoriteButton> {
+  /// Nombre de « j'aime » donnés ici : chaque nouveau lance les étincelles (D109).
+  int _likes = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    final onTile = widget.onTile;
     final isFavorite = ref.watch(favoritesProvider).value?.contains(product.id) ?? false;
     final icon = Icon(
       isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -92,13 +105,21 @@ class FavoriteButton extends ConsumerWidget {
             customBorder: const CircleBorder(),
             onTap: () async {
               if (!await requireAccount(context, ref, 'Créez un compte pour garder vos favoris.')) return;
+              final liking = !isFavorite;
+              if (liking) {
+                ref.read(feedbackProvider).fire(MmSound.like, MmHaptic.light);
+                if (context.mounted && mmAnimate(context, ref)) setState(() => _likes++);
+              }
               try {
                 await ref.read(favoritesProvider.notifier).toggle(product.id);
               } on CatalogFailure catch (e) {
                 if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
               }
             },
-            child: SizedBox.square(dimension: MmSizes.touchTarget - 8, child: icon),
+            child: SizedBox.square(
+              dimension: MmSizes.touchTarget - 8,
+              child: MmLikeBurst(trigger: _likes, child: icon),
+            ),
           ),
         ),
       ),
@@ -173,7 +194,10 @@ class ProductCard extends ConsumerWidget {
           borderRadius: radius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: onTap,
+            onTap: () {
+              MmOpenFrom.capture(context);
+              onTap();
+            },
             child: LayoutBuilder(
               builder: (context, c) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,7 +396,10 @@ class FlashProductCard extends ConsumerWidget {
       button: true,
       label: product.name,
       child: InkWell(
-        onTap: onTap,
+        onTap: () {
+          MmOpenFrom.capture(context);
+          onTap();
+        },
         borderRadius: BorderRadius.circular(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/password_physics.dart';
+
 import '../../legal/legal_document.dart';
 import '../../legal/legal_page.dart';
 import '../../../core/router/app_router.dart';
@@ -30,6 +32,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _form = GlobalKey<FormState>();
   late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
+  final _physics = PasswordPhysicsController();
   final _confirm = TextEditingController();
   bool _accepted = false;
   bool _loading = false;
@@ -45,16 +48,29 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
   Future<void> _submit() async {
     setState(() => _error = null);
+    // Mot de passe trop faible : la ligne bascule et les points tombent, le champ se vide (D109).
+    final weak = validatePassword(_password.text);
+    if (weak != null) {
+      setState(() => _error = weak);
+      _confirm.clear();
+      await _physics.fail();
+      return;
+    }
     if (!(_form.currentState?.validate() ?? false)) return;
     if (!_accepted) {
       setState(() => _error = 'Acceptez les Conditions d\'utilisation et la Politique de confidentialité.');
       return;
     }
     setState(() => _loading = true);
+    final password = _password.text;
     try {
-      await ref.read(authRepositoryProvider).signUp(email: _email.text, password: _password.text);
+      final check = _physics.succeed();
+      await ref.read(authRepositoryProvider).signUp(email: _email.text, password: password);
+      await check;
       if (mounted) context.go(Uri(path: Routes.verifyEmail, queryParameters: {'email': _email.text.trim()}).toString());
     } on AuthFailure catch (e) {
+      _physics.reset();
+      _password.text = password;
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -85,15 +101,20 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: MmSpace.s3),
-            MmTextField(
-              label: 'Mot de passe',
-              icon: Icons.lock_outline,
+            PasswordPhysics(
               controller: _password,
-              obscure: true,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.newPassword],
-              validator: validatePassword,
-              onChanged: (_) => setState(() {}),
+              physics: _physics,
+              strength: (p) => passwordRules.where((r) => r.test(p)).length,
+              max: passwordRules.length,
+              child: MmTextField(
+                label: 'Mot de passe',
+                icon: Icons.lock_outline,
+                controller: _password,
+                obscure: true,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
+                onChanged: (_) => setState(() {}),
+              ),
             ),
             const SizedBox(height: MmSpace.s3),
             MmTextField(

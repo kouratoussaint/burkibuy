@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/feedback/feedback.dart';
 
 import '../../../../core/supabase/providers.dart';
 import '../../../../design_system/components/mm_banner.dart';
@@ -291,6 +295,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                           await ref
                               .read(adminOrdersRepositoryProvider)
                               .transition(o.id, from: 'received', to: 'approved');
+                          ref.read(feedbackProvider).fire(MmSound.ok, MmHaptic.success);
                           if (context.mounted) {
                             MmToast.show(context, 'Commande ${o.number} confirmée.', kind: MmBannerKind.success);
                           }
@@ -363,7 +368,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
 
 /// Glisser vers la droite pour confirmer une commande reçue (lot 10.6) ; la ligne reste en place et la liste se
 /// recharge.
-class _SwipeToConfirm extends StatelessWidget {
+class _SwipeToConfirm extends ConsumerStatefulWidget {
   const _SwipeToConfirm({super.key, required this.enabled, required this.onConfirm, required this.child});
 
   final bool enabled;
@@ -371,13 +376,34 @@ class _SwipeToConfirm extends StatelessWidget {
   final Widget child;
 
   @override
+  ConsumerState<_SwipeToConfirm> createState() => _SwipeToConfirmState();
+}
+
+class _SwipeToConfirmState extends ConsumerState<_SwipeToConfirm> {
+  /// Crans franchis pendant le glissement : un « tic » par cran, une vibration au seuil (D109).
+  int _step = 0;
+  bool _armed = false;
+
+  void _onUpdate(DismissUpdateDetails d) {
+    final step = (d.progress * 8).floor().clamp(0, 4);
+    final fx = ref.read(feedbackProvider);
+    if (step > _step) unawaited(fx.play(MmSound.tick));
+    _step = step;
+    if (d.reached && !_armed) unawaited(fx.haptic(MmHaptic.light));
+    _armed = d.reached;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (!enabled) return child;
+    if (!widget.enabled) return widget.child;
     return Dismissible(
-      key: key!,
+      key: widget.key!,
       direction: DismissDirection.startToEnd,
+      onUpdate: _onUpdate,
       confirmDismiss: (_) async {
-        await onConfirm();
+        _step = 0;
+        _armed = false;
+        await widget.onConfirm();
         return false;
       },
       background: Container(
@@ -392,7 +418,7 @@ class _SwipeToConfirm extends StatelessWidget {
           ],
         ),
       ),
-      child: child,
+      child: widget.child,
     );
   }
 }

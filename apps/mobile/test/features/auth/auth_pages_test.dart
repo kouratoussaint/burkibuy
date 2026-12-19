@@ -188,6 +188,10 @@ void main() {
       await tester.tap(find.text('S\'inscrire'));
       await tester.pumpAndSettle();
       expect(find.text('Le mot de passe ne respecte pas toutes les règles.'), findsOneWidget);
+      // Le mot de passe refusé « tombe » : les deux champs sont vidés (D109).
+      final fields = tester.widgetList<TextFormField>(find.byType(TextFormField)).toList();
+      expect(fields[1].controller!.text, isEmpty);
+      expect(fields[2].controller!.text, isEmpty);
       verifyNever(
         () => repo.signUp(
           email: any(named: 'email'),

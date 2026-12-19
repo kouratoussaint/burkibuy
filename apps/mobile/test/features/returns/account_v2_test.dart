@@ -41,6 +41,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('MM-1'), findsOneWidget);
+    // La rangée d'étapes défile (le chip « À payer » s'est ajouté) : on amène « À noter » à l'écran.
+    await tester.ensureVisible(find.byKey(const ValueKey('stage-review')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('stage-review')));
     await tester.pumpAndSettle();
     expect(find.text('MM-1'), findsNothing);

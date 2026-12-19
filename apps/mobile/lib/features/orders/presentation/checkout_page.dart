@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_motion.dart';
+
 import '../../catalog/presentation/shop/shop_widgets.dart' show PillButton;
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -708,7 +710,7 @@ class _Confirmation extends StatelessWidget {
           MmTile(
             highlighted: true,
             children: [
-              const Icon(Icons.check_circle, color: MmColors.success, size: 48),
+              const Center(child: MmSuccessBurst(size: 56)),
               const SizedBox(height: MmSpace.s3),
               Text('Commande ${order.number} reçue', style: text.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: MmSpace.s2),

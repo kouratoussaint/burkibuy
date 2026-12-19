@@ -9,6 +9,7 @@ import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
+import '../../../design_system/components/password_physics.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_validators.dart';
 import 'widgets/auth_scaffold.dart';
@@ -26,6 +27,7 @@ class ResetPasswordPage extends ConsumerStatefulWidget {
 class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   final _form = GlobalKey<FormState>();
   final _password = TextEditingController();
+  final _physics = PasswordPhysicsController();
   final _confirm = TextEditingController();
   bool _loading = false;
   String? _error;
@@ -39,15 +41,28 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
 
   Future<void> _submit() async {
     setState(() => _error = null);
+    // Mot de passe trop faible : la ligne bascule et les points tombent, le champ se vide (D109).
+    final weak = validatePassword(_password.text);
+    if (weak != null) {
+      setState(() => _error = weak);
+      _confirm.clear();
+      await _physics.fail();
+      return;
+    }
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _loading = true);
+    final password = _password.text;
     try {
-      await ref.read(authRepositoryProvider).updatePassword(_password.text);
+      final check = _physics.succeed();
+      await ref.read(authRepositoryProvider).updatePassword(password);
+      await check;
       if (mounted) {
         MmToast.show(context, 'Mot de passe modifié.', kind: MmBannerKind.success);
         context.go(Routes.home);
       }
     } on AuthFailure catch (e) {
+      _physics.reset();
+      _password.text = password;
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -63,13 +78,18 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
         subtitle: 'Choisissez un nouveau mot de passe pour votre compte.',
         showLogo: false,
         children: [
-          MmTextField(
-            label: 'Nouveau mot de passe',
-            icon: Icons.lock_outline,
+          PasswordPhysics(
             controller: _password,
-            obscure: true,
-            autofillHints: const [AutofillHints.newPassword],
-            validator: validatePassword,
+            physics: _physics,
+            strength: (p) => passwordRules.where((r) => r.test(p)).length,
+            max: passwordRules.length,
+            child: MmTextField(
+              label: 'Nouveau mot de passe',
+              icon: Icons.lock_outline,
+              controller: _password,
+              obscure: true,
+              autofillHints: const [AutofillHints.newPassword],
+            ),
           ),
           const SizedBox(height: MmSpace.s3),
           MmTextField(

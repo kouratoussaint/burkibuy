@@ -3,15 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../loyalty/presentation/my_points_page.dart';
 import '../../auth/presentation/guest_widgets.dart';
 
 import '../../cart/presentation/cart_page.dart';
 import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
-import '../../../design_system/components/mm_banner.dart';
-import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../catalog/domain/shop_models.dart';
@@ -22,14 +19,12 @@ import '../../catalog/presentation/shop/shop_tab.dart';
 import '../../orders/presentation/my_orders_section.dart';
 import '../../personalization/presentation/creations_providers.dart';
 import '../../personalization/presentation/my_creations_page.dart';
-import '../../profile/presentation/credits_page.dart';
-import '../../profile/presentation/delete_account_page.dart';
+import '../../profile/presentation/account_tab.dart';
 import '../../legal/legal_page.dart';
 import '../../legal/terms_update_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
-import '../../../core/push/push_service.dart';
 import '../../notifications/presentation/notification_preferences_page.dart';
 import '../../catalog/presentation/shop/search_page.dart';
 import '../../returns/returns_widgets.dart';
@@ -185,7 +180,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       ),
       3 => CartView(title: 'Panier', onBrowse: () => setState(() => _tab = 1)),
       4 => const _OrdersTab(),
-      _ => const _ProfileTab(),
+      _ => _ProfileTab(onOpenOrders: () => setState(() => _tab = homeOrdersTab)),
     };
 
     final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
@@ -243,129 +238,20 @@ class _OrdersTab extends StatelessWidget {
   );
 }
 
-/// Onglet Profil (règle UI-01 : sections sur tuiles blanches).
-/// L'accès « Administration » n'apparaît que si le serveur renvoie au moins une
-/// permission (décision D3) ; les droits restent vérifiés en base.
+/// Onglet Compte : « Mon compte » variante A (D109) ; invité : écran dédié.
 class _ProfileTab extends ConsumerWidget {
-  const _ProfileTab();
+  const _ProfileTab({required this.onOpenOrders});
+
+  final VoidCallback onOpenOrders;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    final email = ref.watch(supabaseClientProvider).auth.currentUser?.email ?? '';
-    final permissions = ref.watch(myPermissionsProvider);
-    final isStaff = permissions.value?.isNotEmpty ?? false;
-    final profile = ref.watch(profileProvider).value;
-    final fullName = [profile?.lastName, profile?.firstName].whereType<String>().join(' ').trim();
     if (ref.watch(isGuestProvider)) return const _GuestProfileTab();
-
-    return ListView(
-      padding: const EdgeInsets.all(MmSizes.pageGutter),
+    return Stack(
       children: [
-        Text('Mon compte', style: text.headlineMedium),
-        const SizedBox(height: MmSpace.s4),
-        MmTile(
-          children: [
-            Row(
-              children: [
-                const CircleAvatar(
-                  radius: 24,
-                  backgroundColor: MmColors.iconTint,
-                  child: Icon(Icons.person, color: MmColors.ink),
-                ),
-                const SizedBox(width: MmSpace.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fullName.isEmpty ? 'Mon profil' : fullName,
-                        style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 16, fontWeight: FontWeight.w600),
-                      ),
-                      Text(email, style: text.bodySmall),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (profile != null && !profile.isComplete)
-              const MmBanner(
-                kind: MmBannerKind.warning,
-                message: 'Profil incomplet : il sera demandé avant votre première commande.',
-              ),
-          ],
-        ),
-        const SizedBox(height: MmSpace.s4),
-        MmTile(
-          padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
-          children: [
-            _MenuRow(
-              icon: Icons.badge_outlined,
-              label: 'Mes informations',
-              onTap: () => context.push(Routes.completeProfile),
-            ),
-            _MenuRow(
-              icon: Icons.location_on_outlined,
-              label: 'Mes adresses',
-              onTap: () => context.push(Routes.addresses),
-            ),
-            if (personalizationEnabled(ref))
-              _MenuRow(
-                icon: Icons.brush_outlined,
-                label: 'Mes créations',
-                onTap: () => context.push(MyCreationsPage.route),
-              ),
-            _MenuRow(icon: Icons.favorite_border, label: 'Favoris', onTap: () => context.push(FavoritesPage.route)),
-            _MenuRow(icon: Icons.stars_outlined, label: 'Mes points', onTap: () => context.push(MyPointsPage.route)),
-            _MenuRow(
-              icon: Icons.notifications_none_rounded,
-              label: 'Notifications',
-              onTap: () => context.push(NotificationPreferencesPage.route),
-            ),
-            _MenuRow(
-              icon: Icons.help_outline,
-              label: 'Aide et contact',
-              onTap: () => context.push(HelpCenterPage.route),
-            ),
-            _MenuRow(
-              icon: Icons.policy_outlined,
-              label: 'Conditions et confidentialité',
-              onTap: () => context.push(LegalIndexPage.route),
-            ),
-            // Crédits des modèles 3D : seulement avec la personnalisation (D20).
-            if (personalizationEnabled(ref))
-              _MenuRow(icon: Icons.info_outline, label: 'Crédits', onTap: () => context.push(CreditsPage.route)),
-            if (isStaff)
-              _MenuRow(
-                icon: Icons.admin_panel_settings_outlined,
-                label: 'Administration',
-                badge: 'Admin',
-                onTap: () => context.push(Routes.admin),
-              ),
-          ],
-        ),
-        if (permissions.isLoading) const LinearProgressIndicator(color: MmColors.primary),
-        const SizedBox(height: MmSpace.s6),
-        MmButton(
-          label: 'Déconnexion',
-          variant: MmButtonVariant.danger,
-          icon: Icons.logout,
-          onPressed: () async {
-            await ref.read(pushServiceProvider).beforeSignOut();
-            await ref.read(authRepositoryProvider).signOut();
-            // Retour à la boutique, en visiteur.
-            if (context.mounted) context.go(Routes.home);
-          },
-        ),
-        const SizedBox(height: MmSpace.s2),
-        Center(
-          child: TextButton(
-            key: const ValueKey('delete-account'),
-            style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
-            onPressed: () => context.push(DeleteAccountPage.route),
-            child: const Text('Supprimer mon compte'),
-          ),
-        ),
+        AccountTab(onOpenOrders: onOpenOrders),
+        if (ref.watch(myPermissionsProvider).isLoading)
+          const Positioned(left: 0, right: 0, top: 0, child: LinearProgressIndicator(color: MmColors.primary)),
       ],
     );
   }
@@ -407,12 +293,11 @@ class _GuestProfileTab extends ConsumerWidget {
 }
 
 class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.icon, required this.label, required this.onTap, this.badge});
+  const _MenuRow({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -425,21 +310,7 @@ class _MenuRow extends StatelessWidget {
         child: Icon(icon, size: 18, color: MmColors.ink),
       ),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (badge != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
-              decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(MmRadius.sm)),
-              child: Text(
-                badge!,
-                style: const TextStyle(color: MmColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-            ),
-          const Icon(Icons.chevron_right, color: MmColors.inkMuted),
-        ],
-      ),
+      trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
       onTap: onTap,
     );
   }

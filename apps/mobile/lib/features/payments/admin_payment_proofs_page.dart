@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/feedback/feedback.dart';
+
 import '../../core/supabase/providers.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/components/mm_image_viewer.dart';
@@ -237,6 +239,7 @@ Future<void> validateProof(
   if (amount == null || !context.mounted) return;
   try {
     final receipt = await ref.read(mobileMoneyRepositoryProvider).review(proofId, accept: true, amountFcfa: amount);
+    ref.read(feedbackProvider).fire(MmSound.cash, MmHaptic.success);
     onDone();
     if (context.mounted) {
       MmToast.show(context, 'Paiement enregistré : reçu $receipt.', kind: MmBannerKind.success);
