@@ -7,7 +7,7 @@ Date : 19/12/2026 · Validé le 19/12/2026 à 11:35 (décision D110) · État de
 | Ordre | Lot | Contenu | Maquettes | État |
 | --- | --- | --- | --- | --- |
 | 1 | **R1 Console Web au niveau d'Android** | Aperçus client et commande (D106) sur Captures, Paiements, Livraisons, Retours, Statistiques › Clients ; nom du client (au lieu de « Client ») dans le journal des paiements et les retours, Android et Web ; glisser-déposer de la tournée des livraisons sur le Web (10.8) | Non : composants validés, écrans existants | Livré le 19/12/2026 (D111) |
-| 2 | **R2 Photos dans les avis** (10.4) | Photos jointes par le client à son avis, affichées sur la fiche article, modérées dans la console ; stockage privé, effacées avec le compte | Oui, avant le code | À faire |
+| 2 | **R2 Photos dans les avis** (10.4) | Photos jointes par le client à son avis, affichées sur la fiche article, modérées dans la console ; stockage privé, effacées avec le compte | Oui, validées le 19/12/2026 | Livré le 19/12/2026 (D112) |
 | 3 | **R3 Sons et animations sur la console Web** | Pendant Web de D108 et D109 pour la console | Oui, avant le code | À faire |
 
 ## B. Lancement (jalon 9) : éléments à fournir

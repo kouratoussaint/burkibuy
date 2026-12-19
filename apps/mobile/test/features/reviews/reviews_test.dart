@@ -74,8 +74,9 @@ void main() {
         rating: any(named: 'rating'),
         comment: any(named: 'comment'),
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => 'rv1');
     when(() => reviews.delete(any())).thenAnswer((_) async {});
+    when(() => reviews.myPhotos(any())).thenAnswer((_) async => const []);
     when(reviews.summaries).thenAnswer((_) async => const {});
     when(() => reviews.forProduct(any())).thenAnswer((_) async => const ProductReviews(count: 0, items: []));
   });
@@ -285,6 +286,8 @@ void main() {
           week: 5,
           low: 2,
           byRating: {1: 1, 2: 1, 3: 2, 4: 7, 5: 18},
+          withPhotos: 0,
+          hiddenPhotos: 0,
         ),
       );
       when(
@@ -350,8 +353,19 @@ void main() {
           ),
         ],
       );
-      when(() => reviews.adminStats())
-          .thenAnswer((_) async => (total: 1, average: 5.0, visible: 1, hidden: 0, week: 1, low: 0, byRating: {5: 1}));
+      when(() => reviews.adminStats()).thenAnswer(
+        (_) async => (
+          total: 1,
+          average: 5.0,
+          visible: 1,
+          hidden: 0,
+          week: 1,
+          low: 0,
+          byRating: {5: 1},
+          withPhotos: 0,
+          hiddenPhotos: 0,
+        ),
+      );
       when(() => reviews.reply(any(), any())).thenAnswer((_) async {});
       await tester.pumpWidget(
         ProviderScope(

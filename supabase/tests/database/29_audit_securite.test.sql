@@ -29,8 +29,8 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('anon', p.oid, 'execute')),
-  array['creation_withdrawn', 'product_is_public', 'template_is_public', 'valid_model_credit', 'valid_model_layout'],
-  'Visiteur : fonctions internes limitées à celles des règles de lecture du catalogue');
+  array['creation_withdrawn', 'product_is_public', 'review_photo_is_public', 'template_is_public', 'valid_model_credit', 'valid_model_layout'],
+  'Visiteur : fonctions internes limitées à celles des règles de lecture du catalogue et des photos d''avis en ligne (R2)');
 select is((select array_agg(distinct schemaname || '.' || tablename order by schemaname || '.' || tablename)
            from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]),
   array['public.app_settings', 'public.categories', 'public.home_banners', 'public.legal_documents', 'public.personalization_zones', 'public.product_3d_models',

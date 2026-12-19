@@ -17,7 +17,8 @@ select is((select count(*)::int from public.legal_documents), 3, 'Trois textes p
 select is((select version from public.legal_documents where id = 'confidentialite'), '2026-12-17',
   'Politique de confidentialité : nouvelle version du 17/12/2026');
 select is((select array_agg(version order by published_at) from public.legal_versions where document_id = 'confidentialite'),
-  array['2026-12-16', '2026-12-17'], 'Historique : version du 16/12 puis du 17/12');
+  array['2026-12-16', '2026-12-17', '2026-12-17'],
+  'Historique : version du 16/12, du 17/12, puis sa correction mineure du 19/12 (photos dans les avis, R2)');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-17',
   'Version à accepter : 2026-12-17');
 select ok((select body like '%Responsable du traitement%' and body not like '# %' from public.legal_documents
@@ -65,7 +66,8 @@ select is(public.admin_legal_publish('cgu', false) ->> 'version',
   'Nouvelle version datée du jour, suffixe .2 si la date est déjà prise');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'),
   (select version from public.legal_documents where id = 'cgu'), 'Nouvelle version : à accepter de nouveau');
-select is(jsonb_array_length(public.admin_legal_get('cgu') -> 'versions'), 3, 'Historique : départ, correction, version');
+select is(jsonb_array_length(public.admin_legal_get('cgu') -> 'versions'), 4,
+  'Historique : départ, correction mineure R2 (photos dans les avis), correction, version');
 
 -- Suppression de compte : nouvelle version sans nouvelle acceptation.
 select public.admin_legal_save_draft('suppression-compte', 'Supprimer votre compte', 'Texte.');

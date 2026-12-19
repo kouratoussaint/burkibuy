@@ -5,6 +5,7 @@ import '../../../design_system/components/mm_logo.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/reviews_repository.dart';
+import 'review_photos_widgets.dart';
 import 'review_widgets.dart';
 
 /// Avis clients sur la fiche article (lot 7.3) : moyenne, répartition des notes, derniers avis.
@@ -20,6 +21,11 @@ class ProductReviewsSection extends ConsumerStatefulWidget {
 class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
   /// Filtre par note (lot 10.4) : null = tous les avis.
   int? _star;
+
+  /// Filtre « Avec photos » (R2).
+  bool _withPhotos = false;
+
+  bool _keep(ReviewItem r) => (_star == null || r.rating == _star) && (!_withPhotos || r.photos.isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +61,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
           ),
           const SizedBox(height: MmSpace.s2),
           for (var star = 5; star >= 1; star--) _DistributionRow(star: star, reviews: reviews),
+          if (reviews.strip.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), _PhotoStrip(reviews: reviews)],
           const SizedBox(height: MmSpace.s2),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -63,10 +70,22 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
               children: [
                 ChoiceChip(
                   label: const Text('Tous'),
-                  selected: _star == null,
+                  selected: _star == null && !_withPhotos,
                   showCheckmark: false,
-                  onSelected: (_) => setState(() => _star = null),
+                  onSelected: (_) => setState(() {
+                    _star = null;
+                    _withPhotos = false;
+                  }),
                 ),
+                if (reviews.withPhotos > 0)
+                  ChoiceChip(
+                    key: const ValueKey('review-filter-photos'),
+                    avatar: const Icon(Icons.photo_outlined, size: 16),
+                    label: Text('Avec photos (${reviews.withPhotos})'),
+                    selected: _withPhotos,
+                    showCheckmark: false,
+                    onSelected: (on) => setState(() => _withPhotos = on),
+                  ),
                 for (var star = 5; star >= 1; star--)
                   if ((reviews.distribution[star] ?? 0) > 0)
                     ChoiceChip(
@@ -81,9 +100,15 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             ),
           ),
           const Divider(height: MmSpace.s5),
-          if (_star != null && !reviews.items.any((r) => r.rating == _star))
-            Text('Aucun avis à $_star étoile${_star! > 1 ? 's' : ''} parmi les derniers avis.', style: muted),
-          for (final r in reviews.items.where((r) => _star == null || r.rating == _star)) ...[
+          if ((_star != null || _withPhotos) && !reviews.items.any(_keep))
+            Text(
+              _star == null
+                  ? 'Aucun avis avec photos parmi les derniers avis.'
+                  : 'Aucun avis à $_star étoile${_star! > 1 ? 's' : ''}${_withPhotos ? ' avec photos' : ''} parmi les '
+                        'derniers avis.',
+              style: muted,
+            ),
+          for (final r in reviews.items.where(_keep)) ...[
             Row(
               children: [
                 RatingStars(rating: r.rating.toDouble(), size: 14),
@@ -96,6 +121,25 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             ),
             if (r.variant != null && r.variant!.isNotEmpty) Text('Article acheté : ${r.variant}', style: muted),
             if (r.comment != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(r.comment!)),
+            if (r.photos.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: MmSpace.s2),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (i, ph) in r.photos.indexed)
+                      ReviewPhotoThumb(
+                        key: ValueKey('review-${r.id}-photo-$i'),
+                        path: ph.path,
+                        label: 'Photo ${i + 1} de l’avis de ${r.author}',
+                        onTap: () => showReviewPhotosViewer(context, [
+                          for (final x in r.photos) (photo: x, review: r),
+                        ], initial: i),
+                      ),
+                  ],
+                ),
+              ),
             if (r.reply != null)
               Container(
                 key: ValueKey('review-reply-${r.id}'),
@@ -132,6 +176,78 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
     final l = d.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(l.day)}/${two(l.month)}/${l.year}';
+  }
+}
+
+/// Bande « Photos des clients » (R2, maquette R2-M-Fiche article) : quelques vignettes, puis « +N » ; « Tout voir »
+/// ouvre la visionneuse sur toutes les photos récentes.
+class _PhotoStrip extends StatelessWidget {
+  const _PhotoStrip({required this.reviews});
+
+  final ProductReviews reviews;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final entries = [for (final s in reviews.strip) (photo: s.photo, review: s.review)];
+    return Column(
+      key: const ValueKey('review-photo-strip'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: MmSpace.s2,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Photos des clients', style: text.labelLarge)),
+            TextButton(
+              key: const ValueKey('review-photos-all'),
+              onPressed: () => showReviewPhotosViewer(context, entries),
+              child: const Text('Tout voir'),
+            ),
+          ],
+        ),
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 8.0;
+            final size = ((c.maxWidth - 3 * gap) / 4).clamp(48.0, 80.0);
+            final more = reviews.photosCount - 3;
+            final shown = reviews.photosCount > 4 ? 3 : entries.length.clamp(0, 4);
+            return Row(
+              spacing: gap,
+              children: [
+                for (var i = 0; i < shown; i++)
+                  ReviewPhotoThumb(
+                    key: ValueKey('review-strip-$i'),
+                    path: entries[i].photo.path,
+                    size: size,
+                    label: 'Photo ${i + 1} des clients',
+                    onTap: () => showReviewPhotosViewer(context, entries, initial: i),
+                  ),
+                if (reviews.photosCount > 4)
+                  Semantics(
+                    button: true,
+                    label: 'Voir les $more autres photos',
+                    child: InkWell(
+                      key: const ValueKey('review-strip-more'),
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => showReviewPhotosViewer(context, entries, initial: 3),
+                      child: Container(
+                        width: size,
+                        height: size,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: MmColors.ink, borderRadius: BorderRadius.circular(10)),
+                        child: Text(
+                          '+$more',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
   }
 }
 

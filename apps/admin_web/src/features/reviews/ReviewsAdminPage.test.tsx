@@ -8,7 +8,13 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ listReviews: vi.fn(), setReviewVisibility: vi.fn(), replyToReview: vi.fn() }))
+const api = vi.hoisted(() => ({
+  listReviews: vi.fn(),
+  setReviewVisibility: vi.fn(),
+  replyToReview: vi.fn(),
+  reviewPhotoUrls: vi.fn(),
+  setPhotoVisibility: vi.fn(),
+}))
 vi.mock('./reviewsApi', async (orig) => ({ ...(await orig<typeof import('./reviewsApi')>()), ...api }))
 
 const review = {
@@ -22,6 +28,8 @@ const review = {
   product_name: 'T-shirt Burkina',
   author: 'Awa Z.',
   order_number: 'MM-2026-000001',
+  customer: { id: 'c1' },
+  order: { id: 'o1' },
 }
 
 function renderPage() {
@@ -40,6 +48,8 @@ describe('Avis clients (lot 7.3)', () => {
     api.listReviews.mockResolvedValue([review])
     api.setReviewVisibility.mockResolvedValue(undefined)
     api.replyToReview.mockResolvedValue(undefined)
+    api.reviewPhotoUrls.mockResolvedValue({ 'u1/a.jpg': 'https://x.test/a.jpg', 'u1/b.jpg': 'https://x.test/b.jpg' })
+    api.setPhotoVisibility.mockResolvedValue(undefined)
   })
 
   it('réponse de la boutique (P2-A) : publier, filtres, réponse affichée et modifiable', async () => {
@@ -71,7 +81,9 @@ describe('Avis clients (lot 7.3)', () => {
     permissions.add('catalog.manage')
     renderPage()
     expect(await screen.findByText('Bonne qualité')).toBeInTheDocument()
-    expect(screen.getByText(/Awa Z\. · commande MM-2026-000001/)).toBeInTheDocument()
+    // Aperçus client et commande (D106) au lieu d'un texte.
+    expect(screen.getByRole('button', { name: /Awa Z\./ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /MM-2026-000001/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Masquer' }))
     const confirm = screen.getByRole('button', { name: 'Confirmer le masquage' })
     expect(confirm).toBeDisabled()
@@ -90,5 +102,34 @@ describe('Avis clients (lot 7.3)', () => {
     await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledWith('r1', true, undefined))
     fireEvent.click(screen.getByRole('button', { name: 'Masqués' }))
     await waitFor(() => expect(api.listReviews).toHaveBeenCalledWith('hidden'))
+  })
+
+  it('photos (R2) : masquer une seule photo avec un motif, remettre une photo masquée, filtre « Avec photos »', async () => {
+    permissions.add('catalog.manage')
+    api.listReviews.mockResolvedValue([
+      {
+        ...review,
+        photos: [
+          { id: 'ph1', path: 'u1/a.jpg', status: 'visible', hidden_reason: null },
+          { id: 'ph2', path: 'u1/b.jpg', status: 'hidden', hidden_reason: 'Visage visible' },
+        ],
+      },
+    ])
+    renderPage()
+    expect(await screen.findByText('Photo 2 masquée : Visage visible')).toBeInTheDocument()
+    await waitFor(() => expect(api.reviewPhotoUrls).toHaveBeenCalledWith(['u1/a.jpg', 'u1/b.jpg']))
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer la photo' }))
+    const confirm = screen
+      .getAllByRole('button', { name: 'Masquer la photo' })
+      .find((b) => b.className.includes('danger')) as HTMLButtonElement
+    expect(confirm).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/Masquer la photo 1 : motif/), { target: { value: 'Hors sujet' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(api.setPhotoVisibility).toHaveBeenCalledWith('ph1', false, 'Hors sujet'))
+    expect(await screen.findByText('Photo masquée ; le client est prévenu.')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remettre en ligne' })[0]!)
+    await waitFor(() => expect(api.setPhotoVisibility).toHaveBeenCalledWith('ph2', true, undefined))
+    fireEvent.click(screen.getByRole('button', { name: 'Avec photos' }))
+    await waitFor(() => expect(api.listReviews).toHaveBeenCalledWith('photos'))
   })
 })
