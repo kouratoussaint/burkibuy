@@ -27,7 +27,9 @@ Les clients (Android et Web) n'utilisent que l'URL du projet Supabase et sa clé
     mots trouvant un article) ; l'adresse IP n'est jamais enregistrée, seulement une clé hachée qui change chaque jour ;
   - console : politique de contenu (CSP), HTTPS imposé (HSTS), fonctions du navigateur coupées ;
   - Android : aucune sauvegarde des données de l'application, APK de diffusion toujours signé avec la clé MON MOOD ;
-  - CI : actions GitHub figées par empreinte, mises à jour proposées chaque mois par Dependabot.
+  - CI : actions GitHub figées par empreinte, mises à jour proposées chaque mois par Dependabot ;
+  - mot de passe changé seulement dans les 24 h qui suivent une connexion, sinon avec le code reçu par e-mail
+    (`secure_password_change`, réglé à chaque déploiement, D115).
 
 ## Signaler une vulnérabilité
 

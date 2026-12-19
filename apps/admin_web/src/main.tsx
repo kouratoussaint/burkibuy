@@ -14,7 +14,8 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/console.css'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { playSound } from './lib/fx'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
@@ -50,6 +51,8 @@ import { isConfigured } from './lib/supabase'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
+  // Lot R3 : une action refusée joue le son d'erreur (le message reste affiché par la page).
+  mutationCache: new MutationCache({ onError: () => playSound('err') }),
 })
 
 const router = createBrowserRouter(

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from './session-context'
@@ -9,6 +9,8 @@ import { fetchConsoleHeader, fetchOverview, count } from '../features/v2/v2Api'
 import { Avatar, Kbd } from '../ui/ui'
 import { Icon } from '../ui/Icon'
 import logoUrl from '../assets/brand/logo.png'
+import { FxSettingsButton, FxToasts } from '../ui/FxLayer'
+import { showFx } from '../lib/fx'
 
 /**
  * Coque de la console Web v3 (maquettes W3 validées le 16/12/2026) : menu sombre groupé par métier avec compteurs
@@ -30,7 +32,9 @@ export function AdminLayout() {
     queryKey: ['console_overview'],
     queryFn: fetchOverview,
     enabled: staff,
-    refetchInterval: 60_000,
+    // Lot R3 : relevé toutes les 30 s, même onglet en arrière-plan, pour le carillon des nouvelles commandes.
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: true,
   })
   const header = useQuery({
     queryKey: ['console_header'],
@@ -38,6 +42,69 @@ export function AdminLayout() {
     enabled: staff,
     refetchInterval: 120_000,
   })
+
+  // Lot R3 : nouvelle commande ou nouvelle capture pendant que la console est ouverte → carillon et bandeau.
+  const seen = useRef<{ at: string | null; proofs: number | null } | null>(null)
+  useEffect(() => {
+    const data = overview.data
+    if (!data) return
+    const recent = (Array.isArray(data.recent) ? data.recent : []) as {
+      id: string
+      number: string
+      created_at: string
+      customer: string
+    }[]
+    const latest = recent[0]?.created_at ?? null
+    const proofs = count(data, 'proofs')
+    const before = seen.current
+    seen.current = { at: latest ?? before?.at ?? null, proofs }
+    if (!before) return
+    const fresh = recent.filter((o) => before.at == null || o.created_at > before.at)
+    if (fresh.length > 0) {
+      const o = fresh[0]!
+      showFx(
+        {
+          kind: 'order',
+          title: fresh.length > 1 ? `${fresh.length} nouvelles commandes` : `Nouvelle commande ${o.number}`,
+          body: fresh.length > 1 ? fresh.map((f) => f.number).join(', ') : o.customer,
+          to: fresh.length > 1 ? '/commandes' : `/commandes/${o.id}`,
+        },
+        'order',
+      )
+    } else if (proofs != null && before.proofs != null && proofs > before.proofs) {
+      showFx(
+        {
+          kind: 'info',
+          title: proofs - before.proofs > 1 ? 'Nouvelles captures à vérifier' : 'Nouvelle capture à vérifier',
+          to: '/paiements',
+        },
+        'tap',
+      )
+    }
+  }, [overview.data])
+
+  // Compteurs du menu : petit rebond quand un nombre augmente (état ajusté au rendu, sans effet).
+  const counts: Partial<Record<NavBadge, number>> = {}
+  for (const k of ['to_confirm', 'proofs', 'low_stock'] as const) {
+    const n = count(overview.data, k)
+    if (n != null) counts[k] = n
+  }
+  if (header.data?.returns_open != null) counts.returns_open = header.data.returns_open
+  const countsKey = JSON.stringify(counts)
+  const [lastCounts, setLastCounts] = useState<{ key: string; values: typeof counts; up: ReadonlySet<string> }>({
+    key: countsKey,
+    values: counts,
+    up: new Set(),
+  })
+  if (lastCounts.key !== countsKey) {
+    const up = new Set<string>()
+    for (const [k, n] of Object.entries(counts)) {
+      const prev = lastCounts.values[k as NavBadge]
+      if (prev != null && n > prev) up.add(k)
+    }
+    setLastCounts({ key: countsKey, values: counts, up })
+  }
+  const bumped = lastCounts.up
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -100,7 +167,11 @@ export function AdminLayout() {
                         <Icon name={item.icon} />
                         <span className="v3-nav__label">{item.label}</span>
                         {n != null && (
-                          <span className="v3-nav__badge" aria-label={`${n} à traiter`}>
+                          <span
+                            key={`${item.path}-${n}`}
+                            className={`v3-nav__badge${item.badge && bumped.has(item.badge) ? ' is-bump' : ''}`}
+                            aria-label={`${n} à traiter`}
+                          >
                             {n}
                           </span>
                         )}
@@ -118,6 +189,7 @@ export function AdminLayout() {
             <b>{name}</b>
             <span>{role}</span>
           </span>
+          <FxSettingsButton />
           <button
             type="button"
             className="v3-iconbtn v3-iconbtn--dark"
@@ -149,6 +221,7 @@ export function AdminLayout() {
           <Outlet key={new URLSearchParams(location.search).get('q') ?? ''} />
         </main>
       </div>
+      <FxToasts />
       {paletteOpen && <CommandPalette items={items} onClose={() => setPaletteOpen(false)} />}
     </div>
   )

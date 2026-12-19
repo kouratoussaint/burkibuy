@@ -12,6 +12,7 @@ import { Icon } from '../../ui/Icon'
 import { Avatar, Card, CardTitle, PayMethod, Pill } from '../../ui/ui'
 import { dateTime, money, shortWhen } from '../../ui/format'
 import { ProofImage, ProofReview } from './ProofReview'
+import { showFx } from '../../lib/fx'
 import {
   actionLabel,
   addNote,
@@ -61,18 +62,22 @@ export function OrderDetailPage() {
       transitionOrder(v.o.id, v.o.status, v.to, comment.trim() || null),
     onSuccess: (_, v) => {
       setComment('')
+      // Lot R3 : validation sonore et coche animée.
+      showFx({ kind: 'ok', title: `${v.o.number} : ${STATUS_LABELS[v.to]}` }, 'ok')
       return refresh(`Commande : ${STATUS_LABELS[v.to]}.`)
     },
   })
   const review = useMutation({
     mutationFn: (v: { id: string; accept: boolean; amount?: number; reason?: string }) =>
       reviewProof(v.id, v.accept, v.amount, v.reason),
-    onSuccess: (r, v) =>
-      refresh(
+    onSuccess: (r, v) => {
+      if (v.accept) showFx({ kind: 'cash', title: 'Paiement enregistré', body: `Reçu ${String(r.receipt_number ?? '')}` }, 'cash')
+      return refresh(
         v.accept
           ? `Paiement enregistré : reçu ${String(r.receipt_number ?? '')}.`
           : 'Capture refusée ; le client est prévenu.',
-      ),
+      )
+    },
   })
   const decide = useMutation({
     mutationFn: (v: { id: string; accept: boolean }) => decideChange(v.id, v.accept, comment.trim() || null),
