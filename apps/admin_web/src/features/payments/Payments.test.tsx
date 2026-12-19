@@ -108,13 +108,24 @@ describe('Encaissements (lot 8.3)', () => {
   it('journal de caisse : total, répartition, lien commande', async () => {
     permissions.add('payments.record')
     api.getJournal.mockResolvedValue({
-      items: [{ ...receipt, order_id: 'o1', order_number: 'MM-000001', note: null }],
+      items: [
+        {
+          ...receipt,
+          order_id: 'o1',
+          order_number: 'MM-000001',
+          note: null,
+          customer_id: 'c1',
+          customer_name: 'Zongo Awa',
+        },
+      ],
       total_fcfa: 4000,
       by_method: { mobile_money: 4000 },
       can_void: false,
     })
     wrap(<PaymentsPage />)
-    await screen.findByText(/commande MM-000001/)
+    // Aperçus client et commande (lot R1) : numéro de commande cliquable.
+    await screen.findByRole('button', { name: /MM-000001/ })
+    expect(screen.getByRole('button', { name: /Zongo Awa/ })).toBeTruthy()
     expect(screen.getByText(/Mobile money : 4/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull()
   })

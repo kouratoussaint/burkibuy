@@ -35,6 +35,8 @@ class ReturnRequest {
     this.staffNote,
     this.photoPath,
     this.orderNumber,
+    this.customerId,
+    this.customerName,
   });
 
   factory ReturnRequest.fromJson(Map<String, dynamic> j) => ReturnRequest(
@@ -49,6 +51,8 @@ class ReturnRequest {
     staffNote: j['staff_note'] as String?,
     photoPath: j['photo_path'] as String?,
     orderNumber: (j['orders'] as Map?)?['number'] as String?,
+    customerId: j['customer_id'] as String?,
+    customerName: j['customer_name'] as String?,
   );
 
   final String id;
@@ -62,6 +66,10 @@ class ReturnRequest {
   final String? staffNote;
   final String? photoPath;
   final String? orderNumber;
+
+  /// Renseignés par la liste de l'équipe (`admin_open_returns`, R1) ; absents côté client.
+  final String? customerId;
+  final String? customerName;
 }
 
 typedef FaqEntry = ({String q, String a});
@@ -119,12 +127,8 @@ class ReturnsRepository {
   });
 
   Future<List<ReturnRequest>> open() => _guard(() async {
-    final rows = await _client
-        .from('return_requests')
-        .select('*, orders(number)')
-        .inFilter('status', ['pending', 'accepted'])
-        .order('created_at');
-    return [for (final r in rows) ReturnRequest.fromJson(r)];
+    final rows = await _client.rpc<List<dynamic>>('admin_open_returns');
+    return [for (final r in rows.cast<Map<String, dynamic>>()) ReturnRequest.fromJson(r)];
   });
 
   Future<void> decide(String id, String status, {String? note}) => _guard(

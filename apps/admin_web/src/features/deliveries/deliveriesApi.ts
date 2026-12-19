@@ -19,6 +19,7 @@ export const deliverySchema = z.object({
   courier_name: z.string().nullable(),
   customer_name: z.string().nullable(),
   transitions: z.array(z.object({ to_status: z.string(), requires_comment: z.boolean() })),
+  route_position: z.number().nullable().optional(),
 })
 export type Delivery = z.infer<typeof deliverySchema>
 export type Courier = { id: string; name: string }
@@ -61,4 +62,20 @@ export async function moveDelivery(d: Delivery, to: string, comment: string | nu
     p_comment: comment,
   })
   if (error) throw new Error(toFrench(error))
+}
+
+/** Ordre de la tournée (10.6, Q4) : position 1, 2, 3… dans l'ordre donné ; le serveur ne range que les livraisons
+ * confiées au livreur connecté, ou toutes pour un responsable. */
+export async function setRouteOrder(orderIds: string[]): Promise<void> {
+  const { error } = await supabase.rpc('set_route_order', { p_order_ids: orderIds })
+  if (error) throw new Error(toFrench(error))
+}
+
+/** Déplace l'élément d'indice `from` à l'indice `to` (glisser-déposer ou flèches). */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return [...list]
+  const next = [...list]
+  const moved = next.splice(from, 1)
+  next.splice(to, 0, ...moved)
+  return next
 }

@@ -132,11 +132,15 @@ describe('Console Web v2 (lot 10.8)', () => {
         staff_note: null,
         created_at: '2026-12-16T08:00:00Z',
         orders: { number: 'MM-000001' },
+        customer_id: 'c1',
+        customer_name: 'Zongo Awa',
       },
     ])
     api.decideReturn.mockResolvedValue(null)
     wrap(<ReturnsPage />)
     expect(await screen.findByText('Trop petit')).toBeTruthy()
+    // Lot R1 : le nom du client (et non « Client »), cliquable pour l'aperçu.
+    expect(screen.getByRole('button', { name: /Zongo Awa/ })).toBeTruthy()
     const refuse = screen.getByText('Refuser') as HTMLButtonElement
     expect(refuse.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Consigne MM-000001'), { target: { value: 'Article porté' } })

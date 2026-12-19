@@ -128,7 +128,8 @@ class AdminReturnsPage extends ConsumerWidget {
                       Text('${returnReasons[r.reason]} · souhait : ${returnWishes[r.wish]}'),
                       PeekLinks(
                         key: ValueKey('peek-return-${r.id}'),
-                        customerName: 'Client',
+                        customerName: r.customerName ?? 'Client',
+                        customerId: r.customerId,
                         orderId: r.orderId,
                         orderNumber: r.orderNumber,
                       ),

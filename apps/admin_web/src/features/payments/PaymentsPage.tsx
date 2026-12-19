@@ -7,6 +7,7 @@ import { useSession } from '../../app/session-context'
 import { fcfa } from '../orders/ordersApi'
 import { getJournal, METHOD_LABELS, type PaymentMethod, voidPayment, when } from './paymentsApi'
 import { PaymentLogo } from '../../components/PaymentLogo'
+import { PeekLinks } from '../peek/Peek'
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -69,6 +70,7 @@ export function PaymentsPage() {
                 { header: 'Reçu', value: (p) => p.receipt_number, width: 14 },
                 { header: 'Date', value: (p) => when(p.received_at), width: 18 },
                 { header: 'Commande', value: (p) => p.order_number, width: 14 },
+                { header: 'Client', value: (p) => p.customer_name ?? '', width: 22 },
                 { header: 'Moyen', value: (p) => METHOD_LABELS[p.method] ?? p.method, width: 16 },
                 { header: 'Référence', value: (p) => p.reference ?? '', width: 18 },
                 { header: 'Encaissé par', value: (p) => p.received_by ?? '', width: 18 },
@@ -100,8 +102,15 @@ export function PaymentsPage() {
           <p>
             <strong style={p.voided ? { textDecoration: 'line-through' } : undefined}>
               {p.receipt_number} · {fcfa(p.amount_fcfa)}
-            </strong>{' '}
-            — commande {p.order_number}
+            </strong>
+          </p>
+          <p>
+            <PeekLinks
+              customerName={p.customer_name}
+              customerId={p.customer_id}
+              orderId={p.order_id}
+              orderNumber={p.order_number}
+            />
           </p>
           <p className="mm-muted">
             <PaymentLogo method={p.method} size={20} />

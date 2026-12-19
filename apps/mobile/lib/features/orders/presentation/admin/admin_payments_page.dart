@@ -211,7 +211,8 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
                         const SizedBox(height: 6),
                         PeekLinks(
                           key: ValueKey('peek-pay-${e.payment.id}'),
-                          customerName: 'Client',
+                          customerName: e.customerName ?? 'Client',
+                          customerId: e.customerId,
                           orderId: e.orderId,
                           orderNumber: e.orderNumber,
                           trailing: e.payment.reference == null

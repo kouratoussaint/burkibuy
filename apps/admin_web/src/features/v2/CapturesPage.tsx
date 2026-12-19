@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { PeekLinks } from '../peek/Peek'
 import { useSession } from '../../app/session-context'
 import { fetchPendingProofs, METHOD_NAMES, type PendingProof, proofUrl, reviewProof } from './v2Api'
 import { Icon } from '../../ui/Icon'
@@ -190,8 +191,7 @@ function Check({
         <div className="v3-person">
           <Avatar name={proof.customer} size={40} />
           <span className="v3-grow">
-            <b>{proof.number}</b>
-            <small>{proof.customer}</small>
+            <PeekLinks customerName={proof.customer} orderId={proof.order_id} orderNumber={proof.number} />
           </span>
           <Link to={`/commandes/${proof.order_id}`} className="v3-link">
             Commande

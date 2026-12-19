@@ -5770,3 +5770,219 @@ button.v3-proof__img {
   padding: 0;
   cursor: zoom-in;
 }
+
+/* Aperçus client et commande (D106, lot R1) : mêmes cartes que la console Android (bleu client, orange commande). */
+.pk-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.pk {
+  position: relative;
+  display: inline-flex;
+}
+.pk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--mm-color-ink);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pk-link:hover,
+.pk-link.is-open {
+  color: var(--mm-color-discount);
+}
+.pk-link:focus-visible {
+  outline: 2px solid var(--mm-color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.pk-pop {
+  position: fixed;
+  z-index: 60;
+  width: 320px;
+  text-align: left;
+  font-weight: 400;
+}
+.pk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(17 24 39 / 16%);
+  color: var(--mm-color-ink);
+  font-size: 14px;
+}
+.pk-card--customer {
+  background: #e8f0fe;
+}
+.pk-card--order {
+  background: #fff7ed;
+}
+.pk-card--loading {
+  background: var(--mm-color-surface-muted);
+  color: var(--mm-color-ink-muted);
+  min-height: 60px;
+  align-items: center;
+  justify-content: center;
+}
+.pk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pk-head .v3-grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pk-head small,
+.pk-sub,
+.pk-items small {
+  color: var(--mm-color-ink-muted);
+  font-size: 12px;
+}
+.pk-close {
+  border: 0;
+  background: none;
+  padding: 4px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--mm-color-ink);
+  display: inline-flex;
+}
+.pk-close:hover {
+  background: rgb(17 24 39 / 8%);
+}
+.pk-minis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.pk-mini {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--mm-color-surface);
+  min-width: 0;
+}
+.pk-mini small {
+  font-size: 11px;
+  color: var(--mm-color-ink-muted);
+}
+.pk-mini b {
+  font-family: var(--mm-font-heading, inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-items {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pk-items img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--mm-color-surface);
+}
+.pk-actions {
+  display: flex;
+  gap: 8px;
+}
+.pk-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--mm-color-surface);
+  color: var(--mm-color-ink);
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.pk-btn:hover {
+  filter: brightness(0.96);
+}
+.pk-btn--wa {
+  background: #25d366;
+  color: #fff;
+}
+
+/* Tournée du livreur (10.8, lot R1) : glisser-déposer. */
+.route-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.route-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--mm-color-surface);
+  border: 1px solid var(--mm-color-border);
+  cursor: grab;
+}
+.route-item.is-dragging {
+  opacity: 0.45;
+}
+.route-item.is-target {
+  border-color: var(--mm-color-primary);
+  box-shadow: 0 0 0 2px var(--mm-color-primary);
+}
+.route-item__pos {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.route-item .v3-grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.route-item small {
+  color: var(--mm-color-ink-muted);
+  font-size: 12.5px;
+}
+.route-item__move {
+  border: 1px solid var(--mm-color-border);
+  background: var(--mm-color-surface);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.route-item__move:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

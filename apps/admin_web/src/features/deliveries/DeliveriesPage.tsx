@@ -12,7 +12,10 @@ import {
   listDeliveries,
   moveDelivery,
   setDelivery,
+  setRouteOrder,
 } from './deliveriesApi'
+import { CustomerPeek, OrderPeek } from '../peek/Peek'
+import { RouteEditor } from './RouteEditor'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -39,6 +42,16 @@ export function DeliveriesPage() {
       return refresh()
     },
   })
+  const canRoute = permissions.has('deliveries.manage')
+  const [routing, setRouting] = useState(false)
+  const route = useMutation({
+    mutationFn: (ids: string[]) => setRouteOrder(ids),
+    onSuccess: () => {
+      setRouting(false)
+      setMessage('Tournée enregistrée.')
+      return refresh()
+    },
+  })
   const assign = useMutation({
     mutationFn: (v: { d: Delivery; courier: string | null; date: string | null }) =>
       setDelivery(v.d.id, v.courier, v.date),
@@ -55,7 +68,7 @@ export function DeliveriesPage() {
       </p>
     )
   }
-  const error = list.error ?? move.error ?? assign.error
+  const error = list.error ?? move.error ?? assign.error ?? route.error
   return (
     <section className="mm-stack">
       <header className="mm-page-header">
@@ -123,16 +136,34 @@ export function DeliveriesPage() {
         </p>
       )}
       {list.data?.length === 0 && <p className="mm-tile">Aucune livraison à faire.</p>}
-      {list.data?.map((d) => {
+      {canRoute && !showAll && !routing && (list.data?.length ?? 0) > 1 && (
+        <div className="mm-row">
+          <button type="button" className="mm-button mm-button--secondary" onClick={() => setRouting(true)}>
+            Ordonner ma tournée
+          </button>
+        </div>
+      )}
+      {routing && list.data && (
+        <RouteEditor
+          rows={list.data}
+          busy={route.isPending}
+          onSave={(ids) => route.mutate(ids)}
+          onCancel={() => setRouting(false)}
+        />
+      )}
+      {!routing &&
+        list.data?.map((d) => {
         const a = (d.address ?? {}) as Record<string, string | undefined>
         return (
           <article key={d.id} className="mm-tile mm-stack" aria-label={`Livraison ${d.number}`}>
             <h2>
-              {d.number} <small className="mm-muted">— {STATUS_LABELS[d.status as OrderStatus] ?? d.status}</small>
+              {!showAll && d.route_position != null && <span className="mm-muted">{d.route_position}. </span>}
+              <OrderPeek orderId={d.id} number={d.number} />{' '}
+              <small className="mm-muted">— {STATUS_LABELS[d.status as OrderStatus] ?? d.status}</small>
             </h2>
             <p>
-              {d.customer_name ?? 'Client'} · {d.articles} article{d.articles > 1 ? 's' : ''} ·{' '}
-              {d.contact_phone ?? 'compte supprimé'}
+              <CustomerPeek name={d.customer_name ?? 'Client'} orderId={d.id} /> · {d.articles} article
+              {d.articles > 1 ? 's' : ''} · {d.contact_phone ?? 'compte supprimé'}
             </p>
             <p>{[a.city, a.district, a.sector, a.landmark].filter(Boolean).join(' · ')}</p>
             <p>

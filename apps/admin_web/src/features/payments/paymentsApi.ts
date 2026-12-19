@@ -29,7 +29,16 @@ export const paymentSchema = z.object({
 export type Payment = z.infer<typeof paymentSchema>
 
 const journalSchema = z.object({
-  items: z.array(paymentSchema.extend({ order_id: z.string(), order_number: z.string(), note: z.string().nullable() })),
+  items: z.array(
+    paymentSchema.extend({
+      order_id: z.string(),
+      order_number: z.string(),
+      note: z.string().nullable(),
+      // Client de la commande (lot R1) ; absent d'un serveur antérieur.
+      customer_id: z.string().nullable().optional(),
+      customer_name: z.string().nullable().optional(),
+    }),
+  ),
   total_fcfa: z.number(),
   by_method: z.record(z.string(), z.number()),
   can_void: z.boolean(),
