@@ -4,6 +4,7 @@ import { useSession } from '../../app/session-context'
 import { supabase } from '../../lib/supabase'
 import { Icon } from '../../ui/Icon'
 import logoUrl from '../../assets/brand/logo.png'
+import { playSound } from '../../lib/fx'
 
 type Mode = 'login' | 'forgot' | 'sent' | 'reset' | 'done'
 
@@ -25,8 +26,13 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setErrorText] = useState<{ text: string; n: number } | null>(null)
   const [busy, setBusy] = useState(false)
+  // Lot R3 : une erreur joue le son d'erreur et secoue le message (même message répété : secoué à nouveau).
+  const setError = (text: string | null) => {
+    if (text) playSound('err')
+    setErrorText((e) => (text ? { text, n: (e?.n ?? 0) + 1 } : null))
+  }
 
   if (session && mode !== 'reset' && mode !== 'done') return <Navigate to="/" replace />
 
@@ -48,6 +54,7 @@ export function LoginPage() {
       )
       return
     }
+    playSound('ok')
     void navigate('/', { replace: true })
   }
 
@@ -89,16 +96,20 @@ export function LoginPage() {
       setError(
         authError.code === 'same_password'
           ? "Choisissez un mot de passe différent de l'ancien."
-          : 'Le mot de passe n’a pas pu être changé. Réessayez.',
+          : authError.code === 'reauthentication_needed'
+            ? // Lot S1 (F3) : la session du lien a plus de 24 h.
+              'Ce lien est trop ancien. Demandez un nouveau lien « Mot de passe oublié ».'
+            : 'Le mot de passe n’a pas pu être changé. Réessayez.',
       )
       return
     }
+    playSound('ok')
     setMode('done')
   }
 
   const errorBox = error && (
-    <p role="alert" className="mm-banner mm-banner--error">
-      {error}
+    <p key={error.n} role="alert" className="mm-banner mm-banner--error fx-shake">
+      {error.text}
     </p>
   )
 

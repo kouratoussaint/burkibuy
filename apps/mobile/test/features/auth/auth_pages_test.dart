@@ -7,6 +7,7 @@ import 'package:monmood/core/router/app_router.dart';
 import 'package:monmood/core/supabase/providers.dart';
 import 'package:monmood/design_system/theme.dart';
 import 'package:monmood/features/auth/data/auth_repository.dart';
+import 'package:monmood/features/auth/presentation/reset_password_page.dart';
 import 'package:monmood/features/auth/presentation/sign_in_page.dart';
 import 'package:monmood/features/auth/presentation/splash_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -232,5 +233,41 @@ void main() {
       verify(() => repo.resendVerification('client@monmood.bf')).called(1);
       await tester.pump(const Duration(seconds: 3));
     });
+  });
+
+  testWidgets('nouveau mot de passe, session de plus de 24 h : code reçu par e-mail (lot S1, F3)', (tester) async {
+    var withCode = 0;
+    when(() => repo.updatePassword(any(), code: any(named: 'code'))).thenAnswer((inv) async {
+      final code = inv.namedArguments[#code] as String?;
+      if (code == null) {
+        throw const AuthFailure('Pour votre sécurité, saisissez le code envoyé.', reauthRequired: true);
+      }
+      withCode++;
+      if (code != '123456') throw const AuthFailure('Code incorrect ou expiré.', reauthRequired: true);
+    });
+    when(repo.sendReauthCode).thenAnswer((_) async {});
+    final visited = await _pump(tester, const ResetPasswordPage(), repo);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Soleil2026!');
+    await tester.enterText(fields.at(1), 'Soleil2026!');
+    await tester.tap(find.text('Enregistrer'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    verify(repo.sendReauthCode).called(1);
+    expect(find.text('Code de vérification'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('reauth-code')), '000000');
+    await tester.tap(find.byKey(const ValueKey('reauth-confirm')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Code incorrect ou expiré.'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('reauth-code')), '123456');
+    await tester.tap(find.byKey(const ValueKey('reauth-confirm')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(withCode, 2);
+    expect(visited, [Routes.home]);
   });
 }

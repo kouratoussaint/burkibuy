@@ -8,7 +8,7 @@ Date : 19/12/2026 · Validé le 19/12/2026 à 11:35 (décision D110) · État de
 | --- | --- | --- | --- | --- |
 | 1 | **R1 Console Web au niveau d'Android** | Aperçus client et commande (D106) sur Captures, Paiements, Livraisons, Retours, Statistiques › Clients ; nom du client (au lieu de « Client ») dans le journal des paiements et les retours, Android et Web ; glisser-déposer de la tournée des livraisons sur le Web (10.8) | Non : composants validés, écrans existants | Livré le 19/12/2026 (D111) |
 | 2 | **R2 Photos dans les avis** (10.4) | Photos jointes par le client à son avis, affichées sur la fiche article, modérées dans la console ; stockage privé, effacées avec le compte | Oui, validées le 19/12/2026 | Livré le 19/12/2026 (D112) |
-| 3 | **R3 Sons et animations sur la console Web** | Pendant Web de D108 et D109 pour la console | Oui, avant le code | À faire |
+| 3 | **R3 Sons et animations sur la console Web** | Pendant Web de D108 et D109 pour la console | Non : intégré directement, à la demande du 19/12/2026 | Livré le 19/12/2026 (D116) |
 
 ## B. Lancement (jalon 9) : éléments à fournir
 
@@ -21,7 +21,7 @@ Date : 19/12/2026 · Validé le 19/12/2026 à 11:35 (décision D110) · État de
 
 ## C. À valider par l'utilisateur (hors code)
 
-- Démonstrations sur téléphone des jalons 2 à 10, et de Mon compte, sons et animations (D108, D109).
+- Démonstrations sur téléphone des jalons 2 à 10, et de Mon compte, sons et animations (D108, D109) ; sons et animations de la console Web (D116).
 - Relecture juridique (J1) et formalités ARCOD (J2) ; code Moov Money ; guide des tailles d'exemple ; politique de retour de 7 jours.
 - Interrupteur général des e-mails aux clients (coupé au déploiement) ; suivi des clics Brevo désactivé pour les e-mails transactionnels.
 

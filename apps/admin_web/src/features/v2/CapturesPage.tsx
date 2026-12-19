@@ -17,6 +17,7 @@ import { Icon } from '../../ui/Icon'
 import { ImageViewer } from '../../ui/ImageViewer'
 import { Avatar, Card, Kbd, PayMethod } from '../../ui/ui'
 import { dateTime, money } from '../../ui/format'
+import { showFx } from '../../lib/fx'
 
 type Tab = ProofStatus | 'all'
 const TABS: { id: Tab; label: string }[] = [
@@ -196,6 +197,12 @@ function ProofStation() {
     mutationFn: (v: { proof: PendingProof; accept: boolean; amount?: number; reason?: string }) =>
       reviewProof(v.proof.id, v.accept, v.amount, v.reason),
     onSuccess: async (r, v) => {
+      if (v.accept) {
+        showFx(
+          { kind: 'cash', title: `${v.proof.number} : paiement enregistré`, body: `Reçu ${String(r.receipt_number ?? '')}` },
+          'cash',
+        )
+      }
       setMessage(
         v.accept
           ? `${v.proof.number} : paiement enregistré, reçu ${String(r.receipt_number ?? '')}.`

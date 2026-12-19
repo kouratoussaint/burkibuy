@@ -4,11 +4,14 @@ import '../../../core/config/env.dart';
 
 /// Erreur d'authentification présentée à l'utilisateur, en français clair.
 class AuthFailure implements Exception {
-  const AuthFailure(this.userMessage, {this.emailNotConfirmed = false, this.detail});
+  const AuthFailure(this.userMessage, {this.emailNotConfirmed = false, this.reauthRequired = false, this.detail});
 
   /// Message des maquettes (planche 11).
   final String userMessage;
   final bool emailNotConfirmed;
+
+  /// Lot S1 (F3) : changer le mot de passe demande le code envoyé par e-mail (session de plus de 24 h).
+  final bool reauthRequired;
 
   /// Détail technique, affiché seulement dans l'APK de test (Env.showErrorDetails).
   final String? detail;
@@ -87,7 +90,14 @@ class AuthRepository {
     if (!wasLinking) return null;
     if (pending == null) return false;
     _pendingPassword = null;
-    await _guard(() async => _auth.updateUser(UserAttributes(password: pending, data: {'mm_linking': null})));
+    try {
+      await _guard(() async => _auth.updateUser(UserAttributes(password: pending, data: {'mm_linking': null})));
+    } on AuthFailure catch (e) {
+      // Lot S1 (F3) : session invitée ouverte depuis plus de 24 h → l'écran « Nouveau mot de passe » le redemande,
+      // avec le code envoyé par e-mail.
+      if (e.reauthRequired) return false;
+      rethrow;
+    }
     return true;
   }
 
@@ -109,9 +119,13 @@ class AuthRepository {
     await _auth.resetPasswordForEmail(email.trim(), redirectTo: Env.authRedirect);
   });
 
-  Future<void> updatePassword(String password) => _guard(() async {
-    await _auth.updateUser(UserAttributes(password: password));
+  /// [code] : code de vérification reçu par e-mail, demandé quand la session a plus de 24 h (lot S1, F3).
+  Future<void> updatePassword(String password, {String? code}) => _guard(() async {
+    await _auth.updateUser(UserAttributes(password: password, nonce: code, data: {'mm_linking': null}));
   });
+
+  /// Envoie le code de vérification à l'adresse e-mail du compte (lot S1, F3).
+  Future<void> sendReauthCode() => _guard(() => _auth.reauthenticate());
 
   Future<void> signOut() => _guard(() => _auth.signOut());
 
@@ -150,6 +164,13 @@ AuthFailure mapAuthError(AuthException e) {
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return const AuthFailure('Trop de tentatives. Patientez un instant avant de réessayer.');
+    case 'reauthentication_needed':
+      return const AuthFailure(
+        'Pour votre sécurité, saisissez le code envoyé à votre adresse e-mail.',
+        reauthRequired: true,
+      );
+    case 'reauthentication_not_valid':
+      return const AuthFailure('Code incorrect ou expiré. Demandez un nouveau code.', reauthRequired: true);
     case 'same_password':
       return const AuthFailure('Choisissez un mot de passe différent de l\'ancien.');
     default:

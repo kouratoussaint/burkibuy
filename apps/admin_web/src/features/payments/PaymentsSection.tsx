@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { fcfa } from '../orders/ordersApi'
+import { showFx } from '../../lib/fx'
 import {
   METHOD_LABELS,
   type Payment,
@@ -42,6 +43,7 @@ export function PaymentsSection(props: {
       return recordPayment({ orderId: props.orderId, amount: n, method, key, reference, note })
     },
     onSuccess: (receipt) => {
+      showFx({ kind: 'cash', title: 'Encaissement enregistré', body: `Reçu ${receipt}` }, 'cash')
       setMessage(`Encaissement enregistré : reçu ${receipt}.`)
       setOpen(false)
       setKey(crypto.randomUUID())

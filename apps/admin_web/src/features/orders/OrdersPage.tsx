@@ -10,6 +10,7 @@ import { fetchOverview, count, reviewProof } from '../v2/v2Api'
 import { Icon } from '../../ui/Icon'
 import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
 import { dateTime, money, shortWhen } from '../../ui/format'
+import { showFx } from '../../lib/fx'
 import {
   actionLabel,
   getOrder,
@@ -124,6 +125,7 @@ export function OrdersPage() {
     },
     onSuccess: (done) => {
       setChecked(new Set())
+      if (done > 0) showFx({ kind: 'ok', title: `${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}` }, 'ok')
       return refresh(`${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}.`)
     },
   })
@@ -396,16 +398,21 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
   const review = useMutation({
     mutationFn: (v: { id: string; accept: boolean; amount?: number; reason?: string }) =>
       reviewProof(v.id, v.accept, v.amount, v.reason),
-    onSuccess: (r, v) =>
+    onSuccess: (r, v) => {
+      if (v.accept) showFx({ kind: 'cash', title: 'Paiement enregistré', body: `Reçu ${String(r.receipt_number ?? '')}` }, 'cash')
       onDone(
         v.accept
           ? `Paiement enregistré : reçu ${String(r.receipt_number ?? '')}.`
           : 'Capture refusée ; le client est prévenu.',
-      ),
+      )
+    },
   })
   const transition = useMutation({
     mutationFn: (v: { from: OrderRow['status']; to: OrderRow['status'] }) => transitionOrder(id, v.from, v.to, null),
-    onSuccess: (_, v) => onDone(`Commande : ${STATUS_LABELS[v.to]}.`),
+    onSuccess: (_, v) => {
+      showFx({ kind: 'ok', title: `Commande : ${STATUS_LABELS[v.to]}` }, 'ok')
+      onDone(`Commande : ${STATUS_LABELS[v.to]}.`)
+    },
   })
 
   if (order.isError)

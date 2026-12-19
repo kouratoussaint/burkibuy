@@ -56,16 +56,55 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
       final check = _physics.succeed();
       await ref.read(authRepositoryProvider).updatePassword(password);
       await check;
-      if (mounted) {
-        MmToast.show(context, 'Mot de passe modifié.', kind: MmBannerKind.success);
-        context.go(Routes.home);
-      }
+      _done();
     } on AuthFailure catch (e) {
       _physics.reset();
       _password.text = password;
-      setState(() => _error = e.message);
+      if (e.reauthRequired) {
+        await _withCode(password);
+      } else {
+        setState(() => _error = e.message);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _done() {
+    if (!mounted) return;
+    MmToast.show(context, 'Mot de passe modifié.', kind: MmBannerKind.success);
+    context.go(Routes.home);
+  }
+
+  /// Lot S1 (F3) : session de plus de 24 h → code de vérification envoyé par e-mail, saisi ici.
+  Future<void> _withCode(String password) async {
+    final repo = ref.read(authRepositoryProvider);
+    try {
+      await repo.sendReauthCode();
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      return;
+    }
+    String? error;
+    while (true) {
+      if (!mounted) return;
+      final code = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _CodeDialog(error: error, onResend: repo.sendReauthCode),
+      );
+      if (code == null) return;
+      try {
+        await repo.updatePassword(password, code: code);
+        _done();
+        return;
+      } on AuthFailure catch (e) {
+        if (!e.reauthRequired) {
+          if (mounted) setState(() => _error = e.message);
+          return;
+        }
+        error = e.message;
+      }
     }
   }
 
@@ -108,6 +147,81 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
           MmButton(label: 'Enregistrer', loading: _loading, onPressed: _submit),
         ],
       ),
+    );
+  }
+}
+
+/// Saisie du code de vérification envoyé par e-mail (lot S1, F3).
+class _CodeDialog extends StatefulWidget {
+  const _CodeDialog({required this.onResend, this.error});
+  final Future<void> Function() onResend;
+  final String? error;
+
+  @override
+  State<_CodeDialog> createState() => _CodeDialogState();
+}
+
+class _CodeDialogState extends State<_CodeDialog> {
+  final _code = TextEditingController();
+  bool _sent = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Code de vérification'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Pour votre sécurité, un code vient d\'être envoyé à votre adresse e-mail. Saisissez-le pour enregistrer '
+            'le nouveau mot de passe.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('reauth-code'),
+            controller: _code,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            maxLength: 10,
+            decoration: InputDecoration(labelText: 'Code reçu par e-mail', errorText: widget.error),
+            onSubmitted: (v) => v.trim().isEmpty ? null : Navigator.pop(context, v.trim()),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('reauth-resend'),
+              onPressed: _sent
+                  ? null
+                  : () async {
+                      setState(() => _sent = true);
+                      try {
+                        await widget.onResend();
+                      } catch (_) {}
+                    },
+              child: Text(_sent ? 'Nouveau code envoyé' : 'Renvoyer le code'),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          key: const ValueKey('reauth-confirm'),
+          style: FilledButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
+          onPressed: () {
+            final v = _code.text.trim();
+            if (v.isNotEmpty) Navigator.pop(context, v);
+          },
+          child: const Text('Valider'),
+        ),
+      ],
     );
   }
 }
