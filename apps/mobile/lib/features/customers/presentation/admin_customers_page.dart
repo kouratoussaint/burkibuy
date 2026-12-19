@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/format/date_time.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -280,7 +282,7 @@ class _CustomerTile extends StatelessWidget {
                     Text(
                       s.ordersCount == 0
                           ? 'Aucune commande · inscrit le ${shortDate(c.createdAt)}'
-                          : 'Dernière commande le ${shortDate(s.lastOrderAt!)}'
+                          : 'Dernière commande le ${mmDateTime(s.lastOrderAt!)}'
                                 '${s.balanceFcfa > 0 ? ' · reste ${fcfa(s.balanceFcfa)}' : ''}',
                       style: muted,
                     ),

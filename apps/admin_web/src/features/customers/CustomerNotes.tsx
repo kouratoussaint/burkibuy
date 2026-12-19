@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
 import { deleteCustomerNote, getCustomerNotes, saveCustomerNote } from './notesApi'
+import { dateTime } from '../../ui/format'
 
-const at = (v: string) =>
-  new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const at = (v: string) => dateTime(v)
 const initials = (n: string) =>
   n
     .split(/\s+/)

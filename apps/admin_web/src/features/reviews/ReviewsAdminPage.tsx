@@ -5,6 +5,7 @@ import { Icon } from '../../ui/Icon'
 import { PeekLinks } from '../peek/Peek'
 import { ReviewPhotos } from './ReviewPhotos'
 import { listReviews, replyToReview, type Review, type ReviewStatus, setReviewVisibility, stars } from './reviewsApi'
+import { dateTime } from '../../ui/format'
 
 const FILTERS: { value: ReviewStatus | null; label: string }[] = [
   { value: null, label: 'Tous' },
@@ -96,7 +97,7 @@ export function ReviewsAdminPage() {
           <h2>{r.product_name}</h2>
           <p>
             <span aria-label={`${r.rating} sur 5`}>{stars(r.rating)}</span>{' '}
-            <span className="mm-muted">{new Date(r.created_at).toLocaleDateString('fr-FR')}</span>
+            <span className="mm-muted">{dateTime(r.created_at)}</span>
           </p>
           <p>
             <PeekLinks
@@ -113,9 +114,7 @@ export function ReviewsAdminPage() {
             <div className="rv-reply">
               <div className="rv-reply__head">
                 <b>Réponse de MON MOOD.</b>
-                {r.replied_at && (
-                  <span className="mm-muted">le {new Date(r.replied_at).toLocaleDateString('fr-FR')}</span>
-                )}
+                {r.replied_at && <span className="mm-muted">le {dateTime(r.replied_at)}</span>}
                 <span className="cn-actions">
                   <button
                     type="button"

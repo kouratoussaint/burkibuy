@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
+import { dateTime } from '../../ui/format'
 
 /** Encaissements à la réception (lot 8.3) : record_payment (idempotent), void_payment, journal de caisse. */
 export const METHOD_LABELS = {
@@ -76,11 +77,4 @@ export async function getJournal(from: string, to: string): Promise<Journal> {
   return journalSchema.parse(data)
 }
 
-export const when = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+export const when = (iso: string) => dateTime(iso)

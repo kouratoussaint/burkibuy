@@ -1,16 +1,24 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 
 import '../../../core/router/app_router.dart';
 import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_image_viewer.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
+import '../../personalization/presentation/editor/crop_sheet.dart';
 import '../data/profile_repository.dart';
+import '../domain/avatar_crop.dart';
 import '../domain/phone.dart';
 import 'profile_providers.dart';
 import 'widgets/address_fields.dart';
@@ -67,18 +75,42 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
     });
   }
 
+  /// Choix de la photo, puis recadrage (correction du 19/12/2026 : « repositionner ou recadrer ») avec l'écran de
+  /// recadrage validé au Lot 07, carré centré au départ ; seule la partie gardée est envoyée.
   Future<void> _pickPhoto() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 90);
     if (file == null) return;
+    final raw = await file.readAsBytes();
+    final ui.Image image;
+    try {
+      image = (await (await ui.instantiateImageCodec(raw)).getNextFrame()).image;
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Cette image ne peut pas être lue. Choisissez-en une autre.');
+      return;
+    }
+    if (!mounted) return;
+    final side = math.min(image.width, image.height).toDouble();
+    final w = side / image.width, h = side / image.height;
+    final crop = await showCropSheet(
+      context,
+      image,
+      engine.CropRect(x: (1 - w) / 2, y: (1 - h) / 2, w: w, h: h),
+      original: (widthPx: image.width, heightPx: image.height),
+    );
+    image.dispose();
+    if (crop == null || !mounted) return;
     setState(() => _uploading = true);
     try {
       final repo = ref.read(profileRepositoryProvider);
-      final bytes = await file.readAsBytes();
-      final path = await repo.uploadAvatar(bytes, extension: file.name.split('.').last);
+      final bytes = await compute(cropAvatar, (raw, crop.x, crop.y, crop.w, crop.h));
+      final path = await repo.uploadAvatar(bytes, extension: 'jpg');
       final url = await repo.avatarUrl(path);
+      ref.invalidate(profileProvider);
       if (mounted) setState(() => _avatarUrl = url);
     } on ProfileFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } on FormatException {
+      if (mounted) setState(() => _error = 'Cette image ne peut pas être lue. Choisissez-en une autre.');
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -223,6 +255,8 @@ class _AvatarRow extends StatelessWidget {
 
   final String? url;
   final bool uploading;
+
+  /// Changer la photo (le rond l'affiche en grand quand il y en a une).
   final VoidCallback onTap;
 
   @override
@@ -237,13 +271,19 @@ class _AvatarRow extends StatelessWidget {
           children: [
             Stack(
               children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: MmColors.iconTint,
-                  foregroundImage: url == null ? null : NetworkImage(url!),
-                  child: uploading
-                      ? const CircularProgressIndicator(color: MmColors.primary, strokeWidth: 2)
-                      : const Icon(Icons.person, size: 32, color: MmColors.ink),
+                GestureDetector(
+                  key: const ValueKey('profile-avatar-view'),
+                  onTap: url == null || uploading
+                      ? null
+                      : () => showMmImageViewer(context, url: url!, title: 'Photo de profil'),
+                  child: CircleAvatar(
+                    radius: 32,
+                    backgroundColor: MmColors.iconTint,
+                    foregroundImage: url == null ? null : NetworkImage(url!),
+                    child: uploading
+                        ? const CircularProgressIndicator(color: MmColors.primary, strokeWidth: 2)
+                        : const Icon(Icons.person, size: 32, color: MmColors.ink),
+                  ),
                 ),
                 Positioned(
                   right: 0,

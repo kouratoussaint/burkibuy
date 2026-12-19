@@ -10,7 +10,7 @@ import { PaymentsSection } from '../payments/PaymentsSection'
 import { reviewProof, METHOD_NAMES } from '../v2/v2Api'
 import { Icon } from '../../ui/Icon'
 import { Avatar, Card, CardTitle, PayMethod, Pill } from '../../ui/ui'
-import { money, shortWhen } from '../../ui/format'
+import { dateTime, money, shortWhen } from '../../ui/format'
 import { ProofImage, ProofReview } from './ProofReview'
 import {
   actionLabel,
@@ -26,8 +26,8 @@ import {
   transitionOrder,
 } from './ordersApi'
 
-const at = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const at = (iso: string) => dateTime(iso)
+const time = (iso: string) => dateTime(iso)
 
 const telLink = (phone: string | null | undefined) => (phone ? `tel:${phone.replace(/\s/g, '')}` : null)
 const waLink = (phone: string | null | undefined) => {
@@ -153,7 +153,9 @@ export function OrderDetailPage() {
               <Icon name={o.fulfillment === 'delivery' ? 'truck' : 'bag'} size={14} />
               {o.fulfillment === 'delivery' ? 'Livraison' : 'Retrait'}
             </span>
-            <span className="v3-hero__when">Passée {shortWhen(o.created_at)}</span>
+            <span className="v3-hero__when" title={shortWhen(o.created_at)}>
+              Passée le {dateTime(o.created_at)}
+            </span>
           </div>
           <ol className="v3-steps" aria-label="Étapes de la commande">
             {steps.map((s) => (
@@ -465,8 +467,7 @@ export function OrderDetailPage() {
                       </b>
                       <div>« {o.customer_notes.last.body} »</div>
                       <small className="mm-muted">
-                        {o.customer_notes.last.author} ·{' '}
-                        {new Date(o.customer_notes.last.created_at).toLocaleDateString('fr-FR')}
+                        {o.customer_notes.last.author} · {dateTime(o.customer_notes.last.created_at)}
                         {o.customer?.id && permissions.has('customers.read') && (
                           <>
                             {' · '}

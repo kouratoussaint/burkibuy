@@ -134,6 +134,28 @@ export function LoyaltySettings({ value, set }: { value: LoyaltyDraft; set: (v: 
               Montant pris en compte : articles réellement payés, hors livraison, après remise et points utilisés. Les
               points arrivent quand la commande est « Livrée » ou « Retirée » et entièrement payée.
             </p>
+            <div className="set-group">
+              <SettingRow strong label="Premier avis d’une commande">
+                <Toggle
+                  checked={d.review_on}
+                  onChange={(v) => up({ review_on: v })}
+                  label="Premier avis d’une commande"
+                />
+              </SettingRow>
+            </div>
+            <SettingRow label="Points pour le premier avis" hint="une fois par commande" disabled={!d.review_on}>
+              <UnitInput
+                label="Points pour le premier avis"
+                unit="pts"
+                width={110}
+                value={d.review_points}
+                onChange={(v) => up({ review_points: v })}
+              />
+            </SettingRow>
+            <p className="set-note">
+              Le premier avis publié sur une commande rapporte ces points ; un autre avis sur la même commande ne
+              rapporte rien. Avis retiré ou masqué : les points sont repris.
+            </p>
           </section>
 
           <section className="set-card" aria-label="Utiliser les points">

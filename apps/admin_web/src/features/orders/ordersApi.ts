@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { paymentSchema } from '../payments/paymentsApi'
+import { dateTime } from '../../ui/format'
 
 /**
  * Module Commandes de l'administration (lot 6.7). Toutes les actions passent par des RPC :
@@ -318,7 +319,7 @@ export function orderSteps(o: Pick<OrderDetail, 'status' | 'fulfillment' | 'even
     const event = o.events.find((e) => g.statuses.includes(e.to_status))
     return {
       label: g.label,
-      at: event ? new Date(event.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+      at: event ? dateTime(event.created_at) : '',
       state:
         current < 0
           ? ('todo' as const)

@@ -72,6 +72,7 @@ describe('Statistiques v6', () => {
       from_amount: 3240,
       from_orders: 620,
       from_bonus: 0,
+      from_reviews: 6,
       from_adjust: 320,
       discount_fcfa: 26500 * k,
       orders_with_points: 11,
@@ -107,6 +108,8 @@ describe('Statistiques v6', () => {
     expect(screen.getByText('18 420')).toBeTruthy()
     expect(screen.getByText('Client sans nom')).toBeTruthy()
     expect(screen.getByText('38 %')).toBeTruthy()
+    // Points du premier avis d'une commande (correction du 19/12/2026).
+    expect(screen.getByText('Premiers avis')).toBeTruthy()
     expect(api.getStats).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /Exporter/ }))
     fireEvent.click(await screen.findByText('Excel (.xlsx)'))

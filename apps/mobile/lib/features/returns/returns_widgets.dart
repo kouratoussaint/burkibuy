@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/date_time.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/components/mm_toast.dart';
 import '../../design_system/components/mm_rich_text.dart';
@@ -309,7 +310,7 @@ class OrderReturnsSection extends ConsumerWidget {
                     children: [
                       Text('${itemTitle(r.orderItemId)} · ${returnWishes[r.wish]}'),
                       Text(
-                        returnReasons[r.reason] ?? r.reason,
+                        '${returnReasons[r.reason] ?? r.reason} · demandé le ${mmDateTime(r.createdAt)}',
                         style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                       ),
                       if (r.staffNote != null) Text('Boutique : ${r.staffNote}', style: const TextStyle(fontSize: 12)),

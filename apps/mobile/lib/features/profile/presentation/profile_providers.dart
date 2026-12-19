@@ -12,6 +12,12 @@ final profileProvider = FutureProvider.autoDispose<Profile>((ref) {
   return ref.watch(profileRepositoryProvider).fetchProfile();
 });
 
+/// Lien signé (1 h) de la photo de profil ; null sans photo. Rechargé quand le profil change (nouvelle photo).
+final myAvatarUrlProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final path = (await ref.watch(profileProvider.future)).avatarPath;
+  return ref.read(profileRepositoryProvider).avatarUrl(path);
+});
+
 final currentTermsVersionProvider = FutureProvider<String?>(
   (ref) => ref.watch(profileRepositoryProvider).currentTermsVersion(),
 );

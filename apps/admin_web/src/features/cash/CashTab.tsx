@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { exportName } from '../../lib/exporter'
 import { ExportMenu } from '../../ui/ExportMenu'
-import { money } from '../../ui/format'
+import { dateTime, money } from '../../ui/format'
 import { cashOverview, type CashPerson, dayTotals, recordHandover, voidHandover } from './cashApi'
 
 const today = () => new Date().toISOString().slice(0, 10)
-const at = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+const at = (v: string) => dateTime(v)
 
 /** Paiements › Caisse (lot C4) : espèces détenues, remises à la boutique, clôture du jour. */
 export function CashTab() {

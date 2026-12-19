@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/format/date_time.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/mm_v2.dart';
@@ -232,11 +235,7 @@ class OrderProofsCard extends ConsumerWidget {
   final AdminOrderDetail detail;
   final VoidCallback onChanged;
 
-  static String _date(DateTime d) {
-    final l = d.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(l.day)}/${two(l.month)} à ${two(l.hour)} h ${two(l.minute)}';
-  }
+  static String _date(DateTime d) => mmDateTime(d);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

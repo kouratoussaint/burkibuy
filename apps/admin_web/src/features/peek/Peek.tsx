@@ -8,6 +8,7 @@ import { publicUrl } from '../catalog/api'
 import { fcfa, STATUS_LABELS, statusTone, type OrderStatus } from '../orders/ordersApi'
 import { METHOD_LABELS, type PaymentMethod } from '../payments/paymentsApi'
 import { customerFigures, fetchCustomerPeek, fetchOrderPeek } from './peekApi'
+import { dateOnly, dateTime } from '../../ui/format'
 
 /**
  * Aperçus « client » et « commande » (D106, lot R1) : la carte rapide de la console Android, sur la console Web.
@@ -15,8 +16,7 @@ import { customerFigures, fetchCustomerPeek, fetchOrderPeek } from './peekApi'
  * Échap ou un clic ailleurs la ferme.
  */
 
-const day = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : null
+const day = (iso: string | null | undefined) => (iso ? dateTime(iso) : null)
 
 function PeekAnchor({
   label,
@@ -146,7 +146,7 @@ function CustomerCard({
         <Avatar name={name} size={36} />
         <span className="v3-grow">
           <b>{name}</b>
-          <small>{[c.city, day(c.since) && `client depuis ${day(c.since)}`].filter(Boolean).join(' · ')}</small>
+          <small>{[c.city, c.since && `client depuis le ${dateOnly(c.since)}`].filter(Boolean).join(' · ')}</small>
         </span>
         <CloseButton onClose={onClose} />
       </span>

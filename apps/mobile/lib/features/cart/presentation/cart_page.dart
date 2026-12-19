@@ -401,7 +401,7 @@ class _ShopItemCard extends StatelessWidget {
               height: 88,
               child: ColoredBox(
                 color: MmColors.surfaceMuted,
-                child: CatalogImage(path: thumbPath, decodeWidth: 200),
+                child: CatalogImage(path: thumbPath, decodeWidth: 200, zoomTitle: item.title),
               ),
             ),
           ),

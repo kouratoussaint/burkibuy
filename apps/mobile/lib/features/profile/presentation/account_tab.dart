@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/date_time.dart';
 import '../../../core/feedback/feedback.dart';
 import '../../../core/features.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_image_viewer.dart';
 import '../../../design_system/components/mm_setting_row.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -62,6 +64,7 @@ class AccountTab extends ConsumerWidget {
     final email = ref.watch(currentUserEmailProvider);
     final isStaff = ref.watch(myPermissionsProvider).value?.isNotEmpty ?? false;
     final profile = ref.watch(profileProvider).value;
+    final avatarUrl = ref.watch(myAvatarUrlProvider).value;
     final orders = ref.watch(myOrdersProvider).value ?? const <OrderSummary>[];
     final favorites = ref.watch(favoritesProvider).value?.length ?? 0;
     final loyalty = ref.watch(myLoyaltyProvider).value;
@@ -112,39 +115,78 @@ class AccountTab extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    InkWell(
-                      key: const ValueKey('account-avatar'),
-                      customBorder: const CircleBorder(),
-                      onTap: () => context.push(Routes.completeProfile),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 60,
-                            height: 60,
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                            child: Text(
-                              initials,
-                              style: const TextStyle(
-                                fontFamily: MmFonts.heading,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
+                    // Photo de profil (correction du 19/12/2026) : un toucher l'affiche en grand ; le crayon ouvre
+                    // la modification. Sans photo, les initiales, et un toucher ouvre la modification.
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Semantics(
+                          button: true,
+                          label: avatarUrl == null ? 'Ajouter une photo de profil' : 'Agrandir la photo de profil',
+                          child: InkWell(
+                            key: const ValueKey('account-avatar'),
+                            customBorder: const CircleBorder(),
+                            onTap: () => avatarUrl == null
+                                ? context.push(Routes.completeProfile)
+                                : showMmImageViewer(context, url: avatarUrl, title: 'Photo de profil'),
+                            child: Container(
+                              width: 60,
+                              height: 60,
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                              child: avatarUrl == null
+                                  ? Text(
+                                      initials,
+                                      style: const TextStyle(
+                                        fontFamily: MmFonts.heading,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    )
+                                  : Image.network(
+                                      avatarUrl,
+                                      key: const ValueKey('account-avatar-image'),
+                                      width: 60,
+                                      height: 60,
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 180,
+                                      errorBuilder: (_, _, _) => Text(
+                                        initials,
+                                        style: const TextStyle(
+                                          fontFamily: MmFonts.heading,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: -4,
+                          bottom: -4,
+                          child: Semantics(
+                            button: true,
+                            label: 'Modifier mon profil et ma photo',
+                            child: InkWell(
+                              key: const ValueKey('account-avatar-edit'),
+                              customBorder: const CircleBorder(),
+                              onTap: () => context.push(Routes.completeProfile),
+                              child: Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: MmColors.ink,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: const Icon(Icons.edit, size: 12, color: Colors.white),
                               ),
                             ),
                           ),
-                          Positioned(
-                            right: -2,
-                            bottom: -2,
-                            child: Container(
-                              width: 22,
-                              height: 22,
-                              decoration: const BoxDecoration(color: MmColors.ink, shape: BoxShape.circle),
-                              child: const Icon(Icons.edit, size: 12, color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -722,7 +764,10 @@ class MyReturnsPage extends ConsumerWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     leading: const Icon(Icons.assignment_return_outlined),
                     title: Text(r.orderNumber ?? 'Commande', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${returnWishes[r.wish] ?? r.wish} · ${returnStatuses[r.status] ?? r.status}'),
+                    subtitle: Text(
+                      '${returnWishes[r.wish] ?? r.wish} · ${returnStatuses[r.status] ?? r.status}\n'
+                      'Demandé le ${mmDateTime(r.createdAt)}',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(OrderDetailPage.routeFor(r.orderId)),
                   ),

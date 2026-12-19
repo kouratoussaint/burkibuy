@@ -3,24 +3,193 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { PeekLinks } from '../peek/Peek'
 import { useSession } from '../../app/session-context'
-import { fetchPendingProofs, METHOD_NAMES, type PendingProof, proofUrl, reviewProof } from './v2Api'
+import {
+  fetchPendingProofs,
+  fetchProofList,
+  METHOD_NAMES,
+  type PendingProof,
+  type ProofRow,
+  type ProofStatus,
+  proofUrl,
+  reviewProof,
+} from './v2Api'
 import { Icon } from '../../ui/Icon'
 import { ImageViewer } from '../../ui/ImageViewer'
 import { Avatar, Card, Kbd, PayMethod } from '../../ui/ui'
-import { money, shortWhen } from '../../ui/format'
+import { dateTime, money } from '../../ui/format'
+
+type Tab = ProofStatus | 'all'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'pending', label: 'À vérifier' },
+  { id: 'validated', label: 'Validées' },
+  { id: 'rejected', label: 'Refusées' },
+  { id: 'all', label: 'Toutes' },
+]
+
+/**
+ * Captures de paiement (correction du 19/12/2026) : « À vérifier » garde le poste de vérification ; les autres
+ * onglets listent toutes les captures, reliées à leur commande et à leur client.
+ */
+export function CapturesPage() {
+  const { permissions } = useSession()
+  const allowed = permissions.has('payments.record')
+  const [tab, setTab] = useState<Tab>('pending')
+  const counts = useQuery({
+    queryKey: ['proofs', 'list', 'all'],
+    queryFn: () => fetchProofList(null),
+    enabled: allowed,
+  })
+  if (!allowed) {
+    return (
+      <p className="mm-banner mm-banner--info" role="status">
+        Cette page demande la permission « Encaissements ».
+      </p>
+    )
+  }
+  const c = counts.data?.counts
+  return (
+    <div className="v3-page">
+      <div className="v3-tabs" role="tablist" aria-label="Captures">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`v3-tab${tab === t.id ? ' is-on' : ''}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+            {c && <span className="v3-tab__count">{c[t.id]}</span>}
+          </button>
+        ))}
+      </div>
+      {tab === 'pending' ? <ProofStation /> : <ProofHistory status={tab === 'all' ? null : tab} />}
+    </div>
+  )
+}
+
+const STATUS_LABEL: Record<ProofStatus, string> = {
+  pending: 'À vérifier',
+  validated: 'Validée',
+  rejected: 'Refusée',
+}
+
+/** Historique : date et heure d'envoi, client et commande (aperçus), décision et capture en grand. */
+function ProofHistory({ status }: { status: ProofStatus | null }) {
+  const q = useQuery({
+    queryKey: ['proofs', 'list', status ?? 'all'],
+    queryFn: () => fetchProofList(status),
+  })
+  const [open, setOpen] = useState<ProofRow | null>(null)
+  if (q.isPending) return <p>Chargement…</p>
+  if (q.isError)
+    return (
+      <p className="mm-banner mm-banner--error" role="alert">
+        {q.error.message}
+      </p>
+    )
+  const items = q.data.items
+  if (items.length === 0)
+    return (
+      <Card>
+        <p className="v3-done">Aucune capture ici pour le moment.</p>
+      </Card>
+    )
+  return (
+    <Card>
+      <table className="mm-table pf-table">
+        <thead>
+          <tr>
+            <th>Envoyée le</th>
+            <th>Client et commande</th>
+            <th>Moyen</th>
+            <th>Montant</th>
+            <th>État</th>
+            <th>Capture</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((p) => (
+            <tr key={p.id}>
+              <td>{dateTime(p.created_at)}</td>
+              <td>
+                <PeekLinks
+                  customerName={p.customer}
+                  customerId={p.customer_id}
+                  orderId={p.order_id}
+                  orderNumber={p.number}
+                />
+              </td>
+              <td>{METHOD_NAMES[p.method]}</td>
+              <td>{money(p.amount_fcfa)}</td>
+              <td>
+                <span className={`pf-pill pf-pill--${p.status}`}>{STATUS_LABEL[p.status]}</span>
+                {p.status === 'validated' && p.reviewed_at && (
+                  <small className="pf-note">
+                    Validée le {dateTime(p.reviewed_at)}
+                    {p.reviewed_by && ` par ${p.reviewed_by}`}
+                    {p.receipt_number && ` · reçu ${p.receipt_number}`}
+                    {p.validated_fcfa != null &&
+                      p.validated_fcfa !== p.amount_fcfa &&
+                      ` · ${money(p.validated_fcfa)} encaissés`}
+                  </small>
+                )}
+                {p.status === 'rejected' && (
+                  <small className="pf-note">
+                    {p.reviewed_at && `Refusée le ${dateTime(p.reviewed_at)}`}
+                    {p.reviewed_by && ` par ${p.reviewed_by}`}
+                    {p.reject_reason && ` · ${p.reject_reason}`}
+                  </small>
+                )}
+              </td>
+              <td>
+                {p.image_path ? (
+                  <button type="button" className="v3-link" onClick={() => setOpen(p)}>
+                    Voir la capture
+                  </button>
+                ) : (
+                  <small className="mm-muted">Capture effacée</small>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {open && <FullProof proof={open} onClose={() => setOpen(null)} />}
+    </Card>
+  )
+}
+
+function FullProof({ proof, onClose }: { proof: ProofRow; onClose: () => void }) {
+  const url = useQuery({
+    queryKey: ['proof-url', proof.image_path],
+    queryFn: () => proofUrl(proof.image_path ?? ''),
+    enabled: !!proof.image_path,
+  })
+  if (!url.data) return null
+  return (
+    <ImageViewer
+      src={url.data}
+      alt={`Capture ${METHOD_NAMES[proof.method]} de ${proof.customer} (${proof.number})`}
+      onClose={onClose}
+    />
+  )
+}
 
 /**
  * Poste de vérification des captures (maquette W3-Paiements) : la file à gauche, la capture en grand au centre, le
  * contrôle à droite. V valide au montant lu (encaissement et reçu), R ouvre le refus (motif envoyé au client) ;
  * la capture suivante s'ouvre seule.
  */
-export function CapturesPage() {
-  const { permissions } = useSession()
-  const allowed = permissions.has('payments.record')
+function ProofStation() {
   const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const proofs = useQuery({ queryKey: ['proofs'], queryFn: fetchPendingProofs, enabled: allowed })
+  const proofs = useQuery({
+    queryKey: ['proofs'],
+    queryFn: fetchPendingProofs,
+  })
   const list = proofs.data ?? []
   const current = list.find((p) => p.id === selectedId) ?? list[0]
   const review = useMutation({
@@ -40,15 +209,8 @@ export function CapturesPage() {
     },
   })
 
-  if (!allowed) {
-    return (
-      <p className="mm-banner mm-banner--info" role="status">
-        Cette page demande la permission « Encaissements ».
-      </p>
-    )
-  }
   return (
-    <div className="v3-page">
+    <>
       {message && (
         <p className="mm-banner mm-banner--success" role="status">
           {message}
@@ -86,7 +248,7 @@ export function CapturesPage() {
                   </span>
                   <span className="v3-qitem__amt">
                     <b>{money(p.amount_fcfa)}</b>
-                    <small>{shortWhen(p.created_at)}</small>
+                    <small>{dateTime(p.created_at)}</small>
                   </span>
                 </button>
               </li>
@@ -101,7 +263,7 @@ export function CapturesPage() {
           />
         </div>
       )}
-    </div>
+    </>
   )
 }
 
@@ -192,6 +354,7 @@ function Check({
           <Avatar name={proof.customer} size={40} />
           <span className="v3-grow">
             <PeekLinks customerName={proof.customer} orderId={proof.order_id} orderNumber={proof.number} />
+            <small className="mm-muted">Envoyée le {dateTime(proof.created_at)}</small>
           </span>
           <Link to={`/commandes/${proof.order_id}`} className="v3-link">
             Commande

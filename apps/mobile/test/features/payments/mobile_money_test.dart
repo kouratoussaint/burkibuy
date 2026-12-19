@@ -131,20 +131,19 @@ void main() {
 
   testWidgets('console : valider une capture au montant constaté', (tester) async {
     final repo = _Repo();
-    when(repo.pending).thenAnswer(
-      (_) async => [
-        PendingProof(
-          id: 'p1',
-          orderId: 'o1',
-          number: 'MM-000001',
-          method: 'orange_money',
-          amountFcfa: 6000,
-          customer: 'Awa Zongo',
-          balanceFcfa: 6000,
-          createdAt: DateTime(2026, 12, 16),
-        ),
-      ],
+    final pending = PendingProof(
+      id: 'p1',
+      orderId: 'o1',
+      number: 'MM-000001',
+      method: 'orange_money',
+      amountFcfa: 6000,
+      customer: 'Awa Zongo',
+      balanceFcfa: 6000,
+      createdAt: DateTime(2026, 12, 16),
     );
+    when(repo.pending).thenAnswer((_) async => [pending]);
+    when(() => repo.list(status: 'pending'))
+        .thenAnswer((_) async => (items: [pending], counts: {'all': 1, 'pending': 1, 'validated': 0, 'rejected': 0}));
     when(() => repo.review('p1', accept: true, amountFcfa: 5000)).thenAnswer((_) async => 'REC-000007');
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
@@ -169,6 +168,72 @@ void main() {
     verify(() => repo.review('p1', accept: true, amountFcfa: 5000)).called(1);
     expect(find.text('Paiement enregistré : reçu REC-000007.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2)); // libération différée du champ de saisie
+  });
+
+  testWidgets('console : toutes les captures (correction du 19/12/2026) avec client, commande, heure et vérification', (
+    tester,
+  ) async {
+    final repo = _Repo();
+    // Un seul bouchon : « À vérifier » est vide, « Toutes » renvoie l'historique.
+    when(() => repo.list(status: any(named: 'status'))).thenAnswer(
+      (inv) async => (
+        items: [
+          if (inv.namedArguments[#status] == null) ...[
+            PendingProof.fromJson({
+              'id': 'p2',
+              'order_id': 'o2',
+              'number': 'MM-000002',
+              'method': 'moov_money',
+              'amount_fcfa': 8000,
+              'customer': 'Zongo Awa',
+              'customer_id': 'c1',
+              'created_at': '2026-12-18T09:05:00Z',
+              'status': 'validated',
+              'reviewed_at': '2026-12-18T10:30:00Z',
+              'reviewed_by': 'Ouédraogo Ali',
+              'receipt_number': 'REC-000009',
+              'validated_fcfa': 8000,
+            }),
+            PendingProof.fromJson({
+              'id': 'p3',
+              'order_id': 'o3',
+              'number': 'MM-000003',
+              'method': 'orange_money',
+              'amount_fcfa': 5000,
+              'customer': 'Sawadogo Issa',
+              'created_at': '2026-12-17T08:00:00Z',
+              'status': 'rejected',
+              'reject_reason': 'Montant illisible',
+            }),
+          ],
+        ],
+        counts: {'all': 2, 'pending': 0, 'validated': 1, 'rejected': 1},
+      ),
+    );
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          mobileMoneyRepositoryProvider.overrideWithValue(repo),
+          myPermissionsProvider.overrideWith((ref) async => {'payments.record'}),
+        ],
+        child: const MaterialApp(home: AdminPaymentProofsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune capture à vérifier'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('proofs-filter-all')));
+    await tester.tap(find.byKey(const ValueKey('proofs-filter-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Toutes (2)'), findsOneWidget);
+    expect(find.text('Zongo Awa'), findsOneWidget);
+    expect(find.text('MM-000002'), findsOneWidget);
+    expect(find.text('Envoyée le 18/12/2026 à 09:05'), findsOneWidget);
+    expect(find.textContaining('Validée le 18/12/2026 à 10:30 par Ouédraogo Ali · reçu REC-000009'), findsOneWidget);
+    expect(find.textContaining('Montant illisible'), findsOneWidget);
+    expect(find.byKey(const ValueKey('validate-p2')), findsNothing);
   });
 }
 

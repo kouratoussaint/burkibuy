@@ -233,6 +233,8 @@ class _Body extends StatelessWidget {
       'refunded' => (Icons.undo, const Color(0xFFDCFCE7), MmColors.successInk, 'Points rendus'),
       'expired' => (Icons.hourglass_bottom, MmColors.surfaceMuted, MmColors.inkMuted, 'Points expirés'),
       'removed' => (Icons.remove_circle_outline, const Color(0xFFFEE2E2), MmColors.discount, 'Points retirés'),
+      'review' => (Icons.rate_review_outlined, const Color(0xFFDCFCE7), MmColors.successInk, 'Premier avis'),
+      'review_removed' => (Icons.remove_circle_outline, const Color(0xFFFEE2E2), MmColors.discount, 'Points repris'),
       _ => (Icons.tune, const Color(0xFFEDE9FE), const Color(0xFF5B21B6), 'Geste de la boutique'),
     };
     final detail = switch (h.kind) {
@@ -240,6 +242,7 @@ class _Body extends StatelessWidget {
       'used' =>
         '${_day(h.createdAt)} · ${RegExp(r'\(([^)]*)\)$').firstMatch(h.label)?.group(1) ?? h.orderNumber ?? ''}',
       'adjusted' => '${_day(h.createdAt)} · ${h.label.replaceFirst('Ajustement : ', '')}',
+      'review' || 'review_removed' => '${_day(h.createdAt)} · ${h.label}',
       _ => '${_day(h.createdAt)}${h.orderNumber != null ? ' · ${h.orderNumber}' : ''}',
     };
     return _Row(

@@ -4,8 +4,9 @@ import { Icon } from '../../ui/Icon'
 import { fcfa } from '../orders/ordersApi'
 import { adjustLoyalty, getCustomerLoyalty, parseLoyalty } from '../settings/loyalty'
 import { customerLoyaltyKey } from './loyaltyHooks'
+import { dateTime } from '../../ui/format'
 
-const day = (v: string) => new Date(v).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+const day = (v: string) => dateTime(v)
 const longDay = (v: string) => new Date(v).toLocaleDateString('fr-FR')
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 

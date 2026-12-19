@@ -4,7 +4,7 @@ import { proofUrl, METHOD_NAMES } from '../v2/v2Api'
 import { Icon } from '../../ui/Icon'
 import { ImageViewer } from '../../ui/ImageViewer'
 import { PayMethod } from '../../ui/ui'
-import { money } from '../../ui/format'
+import { dateTime, money } from '../../ui/format'
 
 export interface ReviewableProof {
   id: string
@@ -53,7 +53,7 @@ export function ProofReview({
   const [refusing, setRefusing] = useState(false)
   const [reason, setReason] = useState('')
   const value = Number(amount.replace(/\D/g, ''))
-  const ago = new Date(proof.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+  const ago = dateTime(proof.created_at)
 
   return (
     <div className="v3-proof">

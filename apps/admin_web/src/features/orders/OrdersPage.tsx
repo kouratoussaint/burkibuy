@@ -9,7 +9,7 @@ import { listCouriers, setDelivery } from '../deliveries/deliveriesApi'
 import { fetchOverview, count, reviewProof } from '../v2/v2Api'
 import { Icon } from '../../ui/Icon'
 import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
-import { money, shortWhen } from '../../ui/format'
+import { dateTime, money, shortWhen } from '../../ui/format'
 import {
   actionLabel,
   getOrder,
@@ -222,8 +222,7 @@ export function OrdersPage() {
                 { header: 'Commande', value: (o) => o.number, width: 13 },
                 {
                   header: 'Date',
-                  value: (o) =>
-                    new Date(o.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+                  value: (o) => dateTime(o.created_at),
                   width: 16,
                 },
                 { header: 'Client', value: (o) => o.customer_name ?? '', width: 22 },
@@ -347,7 +346,7 @@ export function OrdersPage() {
                 >
                   <span className="v3-orow__num">
                     <b>{o.number}</b>
-                    <small>{shortWhen(o.created_at)}</small>
+                    <small title={shortWhen(o.created_at)}>{dateTime(o.created_at)}</small>
                   </span>
                   <span className="v3-orow__cust">
                     <Avatar name={o.customer_name} size={30} />

@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_logo.dart';
@@ -172,11 +175,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
     );
   }
 
-  static String _date(DateTime d) {
-    final l = d.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(l.day)}/${two(l.month)}/${l.year}';
-  }
+  static String _date(DateTime d) => mmDateTime(d);
 }
 
 /// Bande « Photos des clients » (R2, maquette R2-M-Fiche article) : quelques vignettes, puis « +N » ; « Tout voir »

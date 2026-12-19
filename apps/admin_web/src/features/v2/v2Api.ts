@@ -51,6 +51,28 @@ export async function proofUrl(path: string): Promise<string> {
   if (error) throw new Error(toFrench(error))
   return data.signedUrl
 }
+
+/** Toutes les captures (validées, refusées, à vérifier), reliées aux commandes et aux clients (correction 19/12). */
+export const PROOF_STATUSES = ['pending', 'validated', 'rejected'] as const
+export type ProofStatus = (typeof PROOF_STATUSES)[number]
+const proofRowSchema = proofSchema.extend({
+  status: z.enum(PROOF_STATUSES),
+  reject_reason: z.string().nullable().optional().default(null),
+  reviewed_at: z.string().nullable().optional().default(null),
+  reviewed_by: z.string().nullable().optional().default(null),
+  receipt_number: z.string().nullable().optional().default(null),
+  validated_fcfa: z.number().nullable().optional().default(null),
+  customer_id: z.string().nullable().optional().default(null),
+})
+export type ProofRow = z.infer<typeof proofRowSchema>
+const proofListSchema = z.object({
+  counts: z.object({ all: z.number(), pending: z.number(), validated: z.number(), rejected: z.number() }),
+  items: z.array(proofRowSchema),
+})
+export type ProofList = z.infer<typeof proofListSchema>
+export const fetchProofList = (status: ProofStatus | null) =>
+  rpc('admin_payment_proofs', { p_status: status, p_limit: 200, p_offset: 0 }, proofListSchema)
+
 export const METHOD_NAMES = { orange_money: 'Orange Money', moov_money: 'Moov Money' } as const
 
 // --- Retours ---------------------------------------------------------------------------------------------

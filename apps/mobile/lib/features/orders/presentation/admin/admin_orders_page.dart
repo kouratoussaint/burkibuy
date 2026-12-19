@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../../core/format/date_time.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -359,11 +361,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
 
   void _toggle(String id) => _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
 
-  static String _date(DateTime d) {
-    final l = d.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
-  }
+  static String _date(DateTime d) => mmDateTime(d);
 }
 
 /// Glisser vers la droite pour confirmer une commande reçue (lot 10.6) ; la ligne reste en place et la liste se

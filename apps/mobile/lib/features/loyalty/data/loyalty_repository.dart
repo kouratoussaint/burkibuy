@@ -29,6 +29,8 @@ class LoyaltyConfig {
     this.expiryMonths = 12,
     this.noticeDays = 30,
     this.withPromo = false,
+    this.reviewOn = true,
+    this.reviewPoints = 2,
   });
 
   factory LoyaltyConfig.fromJson(Map<String, dynamic>? j) {
@@ -63,6 +65,8 @@ class LoyaltyConfig {
       expiryMonths: n('expiry_months', d.expiryMonths),
       noticeDays: n('notice_days', d.noticeDays),
       withPromo: b('with_promo', d.withPromo),
+      reviewOn: b('review_on', d.reviewOn),
+      reviewPoints: n('review_points', d.reviewPoints),
     );
   }
 
@@ -86,6 +90,8 @@ class LoyaltyConfig {
     'expiry_months': expiryMonths,
     'notice_days': noticeDays,
     'with_promo': withPromo,
+    'review_on': reviewOn,
+    'review_points': reviewPoints,
   };
 
   final bool enabled;
@@ -105,6 +111,10 @@ class LoyaltyConfig {
   final int expiryMonths;
   final int noticeDays;
   final bool withPromo;
+
+  /// Premier avis publié sur une commande (correction du 19/12/2026) : points une fois par commande.
+  final bool reviewOn;
+  final int reviewPoints;
 
   bool get valueMode => mode != 'tiers';
 

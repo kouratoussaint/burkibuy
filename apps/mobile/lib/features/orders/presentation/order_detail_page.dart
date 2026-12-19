@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -47,12 +50,8 @@ Uri whatsappLink(String e164, String orderNumber) => Uri.https('wa.me', '/${e164
   'text': 'Bonjour MON MOOD., je vous contacte au sujet de ma commande $orderNumber.',
 });
 
-String _date(DateTime d, {bool time = false}) {
-  final l = d.toLocal();
-  String two(int v) => v.toString().padLeft(2, '0');
-  final day = '${two(l.day)}/${two(l.month)}/${l.year}';
-  return time ? '$day à ${two(l.hour)} h ${two(l.minute)}' : day;
-}
+/// Date et heure (correction du 19/12/2026 : l'heure partout).
+String _date(DateTime d, {bool time = true}) => time ? mmDateTime(d) : mmDate(d);
 
 /// Suivi d'une commande (lot 6.5) : frise, historique, articles, remise, totaux ;
 /// annulation et demande de modification quand le serveur les permet (M6 en réglage).
@@ -296,7 +295,7 @@ class _OrderView extends ConsumerWidget {
                       dimension: 56,
                       child: ColoredBox(
                         color: MmColors.surfaceMuted,
-                        child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160),
+                        child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160, zoomTitle: i.title),
                       ),
                     ),
                   ),

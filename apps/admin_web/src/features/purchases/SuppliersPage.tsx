@@ -18,10 +18,11 @@ import {
   type Supplier,
   type SupplierInput,
 } from './purchasesApi'
+import { dateTime } from '../../ui/format'
 
 const PERIODS = { q: '3 derniers mois', y: 'Cette année', all: 'Tout' } as const
 type PeriodKey = keyof typeof PERIODS
-const shortDate = (s: string) => new Date(s).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+const shortDate = (s: string) => dateTime(s)
 
 function periodFrom(p: PeriodKey): string | null {
   const t = new Date()

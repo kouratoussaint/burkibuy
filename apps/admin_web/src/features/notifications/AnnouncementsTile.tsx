@@ -8,8 +8,9 @@ import {
   previewAnnouncement,
   sendAnnouncement,
 } from './announcementsApi'
+import { dateTime } from '../../ui/format'
 
-const at = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+const at = (v: string) => dateTime(v)
 
 /** Notifications › Annonces aux clients (lot C5). */
 export function AnnouncementsTile() {

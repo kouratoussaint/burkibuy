@@ -21,6 +21,7 @@ import {
   SORT_LABELS,
   type CustomerRow,
 } from './customersApi'
+import { dateTime } from '../../ui/format'
 
 const statusLabel = (s: string) => STATUS_LABELS[s as OrderStatus] ?? s
 
@@ -73,8 +74,7 @@ export function CustomersPage() {
                 { header: 'E-mail', value: (c) => c.email ?? '', width: 26 },
                 {
                   header: 'Client depuis',
-                  value: (c) =>
-                    ((iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : ''))(c.created_at),
+                  value: (c) => (c.created_at ? dateTime(c.created_at) : ''),
                   width: 13,
                 },
                 { header: 'Commandes', value: (c) => c.orders_count, width: 11 },
@@ -83,8 +83,7 @@ export function CustomersPage() {
                 { header: 'Reste (FCFA)', value: (c) => c.balance_fcfa, money: true, width: 14 },
                 {
                   header: 'Dernière commande',
-                  value: (c) =>
-                    ((iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : ''))(c.last_order_at),
+                  value: (c) => (c.last_order_at ? dateTime(c.last_order_at) : ''),
                   width: 16,
                 },
               ],

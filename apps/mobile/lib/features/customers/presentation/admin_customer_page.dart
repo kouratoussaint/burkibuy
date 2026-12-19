@@ -1,4 +1,5 @@
 import '../../admin/data/client_email_repository.dart' show customerEmailsProvider;
+import '../../../core/format/date_time.dart';
 import 'customer_emails_tile.dart';
 import 'customer_notes_tile.dart';
 import '../data/customer_notes_repository.dart' show customerNotesProvider;
@@ -388,7 +389,7 @@ class _OrdersCard extends StatelessWidget {
                       ),
                       Text(
                         [
-                          shortDate(o.createdAt),
+                          mmDateTime(o.createdAt),
                           '${o.articles} article${o.articles > 1 ? 's' : ''}',
                           if (o.status != 'cancelled' && o.paidFcfa < o.totalFcfa)
                             'reste ${fcfa(o.totalFcfa - o.paidFcfa)}',

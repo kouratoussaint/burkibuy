@@ -13,6 +13,7 @@ vi.mock('../../app/session-context', () => ({
 }))
 const api = vi.hoisted(() => ({
   fetchPendingProofs: vi.fn(),
+  fetchProofList: vi.fn(),
   reviewProof: vi.fn(),
   proofUrl: vi.fn(),
   fetchOpenReturns: vi.fn(),
@@ -37,6 +38,67 @@ describe('Console Web v2 (lot 10.8)', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
+    api.fetchProofList.mockResolvedValue({ counts: { all: 0, pending: 0, validated: 0, rejected: 0 }, items: [] })
+  })
+
+  it('captures : toutes les captures, avec client, commande, date et heure (correction du 19/12/2026)', async () => {
+    permissions.add('payments.record')
+    api.fetchPendingProofs.mockResolvedValue([])
+    api.proofUrl.mockResolvedValue('https://exemple.test/capture.jpg')
+    const base = {
+      order_id: 'o2',
+      number: 'MM-000002',
+      method: 'moov_money' as const,
+      amount_fcfa: 5000,
+      customer: 'Zongo Awa',
+      customer_id: 'c2',
+      balance_fcfa: 0,
+    }
+    api.fetchProofList.mockImplementation(async (status: string | null) => ({
+      counts: { all: 2, pending: 0, validated: 1, rejected: 1 },
+      items:
+        status === 'pending'
+          ? []
+          : [
+              {
+                ...base,
+                id: 'p2',
+                status: 'validated',
+                image_path: 'o2/p2.jpg',
+                created_at: new Date(2026, 11, 18, 9, 5).toISOString(),
+                reviewed_at: new Date(2026, 11, 18, 10, 30).toISOString(),
+                reviewed_by: 'Ouédraogo Ali',
+                receipt_number: 'REC-000009',
+                validated_fcfa: 5000,
+                reject_reason: null,
+              },
+              {
+                ...base,
+                id: 'p3',
+                status: 'rejected',
+                image_path: null,
+                created_at: new Date(2026, 11, 17, 8, 0).toISOString(),
+                reviewed_at: new Date(2026, 11, 17, 8, 45).toISOString(),
+                reviewed_by: 'Ouédraogo Ali',
+                receipt_number: null,
+                validated_fcfa: null,
+                reject_reason: 'Montant illisible',
+              },
+            ],
+    }))
+    wrap(<CapturesPage />)
+    expect(await screen.findByText('Aucune capture à vérifier. Les nouvelles arrivent ici et dans le compteur du menu.')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('tab', { name: /Toutes/ }))
+    expect(await screen.findByText('18/12/2026 à 09:05')).toBeTruthy()
+    expect(api.fetchProofList).toHaveBeenCalledWith(null)
+    expect(screen.getAllByRole('button', { name: /Zongo Awa/ }).length).toBe(2)
+    expect(screen.getByText(/Validée le 18\/12\/2026 à 10:30 par Ouédraogo Ali · reçu REC-000009/)).toBeTruthy()
+    expect(screen.getByText(/Montant illisible/)).toBeTruthy()
+    expect(screen.getByText('Capture effacée')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Voir la capture' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: /Refusées/ }))
+    await waitFor(() => expect(api.fetchProofList).toHaveBeenCalledWith('rejected'))
   })
 
   it('captures : validation au montant constaté', async () => {

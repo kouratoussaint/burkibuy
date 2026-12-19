@@ -57,6 +57,19 @@ const homeShopTab = 1;
 class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
   DateTime? _lastBack;
+
+  /// Onglets quittés par un raccourci du contenu (« Mes commandes » du Compte, « Voir la boutique »…) : le bouton
+  /// Retour y revient, au lieu de l'Accueil. Un appui sur la barre du bas efface cet historique.
+  final _history = <int>[];
+
+  void _goTab(int tab) {
+    if (tab == _tab) return;
+    setState(() {
+      _history.add(_tab);
+      _tab = tab;
+    });
+  }
+
   bool _reminderShown = false;
   bool _termsShown = false;
 
@@ -124,10 +137,14 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
               ? ShopFilter(categoryId: r.categoryId, sort: filter.sort)
               : filter.copyWith(query: r.query, categoryId: () => null),
         );
-    setState(() => _tab = 1);
+    _goTab(1);
   }
 
   void _onBack() {
+    if (_history.isNotEmpty) {
+      setState(() => _tab = _history.removeLast());
+      return;
+    }
     if (_tab != 0) {
       setState(() => _tab = 0);
       return;
@@ -145,7 +162,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   Widget build(BuildContext context) {
     ref.listen(homeTabRequestProvider, (_, tab) {
       if (tab == null) return;
-      setState(() => _tab = tab);
+      _goTab(tab);
       ref.read(homeTabRequestProvider.notifier).clear();
     });
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
@@ -159,28 +176,28 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       0 => HomeTab(
         onOpenShop: (categoryId) {
           ref.read(shopFilterProvider.notifier).set(ShopFilter(categoryId: categoryId));
-          setState(() => _tab = 1);
+          _goTab(1);
         },
         onOpenShopFilter: (filter) {
           ref.read(shopFilterProvider.notifier).set(filter);
-          setState(() => _tab = 1);
+          _goTab(1);
         },
         onSearch: _openSearch,
         onCreate: () {
-          setState(() => _tab = 1);
+          _goTab(1);
           if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
       1 => ShopTab(onSearch: _openSearch),
       2 => CreateTab(
         onCreateFree: () {
-          setState(() => _tab = 1);
+          _goTab(1);
           MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      3 => CartView(title: 'Panier', onBrowse: () => setState(() => _tab = 1)),
+      3 => CartView(title: 'Panier', onBrowse: () => _goTab(1)),
       4 => const _OrdersTab(),
-      _ => _ProfileTab(onOpenOrders: () => setState(() => _tab = homeOrdersTab)),
+      _ => _ProfileTab(onOpenOrders: () => _goTab(homeOrdersTab)),
     };
 
     final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
@@ -207,7 +224,10 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
               ),
           ],
           selectedIndex: visible.indexOf(_tab),
-          onSelected: (i) => setState(() => _tab = visible[i]),
+          onSelected: (i) => setState(() {
+            _history.clear();
+            _tab = visible[i];
+          }),
         ),
       ),
     );

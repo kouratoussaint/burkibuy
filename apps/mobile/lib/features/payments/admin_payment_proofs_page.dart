@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/feedback/feedback.dart';
+import '../../core/format/date_time.dart';
 
 import '../../core/supabase/providers.dart';
 import '../../design_system/components/mm_banner.dart';
@@ -22,27 +23,40 @@ final proofImageUrlProvider = FutureProvider.autoDispose.family<String?, String>
   }
 });
 
-/// Console · captures de paiement à vérifier (lot 10.5, maquette ADM-M-Capture) : capture en grand, montant,
-/// commande ; valider (au montant constaté, reçu émis) ou refuser (motif envoyé au client).
-class AdminPaymentProofsPage extends ConsumerWidget {
+/// Console · captures de paiement (lot 10.5, maquette ADM-M-Capture ; correction du 19/12/2026 : toutes les
+/// captures, pas seulement celles à vérifier). « À vérifier » : capture en grand, valider (au montant constaté, reçu
+/// émis) ou refuser (motif envoyé au client). Les autres filtres gardent la trace : client et commande (aperçus),
+/// dates et heures, vérification, reçu ou motif.
+class AdminPaymentProofsPage extends ConsumerStatefulWidget {
   const AdminPaymentProofsPage({super.key});
 
   static const route = '/admin/captures';
 
-  Future<void> _validate(BuildContext context, WidgetRef ref, PendingProof p) => validateProof(
+  @override
+  ConsumerState<AdminPaymentProofsPage> createState() => _AdminPaymentProofsPageState();
+}
+
+class _AdminPaymentProofsPageState extends ConsumerState<AdminPaymentProofsPage> {
+  /// pending (par défaut), validated, rejected, ou null : toutes.
+  String? _status = 'pending';
+
+  void _refresh() => ref
+    ..invalidate(pendingProofsProvider)
+    ..invalidate(proofListProvider);
+
+  Future<void> _validate(PendingProof p) => validateProof(
     context,
     ref,
     proofId: p.id,
     subtitle: 'Commande ${p.number} · ${p.customer}',
     declaredFcfa: p.amountFcfa,
-    onDone: () => ref.invalidate(pendingProofsProvider),
+    onDone: _refresh,
   );
 
-  Future<void> _reject(BuildContext context, WidgetRef ref, PendingProof p) =>
-      rejectProof(context, ref, proofId: p.id, onDone: () => ref.invalidate(pendingProofsProvider));
+  Future<void> _reject(PendingProof p) => rejectProof(context, ref, proofId: p.id, onDone: _refresh);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     if (!perms.contains('payments.record')) {
       return Scaffold(
@@ -54,112 +68,196 @@ class AdminPaymentProofsPage extends ConsumerWidget {
         ),
       );
     }
-    final pending = ref.watch(pendingProofsProvider);
+    final list = ref.watch(proofListProvider(_status));
+    final counts = list.value?.counts ?? const <String, int>{};
+    String label(String text, String key) => counts[key] == null ? text : '$text (${counts[key]})';
     return Scaffold(
       backgroundColor: MmColors.background,
-      appBar: AppBar(title: const Text('Captures à vérifier')),
+      appBar: AppBar(title: const Text('Captures de paiement')),
       body: RefreshIndicator(
         color: MmColors.primary,
-        onRefresh: () => ref.refresh(pendingProofsProvider.future),
-        child: switch (pending) {
-          AsyncError(:final error) when pending.value == null => ListView(
-            children: [
-              MmErrorState(
+        onRefresh: () => ref.refresh(proofListProvider(_status).future),
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 6,
+                children: [
+                  for (final (code, text, key) in [
+                    ('pending', 'À vérifier', 'pending'),
+                    ('validated', 'Validées', 'validated'),
+                    ('rejected', 'Refusées', 'rejected'),
+                    (null, 'Toutes', 'all'),
+                  ])
+                    ChoiceChip(
+                      key: ValueKey('proofs-filter-${code ?? 'all'}'),
+                      label: Text(label(text, key)),
+                      selected: _status == code,
+                      showCheckmark: false,
+                      selectedColor: MmColors.ink,
+                      labelStyle: TextStyle(
+                        color: _status == code ? Colors.white : MmColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (_) => setState(() => _status = code),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            switch (list) {
+              AsyncError(:final error) when list.value == null => MmErrorState(
                 message: mmErrorMessage(error, 'Chargement impossible.'),
                 offline: mmIsOffline(error),
-                onRetry: () => ref.invalidate(pendingProofsProvider),
+                onRetry: () => ref.invalidate(proofListProvider(_status)),
               ),
-            ],
-          ),
-          _ when pending.value == null => const MmListSkeleton(rows: 3),
-          _ when pending.value!.isEmpty => ListView(
-            children: const [
-              MmEmptyState(
+              _ when list.value == null => const MmListSkeleton(rows: 3),
+              _ when list.value!.items.isEmpty => MmEmptyState(
                 icon: Icons.task_alt,
-                title: 'Aucune capture à vérifier',
+                title: _status == 'pending' ? 'Aucune capture à vérifier' : 'Aucune capture',
                 message: 'Les captures envoyées par les clients apparaissent ici.',
               ),
-            ],
-          ),
-          _ => ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              for (final p in pending.value!)
-                Card(
-                  color: MmColors.tile,
-                  elevation: 0,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 10,
-                      children: [
-                        Row(
-                          children: [
-                            MobileMoneyLogo(code: p.method, size: 32),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                p.method == 'orange_money' ? 'Orange Money' : 'Moov Money',
-                                style: const TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                            Text(
-                              '${mmAmount(p.amountFcfa)} FCFA',
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                            ),
-                          ],
-                        ),
-                        PeekLinks(
-                          key: ValueKey('peek-proof-${p.id}'),
-                          customerName: p.customer,
-                          orderId: p.orderId,
-                          orderNumber: p.number,
-                          trailing: Text(
-                            'reste ${mmAmount(p.balanceFcfa)} F',
-                            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                          ),
-                        ),
-                        if (p.imagePath != null) ProofImage(path: p.imagePath!),
-                        Row(
-                          spacing: 8,
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                key: ValueKey('reject-${p.id}'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: MmColors.error,
-                                  minimumSize: const Size.fromHeight(48),
-                                  shape: const StadiumBorder(),
-                                ),
-                                onPressed: () => _reject(context, ref, p),
-                                child: const Text('Refuser'),
-                              ),
-                            ),
-                            Expanded(
-                              child: FilledButton(
-                                key: ValueKey('validate-${p.id}'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: MmColors.success,
-                                  foregroundColor: MmColors.ink,
-                                  minimumSize: const Size.fromHeight(48),
-                                  shape: const StadiumBorder(),
-                                ),
-                                onPressed: () => _validate(context, ref, p),
-                                child: const Text('Valider', style: TextStyle(fontWeight: FontWeight.w700)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+              _ => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final p in list.value!.items) _ProofCard(proof: p, onValidate: _validate, onReject: _reject),
+                ],
+              ),
+            },
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProofCard extends StatelessWidget {
+  const _ProofCard({required this.proof, required this.onValidate, required this.onReject});
+
+  final PendingProof proof;
+  final void Function(PendingProof) onValidate;
+  final void Function(PendingProof) onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = proof;
+    const muted = TextStyle(fontSize: 12.5, color: MmColors.inkMuted);
+    final (pill, kind) = switch (p.status) {
+      'validated' => ('Validée', MmPillKind.ok),
+      'rejected' => ('Refusée', MmPillKind.bad),
+      _ => ('À vérifier', MmPillKind.warn),
+    };
+    return Card(
+      key: ValueKey('proof-${p.id}'),
+      color: MmColors.tile,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Row(
+              children: [
+                MobileMoneyLogo(code: p.method, size: 32),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.method == 'orange_money' ? 'Orange Money' : 'Moov Money',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text('Envoyée le ${mmDateTime(p.createdAt)}', style: muted),
+                    ],
                   ),
                 ),
-            ],
-          ),
-        },
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${mmAmount(p.amountFcfa)} FCFA',
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                    MmStatusPill(label: pill, kind: kind),
+                  ],
+                ),
+              ],
+            ),
+            PeekLinks(
+              key: ValueKey('peek-proof-${p.id}'),
+              customerName: p.customer,
+              customerId: p.customerId,
+              orderId: p.orderId,
+              orderNumber: p.number,
+              trailing: p.pending
+                  ? Text(
+                      'reste ${mmAmount(p.balanceFcfa)} F',
+                      style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                    )
+                  : null,
+            ),
+            if (p.status == 'validated')
+              Text(
+                [
+                  'Validée${p.reviewedAt == null ? '' : ' le ${mmDateTime(p.reviewedAt!)}'}'
+                      '${p.reviewedBy == null ? '' : ' par ${p.reviewedBy}'}',
+                  if (p.receiptNumber != null) 'reçu ${p.receiptNumber}',
+                  if (p.validatedFcfa != null && p.validatedFcfa != p.amountFcfa)
+                    'montant constaté ${mmAmount(p.validatedFcfa!)} FCFA',
+                ].join(' · '),
+                key: ValueKey('proof-review-${p.id}'),
+                style: muted,
+              ),
+            if (p.status == 'rejected')
+              Text(
+                'Refusée${p.reviewedAt == null ? '' : ' le ${mmDateTime(p.reviewedAt!)}'}'
+                '${p.reviewedBy == null ? '' : ' par ${p.reviewedBy}'} : ${p.rejectReason ?? ''}',
+                key: ValueKey('proof-review-${p.id}'),
+                style: muted,
+              ),
+            if (p.imagePath != null)
+              ProofImage(path: p.imagePath!, height: p.pending ? 260 : 140)
+            else
+              const Text('Capture effacée (délai de conservation).', style: muted),
+            if (p.pending)
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: ValueKey('reject-${p.id}'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: MmColors.error,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => onReject(p),
+                      child: const Text('Refuser'),
+                    ),
+                  ),
+                  Expanded(
+                    child: FilledButton(
+                      key: ValueKey('validate-${p.id}'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MmColors.success,
+                        foregroundColor: MmColors.ink,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => onValidate(p),
+                      child: const Text('Valider', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

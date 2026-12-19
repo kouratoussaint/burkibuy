@@ -108,6 +108,7 @@ class _ItemEditSheetState extends ConsumerState<ItemEditSheet> {
                       child: CatalogImage(
                         path: p.imagesFor(variant?.id).firstOrNull?.path ?? p.thumbPath,
                         decodeWidth: 160,
+                        zoomTitle: p.name,
                       ),
                     ),
                   ),
