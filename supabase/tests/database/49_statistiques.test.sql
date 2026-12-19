@@ -82,7 +82,10 @@ select is((select r -> 'top_products' -> 0 ->> 'name' from s), 'T-shirt', 'meill
 select is((select jsonb_array_length(r -> 'series') from s), 7, 'une valeur par jour sur 7 jours');
 select is((select r -> 'previous' ->> 'orders' from s), '0', 'période précédente');
 select is((select (r -> 'stock_alerts' ->> 'count')::int from s), 1, 'alertes de stock (casquette sous son seuil)');
-select is((select jsonb_array_length(public.admin_stats(current_date - 60, current_date, 'week') -> 'series')), 10,
+-- Le nombre de semaines touchées par 61 jours (9 ou 10) dépend du jour de la semaine : il est calculé.
+select is((select jsonb_array_length(public.admin_stats(current_date - 60, current_date, 'week') -> 'series')),
+  (select count(distinct date_trunc('week', d))::int
+     from generate_series(current_date - 60, current_date, interval '1 day') d),
   'regroupement par semaine');
 reset role;
 

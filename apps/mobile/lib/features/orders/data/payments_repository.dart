@@ -5,19 +5,32 @@ import 'orders_repository.dart';
 
 /// Encaissement du journal de caisse (lot 8.3).
 class JournalEntry {
-  const JournalEntry({required this.payment, required this.orderId, required this.orderNumber, this.note});
+  const JournalEntry({
+    required this.payment,
+    required this.orderId,
+    required this.orderNumber,
+    this.note,
+    this.customerId,
+    this.customerName,
+  });
 
   factory JournalEntry.fromJson(Map<String, dynamic> j) => JournalEntry(
     payment: PaymentView.fromJson(j),
     orderId: j['order_id'] as String,
     orderNumber: j['order_number'] as String,
     note: j['note'] as String?,
+    customerId: j['customer_id'] as String?,
+    customerName: j['customer_name'] as String?,
   );
 
   final PaymentView payment;
   final String orderId;
   final String orderNumber;
   final String? note;
+
+  /// Client de la commande (R1) : nom affiché par l'aperçu (D106).
+  final String? customerId;
+  final String? customerName;
 }
 
 typedef Journal = ({List<JournalEntry> items, int totalFcfa, Map<PaymentMethod, int> byMethod, bool canVoid});

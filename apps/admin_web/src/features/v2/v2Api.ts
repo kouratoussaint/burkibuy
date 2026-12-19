@@ -64,6 +64,8 @@ const returnSchema = z.object({
   staff_note: z.string().nullable(),
   created_at: z.string(),
   orders: z.object({ number: z.string() }).nullable(),
+  customer_id: z.string().nullable().optional(),
+  customer_name: z.string().nullable().optional(),
 })
 export type ReturnRequest = z.infer<typeof returnSchema>
 export const RETURN_REASONS = {
@@ -71,15 +73,8 @@ export const RETURN_REASONS = {
   not_conforming: 'Non conforme',
   size: 'Taille qui ne convient pas',
 } as const
-export async function fetchOpenReturns(): Promise<ReturnRequest[]> {
-  const { data, error } = await supabase
-    .from('return_requests')
-    .select('id, order_id, reason, wish, description, status, staff_note, created_at, orders(number)')
-    .in('status', ['pending', 'accepted'])
-    .order('created_at')
-  if (error) throw new Error(toFrench(error))
-  return z.array(returnSchema).parse(data)
-}
+/** Retours à traiter, avec la commande et le client (`admin_open_returns`, lot R1). */
+export const fetchOpenReturns = () => rpc('admin_open_returns', undefined, z.array(returnSchema))
 export const decideReturn = (id: string, status: 'accepted' | 'rejected' | 'closed', note?: string) =>
   rpc('decide_return_request', { p_id: id, p_status: status, p_note: note ?? null }, z.unknown())
 

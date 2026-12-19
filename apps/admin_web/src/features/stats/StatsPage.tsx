@@ -7,6 +7,7 @@ import { ExportMenu } from '../../ui/ExportMenu'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Avatar, Card, CardTitle, Chip, PayMethod } from '../../ui/ui'
 import { fetchConsoleHeader } from '../v2/v2Api'
+import { CustomerPeek, PeekLinks } from '../peek/Peek'
 import { usePublicSettings } from '../../lib/publicSettings'
 import { getOrdersReport, reportToCsv } from '../dashboard/dashboardApi'
 import { STATUS_LABELS, type OrderStatus } from '../orders/ordersApi'
@@ -899,7 +900,7 @@ function TopCustomers({ s, limit = 5 }: { s: Stats; limit?: number }) {
         <div key={t.id} className="st-person">
           <Avatar name={t.name} size={30} />
           <span className="v3-grow st-person__inline">
-            <b>{t.name}</b> <small>· {t.orders} cmd</small>
+            <CustomerPeek name={t.name} customerId={t.id} /> <small>· {t.orders} cmd</small>
           </span>
           {s.can_finance && <b>{fcfa(t.amount_fcfa)}</b>}
         </div>
@@ -1036,7 +1037,7 @@ function CustomersTab({ s }: { s: Stats }) {
                 <div key={t.id} className="st-person">
                   <Avatar name={t.name} size={30} />
                   <span className="v3-grow">
-                    <b>{t.name}</b>
+                    <CustomerPeek name={t.name} customerId={t.id} />
                     <small>
                       dernière commande il y a {t.days} jours · {t.orders} cmd
                     </small>
@@ -1066,16 +1067,14 @@ function CustomersTab({ s }: { s: Stats }) {
           ) : (
             <div className="st-people">
               {s.dues.map((d) => (
-                <Link key={d.order_id} to={`/commandes/${d.order_id}`} className="st-person st-person--link">
+                <div key={d.order_id} className="st-person">
                   <Avatar name={d.name} size={30} />
                   <span className="v3-grow">
-                    <b>{d.name}</b>
-                    <small>
-                      {d.number} · {(STATUS_LABELS[d.status as OrderStatus] ?? d.status).toLowerCase()}
-                    </small>
+                    <PeekLinks customerName={d.name} orderId={d.order_id} orderNumber={d.number} />
+                    <small>{(STATUS_LABELS[d.status as OrderStatus] ?? d.status).toLowerCase()}</small>
                   </span>
                   <b>{fcfa(d.balance_fcfa)}</b>
-                </Link>
+                </div>
               ))}
             </div>
           )}

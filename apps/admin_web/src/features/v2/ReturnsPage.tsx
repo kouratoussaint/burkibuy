@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
+import { PeekLinks } from '../peek/Peek'
 import { decideReturn, fetchOpenReturns, RETURN_REASONS, type ReturnRequest } from './v2Api'
 
 /** Demandes de retour (lot 10.8) : accepter avec consigne, refuser avec raison, clôturer. */
@@ -37,7 +38,7 @@ export function ReturnsPage() {
         <table className="mm-table">
           <thead>
             <tr>
-              <th>Commande</th>
+              <th>Commande et client</th>
               <th>Motif</th>
               <th>Souhait</th>
               <th>Précisions</th>
@@ -48,7 +49,14 @@ export function ReturnsPage() {
           <tbody>
             {returns.data?.map((r) => (
               <tr key={r.id}>
-                <td>{r.orders?.number}</td>
+                <td>
+                  <PeekLinks
+                    customerName={r.customer_name}
+                    customerId={r.customer_id}
+                    orderId={r.order_id}
+                    orderNumber={r.orders?.number}
+                  />
+                </td>
                 <td>{RETURN_REASONS[r.reason]}</td>
                 <td>{r.wish === 'exchange' ? 'Échange' : 'Remboursement'}</td>
                 <td>{r.description ?? '—'}</td>

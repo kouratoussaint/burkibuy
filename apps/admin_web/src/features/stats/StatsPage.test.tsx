@@ -119,7 +119,8 @@ describe('Statistiques v6', () => {
     expect(await screen.findByText('Taux de réachat')).toBeTruthy()
     expect(screen.getByText('50 %')).toBeTruthy()
     expect(screen.getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/22670000003')
-    expect(screen.getByRole('link', { name: /Kaboré Ousmane/ }).getAttribute('href')).toBe('/commandes/o1')
+    // Reste à payer : aperçus client et commande (lot R1) au lieu d'un lien vers la commande.
+    expect(screen.getByRole('button', { name: /Kaboré Ousmane/ })).toBeTruthy()
   })
 
   it('Rapport : titre construit sur les chiffres, PDF téléchargeable', async () => {
