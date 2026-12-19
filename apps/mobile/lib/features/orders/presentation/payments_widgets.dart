@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/feedback/feedback.dart';
+
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -90,6 +92,7 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
             reference: _reference.text.trim().isEmpty ? null : _reference.text.trim(),
             note: _note.text.trim().isEmpty ? null : _note.text.trim(),
           );
+      ref.read(feedbackProvider).fire(MmSound.cash, MmHaptic.success);
       if (mounted) Navigator.pop(context, receipt);
     } on CatalogFailure catch (e) {
       setState(() => _error = e.message);

@@ -60,6 +60,7 @@ dependencies:
   share_plus: ^13.3.1
   archive: ^4.7.1
   printing: ^5.15.1
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -88,6 +89,8 @@ flutter:
     - assets/models_3d/
     # Textes juridiques (lot 9.3), générés depuis docs/legal par scripts/generate-legal.mjs.
     - assets/legal/
+    # Sons de l'application (D108), synthétisés par scripts/generate-sounds.py.
+    - assets/sounds/
 
   # Polices du Design System (licence SIL Open Font License, voir assets/fonts/OFL-*.txt)
   fonts:

@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/legal/legal_page.dart';
+import '../feedback/feedback.dart';
+import '../../design_system/components/mm_motion.dart';
+import '../../features/profile/presentation/account_tab.dart';
 import '../../features/legal/admin/admin_legal_pages.dart';
 import '../../features/legal/terms_update_page.dart';
 import '../../features/promotions/admin_promotions_page.dart';
@@ -213,8 +216,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: ProductPage.route,
-        builder: (_, state) =>
-            ProductPage(productId: state.pathParameters['id']!, templateId: state.uri.queryParameters['modele']),
+        // Transition « Agrandissement » depuis la carte touchée (D109).
+        pageBuilder: (context, state) => MmExpandPage<void>(
+          key: state.pageKey,
+          name: state.name,
+          from: MmOpenFrom.take(),
+          animate: ProviderScope.containerOf(context, listen: false).read(feedbackPrefsProvider).animations,
+          child: ProductPage(productId: state.pathParameters['id']!, templateId: state.uri.queryParameters['modele']),
+        ),
       ),
       GoRoute(path: FavoritesPage.route, builder: (_, _) => const FavoritesPage()),
       GoRoute(path: CreditsPage.route, builder: (_, _) => const CreditsPage()),
@@ -232,6 +241,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           return AdminPrintPage(ids: e?.ids, kind: e?.kind ?? PrintKind.slips);
         },
       ),
+      GoRoute(path: AccountSettingsPage.route, builder: (_, _) => const AccountSettingsPage()),
+      GoRoute(path: FeedbackSettingsPage.route, builder: (_, _) => const FeedbackSettingsPage()),
+      GoRoute(path: MyReturnsPage.route, builder: (_, _) => const MyReturnsPage()),
       GoRoute(path: AdminLegalPage.route, builder: (_, _) => const AdminLegalPage()),
       GoRoute(
         path: AdminLegalEditPage.route,

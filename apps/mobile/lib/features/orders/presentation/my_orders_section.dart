@@ -37,6 +37,25 @@ const orderStages = <(String, String, Set<String>?)>[
   ('done', 'Terminées', {'closed', 'cancelled', 'returned'}),
 ];
 
+/// Commande à payer : ni annulée, ni retournée, ni close, payée en partie ou pas du tout (« Mon compte », D109).
+bool orderToPay(OrderSummary o) =>
+    !const {'cancelled', 'returned', 'closed'}.contains(o.status) && o.paidFcfa < o.totalFcfa;
+
+/// Commande livrée ou retirée dont l'article n'a pas encore d'avis.
+bool orderToReview(OrderSummary o) => const {'delivered', 'collected'}.contains(o.status) && !o.reviewed;
+
+/// Étape demandée depuis « Mon compte » (appui sur « À payer », « En livraison »…), lue par l'onglet Commandes.
+class OrderStageRequest extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void open(String stage) => state = stage;
+
+  void clear() => state = null;
+}
+
+final orderStageRequestProvider = NotifierProvider<OrderStageRequest, String?>(OrderStageRequest.new);
+
 class MyOrdersSection extends ConsumerStatefulWidget {
   const MyOrdersSection({super.key});
 
@@ -45,12 +64,25 @@ class MyOrdersSection extends ConsumerStatefulWidget {
 }
 
 class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
-  String _stage = 'all';
+  late String _stage = ref.read(orderStageRequestProvider) ?? 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(orderStageRequestProvider) != null) {
+      Future.microtask(() => ref.read(orderStageRequestProvider.notifier).clear());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final orders = ref.watch(myOrdersProvider);
+    ref.listen(orderStageRequestProvider, (_, s) {
+      if (s == null) return;
+      setState(() => _stage = s);
+      ref.read(orderStageRequestProvider.notifier).clear();
+    });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -75,7 +107,31 @@ class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
                 child: Row(
                   spacing: MmSpace.s2,
                   children: [
-                    for (final (code, label, statuses) in orderStages)
+                    for (final (code, label, statuses) in orderStages.take(1))
+                      ChoiceChip(
+                        key: ValueKey('stage-$code'),
+                        label: Text(
+                          statuses == null
+                              ? label
+                              : '$label (${value.where((o) => statuses.contains(o.status)).length})',
+                        ),
+                        selected: _stage == code,
+                        showCheckmark: false,
+                        selectedColor: MmColors.ink,
+                        labelStyle: TextStyle(color: _stage == code ? Colors.white : MmColors.ink),
+                        onSelected: (_) => setState(() => _stage = code),
+                      ),
+                    if (_stage == 'topay' || value.any(orderToPay))
+                      ChoiceChip(
+                        key: const ValueKey('stage-topay'),
+                        label: Text('À payer (${value.where(orderToPay).length})'),
+                        selected: _stage == 'topay',
+                        showCheckmark: false,
+                        selectedColor: MmColors.ink,
+                        labelStyle: TextStyle(color: _stage == 'topay' ? Colors.white : MmColors.ink),
+                        onSelected: (_) => setState(() => _stage = 'topay'),
+                      ),
+                    for (final (code, label, statuses) in orderStages.skip(1))
                       ChoiceChip(
                         key: ValueKey('stage-$code'),
                         label: Text(
@@ -105,6 +161,7 @@ class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
   }
 
   bool _inStage(OrderSummary o) {
+    if (_stage == 'topay') return orderToPay(o);
     final statuses = orderStages.firstWhere((s) => s.$1 == _stage).$3;
     return statuses == null || statuses.contains(o.status);
   }

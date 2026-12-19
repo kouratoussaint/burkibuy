@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/feedback/feedback.dart';
+import '../../../../design_system/components/mm_motion.dart';
+
 import '../../../../core/features.dart';
 import '../../../cart/presentation/cart_page.dart';
 import '../../../orders/presentation/checkout_page.dart';
@@ -65,6 +68,10 @@ class _ProductPageState extends ConsumerState<ProductPage> {
   }
 
   final _pages = PageController();
+
+  /// Points de départ et d'arrivée de la vignette qui vole vers le panier (D109).
+  final _addKey = GlobalKey();
+  final _cartKey = GlobalKey();
   int _page = 0;
   String? _color;
   String? _size;
@@ -195,7 +202,26 @@ class _ProductPageState extends ConsumerState<ProductPage> {
         if (checkout) {
           unawaited(context.push(CheckoutPage.route));
         } else {
-          MmToast.show(context, 'Ajouté au panier.', kind: MmBannerKind.success);
+          ref.read(feedbackProvider).fire(MmSound.add, MmHaptic.medium);
+          if (mmAnimate(context, ref)) {
+            final photo = product.thumbPath;
+            unawaited(
+              mmFlyTo(
+                context,
+                from: _addKey,
+                to: _cartKey,
+                child: ClipOval(
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: photo == null
+                        ? const ColoredBox(color: MmColors.primary)
+                        : CatalogImage(path: photo, decodeWidth: 120),
+                  ),
+                ),
+              ),
+            );
+          }
+          if (context.mounted) MmToast.show(context, 'Ajouté au panier.', kind: MmBannerKind.success);
         }
       } on CatalogFailure catch (e) {
         if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
@@ -290,6 +316,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                       ),
                       const SizedBox(width: MmSpace.s2),
                       _RoundButton(
+                        key: _cartKey,
                         icon: Icons.shopping_cart_outlined,
                         tooltip: cartCount > 0 ? 'Panier, $cartCount article${cartCount > 1 ? 's' : ''}' : 'Panier',
                         badge: cartCount,
@@ -563,6 +590,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 children: [
                   Expanded(
                     child: PillButton(
+                      key: _addKey,
                       label: 'Ajouter au panier',
                       outlined: true,
                       onPressed: canAct && forSale && !_buying ? () => buy(checkout: false) : null,
@@ -752,7 +780,7 @@ class FavoritesPage extends ConsumerWidget {
 
 /// Bouton rond blanc posé sur la photo (design A).
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.tooltip, required this.onPressed, this.badge = 0});
+  const _RoundButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.badge = 0});
 
   final IconData icon;
   final String tooltip;
@@ -770,7 +798,10 @@ class _RoundButton extends StatelessWidget {
         onPressed: onPressed,
         icon: badge > 0
             ? Badge(
-                label: Text('$badge', style: const TextStyle(fontWeight: FontWeight.w700)),
+                label: MmBounce(
+                  value: badge,
+                  child: Text('$badge', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
                 backgroundColor: MmColors.primary,
                 textColor: MmColors.onPrimary,
                 child: i,

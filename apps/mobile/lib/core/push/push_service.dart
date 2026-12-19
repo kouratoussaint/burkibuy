@@ -26,6 +26,9 @@ Future<bool> initFirebase() => firebaseReady = () async {
 /// Ouvre l'écran d'une notification touchée (lien `route` des données, ex. `/commandes/<id>`).
 typedef PushRouteOpener = void Function(String route);
 
+/// Notification reçue application ouverte : titre, texte et lien `route` (son + bandeau, D108).
+typedef PushForeground = void Function(String? title, String? body, String? route);
+
 /// Notifications push du téléphone : demande d'autorisation (Android 13+), enregistrement du jeton auprès du
 /// serveur à la connexion, retrait à la déconnexion, ouverture de l'écran lié quand on touche une notification.
 /// Sans Firebase (tests, échec de démarrage), ne fait rien.
@@ -38,7 +41,7 @@ class PushService {
 
   bool get _enabled => Firebase.apps.isNotEmpty;
 
-  Future<void> start(PushRouteOpener open) async {
+  Future<void> start(PushRouteOpener open, {PushForeground? onForeground}) async {
     await firebaseReady;
     if (!_enabled) return;
     final messaging = FirebaseMessaging.instance;
@@ -48,7 +51,14 @@ class PushService {
       // par défaut sur Android ; l'envoi côté serveur (FCM HTTP v1) cible ce jeton.
       // ignore: deprecated_member_use
       ..add(messaging.onTokenRefresh.listen((t) => _register(token: t)))
-      ..add(FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m, open)));
+      ..add(FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m, open)))
+      // Application au premier plan : Android n'affiche pas la notification, l'application la signale elle-même.
+      ..add(
+        FirebaseMessaging.onMessage.listen((m) {
+          final route = m.data['route'];
+          onForeground?.call(m.notification?.title, m.notification?.body, route is String ? route : null);
+        }),
+      );
     final initial = await messaging.getInitialMessage();
     if (initial != null) _open(initial, open);
     if (_client.auth.currentSession != null) unawaited(_register());
