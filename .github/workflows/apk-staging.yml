@@ -30,7 +30,7 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Secrets présents
         env:
           URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -39,7 +39,7 @@ jobs:
           [ -n "$URL" ] || { echo "::error::Secret VITE_SUPABASE_URL absent de l'environnement staging"; exit 1; }
           [ -n "$KEY" ] || { echo "::error::Secret VITE_SUPABASE_PUBLISHABLE_KEY absent de l'environnement staging"; exit 1; }
           case "$KEY" in sb_secret_*|*service_role*) echo "::error::Clé secrète refusée : utiliser la clé publishable"; exit 1;; esac
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           # 21 : le lint Android de webview_flutter_android (aperçu 3D, lot 5.4) échoue en Java 17.
@@ -50,7 +50,7 @@ jobs:
             apps/mobile/android/*.gradle*
             apps/mobile/android/app/*.gradle*
             apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: 3.50.3
@@ -65,7 +65,8 @@ jobs:
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
             echo "Signature avec la clé fixe MON MOOD."
           else
-            echo "::warning::Secrets ANDROID_* absents : APK signé avec une clé de débogage (désinstallation nécessaire avant mise à jour)"
+            echo "::error::Secrets ANDROID_* absents : la clé de signature MON MOOD est obligatoire (lot S1)."
+            exit 1
           fi
       - name: Build APK
         env:
@@ -89,7 +90,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
       - id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: MONMOOD-staging-apk
           path: apps/mobile/build/MONMOOD-staging-*.apk

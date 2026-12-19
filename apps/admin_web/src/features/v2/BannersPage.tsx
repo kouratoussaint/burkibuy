@@ -11,6 +11,7 @@ import {
   saveBanner,
   uploadBannerImage,
 } from './v2Api'
+import { SearchTrendsCard } from './SearchTrendsCard'
 
 const EMPTY: BannerInput = {
   title: '',
@@ -208,6 +209,7 @@ export function BannersPage() {
           </form>
         </div>
       )}
+      <SearchTrendsCard />
     </section>
   )
 }

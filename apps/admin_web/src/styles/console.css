@@ -6096,3 +6096,9 @@ button.v3-proof__img {
   background: none;
   cursor: zoom-in;
 }
+
+/* Recherches tendance (lot S1). */
+.st-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.st-list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.st-term { font-weight: 600; min-width: 140px; }
+.st-list li .mm-button { margin-left: auto; }
