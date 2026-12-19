@@ -159,7 +159,19 @@ async function sendTeam(key: string, left: number): Promise<number> {
   return left
 }
 
-Deno.serve(async () => {
+// Lot S1 (M2) : seule la base (pg_net, en-tête x-mm-wake) peut réveiller la fonction ; tout autre appel est refusé.
+async function wakeAllowed(req: Request): Promise<boolean> {
+  const secret = req.headers.get('x-mm-wake')
+  if (!secret || secret.length > 200) return false
+  try {
+    return await rpc<boolean>('wake_check', { p_secret: secret })
+  } catch {
+    return false
+  }
+}
+
+Deno.serve(async (req) => {
+  if (!(await wakeAllowed(req))) return json({ error: 'unauthorized' }, 401)
   const key = Deno.env.get('BREVO_API_KEY')
   if (!key) return json({ configured: false, sent: 0 })
   const quota = await rpc<{ left: number; sender: string | null }>('mail_quota', {})

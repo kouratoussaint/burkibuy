@@ -33,6 +33,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // Lot S1 (F7) : en intégration continue, jamais d'APK de diffusion signé avec la clé de débogage.
+    if (releaseKeystore == null && System.getenv("CI") == "true" &&
+        gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+    ) {
+        throw GradleException("Clé de signature MON MOOD absente (ANDROID_KEYSTORE_PATH) : APK refusé en intégration continue.")
+    }
+
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {

@@ -18,6 +18,16 @@ Les clients (Android et Web) n'utilisent que l'URL du projet Supabase et sa clé
 - Écritures critiques uniquement par fonctions RPC `SECURITY DEFINER` avec `search_path` vide.
 - Journal d'audit en ajout seul pour les actions sensibles (rôles, prix, statuts, paiements).
 - Fichiers privés servis par URL signée de courte durée.
+- Audit du 19/12/2026, lot S1 (D114) :
+  - fonctions serveur (`push-sender`, `admin-mailer`) réveillées seulement par la base, avec un secret interne (en-tête `x-mm-wake`) ;
+  - hors super administrateur, on ne donne ou ne retire que des permissions et des rôles dont on a tous les droits ;
+  - aucun droit TRUNCATE, REFERENCES ou TRIGGER pour les rôles de l'API ; les stockages publics ne se listent pas ;
+  - limites d'abus : imports d'images (100 par 24 h, abandonnés effacés), codes promo (10 essais par heure par compte,
+    30 par connexion, code vérifié obligatoire pour commander), tendances (une recherche par appareil et par jour,
+    mots trouvant un article) ; l'adresse IP n'est jamais enregistrée, seulement une clé hachée qui change chaque jour ;
+  - console : politique de contenu (CSP), HTTPS imposé (HSTS), fonctions du navigateur coupées ;
+  - Android : aucune sauvegarde des données de l'application, APK de diffusion toujours signé avec la clé MON MOOD ;
+  - CI : actions GitHub figées par empreinte, mises à jour proposées chaque mois par Dependabot.
 
 ## Signaler une vulnérabilité
 

@@ -35,10 +35,17 @@ for (const k of candidates) {
     })
     if (mail.ok) {
       const m = await mail.json()
-      console.log(`E-mails : ${m.purged} anciens effacés · ${m.pending} en attente`)
-      const wake = await fetch(`${base}/functions/v1/admin-mailer`, { method: 'POST', body: '{}' })
-      console.log(`Expéditeur des e-mails : ${wake.status} ${(await wake.text()).slice(0, 200)}`)
+      // Lot S1 (M2) : la base réveille elle-même l'expéditeur, avec son secret (plus d'appel direct ici).
+      console.log(`E-mails : ${m.purged} anciens effacés · ${m.pending} en attente · expéditeur réveillé par la base`)
     } else console.log(`mail_daily refusé (${mail.status}).`)
+    // Lot S1 (F1) : imports d'images jamais enregistrés depuis 24 h → file d'effacement (tâche erase-files).
+    const uploads = await fetch(`${base}/rest/v1/rpc/uploads_daily`, {
+      method: 'POST',
+      headers: { ...headersFor(k), 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+    if (uploads.ok) console.log(`Imports abandonnés à effacer : ${(await uploads.json()).orphans}`)
+    else console.log(`uploads_daily refusé (${uploads.status}).`)
     process.exit(0)
   }
   console.log(`Clé refusée (${res.status}).`)

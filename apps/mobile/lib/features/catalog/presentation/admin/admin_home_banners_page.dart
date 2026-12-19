@@ -15,6 +15,7 @@ import '../../data/banners_repository.dart';
 import '../../domain/shop_models.dart';
 import '../shop/shop_providers.dart';
 import '../shop/shop_widgets.dart';
+import 'search_trends_card.dart';
 
 final bannersRepositoryProvider = Provider<BannersRepository>(
   (ref) => BannersRepository(ref.watch(supabaseClientProvider)),
@@ -102,12 +103,21 @@ class AdminHomeBannersPage extends ConsumerWidget {
           onRetry: () => ref.invalidate(adminBannersProvider),
         ),
         _ when banners.value == null => const MmListSkeleton(rows: 3),
-        _ when list.isEmpty => MmEmptyState(
-          icon: Icons.view_carousel_outlined,
-          title: 'Aucune bannière',
-          message: 'Les bannières défilent en haut de l\'accueil : promotions, nouveautés, catégories.',
-          actionLabel: 'Créer une bannière',
-          onAction: () => _edit(context, ref),
+        _ when list.isEmpty => ListView(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+          children: [
+            SizedBox(
+              height: 320,
+              child: MmEmptyState(
+                icon: Icons.view_carousel_outlined,
+                title: 'Aucune bannière',
+                message: 'Les bannières défilent en haut de l\'accueil : promotions, nouveautés, catégories.',
+                actionLabel: 'Créer une bannière',
+                onAction: () => _edit(context, ref),
+              ),
+            ),
+            const SearchTrendsCard(),
+          ],
         ),
         _ => ListView(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
@@ -225,6 +235,7 @@ class AdminHomeBannersPage extends ConsumerWidget {
                   ),
                 ),
               ),
+            const SearchTrendsCard(),
           ],
         ),
       },

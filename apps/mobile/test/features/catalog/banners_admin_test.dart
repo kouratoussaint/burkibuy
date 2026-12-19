@@ -7,9 +7,12 @@ import 'package:monmood/design_system/components/mm_toast.dart';
 import 'package:monmood/features/catalog/data/banners_repository.dart';
 import 'package:monmood/features/catalog/domain/shop_models.dart';
 import 'package:monmood/features/catalog/presentation/admin/admin_home_banners_page.dart';
+import 'package:monmood/features/catalog/presentation/admin/search_trends_card.dart';
 import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
 
 class _Repo extends Mock implements BannersRepository {}
+
+class _Trends extends Mock implements SearchTrendsRepository {}
 
 void main() {
   setUpAll(() => registerFallbackValue(const HomeBanner(id: '', title: '')));
@@ -19,8 +22,13 @@ void main() {
     WidgetTester tester,
     List<HomeBanner> banners, {
     Set<String> perms = const {'catalog.manage'},
+    _Trends? trends,
   }) async {
     final repo = _Repo();
+    final t = trends ?? _Trends();
+    if (trends == null) {
+      when(t.load).thenAnswer((_) async => (terms: const <SearchTrend>[], hidden: const <HiddenTerm>[]));
+    }
     when(repo.list).thenAnswer((_) async => banners);
     when(() => repo.save(any(), id: any(named: 'id'))).thenAnswer((_) async {});
     when(() => repo.setActive(any(), any())).thenAnswer((_) async {});
@@ -31,6 +39,7 @@ void main() {
       ProviderScope(
         overrides: [
           bannersRepositoryProvider.overrideWithValue(repo),
+          searchTrendsRepositoryProvider.overrideWithValue(t),
           myPermissionsProvider.overrideWith((ref) async => perms),
           shopCatalogProvider.overrideWith(() => throw UnimplementedError()),
         ],
@@ -69,5 +78,26 @@ void main() {
   testWidgets('sans la permission Catalogue : accès réservé', (tester) async {
     await pump(tester, const [], perms: {'orders.read'});
     expect(find.text('Accès réservé'), findsOneWidget);
+  });
+
+  testWidgets('recherches tendance : masquer un mot, l\'afficher à nouveau (lot S1)', (tester) async {
+    final t = _Trends();
+    when(t.load).thenAnswer(
+      (_) async => (
+        terms: [(term: 't-shirt', hits: 5, shown: true), (term: 'casquette', hits: 1, shown: false)],
+        hidden: [(term: 'insulte', hiddenAt: DateTime(2026, 12, 19, 20, 30), hiddenBy: 'Ouédraogo Ali')],
+      ),
+    );
+    when(() => t.setHidden(any(), hidden: any(named: 'hidden'))).thenAnswer((_) async {});
+    await pump(tester, const [], trends: t);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('trend-show-insulte')), 200);
+    expect(find.text('5 appareils · proposé sur l\'accueil'), findsOneWidget);
+    expect(find.text('Masqué le 19/12/2026 à 20:30 par Ouédraogo Ali'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trend-hide-t-shirt')));
+    await tester.pumpAndSettle();
+    verify(() => t.setHidden('t-shirt', hidden: true)).called(1);
+    await tester.tap(find.byKey(const ValueKey('trend-show-insulte')));
+    await tester.pumpAndSettle();
+    verify(() => t.setHidden('insulte', hidden: false)).called(1);
   });
 }

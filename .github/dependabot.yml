@@ -1,0 +1,12 @@
+# Lot S1 (F5) : les actions GitHub sont figées par empreinte exacte ; Dependabot propose chaque mois leur mise à jour
+# (une seule demande de fusion groupée). Les correctifs de sécurité des dépendances relèvent du réglage
+# « Dependabot security updates » du dépôt.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

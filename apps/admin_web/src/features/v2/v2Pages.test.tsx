@@ -14,6 +14,8 @@ vi.mock('../../app/session-context', () => ({
 const api = vi.hoisted(() => ({
   fetchPendingProofs: vi.fn(),
   fetchProofList: vi.fn(),
+  fetchSearchTrends: vi.fn(),
+  setSearchTermHidden: vi.fn(),
   reviewProof: vi.fn(),
   proofUrl: vi.fn(),
   fetchOpenReturns: vi.fn(),
@@ -39,6 +41,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     permissions.clear()
     vi.clearAllMocks()
     api.fetchProofList.mockResolvedValue({ counts: { all: 0, pending: 0, validated: 0, rejected: 0 }, items: [] })
+    api.fetchSearchTrends.mockResolvedValue({ terms: [], hidden: [] })
   })
 
   it('captures : toutes les captures, avec client, commande, date et heure (correction du 19/12/2026)', async () => {
@@ -220,5 +223,26 @@ describe('Console Web v2 (lot 10.8)', () => {
     fireEvent.click(screen.getByText('Enregistrer'))
     await waitFor(() => expect(api.saveBanner).toHaveBeenCalled())
     expect(api.saveBanner.mock.calls[0]?.[0]).toMatchObject({ title: 'Soldes', link_kind: 'promo', active: true })
+  })
+
+  it('recherches tendance : masquer un mot et l’afficher à nouveau (lot S1)', async () => {
+    permissions.add('catalog.manage')
+    api.fetchBanners.mockResolvedValue([])
+    api.setSearchTermHidden.mockResolvedValue(null)
+    api.fetchSearchTrends.mockResolvedValue({
+      terms: [
+        { term: 't-shirt', hits: 5, shown: true },
+        { term: 'casquette', hits: 1, shown: false },
+      ],
+      hidden: [{ term: 'insulte', hidden_at: new Date(2026, 11, 19, 20, 30).toISOString(), hidden_by: 'Ouédraogo Ali' }],
+    })
+    wrap(<BannersPage />)
+    expect(await screen.findByText('t-shirt')).toBeTruthy()
+    expect(screen.getByText('5 appareils · proposé sur l’accueil')).toBeTruthy()
+    expect(screen.getByText('Masqué le 19/12/2026 à 20:30 par Ouédraogo Ali')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Masquer ce mot' })[0]!)
+    await waitFor(() => expect(api.setSearchTermHidden).toHaveBeenCalledWith('t-shirt', true))
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher à nouveau' }))
+    await waitFor(() => expect(api.setSearchTermHidden).toHaveBeenCalledWith('insulte', false))
   })
 })

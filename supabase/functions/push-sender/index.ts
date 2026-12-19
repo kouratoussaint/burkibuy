@@ -59,7 +59,19 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
   return (await res.json()).access_token as string
 }
 
-Deno.serve(async () => {
+// Lot S1 (M2) : seule la base (pg_net, en-tête x-mm-wake) peut réveiller la fonction ; tout autre appel est refusé.
+async function wakeAllowed(req: Request): Promise<boolean> {
+  const secret = req.headers.get('x-mm-wake')
+  if (!secret || secret.length > 200) return false
+  try {
+    return await rpc<boolean>('wake_check', { p_secret: secret })
+  } catch {
+    return false
+  }
+}
+
+Deno.serve(async (req) => {
+  if (!(await wakeAllowed(req))) return json({ error: 'unauthorized' }, 401)
   const raw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT')
   if (!raw) return json({ configured: false, sent: 0 })
   const sa = JSON.parse(raw) as ServiceAccount

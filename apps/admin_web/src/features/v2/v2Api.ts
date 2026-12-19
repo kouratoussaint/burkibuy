@@ -147,3 +147,13 @@ export const LINK_LABELS = {
 } as const
 
 export const fcfa = (v: number) => `${v.toLocaleString('fr-FR').replace(/ |\s/g, ' ')} FCFA`
+
+/** Recherches tendance de l'accueil (lot S1, M3) : mots des 7 derniers jours et mots masqués par l'équipe. */
+const searchTrendsSchema = z.object({
+  terms: z.array(z.object({ term: z.string(), hits: z.number(), shown: z.boolean() })),
+  hidden: z.array(z.object({ term: z.string(), hidden_at: z.string(), hidden_by: z.string().nullable() })),
+})
+export type SearchTrends = z.infer<typeof searchTrendsSchema>
+export const fetchSearchTrends = () => rpc('admin_search_trends', undefined, searchTrendsSchema)
+export const setSearchTermHidden = (term: string, hidden: boolean) =>
+  rpc('admin_set_search_term_hidden', { p_term: term, p_hidden: hidden }, z.unknown())
