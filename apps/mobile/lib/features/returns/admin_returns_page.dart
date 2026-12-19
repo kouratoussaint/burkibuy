@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/date_time.dart';
 import '../../core/supabase/providers.dart';
 import '../../design_system/components/mm_banner.dart';
+import '../../design_system/components/mm_image_viewer.dart';
 import '../../design_system/components/mm_toast.dart';
 import '../../design_system/components/mm_v2.dart';
 import '../../design_system/tokens.g.dart';
@@ -126,6 +128,10 @@ class AdminReturnsPage extends ConsumerWidget {
                         ],
                       ),
                       Text('${returnReasons[r.reason]} · souhait : ${returnWishes[r.wish]}'),
+                      Text(
+                        'Demandé le ${mmDateTime(r.createdAt)}',
+                        style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                      ),
                       PeekLinks(
                         key: ValueKey('peek-return-${r.id}'),
                         customerName: r.customerName ?? 'Client',
@@ -135,7 +141,31 @@ class AdminReturnsPage extends ConsumerWidget {
                       ),
                       if (r.description != null)
                         Text('« ${r.description} »', style: const TextStyle(color: MmColors.inkMuted)),
-                      if (r.photoPath != null) const Text('Photo jointe', style: TextStyle(fontSize: 12)),
+                      if (r.photoPath != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: ValueKey('return-photo-${r.id}'),
+                            icon: const Icon(Icons.zoom_in, size: 18),
+                            label: const Text('Voir la photo jointe'),
+                            onPressed: () async {
+                              try {
+                                final url = await ref.read(returnsRepositoryProvider).signedUrl(r.photoPath!);
+                                if (context.mounted) {
+                                  await showMmImageViewer(
+                                    context,
+                                    url: url,
+                                    title: 'Photo du retour ${r.orderNumber ?? ''}',
+                                  );
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  MmToast.show(context, 'Photo indisponible.', kind: MmBannerKind.error);
+                                }
+                              }
+                            },
+                          ),
+                        ),
                       Row(
                         spacing: 8,
                         children: [

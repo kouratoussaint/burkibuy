@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/format/date_time.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,11 +31,7 @@ final adminOrderProvider = FutureProvider.autoDispose.family<AdminOrderDetail, S
   (ref, id) => ref.watch(adminOrdersRepositoryProvider).detail(id),
 );
 
-String _date(DateTime d) {
-  final l = d.toLocal();
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${two(l.day)}/${two(l.month)}/${l.year} à ${two(l.hour)} h ${two(l.minute)}';
-}
+String _date(DateTime d) => mmDateTime(d);
 
 /// Fiche commande de l'équipe (lot 6.7) : client, demandes, articles, remise, montant,
 /// historique complet, notes internes ; actions selon les permissions, contrôlées par le serveur.
@@ -369,7 +368,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                             dimension: 56,
                             child: ColoredBox(
                               color: MmColors.surfaceMuted,
-                              child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160),
+                              child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160, zoomTitle: i.title),
                             ),
                           ),
                         ),

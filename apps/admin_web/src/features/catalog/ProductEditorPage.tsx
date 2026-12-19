@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { usePersonalizationEnabled } from '../../lib/features'
 import { Icon } from '../../ui/Icon'
+import { ImageViewer } from '../../ui/ImageViewer'
 import { Card, CardTitle, Pill, type Tone } from '../../ui/ui'
 import {
   createProductFull,
@@ -680,6 +681,7 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
     else next.add(id)
     setSelected(next)
   }
+  const [zoomed, setZoomed] = useState<string | null>(null)
   /** Pendant le glisser : la photo saisie prend la place de celle survolée. */
   const dragOver = (overId: string) => {
     if (!dragging || dragging === overId) return
@@ -847,7 +849,14 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
                 {m.kind === 'model_3d' ? (
                   <span className="sg-photo__file">Modèle 3D (.glb)</span>
                 ) : (
-                  <img src={publicUrl(m.path)} alt={m.alt_text ?? ''} loading="lazy" />
+                  <button
+                    type="button"
+                    className="sg-photo__zoom"
+                    aria-label={`Agrandir la photo ${i + 1}`}
+                    onClick={() => setZoomed(publicUrl(m.path))}
+                  >
+                    <img src={publicUrl(m.path)} alt={m.alt_text ?? ''} loading="lazy" />
+                  </button>
                 )}
                 <select
                   className="sg-photo__color"
@@ -904,6 +913,7 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
         Rattachez une photo à une couleur : elle s’affiche quand le client choisit cette couleur. Photos réduites à 1600
         px (WebP).
       </p>
+      {zoomed && <ImageViewer src={zoomed} alt="Photo de l'article" onClose={() => setZoomed(null)} />}
     </Card>
   )
 }

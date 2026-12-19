@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../../../core/format/date_time.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -131,11 +133,7 @@ class _ReviewPhotosViewerState extends ConsumerState<ReviewPhotosViewer> {
     super.dispose();
   }
 
-  static String _date(DateTime d) {
-    final l = d.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(l.day)}/${two(l.month)}/${l.year}';
-  }
+  static String _date(DateTime d) => mmDateTime(d);
 
   @override
   Widget build(BuildContext context) {

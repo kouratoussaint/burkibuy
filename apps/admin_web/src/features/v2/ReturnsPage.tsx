@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { PeekLinks } from '../peek/Peek'
+import { dateTime } from '../../ui/format'
 import { decideReturn, fetchOpenReturns, RETURN_REASONS, type ReturnRequest } from './v2Api'
 
 /** Demandes de retour (lot 10.8) : accepter avec consigne, refuser avec raison, clôturer. */
@@ -56,6 +57,7 @@ export function ReturnsPage() {
                     orderId={r.order_id}
                     orderNumber={r.orders?.number}
                   />
+                  <small className="mm-muted pf-note">Demandé le {dateTime(r.created_at)}</small>
                 </td>
                 <td>{RETURN_REASONS[r.reason]}</td>
                 <td>{r.wish === 'exchange' ? 'Échange' : 'Remboursement'}</td>

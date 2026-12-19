@@ -1793,6 +1793,7 @@ class _LoyaltyView extends StatelessWidget {
       ('Montant des commandes', c.fromAmount),
       ('Commandes terminées', c.fromOrders),
       ('Bonus', c.fromBonus),
+      ('Premiers avis', c.fromReviews),
       ('Ajustements de l’équipe', c.fromAdjust),
     ];
     final originTotal = origin.fold(0, (s, o) => s + o.$2);

@@ -6060,3 +6060,39 @@ button.v3-proof__img {
   gap: 8px;
   max-width: 520px;
 }
+
+/* Captures : historique (correction du 19/12/2026). */
+.pf-table td {
+  vertical-align: top;
+}
+.pf-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pf-pill--pending {
+  background: var(--v3-soft-amber);
+  color: var(--v3-amber);
+}
+.pf-pill--validated {
+  background: var(--v3-soft-green);
+  color: var(--mm-color-success-ink);
+}
+.pf-pill--rejected {
+  background: var(--v3-soft);
+  color: var(--mm-color-ink-muted);
+}
+.pf-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--mm-color-ink-muted);
+}
+.sg-photo__zoom {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}

@@ -1,3 +1,4 @@
+import '../../../../design_system/components/mm_image_viewer.dart';
 import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../admin/data/console_settings.dart';
 
@@ -1097,12 +1098,17 @@ class _MediaCell extends StatelessWidget {
         // Pas d'info-bulle : elle prendrait l'appui long qui sert à déplacer la photo (libellé dans Semantics).
         tooltip: '',
         onSelected: (v) {
+          if (v == 'zoom') {
+            showMmImageViewer(context, url: url, title: 'Photo de l’article');
+            return;
+          }
           if (v == 'thumb') return onMakeThumb?.call();
           if (v == 'delete') return onDelete?.call();
           if (v == '*') return onColor?.call(null);
           if (v.startsWith('c:')) onColor?.call(v.substring(2));
         },
         itemBuilder: (_) => [
+          if (media.kind != MediaKind.model3d) const PopupMenuItem(value: 'zoom', child: Text('Agrandir')),
           if (onMakeThumb != null) const PopupMenuItem(value: 'thumb', child: Text('Utiliser comme vignette')),
           if (onColor != null && colors.isNotEmpty) ...[
             const PopupMenuDivider(),

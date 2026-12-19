@@ -213,7 +213,8 @@ void main() {
     expect(find.text('Awa Z.'), findsOneWidget);
     expect(find.text('Article acheté : M · Noir'), findsOneWidget);
     expect(find.text('Top'), findsOneWidget);
-    expect(find.text('15/12/2026'), findsOneWidget);
+    // Heure partout (correction du 19/12/2026).
+    expect(find.text('15/12/2026 à 10:00'), findsOneWidget);
     // P2-A : réponse de la boutique sous l'avis.
     expect(find.byKey(const ValueKey('review-reply-r1')), findsOneWidget);
     expect(find.text('Réponse de MON MOOD.'), findsOneWidget);

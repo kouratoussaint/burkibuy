@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,11 +24,7 @@ final paymentsRepositoryProvider = Provider<PaymentsRepository>(
   (ref) => PaymentsRepository(ref.watch(supabaseClientProvider)),
 );
 
-String paymentDate(DateTime d) {
-  final l = d.toLocal();
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${two(l.day)}/${two(l.month)}/${l.year} à ${two(l.hour)} h ${two(l.minute)}';
-}
+String paymentDate(DateTime d) => mmDateTime(d);
 
 /// Fenêtre « Encaisser » : montant (reste à payer proposé), moyen, référence et note facultatives.
 /// Renvoie le numéro de reçu, ou null si l'encaissement n'est pas fait.

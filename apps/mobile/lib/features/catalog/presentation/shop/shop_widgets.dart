@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart' show SliverConstraints, SliverGridLayout
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/mm_image_viewer.dart';
+
 import '../../../../core/feedback/feedback.dart';
 import '../../../../design_system/components/mm_motion.dart';
 
@@ -41,11 +43,16 @@ final catalogImageLoaderProvider = Provider<CatalogImageLoader>(
 /// Image du catalogue mise en cache sur le téléphone (consultation hors connexion,
 /// moins de données sur réseau lent). Taille décodée limitée pour les téléphones modestes.
 class CatalogImage extends ConsumerWidget {
-  const CatalogImage({super.key, required this.path, this.fit = BoxFit.cover, this.decodeWidth = 600});
+  const CatalogImage({super.key, required this.path, this.fit = BoxFit.cover, this.decodeWidth = 600, this.zoomTitle});
 
   final String? path;
   final BoxFit fit;
   final int decodeWidth;
+
+  /// Agrandissable (correction du 19/12/2026 : « partout où il y a une photo, on peut l'afficher en grand ») :
+  /// un toucher l'ouvre dans le lecteur plein écran, avec ce titre. Laissé vide là où la photo ouvre autre chose
+  /// (carte d'article, bannière).
+  final String? zoomTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,11 +61,23 @@ class CatalogImage extends ConsumerWidget {
       child: Center(child: Icon(Icons.image_outlined, color: MmColors.disabled, size: 32)),
     );
     if (path == null) return placeholder;
-    return ref.watch(catalogImageLoaderProvider)(
-      ref.read(shopRepositoryProvider).publicUrl(path!),
+    final url = ref.read(shopRepositoryProvider).publicUrl(path!);
+    final image = ref.watch(catalogImageLoaderProvider)(
+      url,
       fit: fit,
       decodeWidth: decodeWidth,
       placeholder: placeholder,
+    );
+    final title = zoomTitle;
+    if (title == null) return image;
+    return Semantics(
+      button: true,
+      label: 'Agrandir la photo : $title',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showMmImageViewer(context, url: url, title: title),
+        child: image,
+      ),
     );
   }
 }

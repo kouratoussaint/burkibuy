@@ -21,6 +21,9 @@ export interface LoyaltyConfig {
   expiry_months: number
   notice_days: number
   with_promo: boolean
+  /** Premier avis publié sur une commande (correction du 19/12/2026) : points une fois par commande. */
+  review_on: boolean
+  review_points: number
 }
 
 export const DEFAULT_LOYALTY: LoyaltyConfig = {
@@ -46,6 +49,8 @@ export const DEFAULT_LOYALTY: LoyaltyConfig = {
   expiry_months: 12,
   notice_days: 30,
   with_promo: false,
+  review_on: true,
+  review_points: 2,
 }
 
 /** Brouillon du formulaire : nombres saisis en texte. */
@@ -87,6 +92,8 @@ export function parseLoyalty(raw: unknown): LoyaltyConfig {
     expiry_months: n(v['expiry_months'], d.expiry_months),
     notice_days: n(v['notice_days'], d.notice_days),
     with_promo: b('with_promo'),
+    review_on: b('review_on'),
+    review_points: n(v['review_points'], d.review_points),
   }
 }
 
@@ -113,6 +120,7 @@ const LABELS: Partial<Record<keyof LoyaltyConfig, string>> = {
   min_points: 'Utilisation minimale',
   expiry_months: 'Expiration',
   notice_days: 'Prévenir le client',
+  review_points: 'Points pour le premier avis',
 }
 
 const toInt = (label: string, s: string) => {
@@ -153,7 +161,7 @@ export function pointsFor(c: LoyaltyConfig, base: number, nth: number) {
  * -------------------------------------------------------------------------------------------------------------- */
 const entrySchema = z.object({
   id: z.number(),
-  kind: z.enum(['earned', 'used', 'refunded', 'expired', 'removed', 'adjusted']),
+  kind: z.enum(['earned', 'used', 'refunded', 'expired', 'removed', 'adjusted', 'review', 'review_removed']),
   points: z.number(),
   label: z.string(),
   reason: z.string().nullable(),

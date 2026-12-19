@@ -41,6 +41,7 @@ class _FormState extends ConsumerState<_Form> {
   late bool _amountOn = c.amountOn;
   late bool _ordersOn = c.ordersOn;
   late bool _withPromo = c.withPromo;
+  late bool _reviewOn = c.reviewOn;
   late String _mode = c.mode;
   late final _f = {
     'amount_points': TextEditingController(text: '${c.amountPoints}'),
@@ -49,6 +50,7 @@ class _FormState extends ConsumerState<_Form> {
     'order_points': TextEditingController(text: '${c.orderPoints}'),
     'bonus_points': TextEditingController(text: '${c.bonusPoints}'),
     'bonus_every': TextEditingController(text: '${c.bonusEvery}'),
+    'review_points': TextEditingController(text: '${c.reviewPoints}'),
     'point_value': TextEditingController(text: '${c.pointValue}'),
     'max_pct': TextEditingController(text: '${c.maxPct}'),
     'min_points': TextEditingController(text: '${c.minPoints}'),
@@ -124,6 +126,8 @@ class _FormState extends ConsumerState<_Form> {
       expiryMonths: _int('expiry_months')!,
       noticeDays: _int('notice_days')!,
       withPromo: _withPromo,
+      reviewOn: _reviewOn,
+      reviewPoints: _int('review_points')!,
     );
   }
 
@@ -265,6 +269,24 @@ class _FormState extends ConsumerState<_Form> {
                   const MmSettingNote(
                     'Les deux critères s’additionnent. Montant pris en compte : articles payés, hors livraison, après '
                     'remises et points. Points crédités quand la commande est livrée ou retirée et entièrement payée.',
+                  ),
+                  const MmSettingDivider(),
+                  MmSettingSwitch(
+                    key: const ValueKey('fi-review-on'),
+                    label: 'Premier avis d’une commande',
+                    strong: true,
+                    value: _reviewOn,
+                    onChanged: (v) => setState(() => _reviewOn = v),
+                  ),
+                  MmSettingRow(
+                    label: 'Points pour le premier avis',
+                    hint: 'une fois par commande',
+                    enabled: _reviewOn,
+                    child: _num('review_points', 'pts', width: 96),
+                  ),
+                  const MmSettingNote(
+                    'Le premier avis publié sur une commande rapporte ces points ; un autre avis sur la même commande '
+                    'ne rapporte rien. Avis retiré ou masqué : les points sont repris.',
                   ),
                 ],
               ),

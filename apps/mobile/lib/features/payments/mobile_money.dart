@@ -99,9 +99,23 @@ class PendingProof {
     required this.balanceFcfa,
     required this.createdAt,
     this.imagePath,
+    this.status = 'pending',
+    this.rejectReason,
+    this.reviewedAt,
+    this.reviewedBy,
+    this.receiptNumber,
+    this.validatedFcfa,
+    this.customerId,
   });
 
   factory PendingProof.fromJson(Map<String, dynamic> j) => PendingProof(
+    status: j['status'] as String? ?? 'pending',
+    rejectReason: j['reject_reason'] as String?,
+    reviewedAt: DateTime.tryParse(j['reviewed_at'] as String? ?? ''),
+    reviewedBy: j['reviewed_by'] as String?,
+    receiptNumber: j['receipt_number'] as String?,
+    validatedFcfa: (j['validated_fcfa'] as num?)?.toInt(),
+    customerId: j['customer_id'] as String?,
     id: j['id'] as String,
     orderId: j['order_id'] as String,
     number: j['number'] as String,
@@ -122,7 +136,21 @@ class PendingProof {
   final int balanceFcfa;
   final DateTime createdAt;
   final String? imagePath;
+
+  /// Historique des captures (correction du 19/12/2026) : pending, validated, rejected ; vérification et reçu.
+  final String status;
+  final String? rejectReason;
+  final DateTime? reviewedAt;
+  final String? reviewedBy;
+  final String? receiptNumber;
+  final int? validatedFcfa;
+  final String? customerId;
+
+  bool get pending => status == 'pending';
 }
+
+/// Toutes les captures d'un filtre, avec les nombres par état.
+typedef ProofList = ({List<PendingProof> items, Map<String, int> counts});
 
 class MobileMoneyRepository {
   MobileMoneyRepository(this._client);
@@ -190,6 +218,18 @@ class MobileMoneyRepository {
     return [for (final r in rows.cast<Map<String, dynamic>>()) PendingProof.fromJson(r)];
   });
 
+  /// Toutes les captures (null), ou celles d'un état : pending, validated, rejected (`admin_payment_proofs`).
+  Future<ProofList> list({String? status}) => _guard(() async {
+    final j = await _client.rpc<Map<String, dynamic>>(
+      'admin_payment_proofs',
+      params: {'p_status': status, 'p_limit': 200},
+    );
+    return (
+      items: [for (final r in (j['items'] as List).cast<Map<String, dynamic>>()) PendingProof.fromJson(r)],
+      counts: {for (final e in (j['counts'] as Map).entries) e.key as String: (e.value as num).toInt()},
+    );
+  });
+
   Future<String?> review(String id, {required bool accept, int? amountFcfa, String? reason}) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'review_payment_proof',
@@ -226,6 +266,11 @@ final mobileMoneyMethodsProvider = FutureProvider.autoDispose<List<MobileMoneyMe
 
 final paymentProofsProvider = FutureProvider.autoDispose.family<List<PaymentProof>, String>(
   (ref, orderId) => ref.watch(mobileMoneyRepositoryProvider).proofs(orderId),
+);
+
+/// Captures de la console par état (null : toutes).
+final proofListProvider = FutureProvider.autoDispose.family<ProofList, String?>(
+  (ref, status) => ref.watch(mobileMoneyRepositoryProvider).list(status: status),
 );
 
 final pendingProofsProvider = FutureProvider.autoDispose<List<PendingProof>>(

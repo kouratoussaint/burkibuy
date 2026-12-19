@@ -1,5 +1,25 @@
 /** Formats partagés de la console v3. */
 
+const two = (n: number) => String(n).padStart(2, '0')
+
+/** « 19/12/2026 » (heure locale). */
+export function dateOnly(iso: string | Date): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`
+}
+
+/** « 13:20 » (heure locale). */
+export function timeOnly(iso: string | Date): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso
+  return `${two(d.getHours())}:${two(d.getMinutes())}`
+}
+
+/** « 19/12/2026 à 13:20 » : date et heure partout (correction du 19/12/2026, même format que l'application). */
+export function dateTime(iso: string | Date | null | undefined): string {
+  if (iso == null || iso === '') return '—'
+  return `${dateOnly(iso)} à ${timeOnly(iso)}`
+}
+
 /** Initiales d'un nom (2 lettres) ; « ? » sans nom. */
 export function initialsOf(name: string | null | undefined): string {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)

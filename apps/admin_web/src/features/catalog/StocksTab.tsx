@@ -21,6 +21,7 @@ import {
   stockSetThreshold,
   type StockRow,
 } from './stockApi'
+import { dateTime } from '../../ui/format'
 
 type Action = 'receive' | 'count' | 'threshold' | 'history'
 const TONE: Record<StockRow['alert'], Tone> = { shortage: 'bad', out: 'bad', reorder: 'warn', ok: 'ok' }
@@ -416,7 +417,6 @@ export function HistoryDialog({
     queryKey: ['stock', 'history', row.product_id],
     queryFn: () => stockHistory(row.product_id),
   })
-  const fmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
   return (
     <div className="mm-dialog-backdrop" role="presentation" onClick={onClose}>
       <div
@@ -450,7 +450,7 @@ export function HistoryDialog({
               <tbody>
                 {history.data.map((m) => (
                   <tr key={m.id}>
-                    <td>{fmt.format(new Date(m.created_at))}</td>
+                    <td>{dateTime(m.created_at)}</td>
                     <td>
                       {MOVEMENT_LABELS[m.kind]}
                       {m.order_number && <small className="mm-muted"> · {m.order_number}</small>}

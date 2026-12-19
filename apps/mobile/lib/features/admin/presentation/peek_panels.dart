@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -427,7 +430,7 @@ class OrderPeekPanel extends StatelessWidget {
           ),
           Text(
             [
-              if (created != null) 'Passée le ${shortDate(created.toLocal())}',
+              if (created != null) 'Passée le ${mmDateTime(created)}',
               o['fulfillment'] == 'pickup'
                   ? 'retrait boutique'
                   : 'livraison${o['city'] == null ? '' : ' · ${o['city']}'}',

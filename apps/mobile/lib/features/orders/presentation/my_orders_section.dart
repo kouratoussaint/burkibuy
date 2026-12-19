@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -174,12 +177,12 @@ class MyOrderCard extends ConsumerWidget {
 
   final OrderSummary order;
 
+  /// Bande de couleur (correction du 19/12/2026) : verte quand la commande est terminée, grise quand elle est
+  /// annulée (ou retournée à la boutique), orange tant qu'elle est en cours (livraison à reprogrammer comprise).
   static Color stageColor(String status) => switch (status) {
-    'cancelled' || 'delivery_failed' || 'returned' => MmColors.error,
-    'received' || 'technical_check' || 'human_review' || 'correction_requested' => MmColors.primary,
-    'ready' || 'ready_for_pickup' || 'out_for_delivery' => MmColors.successInk,
-    'delivered' || 'collected' || 'closed' => MmColors.inkMuted,
-    _ => const Color(0xFF1D4ED8),
+    'delivered' || 'collected' || 'closed' => MmColors.success,
+    'cancelled' || 'returned' => MmColors.disabled,
+    _ => MmColors.primary,
   };
 
   @override
@@ -412,9 +415,5 @@ class MyOrderCard extends ConsumerWidget {
     }
   }
 
-  static String _date(DateTime d) {
-    final l = d.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(l.day)}/${two(l.month)}/${l.year}';
-  }
+  static String _date(DateTime d) => mmDateTime(d);
 }

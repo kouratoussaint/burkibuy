@@ -17,6 +17,7 @@ class LoyaltyPeriod {
     this.fromOrders = 0,
     this.fromBonus = 0,
     this.fromAdjust = 0,
+    this.fromReviews = 0,
     this.discountFcfa = 0,
     this.ordersWithPoints = 0,
     this.orders = 0,
@@ -33,6 +34,7 @@ class LoyaltyPeriod {
       fromOrders: n('from_orders'),
       fromBonus: n('from_bonus'),
       fromAdjust: n('from_adjust'),
+      fromReviews: n('from_reviews'),
       discountFcfa: n('discount_fcfa'),
       ordersWithPoints: n('orders_with_points'),
       orders: n('orders'),
@@ -47,6 +49,9 @@ class LoyaltyPeriod {
   final int fromOrders;
   final int fromBonus;
   final int fromAdjust;
+
+  /// Points des premiers avis d'une commande (correction du 19/12/2026).
+  final int fromReviews;
   final int discountFcfa;
   final int ordersWithPoints;
   final int orders;

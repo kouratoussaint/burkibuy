@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_banner.dart';
@@ -12,8 +15,6 @@ import 'order_detail_page.dart' show externalLinkLauncherProvider;
 const _days = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 const _months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-String _two(int v) => v.toString().padLeft(2, '0');
-
 /// « mer. 17 déc. » ; « aujourd'hui » / « demain » quand c'est le cas.
 String friendlyDay(DateTime d, {DateTime? now}) {
   final today = DateUtils.dateOnly(now ?? DateTime.now());
@@ -24,8 +25,8 @@ String friendlyDay(DateTime d, {DateTime? now}) {
   return '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
 }
 
-/// « 15 déc. · 14:05 »
-String shortDateTime(DateTime d) => '${d.day} ${_months[d.month - 1]} · ${_two(d.hour)}:${_two(d.minute)}';
+/// « 15/12/2026 à 14:05 » (format commun, correction du 19/12/2026).
+String shortDateTime(DateTime d) => mmDateTime(d);
 
 /// Bandeau orange d'arrivée prévue (livraison en cours) ; rien pour un retrait ou une commande terminée.
 class OrderEtaBanner extends StatelessWidget {

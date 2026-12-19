@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/date_time.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_v2.dart';
@@ -15,7 +18,6 @@ import 'review_widgets.dart';
 import '../../admin/presentation/peek_panels.dart';
 
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
-import '../../customers/presentation/admin_customers_page.dart' show shortDate;
 
 final adminReviewsProvider = FutureProvider.autoDispose.family<List<AdminReview>, String?>(
   (ref, status) => ref.watch(reviewsRepositoryProvider).adminList(status: status),
@@ -393,7 +395,7 @@ class _ReviewCard extends ConsumerWidget {
                       children: [
                         RatingStars(rating: r.rating.toDouble(), size: 14),
                         const SizedBox(width: 6),
-                        Text(shortDate(r.createdAt.toLocal()), style: muted),
+                        Text(mmDateTime(r.createdAt), style: muted),
                       ],
                     ),
                   ],
@@ -657,7 +659,7 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
                     ),
                     if (r.repliedAt != null)
                       TextSpan(
-                        text: ' · le ${shortDate(r.repliedAt!.toLocal())}',
+                        text: ' · le ${mmDateTime(r.repliedAt!)}',
                         style: const TextStyle(color: MmColors.inkMuted),
                       ),
                   ],

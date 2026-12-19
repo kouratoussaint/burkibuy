@@ -1,0 +1,18 @@
+/// Dates et heures affichées (correction du 19/12/2026, format validé : « 19/12/2026 à 13:20 »), à l'heure du
+/// téléphone (Burkina Faso : UTC+0).
+String _two(int v) => v.toString().padLeft(2, '0');
+
+/// « 19/12/2026 »
+String mmDate(DateTime d) {
+  final l = d.toLocal();
+  return '${_two(l.day)}/${_two(l.month)}/${l.year}';
+}
+
+/// « 13:20 »
+String mmTime(DateTime d) {
+  final l = d.toLocal();
+  return '${_two(l.hour)}:${_two(l.minute)}';
+}
+
+/// « 19/12/2026 à 13:20 »
+String mmDateTime(DateTime d) => '${mmDate(d)} à ${mmTime(d)}';

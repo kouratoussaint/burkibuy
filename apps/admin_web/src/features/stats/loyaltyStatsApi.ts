@@ -14,6 +14,8 @@ const period = z.object({
   from_orders: z.number(),
   from_bonus: z.number(),
   from_adjust: z.number(),
+  // Premiers avis d'une commande (19/12/2026) ; absent d'un serveur antérieur.
+  from_reviews: z.number().optional().default(0),
   discount_fcfa: z.number(),
   orders_with_points: z.number(),
   orders: z.number(),

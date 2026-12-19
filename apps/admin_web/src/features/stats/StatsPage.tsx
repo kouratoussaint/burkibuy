@@ -1228,6 +1228,7 @@ function LoyaltyTab({ l }: { l: LoyaltyStats }) {
     ['Montant des commandes', c.from_amount],
     ['Commandes terminées', c.from_orders],
     ['Bonus', c.from_bonus],
+    ['Premiers avis', c.from_reviews],
     ['Ajustements de l’équipe', c.from_adjust],
   ] as const
   const originTotal = Math.max(
