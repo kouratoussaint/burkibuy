@@ -4,8 +4,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(23);
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 update public.app_settings set value = '["patron@fasosoft.com"]' where key = 'admin_email.recipients';
-update public.app_settings set value = '"https://admin.monmood.bf/admin"' where key = 'admin_email.console_url';
-update public.app_settings set value = '{"name":"MON MOOD.","phone":"+22625000000","address":"Ouaga 2000","city":"Ouagadougou"}'
+update public.app_settings set value = '"https://admin.burkibuy.bf/admin"' where key = 'admin_email.console_url';
+update public.app_settings set value = '{"name":"BurkiBuy","phone":"+22625000000","address":"Ouaga 2000","city":"Ouagadougou"}'
 where key = 'shop.identity';
 
 alter sequence public.order_number_seq restart with 1;
@@ -50,7 +50,7 @@ set local role authenticated;
 select is(public.admin_email_preview('order.new', 'Commande {{commande.numero}} de {{client.prenom}}', 'x') ->> 'subject',
   'Commande MM-000131 de Awa', 'aperçu : exemple');
 select is(public.admin_email_preview('order.new', 'x', 'x') ->> 'footer',
-  E'MON MOOD. · +22625000000 · Ouaga 2000\nE-mail automatique.', 'aperçu : pied de page');
+  E'BurkiBuy · +22625000000 · Ouaga 2000\nE-mail automatique.', 'aperçu : pied de page');
 
 -- Balise inconnue ou hors de l'action.
 select throws_ok($$select public.admin_email_template_save('order.new', 'Commande {{commande.numro}}', 'x')$$, '22023',
@@ -88,7 +88,7 @@ select is((select body from private.admin_email_outbox where event = 'order.new'
   || U&'\E000' || '—' || U&'\E001', 'texte rendu, valeurs marquées, valeur absente « — »');
 select is((select footer || '|' || show_button::text || '|' || jsonb_array_length(articles)
            from private.admin_email_outbox where event = 'order.new'),
-  'MON MOOD. — Ouagadougou|false|1', 'pied de page, bouton masqué, articles');
+  'BurkiBuy — Ouagadougou|false|1', 'pied de page, bouton masqué, articles');
 select is((select i ->> 'link' from jsonb_array_elements(public.admin_email_claim(10) -> 'items') i where i ->> 'event' = 'order.new'),
   null, 'sans bouton : pas de lien');
 
@@ -100,7 +100,7 @@ select is((select count(*)::int from jsonb_array_elements(public.admin_email_tem
            where (t ->> 'modified')::boolean), 0, 'retour à l''origine');
 select public.admin_email_template_test('payment.received');
 reset role;
-select ok((select subject from private.admin_email_outbox where event = 'payment.received') like 'MON MOOD. · Paiement % · MM-000001',
+select ok((select subject from private.admin_email_outbox where event = 'payment.received') like 'BurkiBuy · Paiement % · MM-000001',
   'test d''un modèle avec la dernière commande');
 
 select * from finish();

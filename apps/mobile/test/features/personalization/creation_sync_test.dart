@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
-import 'package:monmood/features/personalization/data/creation_store.dart';
-import 'package:monmood/features/personalization/data/creation_sync.dart';
-import 'package:monmood/features/personalization/data/creations_repository.dart';
-import 'package:monmood/features/personalization/data/zones_repository.dart';
-import 'package:monmood/features/personalization/presentation/editor/creation_session.dart';
-import 'package:monmood/features/personalization/presentation/editor/design_editor_controller.dart';
+import 'package:burkibuy/features/personalization/data/creation_store.dart';
+import 'package:burkibuy/features/personalization/data/creation_sync.dart';
+import 'package:burkibuy/features/personalization/data/creations_repository.dart';
+import 'package:burkibuy/features/personalization/data/zones_repository.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/creation_session.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/design_editor_controller.dart';
 
 import 'creation_fakes.dart';
 
@@ -57,7 +57,7 @@ void main() {
   var n = 100;
 
   setUp(() {
-    dir = Directory.systemTemp.createTempSync('monmood_sync_');
+    dir = Directory.systemTemp.createTempSync('burkibuy_sync_');
     store = CreationStore(root: () async => dir);
     server = FakeCreationsRepository();
     sync = CreationSync(store, server, newId: () => _id(++n));

@@ -455,7 +455,7 @@ function ExportButton({ from, to }: { from: string; to: string }) {
             const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
             const a = document.createElement('a')
             a.href = url
-            a.download = `monmood-commandes-${from}-au-${to}.csv`
+            a.download = `burkibuy-commandes-${from}-au-${to}.csv`
             a.click()
             URL.revokeObjectURL(url)
           },

@@ -88,8 +88,8 @@ export function ussdPreview(ussd: string, number: string, amount: number) {
   return ussd.replaceAll('{numero}', number.replace(/\D/g, '').slice(-8)).replaceAll('{montant}', String(amount))
 }
 
-export const DEFAULT_SHARE_MESSAGE = 'Regarde « {nom} » sur MON MOOD. : {prix}. {lien}'
-export const DEFAULT_APP_URL = 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood'
+export const DEFAULT_SHARE_MESSAGE = 'Regarde « {nom} » sur BurkiBuy : {prix}. {lien}'
+export const DEFAULT_APP_URL = 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy'
 
 const cancelValues: Record<CancelRule, string[]> = {
   none: [],
@@ -166,7 +166,7 @@ function mobileMoney(x: unknown): MobileMoney {
 
 function identity(i: Record<string, unknown>): ShopIdentity {
   return {
-    name: str(i['name'], 'MON MOOD.'),
+    name: str(i['name'], 'BurkiBuy'),
     address: str(i['address']),
     city: str(i['city']),
     phone: str(i['phone']),
@@ -285,7 +285,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
       'stats.margin_drop_pts': int('Baisse de marge à surveiller', s.marginDrop, 1),
       'loyalty.config': fromLoyaltyDraft(s.loyalty),
       'shop.identity': {
-        name: s.identity.name.trim() || 'MON MOOD.',
+        name: s.identity.name.trim() || 'BurkiBuy',
         address: clean(s.identity.address),
         city: clean(s.identity.city),
         phone: clean(s.identity.phone),

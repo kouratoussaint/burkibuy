@@ -43,7 +43,7 @@ set search_path = ''
 as $$
   select coalesce(nullif(trim(concat_ws(' ', p.first_name,
            case when nullif(trim(p.last_name), '') is not null then upper(left(trim(p.last_name), 1)) || '.' end)), ''),
-         'Client MON MOOD.')
+         'Client BurkiBuy')
   from public.profiles p where p.id = p_user;
 $$;
 revoke all on function private.review_author(uuid) from public;

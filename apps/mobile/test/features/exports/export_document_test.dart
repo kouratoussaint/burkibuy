@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/features/exports/export_document.dart';
-import 'package:monmood/features/exports/receipt_pdf.dart';
+import 'package:burkibuy/features/exports/export_document.dart';
+import 'package:burkibuy/features/exports/receipt_pdf.dart';
 
 typedef _Row = ({String n, int total, int paid});
 
 ExportSpec<_Row> _spec(List<_Row> rows) => ExportSpec(
   title: 'Commandes',
-  filename: 'monmood-commandes',
+  filename: 'burkibuy-commandes',
   totals: true,
   rows: rows,
   columns: [
@@ -20,7 +20,7 @@ ExportSpec<_Row> _spec(List<_Row> rows) => ExportSpec(
 );
 
 Map<String, dynamic> _receiptJson({bool voided = false}) => {
-  'shop': {'name': 'MON MOOD.', 'whatsapp': '+22670000000'},
+  'shop': {'name': 'BurkiBuy', 'whatsapp': '+22670000000'},
   'receipt_number': 'REC-000004',
   'received_at': '2026-12-16T14:14:00Z',
   'amount_fcfa': 6000,
@@ -62,7 +62,7 @@ void main() {
   test('montants « 9 000 F » et nom de fichier daté', () {
     expect(pdfMoney(1948000), '1 948 000 F');
     expect(pdfMoney(0), '0 F');
-    expect(exportName('stock', DateTime(2026, 12, 6)), 'monmood-stock-2026-12-06');
+    expect(exportName('stock', DateTime(2026, 12, 6)), 'burkibuy-stock-2026-12-06');
   });
 
   test('classeur .xlsx : feuille nommée, en-tête, nombres, texte échappé', () {

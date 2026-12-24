@@ -610,7 +610,7 @@ export async function statsReportPdf(
       .setFont('helvetica', 'normal')
       .setFontSize(7.5)
       .setTextColor(...MUTED)
-    doc.text('MON MOOD. · Rapport de la boutique', M, H - 8)
+    doc.text('BurkiBuy · Rapport de la boutique', M, H - 8)
     doc.text(`Page ${pg} / ${pages}`, W - M, H - 8, { align: 'right' })
   }
   download(doc.output('blob'), `${exportName('rapport')}.pdf`)

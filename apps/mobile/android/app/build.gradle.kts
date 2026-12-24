@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "com.fasosoft.monmood"
+    namespace = "com.fasosoft.burkibuy"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         // Identifiant définitif (16/12/2026), définitif dès la publication Play Store.
-        applicationId = "com.fasosoft.monmood"
+        applicationId = "com.fasosoft.burkibuy"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // Android 8.0, décision du 13/12/2026
@@ -37,7 +37,7 @@ android {
     if (releaseKeystore == null && System.getenv("CI") == "true" &&
         gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
     ) {
-        throw GradleException("Clé de signature MON MOOD absente (ANDROID_KEYSTORE_PATH) : APK refusé en intégration continue.")
+        throw GradleException("Clé de signature BurkiBuy absente (ANDROID_KEYSTORE_PATH) : APK refusé en intégration continue.")
     }
 
     signingConfigs {

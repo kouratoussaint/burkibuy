@@ -47,7 +47,7 @@ final externalLinkLauncherProvider = Provider<Future<bool> Function(Uri)>(
 
 /// Lien WhatsApp vers l'atelier avec un message prérempli citant la commande.
 Uri whatsappLink(String e164, String orderNumber) => Uri.https('wa.me', '/${e164.replaceAll('+', '')}', {
-  'text': 'Bonjour MON MOOD., je vous contacte au sujet de ma commande $orderNumber.',
+  'text': 'Bonjour BurkiBuy, je vous contacte au sujet de ma commande $orderNumber.',
 });
 
 /// Date et heure (correction du 19/12/2026 : l'heure partout).
@@ -586,7 +586,7 @@ class _ChangeRequestSheetState extends ConsumerState<_ChangeRequestSheet> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('Proposer ma version $newer'),
-                subtitle: const Text('La dernière version enregistrée de la création, chiffrée par MON MOOD.'),
+                subtitle: const Text('La dernière version enregistrée de la création, chiffrée par BurkiBuy.'),
                 value: _propose,
                 onChanged: (v) => setState(() => _propose = v),
               )

@@ -27,7 +27,7 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   // Textes adaptés à la boutique (D20 ; demandé le 15/12/2026).
   static const _slides = [
-    _Slide('Découvrez\nnos créations', 'T-shirts et accessoires MON MOOD., en photos réelles.', Icons.checkroom),
+    _Slide('Découvrez\nnos créations', 'T-shirts et accessoires BurkiBuy, en photos réelles.', Icons.checkroom),
     _Slide(
       'Commandez en\ntoute simplicité',
       'Ajoutez au panier, choisissez la livraison ou le retrait, payez à la réception.',

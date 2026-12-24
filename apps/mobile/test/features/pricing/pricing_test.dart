@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart' show ProductSummary;
-import 'package:monmood/features/catalog/presentation/admin/catalog_admin_providers.dart';
-import 'package:monmood/features/personalization/data/zones_repository.dart';
-import 'package:monmood/features/personalization/presentation/admin_zones_page.dart' show techniquesProvider;
-import 'package:monmood/features/pricing/data/pricing_repository.dart';
-import 'package:monmood/features/pricing/presentation/admin_pricing_page.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show ProductSummary;
+import 'package:burkibuy/features/catalog/presentation/admin/catalog_admin_providers.dart';
+import 'package:burkibuy/features/personalization/data/zones_repository.dart';
+import 'package:burkibuy/features/personalization/presentation/admin_zones_page.dart' show techniquesProvider;
+import 'package:burkibuy/features/pricing/data/pricing_repository.dart';
+import 'package:burkibuy/features/pricing/presentation/admin_pricing_page.dart';
 
 class _Repo extends Mock implements PricingRepository {}
 

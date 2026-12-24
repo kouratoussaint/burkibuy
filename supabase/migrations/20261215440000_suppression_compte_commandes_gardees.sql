@@ -35,12 +35,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform set_config('monmood.account_erasure', 'on', true);
+  perform set_config('burkibuy.account_erasure', 'on', true);
   update private.audit_logs
   set before = before - array['contact_phone', 'address', 'note'],
       after = after - array['contact_phone', 'address', 'note']
   where entity = 'public.orders' and entity_id = new.id::text;
-  perform set_config('monmood.account_erasure', 'off', true);
+  perform set_config('burkibuy.account_erasure', 'off', true);
   return null;
 end;
 $$;
@@ -114,7 +114,7 @@ begin
     and not exists (select 1 from public.change_requests r where r.proposed_quote_id = q.id);
 
   -- e. Le compte : profil, adresses, avis, favoris, panier, notifications, appareils, imports (en cascade).
-  perform set_config('monmood.account_erasure', 'on', true);
+  perform set_config('burkibuy.account_erasure', 'on', true);
   delete from auth.users where id = v_uid;
 
   -- f. Journal d'audit : retrait des données personnelles (les commandes en cours le seront à leur fin).
@@ -136,7 +136,7 @@ begin
   set before = case when before is null then null else jsonb_build_object('id', before -> 'id') end,
       after = case when after is null then null else jsonb_build_object('id', after -> 'id') end
   where entity = 'public.assets' and entity_id = any (v_asset_ids);
-  perform set_config('monmood.account_erasure', 'off', true);
+  perform set_config('burkibuy.account_erasure', 'off', true);
 
   insert into private.audit_logs (actor_id, action, entity, entity_id, before, after)
   values (null, 'account_deleted', 'auth.users', v_uid::text, null,

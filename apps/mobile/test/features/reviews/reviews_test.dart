@@ -2,16 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
-import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/orders/presentation/checkout_page.dart';
-import 'package:monmood/features/orders/presentation/order_detail_page.dart';
-import 'package:monmood/features/reviews/data/reviews_repository.dart';
-import 'package:monmood/features/reviews/presentation/admin_reviews_page.dart';
-import 'package:monmood/features/reviews/presentation/product_reviews_section.dart';
-import 'package:monmood/features/reviews/presentation/review_widgets.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart';
+import 'package:burkibuy/features/orders/presentation/order_detail_page.dart';
+import 'package:burkibuy/features/reviews/data/reviews_repository.dart';
+import 'package:burkibuy/features/reviews/presentation/admin_reviews_page.dart';
+import 'package:burkibuy/features/reviews/presentation/product_reviews_section.dart';
+import 'package:burkibuy/features/reviews/presentation/review_widgets.dart';
 
 class _Orders extends Mock implements OrdersRepository {}
 
@@ -187,13 +187,7 @@ void main() {
             'reply': 'Merci Awa, à bientôt !',
             'replied_at': '2026-12-16T10:00:00Z',
           },
-          {
-            'id': 'r2',
-            'rating': 4,
-            'comment': null,
-            'created_at': '2026-12-14T10:00:00Z',
-            'author': 'Client MON MOOD.',
-          },
+          {'id': 'r2', 'rating': 4, 'comment': null, 'created_at': '2026-12-14T10:00:00Z', 'author': 'Client BurkiBuy'},
         ],
       }),
     );
@@ -217,7 +211,7 @@ void main() {
     expect(find.text('15/12/2026 à 10:00'), findsOneWidget);
     // P2-A : réponse de la boutique sous l'avis.
     expect(find.byKey(const ValueKey('review-reply-r1')), findsOneWidget);
-    expect(find.text('Réponse de MON MOOD.'), findsOneWidget);
+    expect(find.text('Réponse de BurkiBuy'), findsOneWidget);
     expect(find.text('Merci Awa, à bientôt !'), findsOneWidget);
     expect(find.byKey(const ValueKey('review-reply-r2')), findsNothing);
   });
@@ -378,7 +372,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('Réponse de MON MOOD.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Réponse de BurkiBuy', findRichText: true), findsOneWidget);
       expect(find.text('Merci Issa !'), findsOneWidget);
       expect(find.byKey(const ValueKey('reply-open-r9')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('reply-edit-r9')));

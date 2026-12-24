@@ -3,13 +3,13 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
-import 'package:monmood/features/personalization/data/creation_store.dart';
-import 'package:monmood/features/personalization/data/creations_repository.dart';
-import 'package:monmood/features/personalization/data/imports_repository.dart';
-import 'package:monmood/features/personalization/presentation/creations_providers.dart';
-import 'package:monmood/features/pricing/data/quote_repository.dart';
-import 'package:monmood/features/pricing/presentation/quote_widgets.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/personalization/data/creation_store.dart';
+import 'package:burkibuy/features/personalization/data/creations_repository.dart';
+import 'package:burkibuy/features/personalization/data/imports_repository.dart';
+import 'package:burkibuy/features/personalization/presentation/creations_providers.dart';
+import 'package:burkibuy/features/pricing/data/quote_repository.dart';
+import 'package:burkibuy/features/pricing/presentation/quote_widgets.dart';
 
 /// Serveur de créations en mémoire : même règle de révision que `save_creation`.
 class FakeCreationsRepository implements CreationsRepository {
@@ -84,7 +84,7 @@ class FakeCreationsRepository implements CreationsRepository {
 
 /// Stockage du téléphone dans un dossier temporaire (supprimé à la fin du test).
 CreationStore tempStore() {
-  final dir = Directory.systemTemp.createTempSync('monmood_creations_');
+  final dir = Directory.systemTemp.createTempSync('burkibuy_creations_');
   addTearDown(() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });

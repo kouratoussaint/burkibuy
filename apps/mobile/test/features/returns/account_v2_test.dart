@@ -4,14 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/orders/presentation/checkout_page.dart' show myOrdersProvider;
-import 'package:monmood/features/orders/presentation/my_orders_section.dart';
-import 'package:monmood/features/returns/returns.dart';
-import 'package:monmood/features/returns/returns_widgets.dart';
-import 'package:monmood/features/catalog/domain/shop_display.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show myOrdersProvider;
+import 'package:burkibuy/features/orders/presentation/my_orders_section.dart';
+import 'package:burkibuy/features/returns/returns.dart';
+import 'package:burkibuy/features/returns/returns_widgets.dart';
+import 'package:burkibuy/features/catalog/domain/shop_display.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
 
 class _Repo extends Mock implements ReturnsRepository {}
 

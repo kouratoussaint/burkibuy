@@ -70,7 +70,7 @@ export const phone = (p: string | null) => {
 const pieces = (o: PrintOrder) => o.items.reduce((a, i) => a + i.quantity, 0)
 const place = (o: PrintOrder) =>
   o.fulfillment === 'pickup'
-    ? 'Boutique MON MOOD.'
+    ? 'Boutique BurkiBuy'
     : [o.city, o.district].filter(Boolean).join(' · ') || 'Adresse à préciser'
 /** Nombre de lignes d'articles au-delà duquel un bon prend une page entière. */
 export const SLIP_MAX_ROWS = 9
@@ -343,7 +343,7 @@ export async function buildPrintPdf(orders: PrintOrder[], kind: PrintKind): Prom
 }
 
 export const printFileName = (kind: PrintKind, orders: PrintOrder[]) =>
-  `monmood-${kind === 'labels' ? 'etiquettes' : kind === 'both' ? 'bons-etiquettes' : 'bons'}-${
+  `burkibuy-${kind === 'labels' ? 'etiquettes' : kind === 'both' ? 'bons-etiquettes' : 'bons'}-${
     orders.length === 1 ? orders[0]!.number : `${orders.length}-commandes`
   }`
 

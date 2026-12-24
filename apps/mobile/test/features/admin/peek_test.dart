@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/admin/presentation/peek_panels.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/admin/presentation/peek_panels.dart';
 
 class _Repo extends Mock implements PeekRepository {}
 

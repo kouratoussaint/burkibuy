@@ -259,7 +259,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                           iconColor: Colors.white,
                           onTap: () => ref.read(externalLinkLauncherProvider)(
                             Uri.https('wa.me', '/${o.contactPhone!.replaceAll('+', '')}', {
-                              'text': 'Bonjour, ici la boutique MON MOOD. au sujet de votre commande ${o.number}.',
+                              'text': 'Bonjour, ici la boutique BurkiBuy au sujet de votre commande ${o.number}.',
                             }),
                           ),
                         ),

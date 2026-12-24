@@ -55,11 +55,11 @@ grant select on public.legal_drafts to authenticated;
 
 -- Textes de départ : docs/legal/*.md (version du fichier).
 insert into public.legal_documents (id, title, body, version, requires_acceptance) values
-  ('cgu', 'Conditions générales d''utilisation et de vente', $legal$Bienvenue sur MON MOOD. Ces conditions encadrent l'utilisation de l'application et de la boutique MON MOOD., ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
+  ('cgu', 'Conditions générales d''utilisation et de vente', $legal$Bienvenue sur BurkiBuy Ces conditions encadrent l'utilisation de l'application et de la boutique BurkiBuy, ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
 
 ## 1. Qui sommes-nous
 
-L'application et la boutique MON MOOD. sont éditées et exploitées par FasoSoft.
+L'application et la boutique BurkiBuy sont éditées et exploitées par FasoSoft.
 
 - RCCM : BFBBD2018A1313 · IFU : 00110118X
 - Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
@@ -68,11 +68,11 @@ L'application et la boutique MON MOOD. sont éditées et exploitées par FasoSof
 - Téléphone et WhatsApp : +226 67 40 20 44
 - Site web : www.fasosoft.com
 
-Dans ces conditions, « nous », « la boutique » ou « MON MOOD. » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application.
+Dans ces conditions, « nous », « la boutique » ou « BurkiBuy » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application.
 
-## 2. Ce que propose MON MOOD.
+## 2. Ce que propose BurkiBuy
 
-MON MOOD. est une boutique en ligne de vêtements et d'accessoires. MON MOOD. est le seul vendeur des articles proposés. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
+BurkiBuy est une boutique en ligne de vêtements et d'accessoires. BurkiBuy est le seul vendeur des articles proposés. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
 
 Les fonctions de création personnalisée, lorsqu'elles seront proposées, feront l'objet de conditions complémentaires.
 
@@ -149,7 +149,7 @@ En cas de manquement, nous pouvons suspendre votre compte. Un compte suspendu ne
 
 ## 12. Propriété intellectuelle
 
-La marque et le logo MON MOOD., les photos, les textes et l'application elle-même sont protégés. Toute reproduction sans autorisation écrite est interdite.
+La marque et le logo BurkiBuy, les photos, les textes et l'application elle-même sont protégés. Toute reproduction sans autorisation écrite est interdite.
 
 ## 13. Responsabilité
 
@@ -169,11 +169,11 @@ Nous pouvons faire évoluer ces conditions. La nouvelle version vous est présen
 
 Ces conditions sont soumises au droit burkinabè, notamment à la loi n° 045-2009/AN portant réglementation des services et des transactions électroniques au Burkina Faso. En cas de différend, contactez-nous d'abord : nous chercherons une solution amiable. À défaut, les tribunaux compétents du Burkina Faso seront saisis.$legal$, '2026-12-16', true);
 insert into public.legal_documents (id, title, body, version, requires_acceptance) values
-  ('confidentialite', 'Politique de confidentialité', $legal$Cette politique explique quelles données personnelles MON MOOD. collecte, pourquoi, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits. Elle s'applique à l'application MON MOOD. et à ses pages web.
+  ('confidentialite', 'Politique de confidentialité', $legal$Cette politique explique quelles données personnelles BurkiBuy collecte, pourquoi, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits. Elle s'applique à l'application BurkiBuy et à ses pages web.
 
 ## 1. Responsable du traitement
 
-FasoSoft, qui édite et exploite MON MOOD. :
+FasoSoft, qui édite et exploite BurkiBuy :
 
 - RCCM : BFBBD2018A1313 · IFU : 00110118X
 - Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
@@ -216,7 +216,7 @@ Nous ne vendons ni ne louons vos données.
 
 ## 4. Qui y a accès
 
-- **L'équipe MON MOOD.**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées.
+- **L'équipe BurkiBuy**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées.
 - **Nos prestataires techniques**, qui agissent sur nos instructions :
   - Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;
   - Brevo, pour l'envoi des e-mails ;
@@ -277,21 +277,21 @@ En cas de violation de données susceptible de présenter un risque, nous inform
 
 ## 9. Mineurs
 
-MON MOOD. s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord d'un parent ou d'un représentant légal. Si vous pensez qu'un mineur nous a transmis des données sans cet accord, contactez-nous : nous les supprimerons.
+BurkiBuy s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord d'un parent ou d'un représentant légal. Si vous pensez qu'un mineur nous a transmis des données sans cet accord, contactez-nous : nous les supprimerons.
 
 ## 10. Stockage sur l'appareil
 
-L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion.
+L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de BurkiBuy n'utilisent que le stockage nécessaire à la connexion.
 
 ## 11. Modification de la politique
 
 Nous pouvons mettre à jour cette politique. La date de version figure en tête du document. En cas de changement important, la nouvelle version vous est présentée dans l'application.$legal$, '2026-12-17', true);
 insert into public.legal_documents (id, title, body, version, requires_acceptance) values
-  ('suppression-compte', 'Suppression de compte', $legal$Vous pouvez supprimer votre compte MON MOOD. et les données qui y sont liées à tout moment.
+  ('suppression-compte', 'Suppression de compte', $legal$Vous pouvez supprimer votre compte BurkiBuy et les données qui y sont liées à tout moment.
 
 ## Depuis l'application
 
-1. Ouvrez l'application MON MOOD. et connectez-vous.
+1. Ouvrez l'application BurkiBuy et connectez-vous.
 2. Allez dans **Compte**, puis touchez **Supprimer mon compte**, en bas de l'écran.
 3. Lisez ce qui sera effacé et ce qui est gardé, tapez **SUPPRIMER**, puis confirmez.
 

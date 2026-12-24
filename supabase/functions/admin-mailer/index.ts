@@ -112,7 +112,7 @@ async function sendClients(key: string, category: 'orders' | 'promotions', left:
       try {
         const content = { ...item, button: 'Ouvrir l’application', logo: claim.logo, shop: claim.shop }
         const error = await brevo(key, {
-          sender: { name: claim.shop || 'MON MOOD.', email: claim.sender },
+          sender: { name: claim.shop || 'BurkiBuy', email: claim.sender },
           to: item.to.map((email) => ({ email })),
           ...(claim.reply_to ? { replyTo: { email: claim.reply_to } } : {}),
           subject: item.subject,
@@ -144,7 +144,7 @@ async function sendTeam(key: string, left: number): Promise<number> {
         continue
       }
       const error = await brevo(key, {
-        sender: { name: 'MON MOOD.', email: claim.sender },
+        sender: { name: 'BurkiBuy', email: claim.sender },
         to: claim.recipients.map((email) => ({ email })),
         subject: item.subject,
         textContent: emailText({ ...item, shop: claim.shop }),

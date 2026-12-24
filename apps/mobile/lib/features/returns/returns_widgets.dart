@@ -76,7 +76,7 @@ class HelpCenterPage extends ConsumerWidget {
                   title: 'E-mail',
                   subtitle: 'contact@fasosoft.com',
                   onTap: () => ref.read(externalLinkLauncherProvider)(
-                    Uri(scheme: 'mailto', path: 'contact@fasosoft.com', query: 'subject=MON MOOD.'),
+                    Uri(scheme: 'mailto', path: 'contact@fasosoft.com', query: 'subject=BurkiBuy'),
                   ),
                 ),
               ),
@@ -221,7 +221,7 @@ class _HelpHero extends StatelessWidget {
                     ?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, color: MmColors.ink),
               ),
               const SizedBox(height: 4),
-              const Text('L\'équipe MON MOOD. vous répond tous les jours.', style: TextStyle(color: MmColors.ink)),
+              const Text('L\'équipe BurkiBuy vous répond tous les jours.', style: TextStyle(color: MmColors.ink)),
             ],
           ),
         ),

@@ -149,13 +149,13 @@ export function LoginPage() {
     <main className="v3-login">
       <div className="v3-login__brand">
         <span className="v3-login__logo">
-          <img src={logoUrl} alt="MON MOOD." height={56} />
+          <img src={logoUrl} alt="BurkiBuy" height={56} />
         </span>
         <div>
           <p className="v3-login__claim">
-            Crée ton style.
+            Les boutiques du Burkina,
             <br />
-            Affiche ton mood.
+            au même endroit.
           </p>
           <p className="v3-login__lead">
             Console de la boutique : commandes, paiements, livraisons, articles et équipe, au même endroit que sur
@@ -181,7 +181,7 @@ export function LoginPage() {
         {mode === 'login' && (
           <form className="v3-login__form" onSubmit={(e) => void onLogin(e)} noValidate>
             <h1>Connexion</h1>
-            <p className="mm-muted">Réservée à l’équipe MON MOOD.</p>
+            <p className="mm-muted">Réservée à l’équipe BurkiBuy.</p>
             {emailField}
             {passwordField(
               'Mot de passe',

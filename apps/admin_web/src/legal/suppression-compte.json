@@ -5,7 +5,7 @@
   "blocks": [
     {
       "type": "p",
-      "text": "Vous pouvez supprimer votre compte MON MOOD. et les données qui y sont liées à tout moment."
+      "text": "Vous pouvez supprimer votre compte BurkiBuy et les données qui y sont liées à tout moment."
     },
     {
       "type": "h2",
@@ -15,7 +15,7 @@
       "type": "ol",
       "items": [
         {
-          "text": "Ouvrez l'application MON MOOD. et connectez-vous."
+          "text": "Ouvrez l'application BurkiBuy et connectez-vous."
         },
         {
           "text": "Allez dans **Compte**, puis touchez **Supprimer mon compte**, en bas de l'écran."

@@ -157,7 +157,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                         const MmLogo(height: 18),
                         const SizedBox(width: 6),
                         const Text(
-                          'Réponse de MON MOOD.',
+                          'Réponse de BurkiBuy',
                           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                         if (r.repliedAt != null) Text(' · ${_date(r.repliedAt!)}', style: muted),

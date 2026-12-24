@@ -34,7 +34,7 @@ export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={`v3-pill v3-pill--${tone}`}>{children}</span>
 }
 
-const AVATAR_TINTS = ['#FFE7D1', '#E8F0FE', '#E7F8F1', '#FCE7F3', '#EDE9FE', '#FEF3C7']
+const AVATAR_TINTS = ['#E2EFE3', '#E8F0FE', '#E7F8F1', '#FCE7F3', '#EDE9FE', '#FEF3C7']
 
 /** Pastille aux initiales ; la teinte suit le nom (même client, même couleur). */
 export function Avatar({ name, size = 36, tint }: { name: string | null | undefined; size?: number; tint?: string }) {

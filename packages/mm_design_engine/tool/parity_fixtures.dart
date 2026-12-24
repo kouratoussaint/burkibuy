@@ -45,7 +45,7 @@ CreationDocument doc(List<DesignElement> elements, {double w = 140, double h = 1
 void main() {
   final fixtures = <String, CreationDocument>{
     'texte-une-ligne': doc([
-      t('t1', 'MON MOOD.', 'Poppins', weight: 700, size: 16, box: const Box(x: 0.5, y: 0.4, w: 0.8, h: 0.25)),
+      t('t1', 'BurkiBuy', 'Poppins', weight: 700, size: 16, box: const Box(x: 0.5, y: 0.4, w: 0.8, h: 0.25)),
       t('t2', 'Ouagadougou', 'Poppins', size: 9, color: '#FF7A00', box: const Box(x: 0.5, y: 0.72, w: 0.6, h: 0.15)),
     ]),
     'texte-multiligne-rotation': doc([

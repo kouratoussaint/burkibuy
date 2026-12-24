@@ -36,7 +36,7 @@ import 'profile_providers.dart';
 const homeOrdersTab = 4;
 
 /// Version affichée en bas de « Mon compte ».
-const appVersionLabel = 'MON MOOD. · version 1.0';
+const appVersionLabel = 'BurkiBuy · version 1.0';
 
 /// Retours en cours du client (demande envoyée ou acceptée), sur toutes ses commandes.
 final myOpenReturnsProvider = FutureProvider.autoDispose<List<ReturnRequest>>((ref) async {

@@ -64,7 +64,7 @@ class _TermsUpdatePageState extends ConsumerState<TermsUpdatePage> {
                   style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const Text(
-                  'Pour continuer à utiliser MON MOOD., lisez et acceptez les conditions générales d’utilisation et '
+                  'Pour continuer à utiliser BurkiBuy, lisez et acceptez les conditions générales d’utilisation et '
                   'de vente et la politique de confidentialité.',
                 ),
                 ListTile(

@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/features/payments/payment_logos.dart';
+import 'package:burkibuy/features/payments/payment_logos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

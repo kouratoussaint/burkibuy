@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 /// dos sur la moitié droite, haut de l'image = encolure.
 ///
 /// Le motif change à chaque numéro d'essai pour que chaque synchronisation 2D → 3D soit
-/// visible à l'écran. Ce n'est pas un rendu de création MON MOOD : c'est un motif d'essai
+/// visible à l'écran. Ce n'est pas un rendu de création BurkiBuy : c'est un motif d'essai
 /// dessiné sur un Canvas, à la taille d'une vraie texture d'aperçu.
 class DesignTexture {
   const DesignTexture({required this.width, this.flipVertical = false});

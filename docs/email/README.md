@@ -1,4 +1,4 @@
-# Modèles d'e-mails MON MOOD.
+# Modèles d'e-mails BurkiBuy
 
 8 modèles HTML pour Supabase Auth, générés depuis une mise en page unique :
 
@@ -9,7 +9,7 @@ node scripts/generate-email-templates.mjs --check  # contrôle (CI ci-db)
 
 - Aperçu interactif : `docs/email/apercu.html` (valeurs d'exemple, boutons « Copier l'objet » et « Copier le HTML »).
 - Objets et clés : `docs/email/objets.json`. En local, `supabase/config.toml` les charge automatiquement.
-- Charte : fond #F9FAFB, tuile blanche (UI-01), bande orange #FF7A00, bouton orange à texte #111827 (D2), logo officiel (fond transparent) redimensionné, servi par jsDelivr depuis `docs/brand/logo-email.png` (branche main).
+- Charte : fond #F9FAFB, tuile blanche (UI-01), bande orange #306E35, bouton orange à texte #111827 (D2), logo officiel (fond transparent) redimensionné, servi par jsDelivr depuis `docs/brand/logo-email.png` (branche main).
 - Ne jamais modifier les fichiers de `supabase/templates/` à la main : modifier le générateur.
 
 ## Installer sur le projet Supabase hébergé (une fois, puis à chaque changement)

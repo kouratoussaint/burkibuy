@@ -202,7 +202,7 @@ class _CreationPriceTileState extends ConsumerState<CreationPriceTile> {
         ],
         const SizedBox(height: MmSpace.s2),
         Text(
-          'Prix calculé par MON MOOD. selon la grille tarifaire en vigueur.',
+          'Prix calculé par BurkiBuy selon la grille tarifaire en vigueur.',
           style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
         ),
       ],

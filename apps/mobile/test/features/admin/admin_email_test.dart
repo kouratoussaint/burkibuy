@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/admin/data/admin_email_repository.dart';
-import 'package:monmood/features/admin/presentation/admin_email_settings.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/admin/data/admin_email_repository.dart';
+import 'package:burkibuy/features/admin/presentation/admin_email_settings.dart';
 
 class _Repo extends Mock implements AdminEmailRepository {}
 

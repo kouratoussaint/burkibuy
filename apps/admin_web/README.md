@@ -1,4 +1,4 @@
-# Administration Web MON MOOD. (React)
+# Administration Web BurkiBuy (React)
 
 Administration de la plateforme (maquettes 04, 09, 10). Mêmes comptes, mêmes données et mêmes permissions que le module admin Android : toutes les autorisations sont vérifiées côté serveur.
 

@@ -15,7 +15,7 @@ export interface ReceiptLogo {
   h: number
 }
 
-export const ORANGE: [number, number, number] = [255, 122, 0]
+export const ORANGE: [number, number, number] = [48, 110, 53]
 export const INK: [number, number, number] = [17, 24, 39]
 export const MUTED: [number, number, number] = [75, 85, 99]
 export const spaces = (s: string) => s.replace(/[\u202F\u00A0]/g, ' ')

@@ -1,4 +1,4 @@
-# Règles d'interface MON MOOD.
+# Règles d'interface BurkiBuy
 
 Ces règles complètent le Design System V1 (Thème B). Elles s'appliquent à l'application Android (client et admin) et à l'administration Web. Toute exception doit être justifiée dans la pull request.
 
@@ -18,7 +18,7 @@ Validée le 13 décembre 2026 (maquette « Compléter mon profil », planche 01 
 | Espace entre tuiles | 16 px | `space.s4` |
 | Marge latérale de page | 16 px | `size.pageGutter` |
 | Titre de tuile | Poppins 15, demi-gras | — |
-| Pastille d'icône du titre | 32 px, `#FFE7D1`, coins 8 px | `color.iconTint`, `size.tileIcon` |
+| Pastille d'icône du titre | 32 px, `#E2EFE3`, coins 8 px | `color.iconTint`, `size.tileIcon` |
 | Champ à l'intérieur d'une tuile | fond `#F9FAFB`, bordure `#E5E7EB` | `color.fieldOnTile` |
 | Élément mis en avant (ex. adresse par défaut) | bordure orange 1,5 px | `color.primary` |
 
@@ -34,7 +34,7 @@ Sur un écran de saisie, les boutons d'action (Enregistrer, Plus tard) sont regr
 
 ## UI-03 — Textes sur couleur (rappel D2)
 
-Texte `#111827` sur l'orange `#FF7A00` et sur le vert `#10B981`. Le texte blanc n'est autorisé que sur le noir profond `#111827`.
+Texte `#111827` sur l'orange `#306E35` et sur le vert `#10B981`. Le texte blanc n'est autorisé que sur le noir profond `#111827`.
 
 ## Composants
 

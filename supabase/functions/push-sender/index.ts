@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
               token: t,
               notification: { title: item.title, body: item.body },
               data,
-              android: { priority: 'high', notification: { color: '#FF7A00', sound: 'default' } },
+              android: { priority: 'high', notification: { color: '#306E35', sound: 'default' } },
             },
           }),
         })

@@ -1,8 +1,8 @@
 {
-  "name": "@monmood/design-renderer",
+  "name": "@burkibuy/design-renderer",
   "version": "0.1.0",
   "private": true,
-  "description": "Rendu canonique des créations MON MOOD. (ADR-009) : document JSON → SVG en millimètres, textes en tracés.",
+  "description": "Rendu canonique des créations BurkiBuy (ADR-009) : document JSON → SVG en millimètres, textes en tracés.",
   "type": "module",
   "main": "src/index.ts",
   "scripts": {

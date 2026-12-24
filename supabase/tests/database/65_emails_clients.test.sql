@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(36);
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
-update public.app_settings set value = '"https://fasosoft.com/projets/monmood/admin/"' where key = 'admin_email.console_url';
+update public.app_settings set value = '"https://fasosoft.com/projets/burkibuy/admin/"' where key = 'admin_email.console_url';
 update public.app_settings set value = '["equipe@test.bf"]' where key = 'admin_email.recipients';
 
 alter sequence public.order_number_seq restart with 1;
@@ -53,7 +53,7 @@ select is((select j -> 'items' -> 0 ->> 'subject' from c), 'Votre commande MM-00
 select ok((select j -> 'items' -> 0 ->> 'body' from c) like E'Bonjour \uE000Awa\uE001,%[[articles]]%',
   'texte : prénom (valeur protégée) et tableau des articles');
 select is((select jsonb_array_length(j -> 'items' -> 0 -> 'articles') from c), 1, 'articles joints');
-select is((select j -> 'items' -> 0 ->> 'link' from c), 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood',
+select is((select j -> 'items' -> 0 ->> 'link' from c), 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
   'bouton « Ouvrir l''application » : lien du Play Store');
 select is((select j -> 'items' -> 0 -> 'unsubscribe' from c), 'null'::jsonb, 'e-mail de commande : pas de lien de désabonnement');
 select is((select j ->> 'reply_to' from c), 'contact@fasosoft.com', 'adresse de réponse transmise');
@@ -91,7 +91,7 @@ select is((select string_agg(reason, ' | ' order by id) from private.client_emai
 update public.notification_preferences set email_promotions = true, email_orders = true where user_id = '00000000-0000-0000-0000-0000000000c1';
 select private.notify('00000000-0000-0000-0000-0000000000c1', 'alert.back_in_stock', '{"article":"T-shirt Burkina Fière"}', '{}');
 create temp table p as select public.client_email_claim('promotions') as j;
-select ok((select j -> 'items' -> 0 ->> 'unsubscribe' from p) ~ '^https://fasosoft.com/projets/monmood/admin/desabonnement\?t=[0-9a-f]{64}$',
+select ok((select j -> 'items' -> 0 ->> 'unsubscribe' from p) ~ '^https://fasosoft.com/projets/burkibuy/admin/desabonnement\?t=[0-9a-f]{64}$',
   'lien « Ne plus recevoir ces e-mails »');
 create temp table t as select (select token from private.email_tokens where user_id = '00000000-0000-0000-0000-0000000000c1') as token;
 grant select on t to anon;
@@ -112,7 +112,7 @@ create temp table r as select public.client_email_claim('orders') as j;
 select is((select i -> 'receipt' ->> 'amount_fcfa' from r, jsonb_array_elements(j -> 'items') i where i ->> 'event' = 'payment.received'),
   '3000', 'reçu PDF : données du reçu jointes');
 select is((select i ->> 'footer' from r, jsonb_array_elements(j -> 'items') i where i ->> 'event' = 'payment.received'),
-  'MON MOOD. · WhatsApp +22667402044', 'pied de page : ville absente retirée');
+  'BurkiBuy · WhatsApp +22667402044', 'pied de page : ville absente retirée');
 
 -- 8. Modèles : balises contrôlées, aperçu, programme de fidélité en pause.
 set local role authenticated;

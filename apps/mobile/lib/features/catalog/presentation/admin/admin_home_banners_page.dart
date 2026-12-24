@@ -252,10 +252,10 @@ class AdminHomeBannersPage extends ConsumerWidget {
 }
 
 const bannerBackgrounds = <(String, String)>[
-  ('#FF7A00', 'Orange'),
+  ('#306E35', 'Orange'),
   ('#111827', 'Noir'),
   ('#047857', 'Vert'),
-  ('#FFE7D1', 'Crème'),
+  ('#E2EFE3', 'Crème'),
 ];
 
 class _BannerSheet extends ConsumerStatefulWidget {
@@ -271,7 +271,7 @@ class _BannerSheet extends ConsumerStatefulWidget {
 class _BannerSheetState extends ConsumerState<_BannerSheet> {
   late final _title = TextEditingController(text: widget.banner?.title);
   late final _subtitle = TextEditingController(text: widget.banner?.subtitle);
-  late String _background = widget.banner?.background ?? '#FF7A00';
+  late String _background = widget.banner?.background ?? '#306E35';
   late String _linkKind = widget.banner?.linkKind ?? 'promo';
   late String? _linkValue = widget.banner?.linkValue;
   late String? _imagePath = widget.banner?.imagePath;

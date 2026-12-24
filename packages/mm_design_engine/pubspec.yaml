@@ -1,5 +1,5 @@
 name: mm_design_engine
-description: Moteur de design MON MOOD. (document de création, géométrie, calques, annuler/rétablir, contrôle de zone). Dart pur, sans dépendance à Flutter.
+description: Moteur de design BurkiBuy (document de création, géométrie, calques, annuler/rétablir, contrôle de zone). Dart pur, sans dépendance à Flutter.
 version: 0.1.0
 publish_to: none
 

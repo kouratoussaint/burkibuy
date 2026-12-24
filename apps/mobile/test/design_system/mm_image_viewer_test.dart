@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/design_system/components/mm_image_viewer.dart';
+import 'package:burkibuy/design_system/components/mm_image_viewer.dart';
 
 void main() {
   testWidgets('lecteur interne : titre, rotation, fermeture (la capture ne sort pas de l’application)', (tester) async {

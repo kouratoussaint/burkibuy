@@ -149,7 +149,7 @@ security definer
 set search_path = ''
 as $$
   select jsonb_build_object(
-    'nom', coalesce(nullif(i ->> 'name', ''), 'MON MOOD.'), 'telephone', i ->> 'phone',
+    'nom', coalesce(nullif(i ->> 'name', ''), 'BurkiBuy'), 'telephone', i ->> 'phone',
     'whatsapp', (select nullif(value #>> '{}', '') from public.app_settings where key = 'support.whatsapp_e164'),
     'adresse', i ->> 'address', 'ville', i ->> 'city', 'rccm', i ->> 'rccm', 'ifu', i ->> 'ifu',
     'lien_application', (select nullif(value #>> '{}', '') from public.app_settings where key = 'share.app_url'))

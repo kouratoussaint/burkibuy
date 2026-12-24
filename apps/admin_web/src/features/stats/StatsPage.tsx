@@ -325,7 +325,7 @@ function StatsExport({ s }: { s: Stats }) {
                   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
                   const a = document.createElement('a')
                   a.href = url
-                  a.download = `monmood-commandes-${s.from}-au-${s.to}.csv`
+                  a.download = `burkibuy-commandes-${s.from}-au-${s.to}.csv`
                   a.click()
                   URL.revokeObjectURL(url)
                 },
@@ -1142,7 +1142,7 @@ function ReportTab({
   return (
     <article className="st-report" aria-label="Rapport de la boutique">
       <header className="st-report__head">
-        <img src={logoUrl} alt="MON MOOD." className="st-report__logo" />
+        <img src={logoUrl} alt="BurkiBuy" className="st-report__logo" />
         <small>
           Édité le {new Date().toLocaleDateString('fr-FR')}
           {author && (
@@ -1200,7 +1200,7 @@ function ReportTab({
         </div>
       </div>
       <footer className="st-report__foot">
-        <span>MON MOOD. · Rapport de la boutique</span>
+        <span>BurkiBuy · Rapport de la boutique</span>
         <span>Comparaison : {rangeLabel(s.prev_from, s.prev_to)}</span>
       </footer>
     </article>

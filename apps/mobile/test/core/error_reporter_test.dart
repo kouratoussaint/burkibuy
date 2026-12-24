@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/core/errors/error_reporter.dart';
+import 'package:burkibuy/core/errors/error_reporter.dart';
 
 void main() {
   test('erreurs envoyées une fois chacune, dix au plus par lancement, échec d\'envoi sans conséquence', () async {

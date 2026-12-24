@@ -28,7 +28,7 @@ const sent = await query(
      join public.roles r on r.id = ur.role_id and r.code = 'super_admin'),
    n as (
      insert into public.notifications (user_id, category, title, body, push_body, data)
-     select user_id, 'system', 'Test MON MOOD.', 'Les notifications push fonctionnent.',
+     select user_id, 'system', 'Test BurkiBuy', 'Les notifications push fonctionnent.',
             'Les notifications push fonctionnent.', '{"route": "/notifications"}'::jsonb from admins
      returning id)
    insert into public.notification_outbox (notification_id, channel) select id, 'push' from n returning id`,

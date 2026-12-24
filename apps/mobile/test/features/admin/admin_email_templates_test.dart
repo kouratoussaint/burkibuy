@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/admin/data/admin_email_repository.dart';
-import 'package:monmood/features/admin/presentation/admin_email_templates_page.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/admin/data/admin_email_repository.dart';
+import 'package:burkibuy/features/admin/presentation/admin_email_templates_page.dart';
 
 class _Repo extends Mock implements EmailTemplateRepository {}
 
@@ -50,13 +50,13 @@ void main() {
     when(repo.list).thenAnswer((_) async => _data(modified: true));
     when(() => repo.preview(any(), any(), any())).thenAnswer(
       (_) async => EmailPreview.fromJson({
-        'subject': 'MON MOOD. · Commande \uE000MM-000131\uE001',
+        'subject': 'BurkiBuy · Commande \uE000MM-000131\uE001',
         'body': 'Bonjour \uE000Awa\uE001\n\n[[articles]]',
-        'footer': 'MON MOOD.',
+        'footer': 'BurkiBuy',
         'articles': [
           {'article': 'T-shirt Burkina Fière', 'variante': 'Noir · M', 'quantite': 2, 'prix': '8 000 FCFA'},
         ],
-        'values': {'client.prenom': 'Awa', 'commande.numero': 'MM-000131', 'boutique.nom': 'MON MOOD.'},
+        'values': {'client.prenom': 'Awa', 'commande.numero': 'MM-000131', 'boutique.nom': 'BurkiBuy'},
       }),
     );
     when(() => repo.save(any(), any(), any(), any())).thenAnswer((_) async {});

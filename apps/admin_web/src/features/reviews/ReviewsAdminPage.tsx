@@ -113,7 +113,7 @@ export function ReviewsAdminPage() {
           {r.reply && replying?.id !== r.id && (
             <div className="rv-reply">
               <div className="rv-reply__head">
-                <b>Réponse de MON MOOD.</b>
+                <b>Réponse de BurkiBuy</b>
                 {r.replied_at && <span className="mm-muted">le {dateTime(r.replied_at)}</span>}
                 <span className="cn-actions">
                   <button

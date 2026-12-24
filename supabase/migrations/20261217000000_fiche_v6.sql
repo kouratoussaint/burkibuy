@@ -84,15 +84,15 @@ insert into private.setting_specs (key, kind, is_public, label) values
 on conflict (key) do nothing;
 
 -- Valeurs de départ : celles des maquettes validées. Le lien de l'application est celui du Play Store
--- (package com.fasosoft.monmood, D31) ; il fonctionnera après la publication (lot 9.5) et reste modifiable.
+-- (package com.fasosoft.burkibuy, D31) ; il fonctionnera après la publication (lot 9.5) et reste modifiable.
 -- Maximum par article : 0 = sans maximum (la boutique en fixe un si elle le souhaite).
 insert into public.app_settings (key, value, is_public) values
   ('shop.discount_as_amount', 'true', true),
   ('shop.sales_badge_min', '10', true),
   ('shop.sales_badge_cards', 'true', true),
   ('shop.sales_badge_product', 'true', true),
-  ('share.message', to_jsonb('Regarde « {nom} » sur MON MOOD. : {prix}. {lien}'::text), true),
-  ('share.app_url', to_jsonb('https://play.google.com/store/apps/details?id=com.fasosoft.monmood'::text), true),
+  ('share.message', to_jsonb('Regarde « {nom} » sur BurkiBuy : {prix}. {lien}'::text), true),
+  ('share.app_url', to_jsonb('https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy'::text), true),
   ('orders.limit_qty_to_stock', 'true', true),
   ('orders.max_qty_per_item', '0', true),
   ('product.low_stock_note', 'true', true)

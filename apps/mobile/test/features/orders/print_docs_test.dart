@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/orders/data/print_docs.dart';
-import 'package:monmood/features/orders/presentation/admin/print_pages.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/orders/data/print_docs.dart';
+import 'package:burkibuy/features/orders/presentation/admin/print_pages.dart';
 
 class _Repo extends Mock implements PrintRepository {}
 
@@ -40,7 +40,7 @@ void main() {
     expect(o.pieces, 4);
     expect(o.teamNotes, ['Cliente fidèle']);
     expect(o.place, 'Ouagadougou · Patte d’Oie');
-    expect(PrintOrder.fromJson(_json('2', pickup: true)).place, 'Boutique MON MOOD.');
+    expect(PrintOrder.fromJson(_json('2', pickup: true)).place, 'Boutique BurkiBuy');
     expect(printPhone('+22670000001'), '+226 70 00 00 01');
     expect(printPhone('0700'), '0700');
   });
@@ -55,8 +55,8 @@ void main() {
     expect([for (final p in l.labels) p.length], [4, 1]);
     expect(printLayout(orders, PrintKind.slips).labels, isEmpty);
     expect(printLayout(orders, PrintKind.labels).slips, isEmpty);
-    expect(printFileName(PrintKind.labels, orders.take(1).toList()), 'monmood-etiquettes-MM-000001');
-    expect(printFileName(PrintKind.both, orders), 'monmood-bons-etiquettes-5-commandes');
+    expect(printFileName(PrintKind.labels, orders.take(1).toList()), 'burkibuy-etiquettes-MM-000001');
+    expect(printFileName(PrintKind.both, orders), 'burkibuy-bons-etiquettes-5-commandes');
   });
 
   test('PDF fabriqué (bons et étiquettes)', () async {
@@ -116,7 +116,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('print-print')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await tester.pumpAndSettle();
-      expect(printed, ['monmood-bons-etiquettes-2-commandes']);
+      expect(printed, ['burkibuy-bons-etiquettes-2-commandes']);
       verify(() => repo.markPreparing(['1', '2'])).called(1);
       expect(find.textContaining('passées à « En préparation »'), findsOneWidget);
     });
@@ -131,7 +131,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('print-share')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await tester.pumpAndSettle();
-      expect(shared, ['monmood-bons-etiquettes-MM-000007']);
+      expect(shared, ['burkibuy-bons-etiquettes-MM-000007']);
       verifyNever(() => repo.markPreparing(any()));
     });
   });

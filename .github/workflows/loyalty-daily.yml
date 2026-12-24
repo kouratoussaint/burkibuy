@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   daily:
+    # B0 : inactif tant que les services BurkiBuy ne sont pas branchés (variable de dépôt SECRETS_READY = true).
+    if: vars.SECRETS_READY == 'true'
     name: Points de fidélité
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'staging' }}

@@ -9,18 +9,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
 
 import 'glb_inspection_test.dart' show makeGlb, validGltf;
 
-import 'package:monmood/features/personalization/data/models_3d.dart';
-import 'package:monmood/features/personalization/data/zones_repository.dart';
-import 'package:monmood/features/personalization/presentation/admin_zones_page.dart';
-import 'package:monmood/features/personalization/presentation/editor/design_editor_controller.dart';
-import 'package:monmood/features/personalization/presentation/editor/preview_page.dart';
-import 'package:monmood/features/personalization/presentation/preview/model_3d_providers.dart';
-import 'package:monmood/features/personalization/presentation/preview/model_texture.dart';
+import 'package:burkibuy/features/personalization/data/models_3d.dart';
+import 'package:burkibuy/features/personalization/data/zones_repository.dart';
+import 'package:burkibuy/features/personalization/presentation/admin_zones_page.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/design_editor_controller.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/preview_page.dart';
+import 'package:burkibuy/features/personalization/presentation/preview/model_3d_providers.dart';
+import 'package:burkibuy/features/personalization/presentation/preview/model_texture.dart';
 
 class _Repo extends Mock implements Product3dRepository {}
 
@@ -301,7 +301,7 @@ void main() {
       expect(find.text('vue 3D https://stockage.test/p1/a.glb'), findsOneWidget);
       expect(find.textContaining('Modèle 3D provisoire'), findsNothing);
       expect(
-        find.text('Modèle 3D : « T Shirt » — funlab117 — licence CC-BY-4.0, modifié par MON MOOD.'),
+        find.text('Modèle 3D : « T Shirt » — funlab117 — licence CC-BY-4.0, modifié par BurkiBuy.'),
         findsOneWidget,
       );
       final codec = await tester.runAsync(() => ui.instantiateImageCodec(texture!));

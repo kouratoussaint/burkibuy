@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/core/config/env.dart';
-import 'package:monmood/features/auth/data/auth_repository.dart';
-import 'package:monmood/features/auth/domain/auth_validators.dart';
+import 'package:burkibuy/core/config/env.dart';
+import 'package:burkibuy/features/auth/data/auth_repository.dart';
+import 'package:burkibuy/features/auth/domain/auth_validators.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -15,7 +15,7 @@ void main() {
     test('accepte 8 caractères avec majuscule, minuscule et chiffre', () {
       expect(isPasswordValid('Abcdefg1'), isTrue);
     });
-    test('n\'exige pas de caractère spécial', () => expect(isPasswordValid('MonMood2026'), isTrue));
+    test('n\'exige pas de caractère spécial', () => expect(isPasswordValid('BurkiBuy2026'), isTrue));
     test('affiche quatre règles, dans l\'ordre des maquettes', () {
       expect(passwordRules.map((r) => r.label), [
         'Au moins 8 caractères',
@@ -28,8 +28,8 @@ void main() {
 
   group('Validation des champs', () {
     test('e-mail vide', () => expect(validateEmail(''), 'Saisissez votre adresse e-mail.'));
-    test('e-mail mal formé', () => expect(validateEmail('monmood@'), 'Adresse e-mail non valide.'));
-    test('e-mail valide, espaces ignorés', () => expect(validateEmail(' client@monmood.bf '), isNull));
+    test('e-mail mal formé', () => expect(validateEmail('burkibuy@'), 'Adresse e-mail non valide.'));
+    test('e-mail valide, espaces ignorés', () => expect(validateEmail(' client@burkibuy.bf '), isNull));
     test('confirmation différente', () {
       expect(confirmPasswordValidator(() => 'Abcdefg1')('Abcdefg2'), 'Les mots de passe ne correspondent pas.');
     });

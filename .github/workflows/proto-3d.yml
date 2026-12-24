@@ -1,14 +1,14 @@
 name: proto-3d
 
 # Jalon 5, lot 5.1 : prototype 3D (protocole 6.6, ADR-004). Application de mesure séparée,
-# hors APK MON MOOD. tant que le choix du moteur n'est pas tranché.
+# hors APK BurkiBuy tant que le choix du moteur n'est pas tranché.
 #  - Tests : pull request touchant apps/proto_3d, et avant chaque build (variante sans Thermion, voir tool/sans_thermion.sh).
 #  - APK : push sur la branche `build/proto-3d` (ou lancement manuel). Deux APK :
-#      MONMOOD-proto3d-arm64.apk  : model_viewer_plus + Thermion (téléphones 64 bits)
-#      MONMOOD-proto3d-arm32.apk  : model_viewer_plus seul (Thermion n'existe pas en 32 bits)
+#      BURKIBUY-proto3d-arm64.apk  : model_viewer_plus + Thermion (téléphones 64 bits)
+#      BURKIBUY-proto3d-arm32.apk  : model_viewer_plus seul (Thermion n'existe pas en 32 bits)
 #    publiés dans la release publique « proto-3d » (pré-version), remplacée à chaque build :
-#      https://github.com/kouratoussaint/monmood/releases/download/proto-3d/MONMOOD-proto3d-arm64.apk
-#      https://github.com/kouratoussaint/monmood/releases/download/proto-3d/MONMOOD-proto3d-arm32.apk
+#      https://github.com/kouratoussaint/burkibuy/releases/download/proto-3d/BURKIBUY-proto3d-arm64.apk
+#      https://github.com/kouratoussaint/burkibuy/releases/download/proto-3d/BURKIBUY-proto3d-arm32.apk
 #    Aucun secret Supabase : le prototype ne se connecte à rien.
 on:
   workflow_dispatch:
@@ -101,7 +101,7 @@ jobs:
           flutter pub get
           bash tool/build_logged.sh arm64 --release --target-platform android-arm64 --build-number=${{ github.run_number }}
           mkdir -p build/out
-          cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-proto3d-arm64.apk
+          cp build/app/outputs/flutter-apk/app-release.apk build/out/BURKIBUY-proto3d-arm64.apk
       - name: APK arm32 (model_viewer_plus seul)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -110,30 +110,30 @@ jobs:
           bash tool/sans_thermion.sh
           flutter pub get
           bash tool/build_logged.sh arm32 --release --target-platform android-arm --build-number=${{ github.run_number }}
-          cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-proto3d-arm32.apk
+          cp build/app/outputs/flutter-apk/app-release.apk build/out/BURKIBUY-proto3d-arm32.apk
       - name: Supprimer la clé du disque
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
       - name: Poids des APK
         run: |
           {
-            echo "Outil de mesure interne MON MOOD. (jalon 5, lot 5.1) : compare model_viewer_plus et Thermion."
-            echo "Ce n'est pas l'application MON MOOD. ; le tee-shirt est un modèle de mesure généré."
+            echo "Outil de mesure interne BurkiBuy (jalon 5, lot 5.1) : compare model_viewer_plus et Thermion."
+            echo "Ce n'est pas l'application BurkiBuy ; le tee-shirt est un modèle de mesure généré."
             echo "arm64 = téléphones 64 bits (les deux moteurs) ; arm32 = téléphones 32 bits (model_viewer_plus seul)."
             echo
             echo "## Poids des APK du prototype 3D"
             echo
-            python3 tool/apk_weights.py build/out/MONMOOD-proto3d-arm64.apk
-            python3 tool/apk_weights.py build/out/MONMOOD-proto3d-arm32.apk
+            python3 tool/apk_weights.py build/out/BURKIBUY-proto3d-arm64.apk
+            python3 tool/apk_weights.py build/out/BURKIBUY-proto3d-arm32.apk
           } | tee build/out/poids-apk.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publier (release proto-3d)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete proto-3d --cleanup-tag --yes 2>/dev/null || true
-          gh release create proto-3d build/out/MONMOOD-proto3d-arm64.apk build/out/MONMOOD-proto3d-arm32.apk build/out/poids-apk.md \
+          gh release create proto-3d build/out/BURKIBUY-proto3d-arm64.apk build/out/BURKIBUY-proto3d-arm32.apk build/out/poids-apk.md \
             --prerelease --target "$GITHUB_SHA" \
             --title "Prototype 3D (mesures, lot 5.1) - ${GITHUB_SHA::7}" \
             --notes-file build/out/poids-apk.md
           base="https://github.com/${GITHUB_REPOSITORY}/releases/download/proto-3d"
-          echo "Liens directs : $base/MONMOOD-proto3d-arm64.apk et $base/MONMOOD-proto3d-arm32.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "Liens directs : $base/BURKIBUY-proto3d-arm64.apk et $base/BURKIBUY-proto3d-arm32.apk" >> "$GITHUB_STEP_SUMMARY"

@@ -42,7 +42,7 @@ describe('Statistiques : calculs', () => {
     expect(r.headline).toBe('Ce mois : l’encaissé progresse de 10 %.')
     expect(r.strengths[0]).toBe('Encaissé en hausse de 10 % : 66 000 F, soit 73 % du commandé.')
     expect(r.strengths).toContain('Le samedi vers 18 h concentre le plus de commandes.')
-    expect(r.strengths).toContain('Tote bag MON MOOD. progresse de 150 %.')
+    expect(r.strengths).toContain('Tote bag BurkiBuy progresse de 150 %.')
     expect(r.watch[0]).toBe('24 000 F restent à encaisser, dont 5 000 F de commandes déjà remises.')
     expect(r.watch[1]).toBe('3 articles sous leur seuil, dont 1 épuisé.')
     expect(r.brief).toContainEqual(['Meilleur jour', 'Dimanche 13'])
@@ -51,7 +51,7 @@ describe('Statistiques : calculs', () => {
 
   it('rapport : seuils réglés dans la console (lot F2)', () => {
     const r = buildReport(s, 'Ce mois', { growth: 200, cancel: 10, relaunchDays: 60 })
-    expect(r.strengths).not.toContain('Tote bag MON MOOD. progresse de 150 %.')
+    expect(r.strengths).not.toContain('Tote bag BurkiBuy progresse de 150 %.')
   })
 
   it('sans stats.finance : rapport sur les commandes, aucun montant', () => {

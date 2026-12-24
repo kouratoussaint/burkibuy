@@ -6,11 +6,11 @@ version: 2026-12-16
 
 # Conditions générales d'utilisation et de vente
 
-Bienvenue sur MON MOOD. Ces conditions encadrent l'utilisation de l'application et de la boutique MON MOOD., ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
+Bienvenue sur BurkiBuy Ces conditions encadrent l'utilisation de l'application et de la boutique BurkiBuy, ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
 
 ## 1. Qui sommes-nous
 
-L'application et la boutique MON MOOD. sont éditées et exploitées par FasoSoft.
+L'application et la boutique BurkiBuy sont éditées et exploitées par FasoSoft.
 
 - RCCM : BFBBD2018A1313 · IFU : 00110118X
 - Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
@@ -19,11 +19,11 @@ L'application et la boutique MON MOOD. sont éditées et exploitées par FasoSof
 - Téléphone et WhatsApp : +226 67 40 20 44
 - Site web : www.fasosoft.com
 
-Dans ces conditions, « nous », « la boutique » ou « MON MOOD. » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application.
+Dans ces conditions, « nous », « la boutique » ou « BurkiBuy » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application.
 
-## 2. Ce que propose MON MOOD.
+## 2. Ce que propose BurkiBuy
 
-MON MOOD. est une boutique en ligne de vêtements et d'accessoires. MON MOOD. est le seul vendeur des articles proposés. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
+BurkiBuy est une boutique en ligne de vêtements et d'accessoires. BurkiBuy est le seul vendeur des articles proposés. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
 
 Les fonctions de création personnalisée, lorsqu'elles seront proposées, feront l'objet de conditions complémentaires.
 
@@ -100,7 +100,7 @@ En cas de manquement, nous pouvons suspendre votre compte. Un compte suspendu ne
 
 ## 12. Propriété intellectuelle
 
-La marque et le logo MON MOOD., les photos, les textes et l'application elle-même sont protégés. Toute reproduction sans autorisation écrite est interdite.
+La marque et le logo BurkiBuy, les photos, les textes et l'application elle-même sont protégés. Toute reproduction sans autorisation écrite est interdite.
 
 ## 13. Responsabilité
 

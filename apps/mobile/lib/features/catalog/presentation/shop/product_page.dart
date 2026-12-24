@@ -537,7 +537,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 InkWell(
                   onTap: () async {
                     final uri = Uri.https('wa.me', '/${whatsapp.replaceAll('+', '')}', {
-                      'text': 'Bonjour MON MOOD., j’ai une question sur l’article « ${product.name} ».',
+                      'text': 'Bonjour BurkiBuy, j’ai une question sur l’article « ${product.name} ».',
                     });
                     final opened = await ref.read(externalLinkLauncherProvider)(uri);
                     if (!opened && context.mounted) {

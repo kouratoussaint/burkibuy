@@ -56,7 +56,7 @@ describe('contrôle d’un fichier GLB (lot 5.5)', () => {
     expect(inspectGlb(makeGlb(g)).errors.join()).toMatch(/coordonnées de texture/)
   })
 
-  it('faces décrites par le fichier (extras « monmood ») : reprises si valides', () => {
+  it('faces décrites par le fichier (extras « burkibuy ») : reprises si valides', () => {
     expect(inspectGlb(makeGlb(validGltf(1000, layout))).layout).toEqual(layout)
     const bad = { ...layout, faces: { front: { ...layout.faces.front, uv: [0, 0, 1.2, 1] } } }
     expect(inspectGlb(makeGlb(validGltf(1000, bad))).errors.join()).toMatch(/uv/)

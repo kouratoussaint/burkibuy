@@ -65,7 +65,7 @@ describe('Avis clients (lot 7.3)', () => {
     await waitFor(() => expect(api.listReviews).toHaveBeenLastCalledWith('unanswered'))
     api.listReviews.mockResolvedValue([{ ...review, reply: 'Merci Awa !', replied_at: '2026-12-16T10:00:00Z' }])
     fireEvent.click(screen.getByRole('button', { name: 'Avec réponse' }))
-    expect(await screen.findByText('Réponse de MON MOOD.')).toBeTruthy()
+    expect(await screen.findByText('Réponse de BurkiBuy')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Répondre$/ })).toBeNull()
   })
 

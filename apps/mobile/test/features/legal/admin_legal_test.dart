@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/legal/admin/admin_legal_pages.dart';
-import 'package:monmood/features/legal/admin/legal_admin_repository.dart';
-import 'package:monmood/features/legal/legal_document.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/legal/admin/admin_legal_pages.dart';
+import 'package:burkibuy/features/legal/admin/legal_admin_repository.dart';
+import 'package:burkibuy/features/legal/legal_document.dart';
 
 class _Repo extends Mock implements LegalAdminRepository {}
 

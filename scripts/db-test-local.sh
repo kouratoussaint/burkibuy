@@ -4,11 +4,11 @@
 # pas disponible. Prérequis : PostgreSQL 15+, pgTAP, pg_prove.
 #
 # Usage : scripts/db-test-local.sh
-# Variables : PGHOST, PGPORT, PGUSER (superutilisateur), TEST_DB (défaut monmood_test)
+# Variables : PGHOST, PGPORT, PGUSER (superutilisateur), TEST_DB (défaut burkibuy_test)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB="${TEST_DB:-monmood_test}"
+DB="${TEST_DB:-burkibuy_test}"
 PSQL=(psql -v ON_ERROR_STOP=1 -q -X)
 
 echo "▶ Base de test neuve : $DB"

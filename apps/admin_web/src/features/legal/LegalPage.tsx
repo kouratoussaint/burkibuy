@@ -20,7 +20,7 @@ export function LegalPage({ id }: { id: keyof typeof LEGAL_PATHS }) {
   return (
     <div className="mm-legal">
       <header className="mm-legal__header">
-        <img src={logoUrl} alt="MON MOOD." height={48} />
+        <img src={logoUrl} alt="BurkiBuy" height={48} />
         <nav aria-label="Informations légales">
           <Link to={LEGAL_PATHS.cgu}>Conditions</Link>
           <Link to={LEGAL_PATHS.confidentialite}>Confidentialité</Link>

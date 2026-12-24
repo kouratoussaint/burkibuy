@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/orders/presentation/order_detail_page.dart';
-import 'package:monmood/features/reviews/data/reviews_repository.dart';
-import 'package:monmood/features/reviews/presentation/admin_reviews_page.dart';
-import 'package:monmood/features/reviews/presentation/product_reviews_section.dart';
-import 'package:monmood/features/reviews/presentation/review_photos_widgets.dart';
-import 'package:monmood/features/reviews/presentation/review_widgets.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/order_detail_page.dart';
+import 'package:burkibuy/features/reviews/data/reviews_repository.dart';
+import 'package:burkibuy/features/reviews/presentation/admin_reviews_page.dart';
+import 'package:burkibuy/features/reviews/presentation/product_reviews_section.dart';
+import 'package:burkibuy/features/reviews/presentation/review_photos_widgets.dart';
+import 'package:burkibuy/features/reviews/presentation/review_widgets.dart';
 
 /// Photos dans les avis (R2) : lecture, bande et filtre de la fiche, envoi depuis l'avis, modération d'une photo.
 

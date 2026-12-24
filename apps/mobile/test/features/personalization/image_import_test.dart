@@ -9,17 +9,17 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/design_system/theme.dart';
-import 'package:monmood/features/personalization/data/image_preparer.dart';
-import 'package:monmood/features/personalization/data/imports_repository.dart';
-import 'package:monmood/features/personalization/data/zones_repository.dart';
-import 'package:monmood/features/personalization/domain/image_import_rules.dart';
-import 'package:monmood/features/personalization/presentation/admin_zones_page.dart';
-import 'package:monmood/features/personalization/presentation/editor/design_canvas.dart';
-import 'package:monmood/features/personalization/presentation/editor/design_editor_controller.dart';
-import 'package:monmood/features/personalization/presentation/editor/design_editor_page.dart';
-import 'package:monmood/features/personalization/presentation/editor/image_import.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/design_system/theme.dart';
+import 'package:burkibuy/features/personalization/data/image_preparer.dart';
+import 'package:burkibuy/features/personalization/data/imports_repository.dart';
+import 'package:burkibuy/features/personalization/data/zones_repository.dart';
+import 'package:burkibuy/features/personalization/domain/image_import_rules.dart';
+import 'package:burkibuy/features/personalization/presentation/admin_zones_page.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/design_canvas.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/design_editor_controller.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/design_editor_page.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/image_import.dart';
 
 import 'creation_fakes.dart';
 

@@ -2,25 +2,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/features/cart/data/cart_repository.dart';
-import 'package:monmood/features/cart/presentation/cart_page.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
-import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart'
+import 'package:burkibuy/features/cart/data/cart_repository.dart';
+import 'package:burkibuy/features/cart/presentation/cart_page.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart'
     show PillButton, catalogImageLoaderProvider;
-import 'package:monmood/features/catalog/data/shop_repository.dart';
-import 'package:monmood/features/orders/presentation/checkout_page.dart';
-import 'package:monmood/features/orders/presentation/my_orders_section.dart';
-import 'package:monmood/features/profile/data/profile_repository.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
-import 'package:monmood/core/supabase/providers.dart' show isGuestProvider;
-import 'package:monmood/features/auth/presentation/guest_widgets.dart';
-import 'package:monmood/features/catalog/domain/shop_models.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:burkibuy/features/catalog/data/shop_repository.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart';
+import 'package:burkibuy/features/orders/presentation/my_orders_section.dart';
+import 'package:burkibuy/features/profile/data/profile_repository.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/core/supabase/providers.dart' show isGuestProvider;
+import 'package:burkibuy/features/auth/presentation/guest_widgets.dart';
+import 'package:burkibuy/features/catalog/domain/shop_models.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
 
-import 'package:monmood/features/loyalty/data/loyalty_repository.dart';
-import 'package:monmood/features/notifications/data/notifications_repository.dart';
-import 'package:monmood/features/notifications/presentation/notifications_page.dart'
+import 'package:burkibuy/features/loyalty/data/loyalty_repository.dart';
+import 'package:burkibuy/features/notifications/data/notifications_repository.dart';
+import 'package:burkibuy/features/notifications/presentation/notifications_page.dart'
     show notificationsRepositoryProvider;
 
 import '../catalog/shop_test_data.dart';

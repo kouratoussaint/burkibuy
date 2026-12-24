@@ -25,7 +25,7 @@ Future<void> shareProduct({required String text, required String subject, String
           'webp' => ('webp', 'image/webp'),
           _ => ('jpg', 'image/jpeg'),
         };
-        final file = File('${(await getTemporaryDirectory()).path}/monmood-article.$suffix');
+        final file = File('${(await getTemporaryDirectory()).path}/burkibuy-article.$suffix');
         await file.writeAsBytes(bytes, flush: true);
         photo = XFile(file.path, mimeType: mime);
       }

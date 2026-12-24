@@ -12,7 +12,7 @@ import { defineConfig, type Plugin } from 'vite'
 function publicPages(pages: string[]): Plugin {
   let outDir = 'dist'
   return {
-    name: 'monmood-public-pages',
+    name: 'burkibuy-public-pages',
     apply: 'build',
     configResolved(c) {
       outDir = c.build.outDir

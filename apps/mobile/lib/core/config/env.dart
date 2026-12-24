@@ -11,7 +11,7 @@ abstract final class Env {
   static const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
   /// Lien profond utilisé dans les e-mails de vérification et de réinitialisation.
-  static const authRedirect = 'monmood://auth-callback';
+  static const authRedirect = 'burkibuy://auth-callback';
 
   /// Version des CGU et de la politique de confidentialité de l'APK (la plus récente de docs/legal, vérifié par un
   /// test) : repli si la version publiée en base (legal.terms_version, P2-D) ne peut pas être lue.

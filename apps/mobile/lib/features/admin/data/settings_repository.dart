@@ -149,7 +149,7 @@ class ShopSettings {
 /// Identité de la boutique (reçus) ; un champ vide est absent du reçu.
 class ShopIdentity {
   const ShopIdentity({
-    this.name = 'MON MOOD.',
+    this.name = 'BurkiBuy',
     this.address = '',
     this.city = '',
     this.phone = '',
@@ -160,7 +160,7 @@ class ShopIdentity {
   });
 
   factory ShopIdentity.fromJson(Map<dynamic, dynamic> j) => ShopIdentity(
-    name: j['name'] as String? ?? 'MON MOOD.',
+    name: j['name'] as String? ?? 'BurkiBuy',
     address: j['address'] as String? ?? '',
     city: j['city'] as String? ?? '',
     phone: j['phone'] as String? ?? '',
@@ -182,7 +182,7 @@ class ShopIdentity {
   Map<String, dynamic> toJson() {
     String? v(String s) => s.trim().isEmpty ? null : s.trim();
     return {
-      'name': v(name) ?? 'MON MOOD.',
+      'name': v(name) ?? 'BurkiBuy',
       'address': v(address),
       'city': v(city),
       'phone': v(phone),

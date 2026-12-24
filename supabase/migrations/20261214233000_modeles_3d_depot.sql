@@ -28,7 +28,7 @@ create policy "models-3d: suppression zones.manage" on storage.objects
   for delete to authenticated
   using (bucket_id = 'models-3d' and (select private.has_permission('zones.manage')));
 
--- Disposition des faces décrite par le fichier (extras « monmood » du GLB), même forme que
+-- Disposition des faces décrite par le fichier (extras « burkibuy » du GLB), même forme que
 -- packages/creation_schema/models_3d.json : {default_face, texture?, faces: {front: {uv, mm, center, wrap?}, …}}.
 create or replace function private.valid_model_layout(p jsonb)
 returns boolean

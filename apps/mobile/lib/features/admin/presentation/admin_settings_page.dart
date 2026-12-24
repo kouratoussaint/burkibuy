@@ -734,7 +734,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                     MmTextField(
                       key: const ValueKey('pickup-place'),
                       label: 'Lieu de retrait (montré au client)',
-                      hint: 'Ex. Boutique MON MOOD., Gounghin',
+                      hint: 'Ex. Boutique BurkiBuy, Gounghin',
                       controller: _place,
                       maxLines: 2,
                       showLabelAbove: true,

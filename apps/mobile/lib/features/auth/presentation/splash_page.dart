@@ -50,7 +50,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               const MmLogo(height: 150, onDark: true),
               const SizedBox(height: MmSpace.s6),
               Text(
-                'Crée ton style.\nAffiche ton mood.',
+                'Les boutiques du Burkina,\nau même endroit.',
                 textAlign: TextAlign.center,
                 style: text.headlineSmall?.copyWith(color: MmColors.surface, fontWeight: FontWeight.w500),
               ),

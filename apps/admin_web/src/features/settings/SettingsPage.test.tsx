@@ -50,7 +50,7 @@ const base = {
   salesOnCards: true,
   salesOnProduct: true,
   shareMessage: DEFAULT_SHARE_MESSAGE,
-  appUrl: 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood',
+  appUrl: 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
   limitToStock: true,
   maxQty: '0',
   lowStockNote: true,
@@ -86,7 +86,7 @@ const base = {
   growthThreshold: '10',
   cancelThreshold: '10',
   identity: {
-    name: 'MON MOOD.',
+    name: 'BurkiBuy',
     address: '',
     city: 'Ouagadougou',
     phone: '',
@@ -150,7 +150,7 @@ describe('Paramètres (lot 8.1)', () => {
 
   it('aperçu du message de partage', () => {
     expect(sharePreview(DEFAULT_SHARE_MESSAGE, 'https://x.test/app')).toBe(
-      'Regarde « T-shirt Burkina Fière » sur MON MOOD. : 4 000 FCFA. https://x.test/app',
+      'Regarde « T-shirt Burkina Fière » sur BurkiBuy : 4 000 FCFA. https://x.test/app',
     )
     expect(sharePreview('{nom} à {prix} {lien}', '')).toBe('T-shirt Burkina Fière à 4 000 FCFA')
   })
@@ -164,7 +164,7 @@ describe('Paramètres (lot 8.1)', () => {
     fireEvent.change(screen.getByLabelText(/Afficher « N vendus » à partir de/), { target: { value: '5' } })
     fireEvent.change(screen.getByLabelText(/Maximum par commande et par article/), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sur les cartes' }))
-    expect(screen.getByTestId('share-preview')).toHaveTextContent('com.fasosoft.monmood')
+    expect(screen.getByTestId('share-preview')).toHaveTextContent('com.fasosoft.burkibuy')
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
     await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
     expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({

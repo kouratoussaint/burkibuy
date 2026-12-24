@@ -41,7 +41,7 @@ class StripPhoto {
       id: j['review_id'] as String,
       rating: (j['rating'] as num).toInt(),
       comment: j['comment'] as String?,
-      author: j['author'] as String? ?? 'Client MON MOOD.',
+      author: j['author'] as String? ?? 'Client BurkiBuy',
       variant: j['variant'] as String?,
       createdAt: DateTime.parse(j['created_at'] as String),
     ),
@@ -74,7 +74,7 @@ class ReviewItem {
     id: j['id'] as String,
     rating: (j['rating'] as num).toInt(),
     comment: j['comment'] as String?,
-    author: j['author'] as String? ?? 'Client MON MOOD.',
+    author: j['author'] as String? ?? 'Client BurkiBuy',
     variant: j['variant'] as String?,
     createdAt: DateTime.parse(j['created_at'] as String),
   );

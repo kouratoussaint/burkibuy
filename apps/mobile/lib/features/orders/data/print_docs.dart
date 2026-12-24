@@ -96,7 +96,7 @@ class PrintOrder {
 
   int get pieces => items.fold(0, (a, i) => a + i.quantity);
   String get place => pickup
-      ? 'Boutique MON MOOD.'
+      ? 'Boutique BurkiBuy'
       : [city, district].whereType<String>().where((x) => x.isNotEmpty).join(' · ').ifEmpty('Adresse à préciser');
 }
 
@@ -393,7 +393,7 @@ pw.Widget _label(PdfKit kit, PrintOrder o) {
 /// Construit le PDF des bons et/ou étiquettes (pages A4).
 Future<Uint8List> buildPrintPdf(List<PrintOrder> orders, PrintKind kind) async {
   final kit = await PdfKit.load();
-  final doc = pw.Document(theme: kit.theme, title: 'MON MOOD. · ${kind.label}');
+  final doc = pw.Document(theme: kit.theme, title: 'BurkiBuy · ${kind.label}');
   final l = printLayout(orders, kind);
   const a4 = PdfPageFormat.a4;
   for (final page in l.slips) {
@@ -464,7 +464,7 @@ Future<Uint8List> buildPrintPdf(List<PrintOrder> orders, PrintKind kind) async {
 }
 
 String printFileName(PrintKind kind, List<PrintOrder> orders) =>
-    'monmood-${kind.file}-${orders.length == 1 ? orders.first.number : '${orders.length}-commandes'}';
+    'burkibuy-${kind.file}-${orders.length == 1 ? orders.first.number : '${orders.length}-commandes'}';
 
 class PrintRepository {
   PrintRepository(this._client);

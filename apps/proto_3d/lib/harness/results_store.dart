@@ -118,7 +118,7 @@ class ResultsStore extends ChangeNotifier {
 
   /// Texte copié par « Copier les résultats » : appareil + toutes les mesures.
   String export(DeviceDescription device, {double? refreshRate}) => const JsonEncoder.withIndent('  ').convert({
-    'outil': 'MON MOOD. prototype 3D (lot 5.1)',
+    'outil': 'BurkiBuy prototype 3D (lot 5.1)',
     'appareil': {...device.toJson(), 'frequence_ecran_hz': refreshRate?.round()},
     'mesures': runs,
   });

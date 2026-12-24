@@ -41,9 +41,9 @@ select is((select value from public.app_settings where key = 'orders.delivery_en
 select throws_ok($$select public.admin_update_settings('{"delivery.city_fees":{"Ouagadougou":-5}}')$$, '22023', null,
   'Frais négatifs refusés');
 select lives_ok($$select public.admin_update_settings('{"delivery.city_fees":{"Ouagadougou":1000},
-  "orders.pickup_place":"  Boutique MON MOOD., Gounghin  ","orders.number_prefix":"CMD-","orders.number_digits":4,
+  "orders.pickup_place":"  Boutique BurkiBuy, Gounghin  ","orders.number_prefix":"CMD-","orders.number_digits":4,
   "orders.client_cancel_statuses":["received","approved"]}')$$, 'Paramètres enregistrés');
-select is((select value #>> '{}' from public.app_settings where key = 'orders.pickup_place'), 'Boutique MON MOOD., Gounghin',
+select is((select value #>> '{}' from public.app_settings where key = 'orders.pickup_place'), 'Boutique BurkiBuy, Gounghin',
   'Espaces retirés');
 reset role;
 

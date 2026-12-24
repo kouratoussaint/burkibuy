@@ -41,7 +41,7 @@ export interface ExportSpec<T> {
   title: string
   /** Précision sous le titre (période, filtre). */
   subtitle?: string
-  /** Nom du fichier sans extension (« monmood-commandes-2026-12-16 »). */
+  /** Nom du fichier sans extension (« burkibuy-commandes-2026-12-16 »). */
   filename: string
   columns: ExportColumn<T>[]
   rows: T[]
@@ -50,7 +50,7 @@ export interface ExportSpec<T> {
 }
 
 const today = () => new Date().toISOString().slice(0, 10)
-export const exportName = (what: string) => `monmood-${what}-${today()}`
+export const exportName = (what: string) => `burkibuy-${what}-${today()}`
 
 /** Valeurs des cellules, ligne de total comprise. */
 export function tableData<T>(spec: ExportSpec<T>): (string | number | null)[][] {
@@ -85,7 +85,7 @@ function sheetOf<T>(spec: ExportSpec<T>) {
   const header = spec.columns.map((c) => ({
     value: c.header,
     fontWeight: 'bold' as const,
-    backgroundColor: '#FF7A00',
+    backgroundColor: '#306E35',
     color: '#111827',
   }))
   const data = tableData(spec)
@@ -205,7 +205,7 @@ export async function exportPdf<T>(spec: ExportSpec<T>): Promise<void> {
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p)
     doc.setFontSize(8).setTextColor(...MUTED)
-    doc.text(`MON MOOD. · ${spec.title}`, 14, doc.internal.pageSize.getHeight() - 8)
+    doc.text(`BurkiBuy · ${spec.title}`, 14, doc.internal.pageSize.getHeight() - 8)
     doc.text(`Page ${p} / ${pages}`, pageW - 14, doc.internal.pageSize.getHeight() - 8, { align: 'right' })
   }
   download(doc.output('blob'), `${spec.filename}.pdf`)

@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_button.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/orders/data/admin_orders_repository.dart';
-import 'package:monmood/features/orders/presentation/admin/admin_order_page.dart';
-import 'package:monmood/features/orders/presentation/admin/admin_orders_page.dart';
-import 'package:monmood/features/orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_button.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/orders/data/admin_orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/admin/admin_order_page.dart';
+import 'package:burkibuy/features/orders/presentation/admin/admin_orders_page.dart';
+import 'package:burkibuy/features/orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 
 class _Repo extends Mock implements AdminOrdersRepository {}
 

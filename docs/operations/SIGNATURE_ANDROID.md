@@ -2,10 +2,10 @@
 
 Android n'installe une mise à jour par-dessus une version existante que si les deux sont signées avec **la même clé**. Avant le 13/12/2026, chaque APK de test était signé avec une clé de débogage créée par la machine de construction GitHub, différente à chaque fois : il fallait désinstaller avant chaque installation.
 
-## Clé MON MOOD.
+## Clé BurkiBuy
 
-- Créée le 13/12/2026 à la demande du porteur de projet (PKCS12, RSA 4096 bits, validité 10 000 jours, alias `monmood`).
-- **Le fichier `monmood-upload.jks` et son mot de passe ne sont jamais commités** (`*.jks` est ignoré par Git). Ils sont conservés par le porteur de projet et dans les secrets GitHub.
+- Créée le 13/12/2026 à la demande du porteur de projet (PKCS12, RSA 4096 bits, validité 10 000 jours, alias `burkibuy`).
+- **Le fichier `burkibuy-upload.jks` et son mot de passe ne sont jamais commités** (`*.jks` est ignoré par Git). Ils sont conservés par le porteur de projet et dans les secrets GitHub.
 - Servira aussi de clé d'envoi (upload key) pour Google Play (T6).
 
 Empreintes du certificat (publiques, utiles pour Firebase et Google Play) :
@@ -21,7 +21,7 @@ SHA256: 93:2C:11:B5:B1:C7:08:CE:45:85:0D:75:F4:F0:36:F7:11:DD:B8:96:DB:65:3E:D2:
 | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | Fichier `.jks` encodé en base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | Mot de passe du fichier |
-| `ANDROID_KEY_ALIAS` | `monmood` |
+| `ANDROID_KEY_ALIAS` | `burkibuy` |
 | `ANDROID_KEY_PASSWORD` | Inutilisé : clé PKCS12, le mot de passe de la clé est celui du fichier |
 
 ## Fonctionnement

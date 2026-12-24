@@ -85,7 +85,7 @@ begin
     return;
   end if;
   insert into private.admin_email_outbox (event, subject, body, link)
-  values (p_event, left('MON MOOD. · ' || p_subject, 200), left(p_body, 4000),
+  values (p_event, left('BurkiBuy · ' || p_subject, 200), left(p_body, 4000),
           case when p_link is not null and v_base is not null then rtrim(v_base, '/') || '/' || p_link end);
 end;
 $$;

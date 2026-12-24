@@ -1,42 +1,42 @@
 {
   "confirmation.html": {
     "modele": "Confirm sign up",
-    "objet": "Confirmez votre adresse e-mail – MON MOOD.",
+    "objet": "Confirmez votre adresse e-mail – BurkiBuy",
     "cle_config": "auth.email.template.confirmation"
   },
   "recovery.html": {
     "modele": "Reset password",
-    "objet": "Réinitialisez votre mot de passe – MON MOOD.",
+    "objet": "Réinitialisez votre mot de passe – BurkiBuy",
     "cle_config": "auth.email.template.recovery"
   },
   "email_change.html": {
     "modele": "Change email address",
-    "objet": "Confirmez votre nouvelle adresse e-mail – MON MOOD.",
+    "objet": "Confirmez votre nouvelle adresse e-mail – BurkiBuy",
     "cle_config": "auth.email.template.email_change"
   },
   "invite.html": {
     "modele": "Invite user",
-    "objet": "Vous êtes invité(e) à rejoindre MON MOOD.",
+    "objet": "Vous êtes invité(e) à rejoindre BurkiBuy",
     "cle_config": "auth.email.template.invite"
   },
   "magic_link.html": {
     "modele": "Magic link",
-    "objet": "Votre lien de connexion – MON MOOD.",
+    "objet": "Votre lien de connexion – BurkiBuy",
     "cle_config": "auth.email.template.magic_link"
   },
   "reauthentication.html": {
     "modele": "Reauthentication",
-    "objet": "Votre code de vérification – MON MOOD.",
+    "objet": "Votre code de vérification – BurkiBuy",
     "cle_config": "auth.email.template.reauthentication"
   },
   "password_changed_notification.html": {
     "modele": "Password changed",
-    "objet": "Votre mot de passe a été modifié – MON MOOD.",
+    "objet": "Votre mot de passe a été modifié – BurkiBuy",
     "cle_config": "auth.email.notification.password_changed"
   },
   "email_changed_notification.html": {
     "modele": "Email address changed",
-    "objet": "Votre adresse e-mail a été modifiée – MON MOOD.",
+    "objet": "Votre adresse e-mail a été modifiée – BurkiBuy",
     "cle_config": "auth.email.notification.email_changed"
   }
 }

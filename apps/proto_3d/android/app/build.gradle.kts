@@ -1,4 +1,4 @@
-// Prototype 3D (lot 5.1) : même clé fixe que l'APK MON MOOD. si elle est fournie (CI),
+// Prototype 3D (lot 5.1) : même clé fixe que l'APK BurkiBuy si elle est fournie (CI),
 // pour pouvoir réinstaller les versions suivantes par-dessus. Sinon, clé de débogage.
 val releaseKeystore: String? = System.getenv("ANDROID_KEYSTORE_PATH")
 
@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "bf.monmood.monmood_proto_3d"
+    namespace = "bf.burkibuy.burkibuy_proto_3d"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,9 +19,9 @@ android {
     }
 
     defaultConfig {
-        // Identifiant distinct de l'application MON MOOD. : les deux s'installent côte à côte.
-        applicationId = "bf.monmood.monmood_proto_3d"
-        minSdk = 26 // comme l'application MON MOOD. (Android 8.0)
+        // Identifiant distinct de l'application BurkiBuy : les deux s'installent côte à côte.
+        applicationId = "bf.burkibuy.burkibuy_proto_3d"
+        minSdk = 26 // comme l'application BurkiBuy (Android 8.0)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

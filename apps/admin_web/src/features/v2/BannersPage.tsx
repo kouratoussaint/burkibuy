@@ -17,7 +17,7 @@ const EMPTY: BannerInput = {
   title: '',
   subtitle: null,
   image_path: null,
-  background: '#FF7A00',
+  background: '#306E35',
   link_kind: 'promo',
   link_value: null,
   ends_at: null,

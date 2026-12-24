@@ -654,7 +654,7 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
                 TextSpan(
                   children: [
                     const TextSpan(
-                      text: 'Réponse de MON MOOD.',
+                      text: 'Réponse de BurkiBuy',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     if (r.repliedAt != null)

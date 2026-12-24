@@ -1,6 +1,6 @@
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
-import 'package:monmood/features/catalog/domain/catalog_helpers.dart';
-import 'package:monmood/features/personalization/data/templates_repository.dart';
+import 'package:burkibuy/features/catalog/domain/catalog_helpers.dart';
+import 'package:burkibuy/features/personalization/data/templates_repository.dart';
 
 const tplProduct = 'p-ts';
 const tplZone = '40000000-0000-4000-8000-000000000001';

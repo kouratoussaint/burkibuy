@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/features/personalization/data/models_3d.dart' show creditLine;
-import 'package:monmood/features/personalization/domain/glb_inspection.dart';
+import 'package:burkibuy/features/personalization/data/models_3d.dart' show creditLine;
+import 'package:burkibuy/features/personalization/domain/glb_inspection.dart';
 
 /// GLB minimal : en-tête + bloc JSON.
 Uint8List makeGlb(Map<String, dynamic> gltf) {
@@ -32,7 +32,7 @@ Map<String, dynamic> validGltf({
 }) => {
   'asset': {
     'version': '2.0',
-    if (layout != null) 'extras': {'monmood': layout},
+    if (layout != null) 'extras': {'burkibuy': layout},
   },
   'materials': [
     {'name': 'impression'},

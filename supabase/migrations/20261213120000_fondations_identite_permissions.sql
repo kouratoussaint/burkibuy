@@ -1,5 +1,5 @@
 -- =============================================================================
--- MON MOOD. — Jalon 2 : fondations, identité, rôles, permissions, audit, RLS
+-- BurkiBuy — Jalon 2 : fondations, identité, rôles, permissions, audit, RLS
 -- ADR-001 (logique en base), ADR-002 (RBAC lu par RLS et RPC).
 -- Principes : refus par défaut, écritures sensibles uniquement par RPC,
 -- fonctions SECURITY DEFINER avec search_path vide et noms qualifiés.

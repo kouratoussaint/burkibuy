@@ -38,7 +38,7 @@ insert into public.templates (id, product_id, code, name, customizable) values
 insert into public.template_versions (id, template_id, version_no, document, schema_version) values
   ('91000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001', 1,
    '{"schema_version":1,"product_id":"20000000-0000-0000-0000-000000000001","variant_id":"30000000-0000-0000-0000-000000000001","zones":[]}', 1);
-select set_config('monmood.publishing_template', '90000000-0000-4000-8000-000000000001', true);
+select set_config('burkibuy.publishing_template', '90000000-0000-4000-8000-000000000001', true);
 update public.templates set current_version_id = '91000000-0000-4000-8000-000000000001', status = 'published';
 
 set local role authenticated;

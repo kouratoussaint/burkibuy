@@ -215,7 +215,7 @@ class StepMessageNote extends StatelessWidget {
               Text(message.message, style: TextStyle(fontSize: small ? 12 : 13, height: 1.35)),
               const SizedBox(height: 2),
               Text(
-                '${message.author == null ? 'MON MOOD.' : '${message.author}, MON MOOD.'} · ${shortDateTime(message.at.toLocal())}',
+                '${message.author == null ? 'BurkiBuy' : '${message.author}, BurkiBuy'} · ${shortDateTime(message.at.toLocal())}',
                 style: const TextStyle(fontSize: 11, color: MmColors.inkMuted),
               ),
             ],

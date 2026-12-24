@@ -7,14 +7,14 @@ import 'core/router/app_router.dart';
 import 'design_system/components/mm_toast.dart';
 import 'design_system/theme.dart';
 
-class MonMoodApp extends ConsumerStatefulWidget {
-  const MonMoodApp({super.key});
+class BurkiBuyApp extends ConsumerStatefulWidget {
+  const BurkiBuyApp({super.key});
 
   @override
-  ConsumerState<MonMoodApp> createState() => _MonMoodAppState();
+  ConsumerState<BurkiBuyApp> createState() => _BurkiBuyAppState();
 }
 
-class _MonMoodAppState extends ConsumerState<MonMoodApp> {
+class _BurkiBuyAppState extends ConsumerState<BurkiBuyApp> {
   @override
   void initState() {
     super.initState();
@@ -36,7 +36,7 @@ class _MonMoodAppState extends ConsumerState<MonMoodApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'MON MOOD.',
+      title: 'BurkiBuy',
       debugShowCheckedModeBanner: false,
       theme: MmTheme.light(),
       routerConfig: ref.watch(routerProvider),

@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood_proto_3d/harness/results_store.dart';
-import 'package:monmood_proto_3d/harness/system_probe.dart';
-import 'package:monmood_proto_3d/main.dart';
+import 'package:burkibuy_proto_3d/harness/results_store.dart';
+import 'package:burkibuy_proto_3d/harness/system_probe.dart';
+import 'package:burkibuy_proto_3d/main.dart';
 
 // Exécuté sur la variante sans Thermion (voir tool/sans_thermion.sh).
 void main() {

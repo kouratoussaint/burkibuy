@@ -25,12 +25,12 @@ class Model3dView extends StatefulWidget {
   State<Model3dView> createState() => _Model3dViewState();
 }
 
-// Messages vers Flutter par le canal « MonMood ». La texture n'est montrée qu'une fois posée,
+// Messages vers Flutter par le canal « BurkiBuy ». La texture n'est montrée qu'une fois posée,
 // pour ne jamais afficher l'article sans la création.
 const _script = r'''
 (function () {
   const mv = document.getElementById('mm3d');
-  const post = (o) => MonMood.postMessage(JSON.stringify(o));
+  const post = (o) => BurkiBuy.postMessage(JSON.stringify(o));
   const afterFrames = (n, cb) => (n <= 0 ? cb() : requestAnimationFrame(() => afterFrames(n - 1, cb)));
   mv.addEventListener('load', () => post({ type: 'ready' }));
   mv.addEventListener('error', () => post({ type: 'error', message: 'chargement du modèle' }));
@@ -124,7 +124,7 @@ class _Model3dViewState extends State<Model3dView> {
           loading: Loading.eager,
           interactionPrompt: InteractionPrompt.none,
           relatedJs: _script,
-          javascriptChannels: {JavascriptChannel('MonMood', onMessageReceived: _onMessage)},
+          javascriptChannels: {JavascriptChannel('BurkiBuy', onMessageReceived: _onMessage)},
           onWebViewCreated: (controller) => _web = controller,
         ),
         if (!_textured)

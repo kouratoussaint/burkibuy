@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/features/customers/data/customer_notes_repository.dart';
-import 'package:monmood/features/customers/presentation/customer_notes_tile.dart';
-import 'package:monmood/features/orders/data/admin_orders_repository.dart';
-import 'package:monmood/features/orders/presentation/admin/admin_order_page.dart';
+import 'package:burkibuy/features/customers/data/customer_notes_repository.dart';
+import 'package:burkibuy/features/customers/presentation/customer_notes_tile.dart';
+import 'package:burkibuy/features/orders/data/admin_orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/admin/admin_order_page.dart';
 
 class _Notes extends Mock implements CustomerNotesRepository {}
 

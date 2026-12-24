@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/audit/admin_audit_page.dart';
-import 'package:monmood/features/audit/audit_repository.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/audit/admin_audit_page.dart';
+import 'package:burkibuy/features/audit/audit_repository.dart';
 
 class _Repo extends Mock implements AuditRepository {}
 

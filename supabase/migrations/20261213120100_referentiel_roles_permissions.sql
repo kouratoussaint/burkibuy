@@ -1,5 +1,5 @@
 -- =============================================================================
--- MON MOOD. — Référentiel des permissions et des rôles (données de référence)
+-- BurkiBuy — Référentiel des permissions et des rôles (données de référence)
 -- Matrice initiale validée le 13/12/2026 (rapport §7.6, M12 confirmé).
 -- Les rôles restent configurables ensuite par set_role_permissions.
 -- Le rôle « client » est implicite : tout compte connecté est client.

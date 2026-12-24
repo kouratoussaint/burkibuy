@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/orders/presentation/checkout_page.dart';
-import 'package:monmood/features/orders/presentation/order_detail_page.dart';
-import 'package:monmood/features/orders/presentation/order_tracking_widgets.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart';
+import 'package:burkibuy/features/orders/presentation/order_detail_page.dart';
+import 'package:burkibuy/features/orders/presentation/order_tracking_widgets.dart';
 
 class _Orders extends Mock implements OrdersRepository {}
 
@@ -123,7 +123,7 @@ void main() {
       findsNWidgets(2),
       reason: 'sous le statut et dans la frise',
     );
-    expect(find.textContaining('Moussa, MON MOOD.'), findsWidgets);
+    expect(find.textContaining('Moussa, BurkiBuy'), findsWidgets);
   });
 
   testWidgets('suivi : statut, frise, articles, adresse figée, montant, historique', (tester) async {

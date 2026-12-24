@@ -169,7 +169,7 @@ begin
     raise exception 'Publiez d''abord une version du modèle.' using errcode = '22023';
   end if;
   if new.status = 'published' and old.status <> 'published'
-     and coalesce(current_setting('monmood.publishing_template', true), '') <> new.id::text
+     and coalesce(current_setting('burkibuy.publishing_template', true), '') <> new.id::text
      and not (select private.has_permission('templates.publish')) then
     raise exception 'Permission « Publier une version de modèle » requise.' using errcode = '42501';
   end if;
@@ -242,9 +242,9 @@ begin
   values (p_template_id, v_no, v_doc, v_schema)
   returning id into v_version_id;
 
-  perform set_config('monmood.publishing_template', p_template_id::text, true);
+  perform set_config('burkibuy.publishing_template', p_template_id::text, true);
   update public.templates set current_version_id = v_version_id, status = 'published' where id = p_template_id;
-  perform set_config('monmood.publishing_template', '', true);
+  perform set_config('burkibuy.publishing_template', '', true);
 
   return jsonb_build_object('version_id', v_version_id, 'version_no', v_no);
 end;
