@@ -28,7 +28,7 @@ Future<void> main() async {
   unawaited(initFirebase());
   ErrorReporter.install(Supabase.instance.client);
 
-  runApp(const ProviderScope(child: MonMoodApp()));
+  runApp(const ProviderScope(child: BurkiBuyApp()));
 }
 
 /// Affiché si l'application est compilée sans SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY.

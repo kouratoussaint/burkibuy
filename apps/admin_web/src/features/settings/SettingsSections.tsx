@@ -401,7 +401,7 @@ export function TextSettings({ form, set }: Props) {
 // ------------------------------------------------------------------ Catalogue et clients
 export function CatalogClientSettings({ form, set }: Props) {
   const [size, setSize] = useState('')
-  const [hex, setHex] = useState('#FF7A00')
+  const [hex, setHex] = useState('#306E35')
   const addSize = () => {
     const v = size.trim().toUpperCase()
     if (v && v.length <= 20 && !form.sizes.includes(v)) set({ sizes: [...form.sizes, v] })
@@ -564,7 +564,7 @@ export function IdentitySettings({ form, set }: Props) {
         className="mm-input"
         maxLength={120}
         value={id[key]}
-        placeholder={key === 'name' ? 'MON MOOD.' : 'à compléter'}
+        placeholder={key === 'name' ? 'BurkiBuy' : 'à compléter'}
         onChange={(e) => put({ [key]: e.target.value })}
       />
     </label>
@@ -608,7 +608,7 @@ export function IdentitySettings({ form, set }: Props) {
         <div className="st-receipt" data-testid="receipt-preview">
           <img src={receiptLogoUrl} alt="" height={52} />
           <div className="st-receipt__shop">
-            <b>{id.name.trim() || 'MON MOOD.'}</b>
+            <b>{id.name.trim() || 'BurkiBuy'}</b>
             {id.address.trim() && <div>{id.address}</div>}
             {line2 && <div>{line2}</div>}
             {legal && <div>{legal}</div>}

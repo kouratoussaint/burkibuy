@@ -1,4 +1,4 @@
-# Base de données MON MOOD. (Supabase)
+# Base de données BurkiBuy (Supabase)
 
 Toute la logique métier et la sécurité vivent ici : tables, contraintes, politiques RLS et fonctions RPC (ADR-001, ADR-002).
 
@@ -40,9 +40,9 @@ En régime normal, ce sont les workflows GitHub Actions qui appliquent les migra
 
 ## Après le premier déploiement
 
-1. **SMTP (ADR-013)** — Authentication > SMTP Settings : hôte `smtp-relay.brevo.com`, port 587, identifiants Brevo, expéditeur « MON MOOD. » sur le domaine fasosoft.com. Authentifier le domaine dans Brevo (SPF, DKIM).
+1. **SMTP (ADR-013)** — Authentication > SMTP Settings : hôte `smtp-relay.brevo.com`, port 587, identifiants Brevo, expéditeur « BurkiBuy » sur le domaine fasosoft.com. Authentifier le domaine dans Brevo (SPF, DKIM).
 2. **Mot de passe (D8)** — Authentication > Providers > Email : longueur minimale 8, exigences « minuscules, majuscules, chiffres » ; « Confirm email » activé.
-3. **Redirections** — Authentication > URL Configuration : ajouter `monmood://auth-callback` et l'URL de l'admin Web.
+3. **Redirections** — Authentication > URL Configuration : ajouter `burkibuy://auth-callback` et l'URL de l'admin Web.
 4. **Premier super administrateur** — créer son compte dans l'app ou l'admin, confirmer l'e-mail, puis dans l'éditeur SQL :
 
    ```sql

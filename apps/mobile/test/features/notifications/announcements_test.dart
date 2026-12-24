@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/notifications/data/announcements_repository.dart';
-import 'package:monmood/features/notifications/presentation/announcements_tile.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/notifications/data/announcements_repository.dart';
+import 'package:burkibuy/features/notifications/presentation/announcements_tile.dart';
 
 class _Repo extends Mock implements AnnouncementsRepository {}
 

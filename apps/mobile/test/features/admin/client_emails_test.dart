@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/admin/data/admin_email_repository.dart';
-import 'package:monmood/features/admin/data/client_email_repository.dart';
-import 'package:monmood/features/admin/presentation/admin_email_templates_page.dart';
-import 'package:monmood/features/admin/presentation/client_email_settings.dart';
-import 'package:monmood/features/customers/presentation/customer_emails_tile.dart';
-import 'package:monmood/features/orders/data/admin_orders_repository.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/admin/data/admin_email_repository.dart';
+import 'package:burkibuy/features/admin/data/client_email_repository.dart';
+import 'package:burkibuy/features/admin/presentation/admin_email_templates_page.dart';
+import 'package:burkibuy/features/admin/presentation/client_email_settings.dart';
+import 'package:burkibuy/features/customers/presentation/customer_emails_tile.dart';
+import 'package:burkibuy/features/orders/data/admin_orders_repository.dart';
 
 class _Settings extends Mock implements ClientEmailRepository {}
 
@@ -121,7 +121,7 @@ void main() {
       (_) async => EmailPreview.fromJson({
         'subject': 'Votre commande MM-000131 est bien reçue',
         'body': 'Bonjour \uE000Awa\uE001,',
-        'footer': 'MON MOOD.',
+        'footer': 'BurkiBuy',
         'articles': null,
         'values': {'client.prenom': 'Awa'},
         'notice': 'Vous recevez cet e-mail parce que vous avez passé une commande.',

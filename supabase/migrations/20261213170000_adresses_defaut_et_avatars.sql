@@ -1,5 +1,5 @@
 -- =============================================================================
--- MON MOOD. — Jalon 2 : adresse par défaut atomique et photos de profil
+-- BurkiBuy — Jalon 2 : adresse par défaut atomique et photos de profil
 -- Écrans « Compléter mon profil » et « Mes adresses » validés le 13/12/2026.
 -- =============================================================================
 

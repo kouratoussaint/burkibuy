@@ -18,7 +18,7 @@ export type GlbReport = {
   warnings: string[]
   triangles: number
   materials: string[]
-  /** Disposition des faces décrite par le fichier (extras « monmood »), sinon null. */
+  /** Disposition des faces décrite par le fichier (extras « burkibuy »), sinon null. */
   layout: ModelLayout | null
   /** Crédit lu dans le fichier (titre, auteur, licence, source ; convention Sketchfab), sinon null. */
   credit: Credit | null
@@ -35,8 +35,8 @@ export function creditLine(c: Credit): string {
 }
 
 type Gltf = {
-  asset?: { version?: string; extras?: { monmood?: unknown } & Record<string, unknown> }
-  extras?: { monmood?: unknown }
+  asset?: { version?: string; extras?: { burkibuy?: unknown } & Record<string, unknown> }
+  extras?: { burkibuy?: unknown }
   materials?: { name?: string }[]
   meshes?: { primitives?: { attributes?: Record<string, number>; indices?: number; material?: number; mode?: number }[] }[]
   accessors?: { count?: number; min?: number[]; max?: number[] }[]
@@ -131,7 +131,7 @@ export function inspectGlb(buffer: ArrayBuffer): GlbReport {
   }
   if (Object.keys(credit).length > 0) report.credit = credit
 
-  const raw = gltf.asset?.extras?.monmood ?? gltf.extras?.monmood
+  const raw = gltf.asset?.extras?.burkibuy ?? gltf.extras?.burkibuy
   if (raw !== undefined) {
     const error = layoutError(raw)
     if (error) report.errors.push(`Disposition des faces du fichier : ${error}.`)

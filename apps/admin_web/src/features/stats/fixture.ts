@@ -63,7 +63,7 @@ export const statsFixture: Stats = {
   ],
   top_products: [
     { product_id: 'p1', name: 'T-shirt Burkina Fière', quantity: 12, amount_fcfa: 54000, previous_quantity: 10 },
-    { product_id: 'p2', name: 'Tote bag MON MOOD.', quantity: 5, amount_fcfa: 20000, previous_quantity: 2 },
+    { product_id: 'p2', name: 'Tote bag BurkiBuy', quantity: 5, amount_fcfa: 20000, previous_quantity: 2 },
   ],
   fulfillment: { delivery: 6, pickup: 3 },
   districts: [

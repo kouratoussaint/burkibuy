@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/design_system/tokens.g.dart';
+import 'package:burkibuy/design_system/tokens.g.dart';
 
 double _luminance(Color c) {
   double channel(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
@@ -16,7 +16,7 @@ double contrast(Color a, Color b) {
 
 void main() {
   test('Palette de marque inchangée (Design System V1)', () {
-    expect(MmColors.primary, const Color(0xFFFF7A00));
+    expect(MmColors.primary, const Color(0xFF306E35));
     expect(MmColors.ink, const Color(0xFF111827));
     expect(MmColors.background, const Color(0xFFF9FAFB));
     expect(MmColors.border, const Color(0xFFE5E7EB));

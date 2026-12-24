@@ -3,14 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/customers/data/customers_repository.dart';
-import 'package:monmood/features/customers/presentation/admin_customer_page.dart';
-import 'package:monmood/features/customers/presentation/admin_customers_page.dart';
-import 'package:monmood/features/orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/customers/data/customers_repository.dart';
+import 'package:burkibuy/features/customers/presentation/admin_customer_page.dart';
+import 'package:burkibuy/features/customers/presentation/admin_customers_page.dart';
+import 'package:burkibuy/features/orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 
 class _Repo extends Mock implements CustomersRepository {}
 

@@ -36,7 +36,7 @@ class ExportSpec<T> {
   final String title;
   final String? subtitle;
 
-  /// Nom du fichier sans extension (« monmood-commandes-2026-12-16 »).
+  /// Nom du fichier sans extension (« burkibuy-commandes-2026-12-16 »).
   final String filename;
   final List<ExportColumn<T>> columns;
   final List<T> rows;
@@ -64,7 +64,7 @@ class ExportSpec<T> {
 String exportName(String what, [DateTime? now]) {
   final d = now ?? DateTime.now();
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'monmood-$what-${d.year}-${two(d.month)}-${two(d.day)}';
+  return 'burkibuy-$what-${d.year}-${two(d.month)}-${two(d.day)}';
 }
 
 /// « 9 000 F » (espaces simples).
@@ -209,7 +209,7 @@ Uint8List buildWorkbook(List<ExportSpec<dynamic>> specs) {
 }
 
 // ------------------------------------------------------------------------------------------------ PDF
-const pdfOrange = PdfColor.fromInt(0xFFFF7A00);
+const pdfOrange = PdfColor.fromInt(0xFF306E35);
 const pdfInk = PdfColor.fromInt(0xFF111827);
 const pdfMuted = PdfColor.fromInt(0xFF4B5563);
 const pdfLine = PdfColor.fromInt(0xFFE5E7EB);
@@ -257,7 +257,7 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
   final data = spec.data();
   final last = spec.totals && spec.rows.isNotEmpty ? data.length - 1 : -1;
   final edited = 'Édité le ${pdfStamp(now ?? DateTime.now())}';
-  final doc = pw.Document(theme: kit.theme, title: spec.title, author: 'MON MOOD.');
+  final doc = pw.Document(theme: kit.theme, title: spec.title, author: 'BurkiBuy');
   doc.addPage(
     pw.MultiPage(
       pageFormat: spec.columns.length > 6 ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
@@ -287,7 +287,7 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
       ),
       footer: (ctx) => pw.Row(
         children: [
-          pw.Text('MON MOOD. · ${spec.title}', style: const pw.TextStyle(fontSize: 8, color: pdfMuted)),
+          pw.Text('BurkiBuy · ${spec.title}', style: const pw.TextStyle(fontSize: 8, color: pdfMuted)),
           pw.Spacer(),
           pw.Text(
             'Page ${ctx.pageNumber} / ${ctx.pagesCount}',

@@ -4,13 +4,13 @@ title: Suppression de compte
 version: 2026-12-16
 ---
 
-# Suppression de votre compte MON MOOD.
+# Suppression de votre compte BurkiBuy
 
-Vous pouvez supprimer votre compte MON MOOD. et les données qui y sont liées à tout moment.
+Vous pouvez supprimer votre compte BurkiBuy et les données qui y sont liées à tout moment.
 
 ## Depuis l'application
 
-1. Ouvrez l'application MON MOOD. et connectez-vous.
+1. Ouvrez l'application BurkiBuy et connectez-vous.
 2. Allez dans **Compte**, puis touchez **Supprimer mon compte**, en bas de l'écran.
 3. Lisez ce qui sera effacé et ce qui est gardé, tapez **SUPPRIMER**, puis confirmez.
 

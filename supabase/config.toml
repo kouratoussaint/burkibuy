@@ -2,7 +2,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
-project_id = "monmood"
+project_id = "burkibuy"
 
 [api]
 enabled = true
@@ -161,8 +161,8 @@ site_url = "http://127.0.0.1:5173"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# monmood://auth-callback : liens de vérification et de réinitialisation ouverts dans l'app Android.
-additional_redirect_urls = ["http://127.0.0.1:5173", "monmood://auth-callback"]
+# burkibuy://auth-callback : liens de vérification et de réinitialisation ouverts dans l'app Android.
+additional_redirect_urls = ["http://127.0.0.1:5173", "burkibuy://auth-callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -246,43 +246,43 @@ otp_expiry = 3600
 # user = "env(BREVO_SMTP_USER)"
 # pass = "env(BREVO_SMTP_KEY)"
 # admin_email = "env(SMTP_SENDER_EMAIL)"
-# sender_name = "MON MOOD."
+# sender_name = "BurkiBuy"
 
-# Modèles d'e-mails MON MOOD. (générés par scripts/generate-email-templates.mjs, voir docs/email/README.md).
+# Modèles d'e-mails BurkiBuy (générés par scripts/generate-email-templates.mjs, voir docs/email/README.md).
 # En local ils sont lus ici ; sur le projet hébergé, ils se collent dans Authentication > Emails.
 
 [auth.email.template.confirmation]
-subject = "Confirmez votre adresse e-mail – MON MOOD."
+subject = "Confirmez votre adresse e-mail – BurkiBuy"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Réinitialisez votre mot de passe – MON MOOD."
+subject = "Réinitialisez votre mot de passe – BurkiBuy"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Confirmez votre nouvelle adresse e-mail – MON MOOD."
+subject = "Confirmez votre nouvelle adresse e-mail – BurkiBuy"
 content_path = "./supabase/templates/email_change.html"
 
 [auth.email.template.invite]
-subject = "Vous êtes invité(e) à rejoindre MON MOOD."
+subject = "Vous êtes invité(e) à rejoindre BurkiBuy"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.magic_link]
-subject = "Votre lien de connexion – MON MOOD."
+subject = "Votre lien de connexion – BurkiBuy"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.reauthentication]
-subject = "Votre code de vérification – MON MOOD."
+subject = "Votre code de vérification – BurkiBuy"
 content_path = "./supabase/templates/reauthentication.html"
 
 [auth.email.notification.password_changed]
 enabled = true
-subject = "Votre mot de passe a été modifié – MON MOOD."
+subject = "Votre mot de passe a été modifié – BurkiBuy"
 content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.email.notification.email_changed]
 enabled = true
-subject = "Votre adresse e-mail a été modifiée – MON MOOD."
+subject = "Votre adresse e-mail a été modifiée – BurkiBuy"
 content_path = "./supabase/templates/email_changed_notification.html"
 
 [auth.sms]

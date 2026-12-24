@@ -1,0 +1,73 @@
+# Brancher les services BurkiBuy
+
+Aucun secret de MON MOOD n'est repris. Les secrets se saisissent sur GitHub : dépôt `kouratoussaint/burkibuy` ›
+Settings › Environments › **staging** (le créer s'il n'existe pas) › Environment secrets. Ne jamais les écrire dans le
+dépôt, un message ou un document.
+
+## 1. Supabase (obligatoire)
+
+1. supabase.com › New project : nom `burkibuy-staging`, région Europe (comme MON MOOD), mot de passe de base fort.
+2. Dans l'environnement **staging**, saisir :
+
+| Secret | Où le trouver |
+| --- | --- |
+| `SUPABASE_PROJECT_REF` | Project Settings › General › Reference ID |
+| `SUPABASE_DB_PASSWORD` | le mot de passe choisi à la création |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com › Account › Access Tokens › Generate (jeton personnel) |
+| `VITE_SUPABASE_URL` | `https://<Reference ID>.supabase.co` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Project Settings › API Keys › Publishable key (`sb_publishable_…`) |
+
+Le premier déploiement applique toutes les migrations et règle seul l'authentification (modèles d'e-mails,
+adresses de retour, connexion invité, protection du changement de mot de passe).
+
+## 2. Clé de signature Android (obligatoire pour l'APK)
+
+Une **nouvelle** clé, jamais celle de MON MOOD. Sur votre ordinateur (Java installé) :
+
+```bash
+keytool -genkeypair -v -keystore burkibuy.jks -alias burkibuy -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 burkibuy.jks > burkibuy.jks.b64      # macOS : base64 -i burkibuy.jks -o burkibuy.jks.b64
+```
+
+| Secret | Valeur |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | contenu de `burkibuy.jks.b64` |
+| `ANDROID_KEYSTORE_PASSWORD` | mot de passe choisi pour la clé |
+| `ANDROID_KEY_ALIAS` | `burkibuy` |
+
+Garder `burkibuy.jks` et son mot de passe en lieu sûr (sauvegarde hors ligne) : sans eux, plus aucune mise à jour de
+l'application sur Google Play.
+
+## 3. Console Web (FTP)
+
+| Secret ou variable | Valeur |
+| --- | --- |
+| `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD` (secrets) | accès FTP de l'hébergement |
+| `FTP_TARGET_DIR` (secret ou variable) | dossier de destination, ex. `/public_html/projets/burkibuy/admin/` |
+| `ADMIN_WEB_URL` (variable) | adresse publique, ex. `https://fasosoft.com/projets/burkibuy/admin/` |
+| `ADMIN_WEB_BASE_PATH` (variable) | chemin, ex. `/projets/burkibuy/admin/` |
+
+Sans ces variables, la console vise `https://fasosoft.com/projets/burkibuy/admin/`.
+
+## 4. Notifications push (facultatif au départ)
+
+1. console.firebase.google.com › nouveau projet `burkibuy` › ajouter une application Android
+   `com.fasosoft.burkibuy` › télécharger `google-services.json`.
+2. Envoyer à Claude les valeurs **publiques** de ce fichier (`mobilesdk_app_id`, `project_number`, `project_id`,
+   `storage_bucket`, `current_key`) : elles vont dans `apps/mobile/lib/core/push/firebase_options.dart`.
+3. Paramètres du projet › Comptes de service › Générer une clé privée : coller tout le JSON dans le secret
+   `FIREBASE_SERVICE_ACCOUNT`.
+4. Google Cloud › API et services › Identifiants : restreindre la clé API à l'application Android (nom du paquet et
+   empreinte SHA-1 de la clé de signature).
+
+## 5. E-mails (facultatif au départ)
+
+Brevo (même compte possible) : vérifier une adresse d'expéditeur BurkiBuy, puis saisir `BREVO_API_KEY` et
+`BREVO_SMTP_KEY`. Sans eux, Supabase envoie les e-mails de compte avec son service par défaut, limité.
+
+## 6. Activer
+
+1. Settings › Secrets and variables › Actions › Variables : créer `SECRETS_READY` = `true` (active les tâches
+   planifiées : effacement des fichiers, fidélité quotidienne).
+2. Settings › Code security : activer « Dependabot security updates ».
+3. Prévenir Claude : premier déploiement staging, premier APK et vérifications.

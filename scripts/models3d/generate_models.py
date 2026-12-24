@@ -1,4 +1,4 @@
-"""Modèles 3D PROVISOIRES des articles MON MOOD. (jalon 5, lot 5.4).
+"""Modèles 3D PROVISOIRES des articles BurkiBuy (jalon 5, lot 5.4).
 
 Formes simples générées par programme, aux dimensions courantes du marché (pas celles de
 l'atelier, question A9) : tee-shirt, mug, gourde, tote bag, coque de téléphone. Elles servent à

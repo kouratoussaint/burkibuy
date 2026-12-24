@@ -10,7 +10,7 @@ name: apk-staging
 # Numéro de version (versionCode) = numéro d'exécution du workflow, toujours croissant.
 # Publication (demandée par le porteur de projet le 13/12/2026) : release GitHub publique
 # « apk-staging » (pré-version), remplacée à chaque build. Lien direct stable :
-#   https://github.com/kouratoussaint/monmood/releases/download/apk-staging/MONMOOD-staging.apk
+#   https://github.com/kouratoussaint/burkibuy/releases/download/apk-staging/BURKIBUY-staging.apk
 # L'APK ne contient que l'URL et la clé publishable (publiques par nature) ; la sécurité repose sur la RLS.
 on:
   workflow_dispatch:
@@ -63,9 +63,9 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-            echo "Signature avec la clé fixe MON MOOD."
+            echo "Signature avec la clé fixe BurkiBuy."
           else
-            echo "::error::Secrets ANDROID_* absents : la clé de signature MON MOOD est obligatoire (lot S1)."
+            echo "::error::Secrets ANDROID_* absents : la clé de signature BurkiBuy est obligatoire (lot S1)."
             exit 1
           fi
       - name: Build APK
@@ -80,20 +80,20 @@ jobs:
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY" \
             --dart-define=SHOW_ERROR_DETAILS=true
           mkdir -p build/out
-          cp build/app/outputs/flutter-apk/app-release.apk build/out/MONMOOD-staging.apk
-          mv build/app/outputs/flutter-apk/app-release.apk "build/MONMOOD-staging-${GITHUB_SHA::7}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk build/out/BURKIBUY-staging.apk
+          mv build/app/outputs/flutter-apk/app-release.apk "build/BURKIBUY-staging-${GITHUB_SHA::7}.apk"
       - name: Empreinte de signature
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs build/out/MONMOOD-staging.apk | grep -E "SHA-256|DN" | tee -a "$GITHUB_STEP_SUMMARY"
+          "$APKSIGNER" verify --print-certs build/out/BURKIBUY-staging.apk | grep -E "SHA-256|DN" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Supprimer la clé du disque
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: MONMOOD-staging-apk
-          path: apps/mobile/build/MONMOOD-staging-*.apk
+          name: BURKIBUY-staging-apk
+          path: apps/mobile/build/BURKIBUY-staging-*.apk
           retention-days: 14
       - name: Lien direct de téléchargement
         env:
@@ -105,8 +105,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-staging --cleanup-tag --yes 2>/dev/null || true
-          gh release create apk-staging build/out/MONMOOD-staging.apk \
+          gh release create apk-staging build/out/BURKIBUY-staging.apk \
             --prerelease --target "$GITHUB_SHA" \
             --title "APK de test (staging) - ${GITHUB_SHA::7}" \
             --notes "Version de démonstration reliée au projet Supabase de test. Commit ${GITHUB_SHA::7}. Non destinée au Play Store."
-          echo "Lien direct public - https://github.com/${GITHUB_REPOSITORY}/releases/download/apk-staging/MONMOOD-staging.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "Lien direct public - https://github.com/${GITHUB_REPOSITORY}/releases/download/apk-staging/BURKIBUY-staging.apk" >> "$GITHUB_STEP_SUMMARY"

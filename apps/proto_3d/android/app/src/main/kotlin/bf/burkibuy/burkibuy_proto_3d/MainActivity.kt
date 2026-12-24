@@ -1,4 +1,4 @@
-package com.fasosoft.monmood
+package bf.burkibuy.burkibuy_proto_3d
 
 import io.flutter.embedding.android.FlutterActivity
 

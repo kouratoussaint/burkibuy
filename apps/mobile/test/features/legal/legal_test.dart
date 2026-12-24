@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/core/config/env.dart';
-import 'package:monmood/features/legal/legal_document.dart';
-import 'package:monmood/features/legal/legal_page.dart';
+import 'package:burkibuy/core/config/env.dart';
+import 'package:burkibuy/features/legal/legal_document.dart';
+import 'package:burkibuy/features/legal/legal_page.dart';
 
 LegalDocument _load(String id) =>
     LegalDocument.fromJson(jsonDecode(File('assets/legal/$id.json').readAsStringSync()) as Map<String, dynamic>);

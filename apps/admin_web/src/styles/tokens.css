@@ -1,7 +1,7 @@
 /* GÉNÉRÉ par scripts/generate-tokens.mjs depuis packages/design_tokens/tokens.json — ne pas modifier. */
 :root {
-  --mm-color-primary: #FF7A00;
-  --mm-color-on-primary: #111827;
+  --mm-color-primary: #306E35;
+  --mm-color-on-primary: #FFFFFF;
   --mm-color-ink: #111827;
   --mm-color-ink-muted: #4B5563;
   --mm-color-background: #F9FAFB;
@@ -10,19 +10,22 @@
   --mm-color-tile: #FFFFFF;
   --mm-color-border: #E5E7EB;
   --mm-color-field-on-tile: #F9FAFB;
-  --mm-color-icon-tint: #FFE7D1;
+  --mm-color-icon-tint: #E2EFE3;
   --mm-color-success: #10B981;
   --mm-color-on-success: #111827;
   --mm-color-error: #EF4444;
   --mm-color-warning: #F59E0B;
   --mm-color-info: #3B82F6;
-  --mm-color-accent: #8B5CF6;
+  --mm-color-accent: #2F53C3;
   --mm-color-disabled: #9CA3AF;
   --mm-color-nav-dark: #111827;
-  --mm-color-discount: #C2410C;
+  --mm-color-discount: #CA0B0B;
   --mm-color-success-ink: #047857;
-  --mm-color-rating: #F59E0B;
+  --mm-color-rating: #EDC307;
   --mm-color-scrim: #111827;
+  --mm-color-brand-red: #CA0B0B;
+  --mm-color-brand-yellow: #EDC307;
+  --mm-color-brand-blue: #2F53C3;
   --mm-font-heading: 'Poppins', system-ui, sans-serif;
   --mm-font-body: 'Inter', system-ui, sans-serif;
   --mm-font-size-display: 28px;

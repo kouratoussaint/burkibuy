@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens.g.dart';
 
-/// Logo officiel MON MOOD. (fichier reçu le 13/12/2026, `docs/brand/README.md`).
+/// Logo officiel BurkiBuy (fichier reçu le 13/12/2026, `docs/brand/README.md`).
 ///
 /// Règle du dossier : le logo n'est jamais redessiné, recoloré ni recadré.
 /// Fichier à fond transparent : affiché directement sur fond clair. Sur fond sombre
@@ -27,7 +27,7 @@ class MmLogo extends StatelessWidget {
       errorBuilder: (_, _, _) => SizedBox(height: height),
     );
     return Semantics(
-      label: 'MON MOOD.',
+      label: 'BurkiBuy',
       image: true,
       child: ExcludeSemantics(
         child: onDark

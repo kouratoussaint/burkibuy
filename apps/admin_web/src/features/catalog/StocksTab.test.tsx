@@ -45,7 +45,7 @@ describe('Stock global par article (SG-W-Stock, D73)', () => {
     stock.stockOverview.mockResolvedValue([
       row(1, 'T-shirt Ouaga Vibes', 9, 2, 'reorder'),
       row(2, 'T-shirt Burkina Fière', 42, 3, 'ok'),
-      row(3, 'Tote bag MON MOOD.', 0, 0, 'out', 2, 0),
+      row(3, 'Tote bag BurkiBuy', 0, 0, 'out', 2, 0),
     ])
     stock.stockApplyMany.mockResolvedValue(1)
     stock.stockReceive.mockResolvedValue(undefined)
@@ -140,6 +140,6 @@ describe('Stock global par article (SG-W-Stock, D73)', () => {
     await screen.findByText('T-shirt Ouaga Vibes')
     fireEvent.click(screen.getByRole('button', { name: /Épuisés/ }))
     expect(screen.queryByText('T-shirt Ouaga Vibes')).toBeNull()
-    expect(screen.getByText('Tote bag MON MOOD.')).toBeTruthy()
+    expect(screen.getByText('Tote bag BurkiBuy')).toBeTruthy()
   })
 })

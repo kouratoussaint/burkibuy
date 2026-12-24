@@ -501,7 +501,7 @@ class EmailPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shop = preview.values['boutique.nom'] ?? 'MON MOOD.';
+    final shop = preview.values['boutique.nom'] ?? 'BurkiBuy';
     final subject = unmarkEmail(preview.subject);
     final title = subject.startsWith('$shop · ') ? subject.substring(shop.length + 3) : subject;
     const text = TextStyle(fontSize: 14, height: 1.5, color: MmColors.ink);
@@ -526,7 +526,7 @@ class EmailPreviewCard extends StatelessWidget {
                   MmLogo(height: 44),
                   SizedBox(width: 12),
                   Text(
-                    'MON MOOD.',
+                    'BurkiBuy',
                     style: TextStyle(fontWeight: FontWeight.w700, color: MmColors.inkMuted),
                   ),
                 ],

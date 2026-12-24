@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/design_system/components/mm_logo.dart';
+import 'package:burkibuy/design_system/components/mm_logo.dart';
 
 void main() {
   test('le logo de l\'application est le fichier officiel, sans retouche', () {
@@ -24,6 +24,6 @@ void main() {
       ),
     );
     expect(find.byType(Image), findsOneWidget);
-    expect(find.bySemanticsLabel('MON MOOD.'), findsOneWidget);
+    expect(find.bySemanticsLabel('BurkiBuy'), findsOneWidget);
   });
 }

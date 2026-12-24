@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/features/legal/terms_update_page.dart';
-import 'package:monmood/features/profile/data/profile_repository.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/features/legal/terms_update_page.dart';
+import 'package:burkibuy/features/profile/data/profile_repository.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
 
 class _Repo extends Mock implements ProfileRepository {}
 

@@ -4,10 +4,10 @@
 import 'package:flutter/widgets.dart';
 
 abstract final class MmColors {
-  /// Orange, actions principales
-  static const Color primary = Color(0xFFFF7A00);
-  /// Texte sur orange (décision D2, contraste 6,79:1)
-  static const Color onPrimary = Color(0xFF111827);
+  /// Vert du sac du logo BurkiBuy, actions principales (provisoire, B0)
+  static const Color primary = Color(0xFF306E35);
+  /// Texte sur vert (contraste 6,2:1)
+  static const Color onPrimary = Color(0xFFFFFFFF);
   /// Noir profond, texte principal
   static const Color ink = Color(0xFF111827);
   /// Texte secondaire
@@ -24,8 +24,8 @@ abstract final class MmColors {
   static const Color border = Color(0xFFE5E7EB);
   /// Fond des champs à l'intérieur d'une tuile blanche (règle UI-01)
   static const Color fieldOnTile = Color(0xFFF9FAFB);
-  /// Pastille orange clair derrière l'icône d'en-tête d'une tuile
-  static const Color iconTint = Color(0xFFFFE7D1);
+  /// Pastille vert clair derrière l'icône d'en-tête d'une tuile
+  static const Color iconTint = Color(0xFFE2EFE3);
   /// Vert de validation
   static const Color success = Color(0xFF10B981);
   /// Texte sur vert (décision D2, contraste 6,99:1)
@@ -36,20 +36,26 @@ abstract final class MmColors {
   static const Color warning = Color(0xFFF59E0B);
   /// Information
   static const Color info = Color(0xFF3B82F6);
-  /// Accent
-  static const Color accent = Color(0xFF8B5CF6);
+  /// Bleu du logo BurkiBuy
+  static const Color accent = Color(0xFF2F53C3);
   /// Désactivé
   static const Color disabled = Color(0xFF9CA3AF);
   /// Barre latérale de l'admin Web
   static const Color navDark = Color(0xFF111827);
-  /// Prix promotionnel et pourcentage de remise (v2, contraste AA sur blanc)
-  static const Color discount = Color(0xFFC2410C);
+  /// Rouge du logo : prix promotionnel et remise (contraste AA sur blanc)
+  static const Color discount = Color(0xFFCA0B0B);
   /// Texte vert lisible : livraison, encaissé (v2, contraste AA sur blanc)
   static const Color successInk = Color(0xFF047857);
-  /// Étoiles des notes (v2)
-  static const Color rating = Color(0xFFF59E0B);
+  /// Jaune du logo : étoiles des notes
+  static const Color rating = Color(0xFFEDC307);
   /// Voile des feuilles modales, utilisé avec opacité (v2)
   static const Color scrim = Color(0xFF111827);
+  /// Rouge du logo BurkiBuy
+  static const Color brandRed = Color(0xFFCA0B0B);
+  /// Jaune du logo BurkiBuy
+  static const Color brandYellow = Color(0xFFEDC307);
+  /// Bleu du logo BurkiBuy
+  static const Color brandBlue = Color(0xFF2F53C3);
 }
 
 abstract final class MmFonts {

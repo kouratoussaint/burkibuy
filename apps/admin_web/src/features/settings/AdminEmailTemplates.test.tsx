@@ -60,7 +60,7 @@ describe('Mise en page des e-mails (partagée avec l’expéditeur)', () => {
   it('lien avec une balise, HTML échappé, titre sans le nom de la boutique', () => {
     expect(bodyHtml(`[Voir](${M('https://console.bf/c/1')}) <b>`)).toContain('href="https://console.bf/c/1"')
     expect(bodyHtml('<script>')).toContain('&lt;script&gt;')
-    expect(title('MON MOOD. · Paiement', 'MON MOOD.')).toBe('Paiement')
+    expect(title('BurkiBuy · Paiement', 'BurkiBuy')).toBe('Paiement')
     const page = emailHtml({
       subject: 'S',
       body: 'B',
@@ -102,9 +102,9 @@ describe('Modèles d’e-mails (ME2)', () => {
       ],
     })
     api.previewTemplate.mockResolvedValue({
-      subject: 'MON MOOD. · Nouvelle commande MM-000131',
+      subject: 'BurkiBuy · Nouvelle commande MM-000131',
       body: `Client : ${M('Ouédraogo Awa')}`,
-      footer: 'MON MOOD.',
+      footer: 'BurkiBuy',
       articles: [],
       values: { 'client.prenom': 'Awa', 'client.nom_complet': 'Ouédraogo Awa', 'commande.numero': 'MM-000131' },
     })

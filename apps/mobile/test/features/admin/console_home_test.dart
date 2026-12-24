@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/admin/data/console_repository.dart';
-import 'package:monmood/features/admin/data/unpaid_orders.dart';
-import 'package:monmood/features/admin/presentation/console_home_page.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/admin/data/console_repository.dart';
+import 'package:burkibuy/features/admin/data/unpaid_orders.dart';
+import 'package:burkibuy/features/admin/presentation/console_home_page.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
 
 void main() {
   testWidgets('accueil : montants du jour, tâches du rôle, ouverture de la liste', (tester) async {

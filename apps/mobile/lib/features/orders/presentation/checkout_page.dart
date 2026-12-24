@@ -664,12 +664,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ],
                 const SizedBox(height: MmSpace.s2),
                 Text(
-                  'Le prix est recalculé par MON MOOD. à la validation. La boutique confirme votre commande '
+                  'Le prix est recalculé par BurkiBuy à la validation. La boutique confirme votre commande '
                   'avant de la préparer. Paiement à la réception.',
                   style: muted,
                 ),
                 if (ref.watch(isGuestProvider))
-                  Text('En commandant, vous acceptez les conditions de vente de MON MOOD.', style: muted),
+                  Text('En commandant, vous acceptez les conditions de vente de BurkiBuy.', style: muted),
               ],
             ),
           ],

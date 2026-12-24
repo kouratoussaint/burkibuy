@@ -12,7 +12,7 @@ create table public.home_banners (
   subtitle    text check (char_length(subtitle) <= 120),
   image_path  text check (image_path ~ '^banners/[A-Za-z0-9._/-]+$'),
   -- Couleur de fond (sans image) : orange de la marque par défaut.
-  background  text not null default '#FF7A00' check (background ~ '^#[0-9A-Fa-f]{6}$'),
+  background  text not null default '#306E35' check (background ~ '^#[0-9A-Fa-f]{6}$'),
   link_kind   text not null default 'none' check (link_kind in ('none', 'category', 'product', 'promo', 'newest')),
   link_value  text check (char_length(link_value) <= 200),
   starts_at   timestamptz,

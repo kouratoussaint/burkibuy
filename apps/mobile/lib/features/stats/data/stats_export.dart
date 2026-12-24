@@ -582,14 +582,14 @@ Future<Uint8List> buildStatsReportPdf(
       ),
   ];
 
-  final doc = pw.Document(theme: kit.theme, title: 'Rapport de la boutique', author: 'MON MOOD.');
+  final doc = pw.Document(theme: kit.theme, title: 'Rapport de la boutique', author: 'BurkiBuy');
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(40, 34, 40, 36),
       footer: (ctx) => pw.Row(
         children: [
-          pw.Text('MON MOOD. · Rapport de la boutique', style: const pw.TextStyle(fontSize: 8, color: pdfMuted)),
+          pw.Text('BurkiBuy · Rapport de la boutique', style: const pw.TextStyle(fontSize: 8, color: pdfMuted)),
           pw.Spacer(),
           pw.Text(
             'Page ${ctx.pageNumber} / ${ctx.pagesCount}',

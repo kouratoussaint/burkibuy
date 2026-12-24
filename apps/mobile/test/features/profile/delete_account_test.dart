@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
-import 'package:monmood/features/profile/data/account_deletion_repository.dart';
-import 'package:monmood/features/profile/presentation/delete_account_page.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/profile/data/account_deletion_repository.dart';
+import 'package:burkibuy/features/profile/presentation/delete_account_page.dart';
 
 class _Repo extends Mock implements AccountDeletionRepository {}
 

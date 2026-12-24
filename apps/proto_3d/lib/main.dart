@@ -11,9 +11,9 @@ import 'harness/results_store.dart';
 import 'harness/system_probe.dart';
 import 'pages/measure_page.dart';
 
-/// MON MOOD. — prototype 3D (jalon 5, lot 5.1, protocole 6.6, ADR-004).
+/// BurkiBuy — prototype 3D (jalon 5, lot 5.1, protocole 6.6, ADR-004).
 ///
-/// Outil de mesure interne : ce n'est pas l'interface de l'application MON MOOD. et le
+/// Outil de mesure interne : ce n'est pas l'interface de l'application BurkiBuy et le
 /// tee-shirt affiché est un modèle de mesure généré (tool/generate_tshirt.py), pas le visuel
 /// final. Il compare les candidats 3D dans les mêmes conditions sur les téléphones de référence.
 void main() {
@@ -117,7 +117,7 @@ class _HomePageState extends State<HomePage> {
     final device = _device;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('MON MOOD. — prototype 3D')),
+      appBar: AppBar(title: const Text('BurkiBuy — prototype 3D')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

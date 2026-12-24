@@ -35,7 +35,7 @@ export function UnsubscribePage() {
   const r = action.data
   return (
     <main className="ec-unsub">
-      <img src={logoUrl} alt="MON MOOD." />
+      <img src={logoUrl} alt="BurkiBuy" />
       {!token || action.isError ? (
         <>
           <h1>Lien invalide</h1>
@@ -55,11 +55,11 @@ export function UnsubscribePage() {
           <p className="mm-muted">
             {r.promotions ? (
               <>
-                {r.email ?? 'Votre adresse'} recevra de nouveau les e-mails <b>Promotions</b> de MON MOOD.
+                {r.email ?? 'Votre adresse'} recevra de nouveau les e-mails <b>Promotions</b> de BurkiBuy.
               </>
             ) : (
               <>
-                {r.email ?? 'Votre adresse'} ne recevra plus les e-mails <b>Promotions</b> de MON MOOD.
+                {r.email ?? 'Votre adresse'} ne recevra plus les e-mails <b>Promotions</b> de BurkiBuy.
                 <br />
                 Les e-mails de vos commandes continuent.
               </>

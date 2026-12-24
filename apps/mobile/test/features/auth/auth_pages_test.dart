@@ -3,16 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/router/app_router.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/theme.dart';
-import 'package:monmood/features/auth/data/auth_repository.dart';
-import 'package:monmood/features/auth/presentation/reset_password_page.dart';
-import 'package:monmood/features/auth/presentation/sign_in_page.dart';
-import 'package:monmood/features/auth/presentation/splash_page.dart';
+import 'package:burkibuy/core/router/app_router.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/theme.dart';
+import 'package:burkibuy/features/auth/data/auth_repository.dart';
+import 'package:burkibuy/features/auth/presentation/reset_password_page.dart';
+import 'package:burkibuy/features/auth/presentation/sign_in_page.dart';
+import 'package:burkibuy/features/auth/presentation/splash_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:monmood/features/auth/presentation/sign_up_page.dart';
-import 'package:monmood/features/auth/presentation/verify_email_page.dart';
+import 'package:burkibuy/features/auth/presentation/sign_up_page.dart';
+import 'package:burkibuy/features/auth/presentation/verify_email_page.dart';
 
 class _MockAuth extends Mock implements AuthRepository {}
 
@@ -125,7 +125,7 @@ void main() {
         ),
       ).thenThrow(const AuthFailure('E-mail ou mot de passe incorrect.'));
       await _pump(tester, const SignInPage(), repo);
-      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@burkibuy.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Mauvais1');
       await tester.tap(find.text('Se connecter').last);
       await tester.pumpAndSettle();
@@ -140,11 +140,11 @@ void main() {
         ),
       ).thenThrow(const AuthFailure('x', emailNotConfirmed: true));
       final visited = await _pump(tester, const SignInPage(), repo);
-      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@burkibuy.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
       await tester.tap(find.text('Se connecter').last);
       await tester.pumpAndSettle();
-      expect(visited.single, '${Routes.verifyEmail}?email=client%40monmood.bf');
+      expect(visited.single, '${Routes.verifyEmail}?email=client%40burkibuy.bf');
     });
 
     testWidgets('ouvre l\'accueil après une connexion réussie', (tester) async {
@@ -155,7 +155,7 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       final visited = await _pump(tester, const SignInPage(), repo);
-      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@burkibuy.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
       await tester.tap(find.text('Se connecter').last);
       await tester.pumpAndSettle();
@@ -166,7 +166,7 @@ void main() {
   group('Inscription', () {
     testWidgets('exige l\'acceptation des CGU', (tester) async {
       await _pump(tester, const SignUpPage(), repo);
-      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@burkibuy.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
       await tester.enterText(find.byType(TextFormField).at(2), 'Abcdefg1');
       await tester.tap(find.text('S\'inscrire'));
@@ -182,7 +182,7 @@ void main() {
 
     testWidgets('refuse un mot de passe qui ne respecte pas les règles', (tester) async {
       await _pump(tester, const SignUpPage(), repo);
-      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@burkibuy.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'abcdefgh');
       await tester.enterText(find.byType(TextFormField).at(2), 'abcdefgh');
       await tester.tap(find.byType(Checkbox));
@@ -209,28 +209,28 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       final visited = await _pump(tester, const SignUpPage(), repo);
-      await tester.enterText(find.byType(TextFormField).at(0), 'client@monmood.bf');
+      await tester.enterText(find.byType(TextFormField).at(0), 'client@burkibuy.bf');
       await tester.enterText(find.byType(TextFormField).at(1), 'Abcdefg1');
       await tester.enterText(find.byType(TextFormField).at(2), 'Abcdefg1');
       await tester.tap(find.byType(Checkbox));
       await tester.tap(find.text('S\'inscrire'));
       await tester.pumpAndSettle();
-      verify(() => repo.signUp(email: 'client@monmood.bf', password: 'Abcdefg1')).called(1);
-      expect(visited.single, '${Routes.verifyEmail}?email=client%40monmood.bf');
+      verify(() => repo.signUp(email: 'client@burkibuy.bf', password: 'Abcdefg1')).called(1);
+      expect(visited.single, '${Routes.verifyEmail}?email=client%40burkibuy.bf');
     });
   });
 
   group('Vérification de l\'e-mail', () {
     testWidgets('bloque le renvoi pendant le compte à rebours puis l\'autorise', (tester) async {
       when(() => repo.resendVerification(any())).thenAnswer((_) async {});
-      await _pump(tester, const VerifyEmailPage(email: 'client@monmood.bf', cooldown: Duration(seconds: 2)), repo);
+      await _pump(tester, const VerifyEmailPage(email: 'client@burkibuy.bf', cooldown: Duration(seconds: 2)), repo);
       expect(find.text('Renvoyer le lien (2 s)'), findsOneWidget);
       await tester.tap(find.text('Renvoyer le lien (2 s)'));
       verifyNever(() => repo.resendVerification(any()));
       await tester.pump(const Duration(seconds: 3));
       await tester.tap(find.text('Renvoyer le lien'));
       await tester.pump();
-      verify(() => repo.resendVerification('client@monmood.bf')).called(1);
+      verify(() => repo.resendVerification('client@burkibuy.bf')).called(1);
       await tester.pump(const Duration(seconds: 3));
     });
   });

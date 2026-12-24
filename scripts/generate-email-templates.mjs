@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Génère les modèles d'e-mails Supabase Auth de MON MOOD. à partir d'une mise en page unique.
+// Génère les modèles d'e-mails Supabase Auth de BurkiBuy à partir d'une mise en page unique.
 //   node scripts/generate-email-templates.mjs          → écrit supabase/templates/*.html et docs/email/apercu.html
 //   node scripts/generate-email-templates.mjs --check  → échoue si les fichiers commités ne sont pas à jour
 //
@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const LOGO_URL = 'https://cdn.jsdelivr.net/gh/kouratoussaint/monmood@main/docs/brand/logo-email.png'
+const LOGO_URL = 'https://cdn.jsdelivr.net/gh/kouratoussaint/burkibuy@main/docs/brand/logo-email.png'
 
 const c = {
   bg: '#F9FAFB',
@@ -19,8 +19,8 @@ const c = {
   ink: '#111827',
   muted: '#4B5563',
   border: '#E5E7EB',
-  primary: '#FF7A00',
-  primarySoft: '#FFE7D1',
+  primary: '#306E35',
+  primarySoft: '#E2EFE3',
   success: '#10B981',
   warning: '#F59E0B',
 }
@@ -76,7 +76,7 @@ function layout({ preheader, badgeHtml = '', title, body }) {
 <meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>MON MOOD.</title>
+<title>BurkiBuy</title>
 <style>
   @media (max-width: 620px) {
     .mm-container { width: 100% !important; }
@@ -94,7 +94,7 @@ function layout({ preheader, badgeHtml = '', title, body }) {
         <tr>
           <td class="mm-card" bgcolor="${c.tile}" style="background:${c.tile};border-radius:16px;padding:28px 36px 40px;border-top:4px solid ${c.primary};box-shadow:0 1px 3px rgba(17,24,39,0.08);">
             <!-- Logo officiel (fond transparent), redimensionné pour l'e-mail : docs/brand/logo-email.png. -->
-            <img src="${LOGO_URL}" width="156" alt="MON MOOD." style="display:block;margin:0 auto 20px;width:156px;max-width:156px;height:auto;border:0;outline:none;font-family:${fontHead};font-size:22px;font-weight:700;color:${c.ink};text-align:center;">
+            <img src="${LOGO_URL}" width="156" alt="BurkiBuy" style="display:block;margin:0 auto 20px;width:156px;max-width:156px;height:auto;border:0;outline:none;font-family:${fontHead};font-size:22px;font-weight:700;color:${c.ink};text-align:center;">
             <div style="height:1px;line-height:1px;font-size:0;background:${c.border};margin:0 0 28px;">&nbsp;</div>
             ${badgeHtml}
             <h1 style="margin:0 0 16px;font-family:${fontHead};font-size:22px;line-height:30px;font-weight:700;color:${c.ink};text-align:center;">${title}</h1>
@@ -103,8 +103,8 @@ function layout({ preheader, badgeHtml = '', title, body }) {
         </tr>
         <tr>
           <td align="center" style="padding:24px 16px 0;font-family:${fontBody};font-size:12px;line-height:18px;color:${c.muted};">
-            <p style="margin:0 0 6px;font-family:${fontHead};font-size:13px;font-weight:600;color:${c.ink};">Crée ton style. Affiche ton mood.</p>
-            <p style="margin:0 0 6px;">Vous recevez cet e-mail car l'adresse {{ .Email }} est liée à un compte MON MOOD.</p>
+            <p style="margin:0 0 6px;font-family:${fontHead};font-size:13px;font-weight:600;color:${c.ink};">Les boutiques du Burkina, au même endroit.</p>
+            <p style="margin:0 0 6px;">Vous recevez cet e-mail car l'adresse {{ .Email }} est liée à un compte BurkiBuy.</p>
             <p style="margin:0;">Cet e-mail est envoyé automatiquement, merci de ne pas y répondre.</p>
           </td>
         </tr>
@@ -127,16 +127,16 @@ const templates = [
     file: 'confirmation.html',
     key: 'auth.email.template.confirmation',
     dashboard: 'Confirm sign up',
-    subject: 'Confirmez votre adresse e-mail – MON MOOD.',
+    subject: 'Confirmez votre adresse e-mail – BurkiBuy',
     html: layout({
-      preheader: 'Une dernière étape pour activer votre compte MON MOOD.',
+      preheader: 'Une dernière étape pour activer votre compte BurkiBuy.',
       badgeHtml: badge('&#9993;', c.primary, c.primarySoft),
-      title: 'Bienvenue chez MON MOOD.',
+      title: 'Bienvenue chez BurkiBuy',
       body:
         p('Merci pour votre inscription ! Confirmez votre adresse e-mail pour activer votre compte et commencer à personnaliser vos vêtements et accessoires.') +
         button('Confirmer mon adresse e-mail') +
         fallbackLink() +
-        note('Ce lien est valable <strong style="color:#111827;">1 heure</strong>. Ouvrez-le de préférence sur le téléphone où l\'application MON MOOD. est installée.') +
+        note('Ce lien est valable <strong style="color:#111827;">1 heure</strong>. Ouvrez-le de préférence sur le téléphone où l\'application BurkiBuy est installée.') +
         ignore,
     }),
   },
@@ -144,13 +144,13 @@ const templates = [
     file: 'recovery.html',
     key: 'auth.email.template.recovery',
     dashboard: 'Reset password',
-    subject: 'Réinitialisez votre mot de passe – MON MOOD.',
+    subject: 'Réinitialisez votre mot de passe – BurkiBuy',
     html: layout({
-      preheader: 'Choisissez un nouveau mot de passe pour votre compte MON MOOD.',
+      preheader: 'Choisissez un nouveau mot de passe pour votre compte BurkiBuy.',
       badgeHtml: badge('&#128273;', c.primary, c.primarySoft),
       title: 'Nouveau mot de passe',
       body:
-        p('Vous avez demandé à réinitialiser le mot de passe de votre compte MON MOOD. Appuyez sur le bouton ci-dessous pour en choisir un nouveau.') +
+        p('Vous avez demandé à réinitialiser le mot de passe de votre compte BurkiBuy Appuyez sur le bouton ci-dessous pour en choisir un nouveau.') +
         button('Choisir un nouveau mot de passe') +
         fallbackLink() +
         note('Ce lien est valable <strong style="color:#111827;">1 heure</strong> et ne peut servir qu\'une seule fois. Votre mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.') +
@@ -161,13 +161,13 @@ const templates = [
     file: 'email_change.html',
     key: 'auth.email.template.email_change',
     dashboard: 'Change email address',
-    subject: 'Confirmez votre nouvelle adresse e-mail – MON MOOD.',
+    subject: 'Confirmez votre nouvelle adresse e-mail – BurkiBuy',
     html: layout({
       preheader: 'Confirmez le changement d\'adresse e-mail de votre compte.',
       badgeHtml: badge('&#9993;', c.primary, c.primarySoft),
       title: 'Changement d\'adresse e-mail',
       body:
-        p('Vous avez demandé à remplacer l\'adresse <strong style="color:#111827;">{{ .Email }}</strong> par <strong style="color:#111827;">{{ .NewEmail }}</strong> sur votre compte MON MOOD.') +
+        p('Vous avez demandé à remplacer l\'adresse <strong style="color:#111827;">{{ .Email }}</strong> par <strong style="color:#111827;">{{ .NewEmail }}</strong> sur votre compte BurkiBuy.') +
         button('Confirmer le changement') +
         fallbackLink() +
         note('Pour votre sécurité, le changement doit être confirmé depuis l\'ancienne et la nouvelle adresse.') +
@@ -178,13 +178,13 @@ const templates = [
     file: 'invite.html',
     key: 'auth.email.template.invite',
     dashboard: 'Invite user',
-    subject: 'Vous êtes invité(e) à rejoindre MON MOOD.',
+    subject: 'Vous êtes invité(e) à rejoindre BurkiBuy',
     html: layout({
-      preheader: 'Votre accès à MON MOOD. vous attend.',
+      preheader: 'Votre accès à BurkiBuy vous attend.',
       badgeHtml: badge('&#9733;', c.primary, c.primarySoft),
       title: 'Vous êtes invité(e)',
       body:
-        p('Un administrateur vous a invité(e) à rejoindre MON MOOD. Acceptez l\'invitation pour créer votre accès.') +
+        p('Un administrateur vous a invité(e) à rejoindre BurkiBuy Acceptez l\'invitation pour créer votre accès.') +
         button('Accepter l\'invitation') +
         fallbackLink() +
         note('Cette invitation est personnelle. Si vous ne vous attendiez pas à la recevoir, ignorez cet e-mail.'),
@@ -194,11 +194,11 @@ const templates = [
     file: 'magic_link.html',
     key: 'auth.email.template.magic_link',
     dashboard: 'Magic link',
-    subject: 'Votre lien de connexion – MON MOOD.',
+    subject: 'Votre lien de connexion – BurkiBuy',
     html: layout({
-      preheader: 'Connectez-vous à MON MOOD. en un appui.',
+      preheader: 'Connectez-vous à BurkiBuy en un appui.',
       badgeHtml: badge('&#10148;', c.primary, c.primarySoft),
-      title: 'Connexion à MON MOOD.',
+      title: 'Connexion à BurkiBuy',
       body:
         p('Appuyez sur le bouton ci-dessous pour vous connecter, ou saisissez ce code dans l\'application :') +
         code() +
@@ -212,15 +212,15 @@ const templates = [
     file: 'reauthentication.html',
     key: 'auth.email.template.reauthentication',
     dashboard: 'Reauthentication',
-    subject: 'Votre code de vérification – MON MOOD.',
+    subject: 'Votre code de vérification – BurkiBuy',
     html: layout({
-      preheader: 'Votre code de vérification MON MOOD.',
+      preheader: 'Votre code de vérification BurkiBuy',
       badgeHtml: badge('&#128274;', c.primary, c.primarySoft),
       title: 'Code de vérification',
       body:
         p('Pour confirmer cette action sensible sur votre compte, saisissez ce code dans l\'application :') +
         code() +
-        note('Ce code est valable <strong style="color:#111827;">1 heure</strong>. Ne le communiquez à personne : l\'équipe MON MOOD. ne vous le demandera jamais.') +
+        note('Ce code est valable <strong style="color:#111827;">1 heure</strong>. Ne le communiquez à personne : l\'équipe BurkiBuy ne vous le demandera jamais.') +
         ignore,
     }),
   },
@@ -228,14 +228,14 @@ const templates = [
     file: 'password_changed_notification.html',
     key: 'auth.email.notification.password_changed',
     dashboard: 'Password changed',
-    subject: 'Votre mot de passe a été modifié – MON MOOD.',
+    subject: 'Votre mot de passe a été modifié – BurkiBuy',
     notification: true,
     html: layout({
       preheader: 'Le mot de passe de votre compte vient d\'être modifié.',
       badgeHtml: badge('&#10003;', c.tile, c.success),
       title: 'Mot de passe modifié',
       body:
-        p('Le mot de passe de votre compte MON MOOD. (<strong style="color:#111827;">{{ .Email }}</strong>) vient d\'être modifié. Si c\'est bien vous, vous n\'avez rien à faire.') +
+        p('Le mot de passe de votre compte BurkiBuy (<strong style="color:#111827;">{{ .Email }}</strong>) vient d\'être modifié. Si c\'est bien vous, vous n\'avez rien à faire.') +
         note('Ce n\'était pas vous ? Ouvrez l\'application, appuyez sur « Mot de passe oublié ? » pour reprendre la main sur votre compte, puis changez aussi le mot de passe de votre messagerie.', c.warning),
     }),
   },
@@ -243,14 +243,14 @@ const templates = [
     file: 'email_changed_notification.html',
     key: 'auth.email.notification.email_changed',
     dashboard: 'Email address changed',
-    subject: 'Votre adresse e-mail a été modifiée – MON MOOD.',
+    subject: 'Votre adresse e-mail a été modifiée – BurkiBuy',
     notification: true,
     html: layout({
       preheader: 'L\'adresse e-mail de votre compte vient d\'être modifiée.',
       badgeHtml: badge('&#10003;', c.tile, c.success),
       title: 'Adresse e-mail modifiée',
       body:
-        p('L\'adresse e-mail de votre compte MON MOOD. est passée de <strong style="color:#111827;">{{ .OldEmail }}</strong> à <strong style="color:#111827;">{{ .Email }}</strong>.') +
+        p('L\'adresse e-mail de votre compte BurkiBuy est passée de <strong style="color:#111827;">{{ .OldEmail }}</strong> à <strong style="color:#111827;">{{ .Email }}</strong>.') +
         note('Ce n\'était pas vous ? Votre compte est peut-être compromis : changez votre mot de passe depuis l\'application dès que possible.', c.warning),
     }),
   },
@@ -261,7 +261,7 @@ const templates = [
 // et permet de copier l'objet et le HTML à coller dans le tableau de bord Supabase.
 // ---------------------------------------------------------------------------
 const sample = {
-  '{{ .ConfirmationURL }}': 'https://exemple.supabase.co/auth/v1/verify?token=abc123&type=signup&redirect_to=monmood://auth-callback',
+  '{{ .ConfirmationURL }}': 'https://exemple.supabase.co/auth/v1/verify?token=abc123&type=signup&redirect_to=burkibuy://auth-callback',
   '{{ .Token }}': '482915',
   '{{ .Email }}': 'awa.ouedraogo@exemple.bf',
   '{{ .NewEmail }}': 'awa.o@exemple.bf',
@@ -292,9 +292,9 @@ function preview() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MON MOOD. – Modèles d'e-mails</title>
+<title>BurkiBuy – Modèles d'e-mails</title>
 <style>
-  :root { --ink:#111827; --muted:#4B5563; --bg:#F9FAFB; --tile:#FFFFFF; --orange:#FF7A00; --border:#E5E7EB; }
+  :root { --ink:#111827; --muted:#4B5563; --bg:#F9FAFB; --tile:#FFFFFF; --orange:#306E35; --border:#E5E7EB; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif; }
   header { padding:20px 16px 8px; max-width:960px; margin:0 auto; }
@@ -317,7 +317,7 @@ function preview() {
 </head>
 <body>
 <header>
-  <h1>Modèles d'e-mails MON MOOD.</h1>
+  <h1>Modèles d'e-mails BurkiBuy</h1>
   <p>Aperçu avec des valeurs d'exemple. « Copier le HTML » copie le modèle réel, avec les variables Supabase, à coller dans Authentication → Emails.</p>
 </header>
 <nav>${tabs}</nav>

@@ -47,8 +47,8 @@ describe('Bons et étiquettes (P2-C)', () => {
   })
 
   it('noms de fichiers', () => {
-    expect(printFileName('slips', [order(1)])).toBe('monmood-bons-MM-000101')
-    expect(printFileName('labels', [order(1), order(2)])).toBe('monmood-etiquettes-2-commandes')
+    expect(printFileName('slips', [order(1)])).toBe('burkibuy-bons-MM-000101')
+    expect(printFileName('labels', [order(1), order(2)])).toBe('burkibuy-etiquettes-2-commandes')
   })
 
   it('PDF A4 construit (bons puis étiquettes)', async () => {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/features/catalog/domain/shop_display.dart';
-import 'package:monmood/features/exports/receipt_pdf.dart' show receiptShopLines;
+import 'package:burkibuy/features/catalog/domain/shop_display.dart';
+import 'package:burkibuy/features/exports/receipt_pdf.dart' show receiptShopLines;
 
 String _sp(String s) => s.replaceAll(RegExp(r'[\u00a0\u202f]'), ' ');
 
@@ -50,8 +50,8 @@ void main() {
       const d = ShopDisplay();
       expect(
         d.shareText(name: 'T-shirt Burkina Fière', price: '4 000 FCFA'),
-        'Regarde « T-shirt Burkina Fière » sur MON MOOD. : 4 000 FCFA. '
-        'https://play.google.com/store/apps/details?id=com.fasosoft.monmood',
+        'Regarde « T-shirt Burkina Fière » sur BurkiBuy : 4 000 FCFA. '
+        'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
       );
       const sansLien = ShopDisplay(appUrl: '', shareMessage: '{nom} : {prix} au lieu de {ancien_prix} {lien}');
       expect(
@@ -80,11 +80,9 @@ void main() {
     });
 
     test('lot F2 : en-tête du reçu, champs vides omis', () {
-      expect(receiptShopLines({'name': 'MON MOOD.', 'whatsapp': '+22667402044'}), [
-        'MON MOOD. · WhatsApp +22667402044',
-      ]);
-      expect(receiptShopLines({'name': 'MON MOOD.', 'city': 'Ouagadougou', 'rccm': 'BF-1', 'ifu': '00X'}), [
-        'MON MOOD.',
+      expect(receiptShopLines({'name': 'BurkiBuy', 'whatsapp': '+22667402044'}), ['BurkiBuy · WhatsApp +22667402044']);
+      expect(receiptShopLines({'name': 'BurkiBuy', 'city': 'Ouagadougou', 'rccm': 'BF-1', 'ifu': '00X'}), [
+        'BurkiBuy',
         'Ouagadougou',
         'RCCM BF-1 · IFU 00X',
       ]);

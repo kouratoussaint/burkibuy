@@ -56,7 +56,7 @@ set search_path = ''
 as $$
 begin
   -- Seule exception : mise à jour (jamais suppression) pendant l'effacement d'un compte (delete_my_account).
-  if tg_op = 'UPDATE' and current_setting('monmood.account_erasure', true) = 'on' then
+  if tg_op = 'UPDATE' and current_setting('burkibuy.account_erasure', true) = 'on' then
     return new;
   end if;
   raise exception 'Le journal d''audit est en ajout seul.' using errcode = '42501';
@@ -70,10 +70,10 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if tg_op = 'DELETE' and current_setting('monmood.test_purge', true) = 'on' then
+  if tg_op = 'DELETE' and current_setting('burkibuy.test_purge', true) = 'on' then
     return old;
   end if;
-  if tg_op = 'UPDATE' and current_setting('monmood.account_erasure', true) = 'on'
+  if tg_op = 'UPDATE' and current_setting('burkibuy.account_erasure', true) = 'on'
      and new.actor_id is null and (to_jsonb(new) - 'actor_id') = (to_jsonb(old) - 'actor_id') then
     return new;
   end if;
@@ -202,7 +202,7 @@ begin
     and not exists (select 1 from public.change_requests r where r.proposed_quote_id = q.id);
 
   -- e. Le compte : profil, adresses, avis, favoris, panier, notifications, appareils, imports (en cascade).
-  perform set_config('monmood.account_erasure', 'on', true);
+  perform set_config('burkibuy.account_erasure', 'on', true);
   delete from auth.users where id = v_uid;
 
   -- f. Journal d'audit : retrait des données personnelles de ce compte.
@@ -224,7 +224,7 @@ begin
   set before = case when before is null then null else jsonb_build_object('id', before -> 'id') end,
       after = case when after is null then null else jsonb_build_object('id', after -> 'id') end
   where entity = 'public.assets' and entity_id = any (v_asset_ids);
-  perform set_config('monmood.account_erasure', 'off', true);
+  perform set_config('burkibuy.account_erasure', 'off', true);
 
   insert into private.audit_logs (actor_id, action, entity, entity_id, before, after)
   values (null, 'account_deleted', 'auth.users', v_uid::text, null,

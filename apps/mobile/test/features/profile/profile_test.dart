@@ -5,17 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_tile.dart';
-import 'package:monmood/design_system/theme.dart';
-import 'package:monmood/design_system/tokens.g.dart';
-import 'package:monmood/features/profile/data/profile_repository.dart';
-import 'package:monmood/features/profile/domain/phone.dart';
-import 'package:monmood/features/profile/presentation/address_form_page.dart';
-import 'package:monmood/features/profile/presentation/addresses_page.dart';
-import 'package:monmood/features/profile/presentation/complete_profile_page.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
-import 'package:monmood/features/profile/presentation/widgets/profile_fields.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_tile.dart';
+import 'package:burkibuy/design_system/theme.dart';
+import 'package:burkibuy/design_system/tokens.g.dart';
+import 'package:burkibuy/features/profile/data/profile_repository.dart';
+import 'package:burkibuy/features/profile/domain/phone.dart';
+import 'package:burkibuy/features/profile/presentation/address_form_page.dart';
+import 'package:burkibuy/features/profile/presentation/addresses_page.dart';
+import 'package:burkibuy/features/profile/presentation/complete_profile_page.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/features/profile/presentation/widgets/profile_fields.dart';
 
 class _MockRepo extends Mock implements ProfileRepository {}
 

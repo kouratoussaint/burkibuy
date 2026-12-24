@@ -530,7 +530,7 @@ class _QuantitiesSheetState extends State<_QuantitiesSheet> {
           children: [
             Text('Tailles et quantités', style: text.titleLarge),
             Text(
-              'Répartissez les articles entre les tailles. Le prix est recalculé par MON MOOD.',
+              'Répartissez les articles entre les tailles. Le prix est recalculé par BurkiBuy.',
               style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
             ),
             const SizedBox(height: MmSpace.s3),

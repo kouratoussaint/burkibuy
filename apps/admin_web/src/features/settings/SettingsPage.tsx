@@ -164,7 +164,7 @@ export function SettingsPage() {
                 className="mm-input"
                 value={form.pickupPlace}
                 maxLength={200}
-                placeholder="Ex. Boutique MON MOOD., Gounghin, près du marché"
+                placeholder="Ex. Boutique BurkiBuy, Gounghin, près du marché"
                 onChange={(e) => set({ pickupPlace: e.target.value })}
               />
             </label>

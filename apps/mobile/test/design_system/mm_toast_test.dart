@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/design_system/components/mm_banner.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/design_system/theme.dart';
+import 'package:burkibuy/design_system/components/mm_banner.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/design_system/theme.dart';
 
 void main() {
   Future<BuildContext> pumpHost(WidgetTester tester) async {

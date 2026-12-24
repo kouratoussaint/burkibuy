@@ -43,10 +43,10 @@ describe('Connexion v3', () => {
     auth.resetPasswordForEmail.mockResolvedValue({ error: null })
     renderAt()
     fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublié ?' }))
-    fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: ' moussa@monmood.bf ' } })
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: ' moussa@burkibuy.bf ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
     await waitFor(() => expect(screen.getByText('Vérifiez vos e-mails')).toBeInTheDocument())
-    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('moussa@monmood.bf', {
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('moussa@burkibuy.bf', {
       redirectTo: expect.stringMatching(/\/connexion\?nouveau-mot-de-passe=1$/),
     })
   })

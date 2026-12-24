@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/design_system/components/mm_rich_text.dart';
+import 'package:burkibuy/design_system/components/mm_rich_text.dart';
 
 void main() {
   group('Texte enrichi (lot F3)', () {

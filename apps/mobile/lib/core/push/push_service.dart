@@ -14,9 +14,10 @@ Future<bool> firebaseReady = Future.value(false);
 
 /// Démarre Firebase (notifications push). Sans réseau ou hors Android : l'application fonctionne sans push.
 Future<bool> initFirebase() => firebaseReady = () async {
-  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  const options = firebaseAndroidOptions;
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android || options == null) return false;
   try {
-    if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: firebaseAndroidOptions);
+    if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: options);
     return true;
   } catch (_) {
     return false;

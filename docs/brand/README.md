@@ -1,35 +1,31 @@
-# Logo officiel MON MOOD.
+# Marque BurkiBuy
 
-- Fichier de référence : `logo-officiel.png` (PNG 1536 × 1024, **fond transparent**), reçu du porteur de projet le 13/12/2026 à 23 h ; il remplace la version à fond blanc reçue le même jour (historique Git).
-- Empreinte SHA-256 : `a4dc9e5eaea970d415345d65dbcddc8370abc0341dd2d5b32e1d2544b6e8eb19`.
-- Copies **identiques octet pour octet** : `apps/mobile/assets/brand/logo.png`, `apps/admin_web/src/assets/brand/logo.png` (vérifié par `logo_test.dart`).
-- `logo-email.png` : même image **seulement redimensionnée** (468 px de large, soit 156 px affichés × 3 pour les écrans haute densité) pour alléger les e-mails (le fichier de référence pèse 1,2 Mo).
-  Copie identique `apps/admin_web/public/email/logo.png`, publiée avec la console : en tête des e-mails à l'administrateur (ME2, D92).
-- Règle du dossier : le logo n'est ni redessiné, ni recoloré, ni recadré.
+- Source : `logo-source.webp` (800 × 356, fond transparent), reçu du porteur de projet le 24/12/2026 : sac aux couleurs
+  rouge, jaune et vert, main qui appuie, mot « BurKiBuy ». Il sert à la fois de logo et d'icône (B0).
+- `logo-officiel.png` (768 × 512, transparent) : logo complet recadré et centré, sans retouche. Copie identique :
+  `apps/mobile/assets/brand/logo.png`, `apps/admin_web/src/assets/brand/logo.png`.
+- `logo-fond-blanc.png` : même logo sur fond blanc (reçus PDF). Copies identiques dans `apps/*/assets/brand/`.
+- `logo-email.png` (468 × 312) et `logo-recu-email.png` (480 × 320) : en-tête des e-mails et reçu joint à l'e-mail.
+- `symbole.png` : le sac et la main **sans le texte** (illisible à la taille d'une icône). Les lettres qui traversent le
+  sac sont effacées et son bord droit est prolongé avec ses propres pixels ; aucune recoloration.
+- Icônes : Android classique et adaptative (fond blanc), `icone-512.png` pour Google Play, favicon et icônes Web.
+- Tout est produit par `python3 scripts/brand/generate_icons.py` ; pour un nouveau logo, remplacer
+  `logo-source.webp` puis relancer le script.
 
-- `logo-fond-blanc.png` : version à fond blanc reçue le 13/12/2026 à 22 h (même dessin), gardée telle quelle.
-  Utilisée sur les reçus PDF (choix du porteur de projet le 16/12/2026, D67). Copies identiques :
-  `apps/admin_web/src/assets/brand/logo-fond-blanc.png`, `apps/mobile/assets/brand/logo-fond-blanc.png`.
-- `logo-recu-email.png` : `logo-fond-blanc.png` **seulement redimensionné** (480 × 320) pour le reçu PDF joint à l'e-mail
-  « Paiement reçu » (D96) : le PDF passe d'environ 4,7 Mo à moins de 0,5 Mo. Copie identique
-  `apps/admin_web/public/email/logo-recu.png`, publiée avec la console et lue par l'expéditeur des e-mails.
+## Couleurs (provisoires, tirées du logo, B0)
 
-## Usage
+| Rôle | Couleur |
+| --- | --- |
+| Principale (boutons, liens) | vert du sac `#306E35`, texte blanc dessus |
+| Rouge (remises, alertes de prix) | `#CA0B0B` |
+| Jaune (étoiles des notes) | `#EDC307` |
+| Bleu (accent) | `#2F53C3` |
+| Texte | `#111827` |
 
-- Fond clair : logo affiché directement.
-- Fond sombre : le « m » et « Mon » (bleu nuit) deviennent illisibles ; le logo est posé sur une tuile blanche.
+Source unique : `packages/design_tokens/tokens.json`, puis `node scripts/generate-tokens.mjs`.
 
-## Icônes (15/12/2026, à la demande du porteur de projet)
+## À fournir
 
-- `symbole.png` : le symbole seul (cercle orange, « m », point vert) **extrait** du logo officiel, pixels copiés tels
-  quels (le texte « Mon Mood. » serait illisible à la taille d'une icône). Aucune retouche ni recoloration.
-- Icône Android : classique (carré blanc, mipmap-*/ic_launcher.png) et adaptative Android 8+ (fond blanc,
-  premier plan ic_launcher_foreground.png) ; `icone-512.png` pour la fiche Google Play ; favicon et icône iPhone de
-  l'admin Web (`apps/admin_web/public`).
-- Tout est produit par `python3 scripts/brand/generate_icons.py` : quand une nouvelle version du logo est reçue,
-  remplacer `logo-officiel.png` (et ses copies) puis relancer le script.
-
-## À fournir plus tard
-
-- Nouvelle version du logo (demandée le 15/12/2026, fichier non reçu).
-- Éventuellement, une version claire pour fond sombre.
+- Version du logo en plus grande taille (l'actuelle fait 800 px de large).
+- Version pour fond sombre, si besoin.
+- Slogan définitif (provisoire : « Les boutiques du Burkina, au même endroit. »).

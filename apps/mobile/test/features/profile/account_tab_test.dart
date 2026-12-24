@@ -3,18 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:monmood/core/feedback/feedback.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/admin/data/console_settings.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
-import 'package:monmood/features/loyalty/data/loyalty_repository.dart';
-import 'package:monmood/features/orders/data/orders_repository.dart';
-import 'package:monmood/features/orders/presentation/checkout_page.dart' show myOrdersProvider;
-import 'package:monmood/features/orders/presentation/my_orders_section.dart';
-import 'package:monmood/features/orders/presentation/order_detail_page.dart' show supportWhatsappProvider;
-import 'package:monmood/features/profile/data/profile_repository.dart';
-import 'package:monmood/features/profile/presentation/account_tab.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/core/feedback/feedback.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/admin/data/console_settings.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:burkibuy/features/loyalty/data/loyalty_repository.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show myOrdersProvider;
+import 'package:burkibuy/features/orders/presentation/my_orders_section.dart';
+import 'package:burkibuy/features/orders/presentation/order_detail_page.dart' show supportWhatsappProvider;
+import 'package:burkibuy/features/profile/data/profile_repository.dart';
+import 'package:burkibuy/features/profile/presentation/account_tab.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
 
 class _Fav extends FavoritesNotifier {
   @override

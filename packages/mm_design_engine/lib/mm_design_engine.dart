@@ -1,4 +1,4 @@
-/// Moteur de design MON MOOD. (jalon 4, lot 4.1) — ADR-003.
+/// Moteur de design BurkiBuy (jalon 4, lot 4.1) — ADR-003.
 ///
 /// Document de création versionné, géométrie normalisée ↔ millimètres, éditeur
 /// (opérations, calques, annuler/rétablir), contrôle des zones et métriques.

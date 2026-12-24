@@ -1,8 +1,8 @@
-# MON MOOD.
+# BurkiBuy
 
-**Crée ton style. Affiche ton mood.**
+**Les boutiques du Burkina, au même endroit.**
 
-Plateforme de personnalisation de vêtements, accessoires et gadgets pour le Burkina Faso (montants en FCFA) :
+Place de marché à plusieurs vendeurs pour le Burkina Faso (montants en FCFA), dérivée de BurkiBuy (en cours : B0, renommage) :
 
 - application Android (Flutter) pour les clients, avec un module d'administration réservé à l'équipe ;
 - administration Web (React, TypeScript, Vite) ;
@@ -21,10 +21,10 @@ scripts/                outils de génération et de vérification
 
 ## Documentation
 
-- [Rapport d'analyse et architecture validée](docs/architecture/RAPPORT_PHASE1_ARCHITECTURE.md)
-- [Arbitrages du 13 décembre 2026](docs/architecture/ARBITRAGES_2026-12-13.md)
-- [Registre des ADR](docs/adr/README.md)
-- [Documents de référence du projet](docs/reference/)
+- [Décisions BurkiBuy](docs/operations/ARBITRAGES_BURKIBUY.md)
+- [Brancher les services (Supabase, signature, FTP, Firebase, Brevo)](docs/operations/DEMARRAGE_SERVICES.md)
+- [Marque](docs/brand/README.md)
+- [Héritage BurkiBuy : architecture, ADR, décisions D1 à D116, rapports](docs/heritage-burkibuy/)
 
 ## Démarrage
 

@@ -71,10 +71,10 @@ describe('E-mails aux clients (D96)', () => {
     api.previewClientTemplate.mockResolvedValue({
       subject: 'Votre commande MM-000131 est bien reçue',
       body: 'Bonjour \uE000Awa\uE001,',
-      footer: 'MON MOOD.',
+      footer: 'BurkiBuy',
       articles: null,
       values: { 'client.prenom': 'Awa' },
-      link: 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood',
+      link: 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
       notice: 'Vous recevez cet e-mail parce que vous avez passé une commande.',
       unsubscribe: false,
     })
@@ -114,17 +114,17 @@ describe('E-mails aux clients (D96)', () => {
     const e = {
       subject: 'De retour en stock',
       body: 'Bonjour,',
-      link: 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood',
+      link: 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
       button: 'Ouvrir l’application',
       notice: 'Vous recevez cet e-mail parce que vous avez accepté les e-mails Promotions.',
-      unsubscribe: 'https://fasosoft.com/projets/monmood/admin/desabonnement?t=abc',
+      unsubscribe: 'https://fasosoft.com/projets/burkibuy/admin/desabonnement?t=abc',
     }
     const html = emailHtml(e)
     expect(html).toContain('>Ouvrir l’application</a>')
     expect(html).toContain('Ne plus recevoir ces e-mails</a>')
     expect(html).toContain('accepté les e-mails Promotions')
     expect(emailText(e)).toContain(
-      'Ne plus recevoir ces e-mails : https://fasosoft.com/projets/monmood/admin/desabonnement?t=abc',
+      'Ne plus recevoir ces e-mails : https://fasosoft.com/projets/burkibuy/admin/desabonnement?t=abc',
     )
     expect(emailHtml({ ...e, unsubscribe: 'javascript:alert(1)' })).not.toContain('Ne plus recevoir')
   })

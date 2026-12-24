@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
-import 'package:monmood/features/pricing/data/quote_repository.dart';
-import 'package:monmood/features/pricing/presentation/quote_widgets.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/pricing/data/quote_repository.dart';
+import 'package:burkibuy/features/pricing/presentation/quote_widgets.dart';
 
 class _Repo extends Mock implements QuoteRepository {}
 

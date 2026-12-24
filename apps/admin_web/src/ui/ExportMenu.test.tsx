@@ -7,7 +7,7 @@ vi.mock('../lib/exporter', async (orig) => ({ ...(await orig<typeof import('../l
 
 const spec = {
   title: 'Stock',
-  filename: 'monmood-stock',
+  filename: 'burkibuy-stock',
   rows: [{ a: 1 }],
   columns: [{ header: 'A', value: (r: { a: number }) => r.a }],
 }

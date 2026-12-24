@@ -54,7 +54,7 @@ class CreditsPage extends ConsumerWidget {
                     Text(
                       [
                         if (m.product.isNotEmpty) 'Article : ${m.product}',
-                        'modifié par MON MOOD.',
+                        'modifié par BurkiBuy.',
                         if (m.credit['source'] != null) m.credit['source']!,
                       ].join(' · '),
                       style: muted,
@@ -63,7 +63,7 @@ class CreditsPage extends ConsumerWidget {
                   ],
                 ],
                 AsyncLoading() => [const LinearProgressIndicator(color: MmColors.primary)],
-                _ => [Text('Modèles 3D créés pour MON MOOD.', style: muted)],
+                _ => [Text('Modèles 3D créés pour BurkiBuy.', style: muted)],
               },
             ],
           ),
@@ -86,7 +86,7 @@ class CreditsPage extends ConsumerWidget {
               MmButton(
                 label: 'Licences des composants open source',
                 variant: MmButtonVariant.secondary,
-                onPressed: () => showLicensePage(context: context, applicationName: 'MON MOOD.'),
+                onPressed: () => showLicensePage(context: context, applicationName: 'BurkiBuy'),
               ),
             ],
           ),

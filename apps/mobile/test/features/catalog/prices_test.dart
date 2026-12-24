@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/features/catalog/data/catalog_repository.dart';
-import 'package:monmood/features/catalog/domain/catalog_helpers.dart';
-import 'package:monmood/features/catalog/domain/shop_models.dart';
-import 'package:monmood/features/catalog/presentation/admin/admin_product_editor_page.dart' show parseFcfa;
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/catalog/domain/catalog_helpers.dart';
+import 'package:burkibuy/features/catalog/domain/shop_models.dart';
+import 'package:burkibuy/features/catalog/presentation/admin/admin_product_editor_page.dart' show parseFcfa;
 
 /// Mêmes cas que le test de la base 18 (private.variant_price).
 void main() {

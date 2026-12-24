@@ -1,5 +1,5 @@
 // Activation des notifications push (lot 10.2), lancée par le workflow « deploy » après les migrations.
-// 1. Si le secret GitHub FIREBASE_SERVICE_ACCOUNT est présent : contrôle du JSON (projet « mon-mood »), puis copie
+// 1. Si le secret GitHub FIREBASE_SERVICE_ACCOUNT est présent : contrôle du JSON (projet « burkibuy »), puis copie
 //    dans les secrets des fonctions Supabase. Le contenu n'est jamais affiché.
 // 2. Extension pg_net, adresse de la fonction push-sender (push.sender_url), canal « push » activé.
 // Sans le secret, rien n'est changé : les notifications restent visibles dans l'application.
@@ -22,8 +22,8 @@ try {
 if (sa.type !== 'service_account' || !sa.client_email || !sa.private_key) {
   throw new Error('FIREBASE_SERVICE_ACCOUNT ne ressemble pas à une clé de compte de service Firebase.')
 }
-if (sa.project_id !== 'mon-mood') {
-  throw new Error(`Clé du projet « ${sa.project_id} » : il faut celle du projet Firebase « mon-mood ».`)
+if (sa.project_id !== 'burkibuy') {
+  throw new Error(`Clé du projet « ${sa.project_id} » : il faut celle du projet Firebase « burkibuy ».`)
 }
 
 const api = (path, body) =>

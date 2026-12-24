@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/features/profile/presentation/credits_page.dart';
+import 'package:burkibuy/features/profile/presentation/credits_page.dart';
 
 void main() {
   testWidgets('Crédits : modèles 3D sous licence, polices, composants', (tester) async {
@@ -27,7 +27,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('« T Shirt » — funlab117 — licence CC-BY-4.0'), findsOneWidget);
-    expect(find.textContaining('Article : Tee-Shirt gratitude · modifié par MON MOOD.'), findsOneWidget);
+    expect(find.textContaining('Article : Tee-Shirt gratitude · modifié par BurkiBuy.'), findsOneWidget);
     expect(find.textContaining('Open Font License'), findsOneWidget);
     expect(find.textContaining('Playfair Display'), findsOneWidget);
     expect(find.text('Licences des composants open source'), findsOneWidget);

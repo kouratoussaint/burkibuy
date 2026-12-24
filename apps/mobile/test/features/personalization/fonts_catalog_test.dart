@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood/features/personalization/domain/editor_fonts.dart';
+import 'package:burkibuy/features/personalization/domain/editor_fonts.dart';
 
 /// La liste des polices est partagée avec le rendu TypeScript (ADR-009) : les deux rendus
 /// doivent proposer exactement les mêmes familles, graisses et fichiers.

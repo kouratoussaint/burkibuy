@@ -165,7 +165,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
             Text('Support ${widget.supportName}', style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
           if (model.credit case final credit?)
             Text(
-              'Modèle 3D : ${creditLine(credit)}, modifié par MON MOOD.',
+              'Modèle 3D : ${creditLine(credit)}, modifié par BurkiBuy.',
               style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
             ),
         ],

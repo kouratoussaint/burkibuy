@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/admin/data/settings_repository.dart';
-import 'package:monmood/features/admin/presentation/admin_settings_page.dart';
-import 'package:monmood/features/payments/mobile_money.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/admin/data/settings_repository.dart';
+import 'package:burkibuy/features/admin/presentation/admin_settings_page.dart';
+import 'package:burkibuy/features/payments/mobile_money.dart';
 
 class _S extends Mock implements SettingsRepository {}
 

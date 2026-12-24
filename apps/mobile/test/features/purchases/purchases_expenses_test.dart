@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/expenses/data/expenses_repository.dart';
-import 'package:monmood/features/expenses/presentation/expenses_page.dart';
-import 'package:monmood/features/purchases/data/purchases_repository.dart';
-import 'package:monmood/features/purchases/presentation/product_cost_tile.dart';
-import 'package:monmood/features/purchases/presentation/suppliers_pages.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/expenses/data/expenses_repository.dart';
+import 'package:burkibuy/features/expenses/presentation/expenses_page.dart';
+import 'package:burkibuy/features/purchases/data/purchases_repository.dart';
+import 'package:burkibuy/features/purchases/presentation/product_cost_tile.dart';
+import 'package:burkibuy/features/purchases/presentation/suppliers_pages.dart';
 
 class _Purchases extends Mock implements PurchasesRepository {}
 

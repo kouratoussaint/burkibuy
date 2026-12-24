@@ -39,8 +39,8 @@ class ShopDisplay {
     (title: 'Achat protégé', subtitle: 'Article défectueux ou non conforme : échangé ou remboursé'),
   ];
 
-  static const defaultShareMessage = 'Regarde « {nom} » sur MON MOOD. : {prix}. {lien}';
-  static const defaultAppUrl = 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood';
+  static const defaultShareMessage = 'Regarde « {nom} » sur BurkiBuy : {prix}. {lien}';
+  static const defaultAppUrl = 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy';
 
   static const keys = [
     'shop.discount_as_amount',

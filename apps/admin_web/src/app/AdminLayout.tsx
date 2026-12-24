@@ -146,7 +146,7 @@ export function AdminLayout() {
       <aside className="v3-sidebar" aria-label="Navigation principale">
         <div className="v3-brand">
           <span className="v3-brand__logo">
-            <img src={logoUrl} alt="MON MOOD." height={28} />
+            <img src={logoUrl} alt="BurkiBuy" height={28} />
           </span>
           <span className="v3-brand__name">
             Console
@@ -184,7 +184,7 @@ export function AdminLayout() {
           ))}
         </nav>
         <div className="v3-me">
-          <Avatar name={name} size={34} tint="#FF7A00" />
+          <Avatar name={name} size={34} tint="#306E35" />
           <span className="v3-me__text">
             <b>{name}</b>
             <span>{role}</span>

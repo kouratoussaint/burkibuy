@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/admin/data/settings_repository.dart';
-import 'package:monmood/features/admin/presentation/admin_settings_page.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/admin/data/settings_repository.dart';
+import 'package:burkibuy/features/admin/presentation/admin_settings_page.dart';
 
 class _Repo extends Mock implements SettingsRepository {}
 
@@ -117,7 +117,7 @@ void main() {
     final saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
     expect(saved.display.discountAsAmount, isFalse);
     expect(saved.display.salesBadgeMin, 5);
-    expect(saved.toValues()['share.app_url'], 'https://play.google.com/store/apps/details?id=com.fasosoft.monmood');
+    expect(saved.toValues()['share.app_url'], 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy');
   });
 
   testWidgets('Lot F2 : délai de retour, messages rapides, tailles, identité', (tester) async {

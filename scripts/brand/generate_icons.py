@@ -1,84 +1,75 @@
-"""Icônes de l'application à partir du logo officiel (docs/brand/logo-officiel.png).
+#!/usr/bin/env python3
+"""Logos et icônes BurkiBuy (B0, 24/12/2026), produits depuis docs/brand/logo-source.webp (logo reçu le 24/12/2026).
 
-Règle du dossier : le logo n'est ni redessiné ni recoloré. On garde seulement le symbole (cercle orange, « m »,
-point vert), pixels copiés tels quels (le texte « Mon Mood. » serait illisible à la taille d'une icône), posé sur
-fond blanc (fond clair recommandé pour ce logo). Seule opération : redimensionnement.
+- Logo complet (sac, main, « BurKiBuy ») : écrans, en-têtes, e-mails, reçus. Recadré au contenu puis centré, sans
+  retouche ni recoloration.
+- Symbole (sac et main, sans le texte, illisible à la taille d'une icône) : icônes Android, favicon et icônes Web.
+  Les lettres qui traversent le sac sont effacées et le bord droit du sac est prolongé avec ses propres pixels.
 
-Usage : python3 scripts/brand/generate_icons.py   (depuis la racine du dépôt)
+Relancer après tout nouveau logo : python3 scripts/brand/generate_icons.py
 """
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
-LOGO = ROOT / "docs/brand/logo-officiel.png"
-RES = ROOT / "apps/mobile/android/app/src/main/res"
-WHITE = (255, 255, 255, 255)
+SRC = ROOT / 'docs/brand/logo-source.webp'
+WHITE = (255, 255, 255)
 
 
-def symbol() -> Image.Image:
-    """Symbole seul : composantes du logo situées au-dessus du texte, recadrées au plus juste."""
-    im = Image.open(LOGO).convert("RGBA")
-    a = np.array(im)
-    mask = a[:, :, 3] > 8
-    labels, n = ndimage.label(mask, structure=np.ones((3, 3)))
-    keep = np.zeros_like(mask)
-    for i, sl in enumerate(ndimage.find_objects(labels), start=1):
-        # Le texte commence vers y = 775 ; une composante du symbole est centrée bien plus haut.
-        cy = (sl[0].start + sl[0].stop) / 2
-        if cy < 700:
-            keep |= labels == i
-    out = a.copy()
-    out[~keep, 3] = 0
-    ys, xs = np.where(keep)
-    return Image.fromarray(out).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+def symbol(src: Image.Image) -> Image.Image:
+    c = np.array(src.crop((140, 0, 400, 356)))
+    c[137:201, 78:260] = 0  # lettres « Bur » qui traversent le sac
+    seg = c[95:131, 170:196].copy()  # bord droit du sac, partie droite
+    for y in range(131, 300):
+        row = c[y, 170:196]
+        empty = row[:, 3] < 60
+        row[empty] = seg[(y - 131) % 36][empty]
+        c[y, 170:196] = row
+    im = Image.fromarray(c)
+    return im.crop(im.getbbox())
 
 
-def on_square(sym: Image.Image, size: int, fill: float, background=WHITE) -> Image.Image:
-    """Symbole centré occupant `fill` (0..1) du côté d'un carré."""
-    canvas = Image.new("RGBA", (size, size), background)
-    scale = fill * size / max(sym.size)
-    s = sym.resize((round(sym.width * scale), round(sym.height * scale)), Image.LANCZOS)
-    canvas.alpha_composite(s, ((size - s.width) // 2, (size - s.height) // 2))
-    return canvas
+def fit(img: Image.Image, w: int, h: int, pad: float, bg=None) -> Image.Image:
+    k = min(w * (1 - 2 * pad) / img.width, h * (1 - 2 * pad) / img.height)
+    im = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+    base = Image.new('RGBA', (w, h), (255, 255, 255, 0) if bg is None else bg + (255,))
+    base.alpha_composite(im, ((w - im.width) // 2, (h - im.height) // 2))
+    return base if bg is None else base.convert('RGB')
 
 
 def main() -> None:
-    sym = symbol()
-    sym.save(ROOT / "docs/brand/symbole.png", optimize=False)
-    densities = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
-    for name, d in densities.items():
-        folder = RES / f"mipmap-{name}"
-        folder.mkdir(exist_ok=True)
-        # Icône classique (Android 7 et moins) : 48 dp, carré blanc, symbole sur 80 %.
-        on_square(sym, round(48 * d), 0.80).convert("RGB").save(folder / "ic_launcher.png")
-        # Icône adaptative (Android 8+) : premier plan 108 dp, symbole dans la zone sûre (cercle de 66 dp).
-        on_square(sym, round(108 * d), 0.63, background=(0, 0, 0, 0)).save(folder / "ic_launcher_foreground.png")
-    anydpi = RES / "mipmap-anydpi-v26"
-    anydpi.mkdir(exist_ok=True)
-    (anydpi / "ic_launcher.xml").write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <background android:drawable="@color/ic_launcher_background"/>\n'
-        '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
-        "</adaptive-icon>\n",
-        encoding="utf-8",
-    )
-    (RES / "values/ic_launcher_background.xml").write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-        '    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n',
-        encoding="utf-8",
-    )
-    # Fiche Google Play (512 px) et favicon de l'admin Web.
-    on_square(sym, 512, 0.80).convert("RGB").save(ROOT / "docs/brand/icone-512.png")
-    web = ROOT / "apps/admin_web/public"
-    web.mkdir(exist_ok=True)
-    on_square(sym, 512, 0.84).save(web / "icon-512.png")
-    on_square(sym, 180, 0.84).convert("RGB").save(web / "apple-touch-icon.png")
-    on_square(sym, 48, 0.92).save(web / "favicon.png")
+    src = Image.open(SRC).convert('RGBA')
+    logo = src.crop(src.getbbox())
+    sym = symbol(src)
+    out = {
+        'docs/brand/logo-officiel.png': fit(logo, 768, 512, 0.04),
+        'docs/brand/logo-fond-blanc.png': fit(logo, 768, 512, 0.06, WHITE),
+        'docs/brand/logo-email.png': fit(logo, 468, 312, 0.04),
+        'docs/brand/logo-recu-email.png': fit(logo, 480, 320, 0.06, WHITE),
+        'docs/brand/symbole.png': sym,
+        'docs/brand/icone-512.png': fit(sym, 512, 512, 0.12, WHITE),
+        'apps/admin_web/public/icon-512.png': fit(sym, 512, 512, 0.12, WHITE).convert('RGBA'),
+        'apps/admin_web/public/apple-touch-icon.png': fit(sym, 180, 180, 0.12, WHITE),
+        'apps/admin_web/public/favicon.png': fit(sym, 48, 48, 0.06, WHITE).convert('RGBA'),
+    }
+    for d, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+        res = f'apps/mobile/android/app/src/main/res/mipmap-{d}'
+        out[f'{res}/ic_launcher.png'] = fit(sym, px, px, 0.12, WHITE)
+        out[f'{res}/ic_launcher_foreground.png'] = fit(sym, px * 108 // 48, px * 108 // 48, 0.22)
+    for rel, im in out.items():
+        im.save(ROOT / rel)
+    # Copies identiques octet pour octet (vérifiées par logo_test.dart).
+    for a, b in [('docs/brand/logo-officiel.png', 'apps/mobile/assets/brand/logo.png'),
+                 ('docs/brand/logo-officiel.png', 'apps/admin_web/src/assets/brand/logo.png'),
+                 ('docs/brand/logo-fond-blanc.png', 'apps/mobile/assets/brand/logo-fond-blanc.png'),
+                 ('docs/brand/logo-fond-blanc.png', 'apps/admin_web/src/assets/brand/logo-fond-blanc.png'),
+                 ('docs/brand/logo-email.png', 'apps/admin_web/public/email/logo.png'),
+                 ('docs/brand/logo-recu-email.png', 'apps/admin_web/public/email/logo-recu.png')]:
+        (ROOT / b).write_bytes((ROOT / a).read_bytes())
+    print(f'{len(out)} images et 6 copies générées.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

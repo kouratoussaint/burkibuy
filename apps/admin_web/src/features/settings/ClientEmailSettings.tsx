@@ -145,7 +145,7 @@ function ClientEmailPanel() {
             </p>
             <label className="mm-field">
               <span>Expéditeur</span>
-              <input className="mm-input" value={s.sender ? `MON MOOD. <${s.sender}>` : '—'} readOnly />
+              <input className="mm-input" value={s.sender ? `BurkiBuy <${s.sender}>` : '—'} readOnly />
               <small className="mm-muted">
                 Le même que pour les e-mails à l’administrateur (adresse validée dans Brevo).
               </small>
@@ -218,7 +218,7 @@ function ClientEmailPanel() {
             </p>
             <div className="ec-bar" aria-hidden="true">
               <i style={{ width: pct(u.account), background: 'var(--mm-ink, #111827)' }} />
-              <i style={{ width: pct(u.orders), background: '#FF7A00' }} />
+              <i style={{ width: pct(u.orders), background: '#306E35' }} />
               <i style={{ width: pct(u.promotions), background: '#6D28D9' }} />
               <i style={{ width: pct(u.team), background: '#1D4ED8' }} />
             </div>

@@ -65,10 +65,10 @@ select lives_ok($$select public.admin_update_settings('{"customers.loyal_min_ord
 select is((select public.admin_get_customer('00000000-0000-0000-0000-0000000000c1') -> 'insights' ->> 'loyal'), 'true', 'fidèle dès 1 commande');
 
 -- En-tête du reçu : identité réglée, champs vides absents.
-select lives_ok($$select public.admin_update_settings('{"shop.identity": {"name": "MON MOOD.", "city": "Ouagadougou", "rccm": "BF-OUA-2026-B-1",
+select lives_ok($$select public.admin_update_settings('{"shop.identity": {"name": "BurkiBuy", "city": "Ouagadougou", "rccm": "BF-OUA-2026-B-1",
   "ifu": "", "receipt_footer": "Merci pour votre achat !", "show_whatsapp": false}}')$$, 'identité réglée');
 reset role;
-select is((select private.shop_identity()), '{"name": "MON MOOD.", "city": "Ouagadougou", "rccm": "BF-OUA-2026-B-1", "footer": "Merci pour votre achat !"}'::jsonb,
+select is((select private.shop_identity()), '{"name": "BurkiBuy", "city": "Ouagadougou", "rccm": "BF-OUA-2026-B-1", "footer": "Merci pour votre achat !"}'::jsonb,
   'en-tête : champs remplis seulement, sans WhatsApp');
 select is(private.setting_int('inconnu', 42), 42, 'réglage absent : valeur par défaut');
 

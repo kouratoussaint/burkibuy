@@ -18,7 +18,7 @@ export function makeGlb(gltf: object): ArrayBuffer {
 /** Modèle conforme : matériau « impression » avec UV, `triangles` triangles indexés. */
 export function validGltf(triangles = 1000, extras?: object, uvRange: [number[], number[]] = [[0, 0], [1, 1]]) {
   return {
-    asset: { version: '2.0', ...(extras ? { extras: { monmood: extras } } : {}) },
+    asset: { version: '2.0', ...(extras ? { extras: { burkibuy: extras } } : {}) },
     materials: [{ name: 'impression' }, { name: 'interieur' }],
     accessors: [{ count: triangles * 3 }, { count: 500 }, { count: 500, min: uvRange[0], max: uvRange[1] }],
     meshes: [{ primitives: [{ attributes: { POSITION: 1, TEXCOORD_0: 2 }, indices: 0, material: 0 }] }],

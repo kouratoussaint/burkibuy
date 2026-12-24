@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://monmood.app/schemas/creation-document/v1.json",
-  "title": "Document de création MON MOOD. (version 1)",
+  "$id": "https://burkibuy.app/schemas/creation-document/v1.json",
+  "title": "Document de création BurkiBuy (version 1)",
   "description": "Source de vérité du format (ADR-003, ADR-012). Repère de chaque zone : origine en haut à gauche, x vers la droite, y vers le bas, coordonnées normalisées 0..1 de la largeur (x, w) et de la hauteur (y, h) de la zone. La boîte d'un élément est décrite par son centre (x, y), sa largeur, sa hauteur et sa rotation en degrés dans le sens horaire autour du centre. L'ordre des éléments est l'ordre des calques : le premier est en dessous.",
   "type": "object",
   "additionalProperties": false,

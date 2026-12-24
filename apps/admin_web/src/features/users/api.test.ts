@@ -4,7 +4,7 @@ describe('API Utilisateurs & Rôles', () => {
   it('valide une ligne renvoyée par admin_list_users', () => {
     const row = adminUserSchema.parse({
       user_id: '00000000-0000-4000-8000-000000000001',
-      email: 'caisse@monmood.bf',
+      email: 'caisse@burkibuy.bf',
       first_name: null,
       last_name: null,
       whatsapp_e164: null,

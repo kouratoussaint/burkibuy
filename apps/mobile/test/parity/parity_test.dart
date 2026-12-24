@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
-import 'package:monmood/features/personalization/presentation/editor/element_painting.dart';
+import 'package:burkibuy/features/personalization/presentation/editor/element_painting.dart';
 
 /// Rendu de référence Flutter des créations de parité (ADR-009).
 ///

@@ -27,7 +27,7 @@ begin
   end if;
   return jsonb_build_object(
     'shop', jsonb_build_object(
-      'name', 'MON MOOD.',
+      'name', 'BurkiBuy',
       'whatsapp', (select nullif(value #>> '{}', '') from public.app_settings where key = 'support.whatsapp_e164')),
     'receipt_number', v_pay.receipt_number,
     'received_at', v_pay.received_at,

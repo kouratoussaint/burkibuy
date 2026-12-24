@@ -19,7 +19,7 @@ class GlbReport {
   int triangles = 0;
   List<String> materials = const [];
 
-  /// Disposition des faces décrite par le fichier (extras « monmood »), sinon null.
+  /// Disposition des faces décrite par le fichier (extras « burkibuy »), sinon null.
   Map<String, dynamic>? layout;
 
   /// Crédit lu dans le fichier (titre, auteur, licence, source ; convention Sketchfab), sinon null.
@@ -159,7 +159,8 @@ GlbReport inspectGlb(Uint8List bytes) {
     if (credit.isNotEmpty) report.credit = credit;
   }
   final raw =
-      (asset?['extras'] as Map<String, dynamic>?)?['monmood'] ?? (gltf['extras'] as Map<String, dynamic>?)?['monmood'];
+      (asset?['extras'] as Map<String, dynamic>?)?['burkibuy'] ??
+      (gltf['extras'] as Map<String, dynamic>?)?['burkibuy'];
   if (raw != null) {
     final error = layoutError(raw);
     if (error != null) {

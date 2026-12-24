@@ -6,11 +6,11 @@ version: 2026-12-17
 
 # Politique de confidentialité
 
-Cette politique explique quelles données personnelles MON MOOD. collecte, pourquoi, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits. Elle s'applique à l'application MON MOOD. et à ses pages web.
+Cette politique explique quelles données personnelles BurkiBuy collecte, pourquoi, avec qui elles sont partagées, combien de temps elles sont conservées et comment exercer vos droits. Elle s'applique à l'application BurkiBuy et à ses pages web.
 
 ## 1. Responsable du traitement
 
-FasoSoft, qui édite et exploite MON MOOD. :
+FasoSoft, qui édite et exploite BurkiBuy :
 
 - RCCM : BFBBD2018A1313 · IFU : 00110118X
 - Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
@@ -53,7 +53,7 @@ Nous ne vendons ni ne louons vos données.
 
 ## 4. Qui y a accès
 
-- **L'équipe MON MOOD.**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées.
+- **L'équipe BurkiBuy**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées.
 - **Nos prestataires techniques**, qui agissent sur nos instructions :
   - Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;
   - Brevo, pour l'envoi des e-mails ;
@@ -114,11 +114,11 @@ En cas de violation de données susceptible de présenter un risque, nous inform
 
 ## 9. Mineurs
 
-MON MOOD. s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord d'un parent ou d'un représentant légal. Si vous pensez qu'un mineur nous a transmis des données sans cet accord, contactez-nous : nous les supprimerons.
+BurkiBuy s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord d'un parent ou d'un représentant légal. Si vous pensez qu'un mineur nous a transmis des données sans cet accord, contactez-nous : nous les supprimerons.
 
 ## 10. Stockage sur l'appareil
 
-L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de MON MOOD. n'utilisent que le stockage nécessaire à la connexion.
+L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de BurkiBuy n'utilisent que le stockage nécessaire à la connexion.
 
 ## 11. Modification de la politique
 

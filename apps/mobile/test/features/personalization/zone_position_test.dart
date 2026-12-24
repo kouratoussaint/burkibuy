@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/features/personalization/data/models_3d.dart';
-import 'package:monmood/features/personalization/data/zones_repository.dart';
-import 'package:monmood/features/personalization/presentation/preview/model_texture.dart';
-import 'package:monmood/features/personalization/presentation/zone_position_editor.dart';
+import 'package:burkibuy/features/personalization/data/models_3d.dart';
+import 'package:burkibuy/features/personalization/data/zones_repository.dart';
+import 'package:burkibuy/features/personalization/presentation/preview/model_texture.dart';
+import 'package:burkibuy/features/personalization/presentation/zone_position_editor.dart';
 
 final _catalog = Model3dCatalog.fromJson(
   jsonDecode(File('assets/models_3d/models_3d.json').readAsStringSync()) as Map<String, dynamic>,

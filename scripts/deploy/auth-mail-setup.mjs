@@ -12,7 +12,7 @@
 import { emailHtml } from '../../supabase/functions/admin-mailer/render.ts'
 
 const dry = process.argv.includes('--dry')
-const consoleUrl = (process.env.ADMIN_WEB_URL ?? 'https://fasosoft.com/projets/monmood/admin/').trim().replace(/\/+$/, '')
+const consoleUrl = (process.env.ADMIN_WEB_URL ?? 'https://fasosoft.com/projets/burkibuy/admin/').trim().replace(/\/+$/, '')
 
 /** Modèles Supabase Auth : le lien est {{ .ConfirmationURL }}, remplacé par Supabase à l'envoi. */
 export function templates(hours) {
@@ -24,26 +24,26 @@ export function templates(hours) {
       link: '{{ .ConfirmationURL }}',
       button,
       logo: `${consoleUrl}/email/logo.png`,
-      footer: 'MON MOOD.',
+      footer: 'BurkiBuy',
       notice: 'E-mail de sécurité de votre compte.',
     })
   return {
-    mailer_subjects_confirmation: 'MON MOOD. · Confirmez votre adresse e-mail',
+    mailer_subjects_confirmation: 'BurkiBuy · Confirmez votre adresse e-mail',
     mailer_templates_confirmation_content: page(
       'Confirmez votre adresse e-mail',
-      'Bonjour,\nPour terminer la création de votre compte MON MOOD., confirmez votre adresse e-mail.',
+      'Bonjour,\nPour terminer la création de votre compte BurkiBuy, confirmez votre adresse e-mail.',
       'Confirmer mon adresse',
     ),
-    mailer_subjects_recovery: 'MON MOOD. · Nouveau mot de passe',
+    mailer_subjects_recovery: 'BurkiBuy · Nouveau mot de passe',
     mailer_templates_recovery_content: page(
       'Choisissez un nouveau mot de passe',
-      'Bonjour,\nVous avez demandé à changer le mot de passe de votre compte MON MOOD.',
+      'Bonjour,\nVous avez demandé à changer le mot de passe de votre compte BurkiBuy.',
       'Choisir un mot de passe',
     ),
-    mailer_subjects_email_change: 'MON MOOD. · Confirmez votre adresse e-mail',
+    mailer_subjects_email_change: 'BurkiBuy · Confirmez votre adresse e-mail',
     mailer_templates_email_change_content: page(
       'Confirmez votre adresse e-mail',
-      'Bonjour,\nPour relier cette adresse à votre compte MON MOOD. (création du compte ou changement d’adresse), confirmez-la.',
+      'Bonjour,\nPour relier cette adresse à votre compte BurkiBuy (création du compte ou changement d’adresse), confirmez-la.',
       'Confirmer mon adresse',
     ),
   }
@@ -105,7 +105,7 @@ await supa('/config/auth', {
   method: 'PATCH',
   body: JSON.stringify({
     smtp_admin_email: sender,
-    smtp_sender_name: 'MON MOOD.',
+    smtp_sender_name: 'BurkiBuy',
     smtp_host: relay.relay || 'smtp-relay.brevo.com',
     smtp_port: String(relay.port || 587),
     smtp_user: relay.userName,

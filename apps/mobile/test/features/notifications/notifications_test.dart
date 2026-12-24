@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/design_system/components/mm_toast.dart';
-import 'package:monmood/features/notifications/data/notifications_repository.dart';
-import 'package:monmood/features/notifications/presentation/admin_notifications_page.dart';
-import 'package:monmood/features/notifications/presentation/notification_preferences_page.dart';
-import 'package:monmood/features/notifications/presentation/notifications_page.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/notifications/data/notifications_repository.dart';
+import 'package:burkibuy/features/notifications/presentation/admin_notifications_page.dart';
+import 'package:burkibuy/features/notifications/presentation/notification_preferences_page.dart';
+import 'package:burkibuy/features/notifications/presentation/notifications_page.dart';
 
 class _Repo extends Mock implements NotificationsRepository {}
 

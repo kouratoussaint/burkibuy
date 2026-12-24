@@ -43,7 +43,7 @@ insert into public.app_settings (key, value, is_public) values
   ('customers.relaunch_days', '60', true),
   ('stats.growth_threshold', '10', true),
   ('stats.cancel_threshold', '10', true),
-  ('shop.identity', '{"name": "MON MOOD.", "address": null, "city": null, "phone": null, "rccm": null, "ifu": null,
+  ('shop.identity', '{"name": "BurkiBuy", "address": null, "city": null, "phone": null, "rccm": null, "ifu": null,
                       "receipt_footer": null, "show_whatsapp": true}', true)
 on conflict (key) do nothing;
 
@@ -70,7 +70,7 @@ set search_path = ''
 as $$
   with i as (select coalesce((select value from public.app_settings where key = 'shop.identity'), '{}'::jsonb) as v)
   select jsonb_strip_nulls(jsonb_build_object(
-    'name', coalesce(nullif(btrim(v ->> 'name'), ''), 'MON MOOD.'),
+    'name', coalesce(nullif(btrim(v ->> 'name'), ''), 'BurkiBuy'),
     'address', nullif(btrim(v ->> 'address'), ''),
     'city', nullif(btrim(v ->> 'city'), ''),
     'phone', nullif(btrim(v ->> 'phone'), ''),

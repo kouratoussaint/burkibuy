@@ -39,7 +39,7 @@ class Receipt {
     final shop = j['shop'] as Map<String, dynamic>;
     int n(Object? v) => (v as num? ?? 0).toInt();
     return Receipt(
-      shopName: shop['name'] as String? ?? 'MON MOOD.',
+      shopName: shop['name'] as String? ?? 'BurkiBuy',
       shopWhatsapp: shop['whatsapp'] as String?,
       shopLines: receiptShopLines(shop),
       shopFooter: shop['footer'] as String?,
@@ -120,8 +120,8 @@ String _short(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toSt
 /// Reçu au format A5 : logo, numéro, client, commande, montant reçu en grand, articles, payé et reste à cette date.
 Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
   final kit = await PdfKit.load();
-  const orange = PdfColor.fromInt(0xFFFF7A00);
-  const soft = PdfColor.fromInt(0xFFFFE7D1);
+  const orange = PdfColor.fromInt(0xFF306E35);
+  const soft = PdfColor.fromInt(0xFFE2EFE3);
   const ink = PdfColor.fromInt(0xFF111827);
   const muted = PdfColor.fromInt(0xFF4B5563);
   final small = const pw.TextStyle(fontSize: 9, color: muted);
@@ -296,7 +296,7 @@ List<String> receiptShopLines(Map<String, dynamic> shop) {
   String join(List<String?> parts) => parts.whereType<String>().where((p) => p.trim().isNotEmpty).join(' · ');
   String? tag(String label, Object? v) => v is String && v.trim().isNotEmpty ? '$label $v' : null;
   return [
-    join([shop['name'] as String? ?? 'MON MOOD.', tag('Tél.', shop['phone']), tag('WhatsApp', shop['whatsapp'])]),
+    join([shop['name'] as String? ?? 'BurkiBuy', tag('Tél.', shop['phone']), tag('WhatsApp', shop['whatsapp'])]),
     join([shop['address'] as String?, shop['city'] as String?]),
     join([tag('RCCM', shop['rccm']), tag('IFU', shop['ifu'])]),
   ].where((l) => l.isNotEmpty).toList();

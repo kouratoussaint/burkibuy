@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/admin/data/console_repository.dart';
-import 'package:monmood/features/admin/domain/admin_console.dart';
-import 'package:monmood/features/admin/presentation/admin_console_page.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/admin/data/console_repository.dart';
+import 'package:burkibuy/features/admin/domain/admin_console.dart';
+import 'package:burkibuy/features/admin/presentation/admin_console_page.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
 
 const _manager = {
   'catalog.manage',
@@ -100,7 +100,7 @@ void main() {
         ProviderScope(
           overrides: [
             myPermissionsProvider.overrideWith((ref) async => perms),
-            currentUserEmailProvider.overrideWithValue('equipe@monmood.bf'),
+            currentUserEmailProvider.overrideWithValue('equipe@burkibuy.bf'),
             profileProvider.overrideWith((ref) => Future.error('hors ligne')),
             consoleHeaderProvider.overrideWith(
               (ref) async => (name: 'Awa Ouédraogo', roles: ['Administrateur'], returnsOpen: 2),
@@ -118,7 +118,7 @@ void main() {
       await pump(tester, {'users.manage'});
       expect(find.text('ADMINISTRATION'), findsOneWidget);
       expect(find.text('VENTES'), findsNothing);
-      expect(find.text('equipe@monmood.bf'), findsOneWidget);
+      expect(find.text('equipe@burkibuy.bf'), findsOneWidget);
       expect(find.text('Awa Ouédraogo'), findsOneWidget);
       expect(find.byKey(const ValueKey('role-Administrateur')), findsOneWidget);
       await tester.tap(find.text('Équipe et rôles'));

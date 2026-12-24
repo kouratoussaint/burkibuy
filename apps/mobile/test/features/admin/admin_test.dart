@@ -2,17 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/theme.dart';
-import 'package:monmood/features/admin/data/admin_users_repository.dart';
-import 'package:monmood/features/admin/domain/admin_modules.dart';
-import 'package:monmood/features/admin/presentation/admin_users_page.dart';
+import 'package:burkibuy/design_system/theme.dart';
+import 'package:burkibuy/features/admin/data/admin_users_repository.dart';
+import 'package:burkibuy/features/admin/domain/admin_modules.dart';
+import 'package:burkibuy/features/admin/presentation/admin_users_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MockRepo extends Mock implements AdminUsersRepository {}
 
 Map<String, dynamic> _row({String status = 'active', List<String> roles = const ['caissier'], int total = 2}) => {
   'user_id': '00000000-0000-4000-8000-000000000001',
-  'email': 'caisse@monmood.bf',
+  'email': 'caisse@burkibuy.bf',
   'first_name': 'Awa',
   'last_name': 'Zongo',
   'whatsapp_e164': '+22670000000',

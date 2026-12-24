@@ -34,7 +34,7 @@ export interface EmailContent {
 }
 
 const ARTICLES = '[[articles]]'
-const ORANGE = '#FF7A00'
+const ORANGE = '#306E35'
 const INK = '#111827'
 const MUTED = '#4B5563'
 const LINE = '#E5E7EB'
@@ -161,7 +161,7 @@ export function bodyHtml(body: string, articles?: EmailArticle[] | null): string
 /** Titre de l'e-mail : l'objet sans le nom de la boutique en tête. */
 export function title(subject: string, shop?: string | null): string {
   const s = unmark(subject)
-  const prefix = `${shop || 'MON MOOD.'} · `
+  const prefix = `${shop || 'BurkiBuy'} · `
   return s.startsWith(prefix) ? s.slice(prefix.length) : s
 }
 
@@ -185,7 +185,7 @@ export function emailHtml(e: EmailContent): string {
     : ''
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background:#F3F4F6;font-family:Arial,Helvetica,sans-serif;color:${INK}">
 <div style="max-width:560px;margin:0 auto;padding:16px"><div style="background:#FFFFFF;border-radius:14px;overflow:hidden">
-<div style="padding:12px 18px;border-bottom:3px solid ${ORANGE}">${logo}<span style="display:inline-block;vertical-align:middle;margin-left:${logo ? 14 : 0}px;font-weight:700;font-size:15px;color:${MUTED}">MON MOOD.</span></div>
+<div style="padding:12px 18px;border-bottom:3px solid ${ORANGE}">${logo}<span style="display:inline-block;vertical-align:middle;margin-left:${logo ? 14 : 0}px;font-weight:700;font-size:15px;color:${MUTED}">BurkiBuy</span></div>
 <div style="padding:18px;font-size:14px;line-height:1.55"><h1 style="margin:0 0 12px;font-size:17px;line-height:1.35">${escape(title(e.subject, e.shop))}</h1>${bodyHtml(e.body, e.articles)}${button}</div>${footer}</div></div></body></html>`
 }
 

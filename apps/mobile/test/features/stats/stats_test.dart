@@ -6,15 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/core/supabase/providers.dart';
-import 'package:monmood/features/admin/presentation/peek_panels.dart';
-import 'package:monmood/features/profile/data/profile_repository.dart';
-import 'package:monmood/features/profile/presentation/profile_providers.dart';
-import 'package:monmood/features/stats/data/loyalty_stats.dart';
-import 'package:monmood/features/stats/data/profit.dart';
-import 'package:monmood/features/stats/data/stats.dart';
-import 'package:monmood/features/stats/data/stats_export.dart';
-import 'package:monmood/features/stats/presentation/stats_page.dart';
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/admin/presentation/peek_panels.dart';
+import 'package:burkibuy/features/profile/data/profile_repository.dart';
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/features/stats/data/loyalty_stats.dart';
+import 'package:burkibuy/features/stats/data/profit.dart';
+import 'package:burkibuy/features/stats/data/stats.dart';
+import 'package:burkibuy/features/stats/data/stats_export.dart';
+import 'package:burkibuy/features/stats/presentation/stats_page.dart';
 
 class _Repo extends Mock implements StatsRepository {}
 
@@ -90,7 +90,7 @@ Map<String, dynamic> json({bool finance = true, bool people = true}) => {
       'amount_fcfa': 54000,
       'previous_quantity': 10,
     },
-    {'product_id': 'p2', 'name': 'Tote bag MON MOOD.', 'quantity': 5, 'amount_fcfa': 20000, 'previous_quantity': 2},
+    {'product_id': 'p2', 'name': 'Tote bag BurkiBuy', 'quantity': 5, 'amount_fcfa': 20000, 'previous_quantity': 2},
   ],
   'fulfillment': {'delivery': 6, 'pickup': 3},
   'districts': [
@@ -210,7 +210,7 @@ void main() {
       final r = buildReport(s, 'Ce mois');
       expect(r.headline, 'Ce mois : l’encaissé progresse de 10 %.');
       expect(r.strengths.first, 'Encaissé en hausse de 10 % : 66 000 F, soit 73 % du commandé.');
-      expect(r.strengths, contains('Tote bag MON MOOD. progresse de 150 %.'));
+      expect(r.strengths, contains('Tote bag BurkiBuy progresse de 150 %.'));
       expect(r.watch.first, '24 000 F restent à encaisser, dont 5 000 F de commandes déjà remises.');
       expect(r.watch[1], '3 articles sous leur seuil, dont 1 épuisé.');
       expect(r.brief, contains(('Meilleur jour', 'Dimanche 13')));

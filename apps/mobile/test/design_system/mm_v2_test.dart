@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:monmood/design_system/components/mm_v2.dart';
-import 'package:monmood/design_system/theme.dart';
-import 'package:monmood/features/catalog/data/shop_repository.dart';
-import 'package:monmood/features/catalog/domain/shop_models.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_providers.dart';
-import 'package:monmood/features/catalog/presentation/shop/shop_widgets.dart';
-import 'package:monmood/features/reviews/presentation/review_widgets.dart';
+import 'package:burkibuy/design_system/components/mm_v2.dart';
+import 'package:burkibuy/design_system/theme.dart';
+import 'package:burkibuy/features/catalog/data/shop_repository.dart';
+import 'package:burkibuy/features/catalog/domain/shop_models.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart';
+import 'package:burkibuy/features/reviews/presentation/review_widgets.dart';
 
 import '../features/catalog/shop_test_data.dart';
 

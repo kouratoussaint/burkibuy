@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monmood_proto_3d/engines/engine.dart';
-import 'package:monmood_proto_3d/harness/design_texture.dart';
-import 'package:monmood_proto_3d/harness/protocol.dart';
-import 'package:monmood_proto_3d/harness/results_store.dart';
-import 'package:monmood_proto_3d/harness/system_probe.dart';
+import 'package:burkibuy_proto_3d/engines/engine.dart';
+import 'package:burkibuy_proto_3d/harness/design_texture.dart';
+import 'package:burkibuy_proto_3d/harness/protocol.dart';
+import 'package:burkibuy_proto_3d/harness/results_store.dart';
+import 'package:burkibuy_proto_3d/harness/system_probe.dart';
 
 void main() {
   test('médiane', () {

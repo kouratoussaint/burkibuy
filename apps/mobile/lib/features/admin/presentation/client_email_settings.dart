@@ -130,7 +130,7 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
               activeTrackColor: MmColors.success,
               onChanged: (v) => setState(() => _enabled = v),
             ),
-            Text('Expéditeur : ${s.sender == null ? '—' : 'MON MOOD. <${s.sender}>'}', style: muted),
+            Text('Expéditeur : ${s.sender == null ? '—' : 'BurkiBuy <${s.sender}>'}', style: muted),
             const SizedBox(height: MmSpace.s2),
             TextField(
               key: const ValueKey('cmail-reply'),

@@ -18,7 +18,7 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if tg_op = 'DELETE' and current_setting('monmood.test_purge', true) = 'on' then
+  if tg_op = 'DELETE' and current_setting('burkibuy.test_purge', true) = 'on' then
     return old;
   end if;
   raise exception 'Le journal du stock est en ajout seul.' using errcode = '42501';
@@ -273,10 +273,10 @@ begin
   if p_products then
     select coalesce(jsonb_agg(m.path), '[]') into v_paths
     from public.product_media m join public.products p on p.id = m.product_id where p.is_test;
-    perform set_config('monmood.test_purge', 'on', true);
+    perform set_config('burkibuy.test_purge', 'on', true);
     delete from public.products where is_test;
     get diagnostics v_products = row_count;
-    perform set_config('monmood.test_purge', 'off', true);
+    perform set_config('burkibuy.test_purge', 'off', true);
   end if;
 
   if p_categories then
