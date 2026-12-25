@@ -1,7 +1,7 @@
 -- Lot V1-A : boutiques des vendeurs (B5 à B21).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(60);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
@@ -35,9 +35,9 @@ select throws_ok($$select public.open_shop('Burki Buy officiel', 'individual', '
 select throws_ok($$select public.open_shop('Awa Mode', 'individual', 'Bobo-Dioulasso', '70000001', true)$$, '22023', NULL, 'WhatsApp vérifié');
 select lives_ok($$select public.open_shop('  Awa   Mode ', 'individual', 'Bobo-Dioulasso', '+22670000001', true, 'Belleville', null, true)$$, 'Inscription libre');
 select is((select status || ':' || name from public.shops where id = pg_temp.shop('c1')), 'open:Awa Mode', 'Boutique ouverte tout de suite');
-select throws_ok($$select public.open_shop('Autre', 'individual', 'Bobo-Dioulasso', '+22670000001', true)$$, '23505', NULL, 'Une boutique par compte');
+select throws_ok($$select public.open_shop('Autre', 'individual', 'Bobo-Dioulasso', '+22670000001', true)$$, '22023', NULL, 'Une boutique par compte');
 select pg_temp.as_user('c2');
-select throws_ok($$select public.open_shop('AWA MODE', 'individual', 'Banfora', '+22670000002', true)$$, '23505', NULL, 'Nom déjà pris');
+select throws_ok($$select public.open_shop('AWA MODE', 'individual', 'Banfora', '+22670000002', true)$$, '22023', NULL, 'Nom déjà pris');
 select lives_ok($$select public.open_shop('Issa Tech', 'company', 'Banfora', '+22670000002', true)$$, 'Seconde boutique');
 
 -- 3. Lecture : vitrine publique, rien de plus.
@@ -145,6 +145,8 @@ select public.admin_set_commission(5.5, pg_temp.shop('c2'));
 reset role;
 select is((select array[private.shop_commission_rate(pg_temp.shop('c1')), private.shop_commission_rate(pg_temp.shop('c2')),
   private.shop_commission_rate('00000000-0000-4000-8000-000000000001')]), array[8, 5.5, 0]::numeric[], 'Taux général, taux propre, BurkiBuy sans commission');
+
+select ok(exists (select 1 from private.audit_logs where action = 'commission' and after ? 'general_rate'), 'Changement de commission inscrit au journal');
 
 -- 10. Fermeture : pièces effacées.
 set local role authenticated;

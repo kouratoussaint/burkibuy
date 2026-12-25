@@ -47,6 +47,9 @@ import { PricingPage } from './features/pricing/PricingPage'
 import { UsersPage } from './features/users/UsersPage'
 import { BannersPage } from './features/v2/BannersPage'
 import { ReturnsPage } from './features/v2/ReturnsPage'
+import { ShopsPage } from './features/shops/ShopsPage'
+import { ReportsPage } from './features/shops/ReportsPage'
+import { BadgesPage } from './features/shops/BadgesPage'
 import { isConfigured } from './lib/supabase'
 
 const queryClient = new QueryClient({
@@ -68,6 +71,9 @@ const router = createBrowserRouter(
       element: <AdminLayout />,
       children: [
         { path: 'utilisateurs', element: <UsersPage /> },
+        { path: 'vendeurs', element: <ShopsPage /> },
+        { path: 'signalements', element: <ReportsPage /> },
+        { path: 'badges', element: <BadgesPage /> },
         { path: 'catalogue', element: <CatalogPage /> },
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
         { path: 'personnalisation', element: <PersonalizationPage /> },

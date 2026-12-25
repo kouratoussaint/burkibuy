@@ -139,6 +139,7 @@ body {
 }
 .v3-nav__link.active .v3-nav__badge {
   background: #fff;
+  color: var(--mm-color-ink);
 }
 .v3-me {
   margin-top: auto;
@@ -147,6 +148,9 @@ body {
   gap: 10px;
   padding: 12px 6px 2px;
   border-top: 1px solid #1f2937;
+}
+.v3-me .v3-avatar {
+  color: var(--mm-color-on-primary);
 }
 .v3-me__text {
   flex: 1;
@@ -1086,6 +1090,7 @@ body {
 }
 .v3-tab.is-on .v3-tab__count {
   background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
 }
 .v3-tab:focus-visible {
   outline: 2px solid var(--mm-color-primary);
@@ -6146,3 +6151,246 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
 /* Animations coupées (réglage « Animations et sons » ou « Réduire les animations » de l'ordinateur). */
 .mm-no-motion *, .mm-no-motion *::before, .mm-no-motion *::after { animation: none !important; transition: none !important; }
 .mm-no-motion svg.fx-ico--ok path { stroke-dashoffset: 0; }
+
+/* ---------------------------------------------------------------- Place de marché (lot V1) */
+.sh-search {
+  flex: 1 1 260px;
+  max-width: 340px;
+}
+.sh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 16px;
+  align-items: start;
+}
+.sh-list {
+  overflow-x: auto;
+  padding: 0;
+}
+.sh-list tr.is-on td {
+  background: #f1f7f1;
+}
+.mm-table .sh-num {
+  text-align: right;
+}
+.sh-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sh-pick > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.sh-pick small {
+  font-size: 12px;
+  color: var(--mm-color-ink-muted);
+}
+.sh-pick:focus-visible {
+  outline: 2px solid var(--mm-color-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.sh-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sh-panel .v3-link {
+  color: var(--mm-color-primary);
+}
+.sh-panel h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.sh-panel h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.sh-panel .v3-person {
+  margin: 0;
+}
+.sh-panel .v3-person small {
+  white-space: normal;
+}
+.sh-lines {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+.sh-line dt {
+  color: var(--mm-color-ink-muted);
+}
+.sh-line dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.sh-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--v3-soft-amber);
+  color: var(--v3-amber);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sh-commission {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-commission legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+.v3-btn.sh-danger {
+  color: var(--v3-red);
+  border-color: #fca5a5;
+}
+.sh-left {
+  align-self: flex-start;
+}
+.sh-products,
+.sh-quotes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-products {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.sh-products li {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--v3-line);
+}
+.sh-quotes li {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--v3-bg);
+}
+.sh-product {
+  display: flex;
+  gap: 16px;
+}
+.sh-product img,
+.sh-noimg {
+  width: 150px;
+  height: 150px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--v3-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mm-color-ink-muted);
+}
+.sh-docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+.sh-docs figure {
+  margin: 0;
+}
+.sh-docs figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--mm-color-ink-muted);
+}
+.sh-doc {
+  width: 100%;
+  height: 210px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #e5e7eb;
+  color: #374151;
+  font: inherit;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sh-doc img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sh-doc:focus-visible {
+  outline: 2px solid var(--mm-color-primary);
+  outline-offset: 2px;
+}
+.sh-private {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--v3-bg);
+  font-size: 13px;
+  color: var(--mm-color-ink-muted);
+}
+.sh-words {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sh-words li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  border-radius: 999px;
+  background: var(--v3-bg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sh-words button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (max-width: 1280px) {
+  .sh-grid {
+    grid-template-columns: 1fr;
+  }
+}

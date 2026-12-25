@@ -1,7 +1,7 @@
 import type { IconName } from '../ui/Icon'
 
 /** Compteur de travail affiché à côté d'une entrée du menu (lu dans console_overview / console_header). */
-export type NavBadge = 'to_confirm' | 'proofs' | 'low_stock' | 'returns_open'
+export type NavBadge = 'to_confirm' | 'proofs' | 'low_stock' | 'returns_open' | 'reports_open' | 'badges_pending'
 
 /** Entrée du menu de la console Web v3 (maquettes W3 validées le 16/12/2026). */
 export interface NavItem {
@@ -18,7 +18,7 @@ export interface NavItem {
   hidden?: boolean
 }
 
-export const NAV_GROUPS = ['Pilotage', 'Ventes', 'Catalogue', 'Boutique', 'Administration'] as const
+export const NAV_GROUPS = ['Pilotage', 'Place de marché', 'Ventes', 'Catalogue', 'Boutique', 'Administration'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -37,6 +37,23 @@ export const NAV_ITEMS: readonly NavItem[] = [
     anyOf: ['stats.read', 'orders.read'],
   },
   { path: '/depenses', label: 'Dépenses', group: 'Pilotage', icon: 'wallet', anyOf: ['expenses.manage'] },
+  { path: '/vendeurs', label: 'Vendeurs', group: 'Place de marché', icon: 'bag', anyOf: ['shops.read'] },
+  {
+    path: '/signalements',
+    label: 'Signalements',
+    group: 'Place de marché',
+    icon: 'bell',
+    anyOf: ['shops.read'],
+    badge: 'reports_open',
+  },
+  {
+    path: '/badges',
+    label: 'Demandes de badge',
+    group: 'Place de marché',
+    icon: 'shield',
+    anyOf: ['shops.verify'],
+    badge: 'badges_pending',
+  },
   { path: '/commandes', label: 'Commandes', group: 'Ventes', icon: 'box', anyOf: ['orders.read'], badge: 'to_confirm' },
   {
     path: '/paiements',

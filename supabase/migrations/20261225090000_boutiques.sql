@@ -261,7 +261,7 @@ create policy "shops: lecture publique des boutiques ouvertes" on public.shops
 -- 6. Fichiers : pièces (privées) et logos (publics)
 -- -----------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('shop-documents', 'shop-documents', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+values ('shop-documents', 'shop-documents', false, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
@@ -420,10 +420,10 @@ begin
     raise exception 'Numéro WhatsApp invalide.' using errcode = '22023';
   end if;
   if exists (select 1 from public.shops where owner_id = v_uid and status <> 'closed') then
-    raise exception 'Vous avez déjà une boutique.' using errcode = '23505';
+    raise exception 'Vous avez déjà une boutique.' using errcode = '22023';
   end if;
   if exists (select 1 from public.shops where lower(name) = lower(v_name) and status <> 'closed') then
-    raise exception 'Une boutique porte déjà ce nom.' using errcode = '23505';
+    raise exception 'Une boutique porte déjà ce nom.' using errcode = '22023';
   end if;
   insert into public.shops (owner_id, name, seller_type, city, district, description, pickup_enabled)
   values (v_uid, v_name, p_seller_type, btrim(p_city), nullif(btrim(p_district), ''),
@@ -458,7 +458,7 @@ begin
   if p_changes ? 'name' then
     v_shop.name := private.check_shop_name(p_changes ->> 'name');
     if exists (select 1 from public.shops where lower(name) = lower(v_shop.name) and status <> 'closed' and id <> p_shop_id) then
-      raise exception 'Une boutique porte déjà ce nom.' using errcode = '23505';
+      raise exception 'Une boutique porte déjà ce nom.' using errcode = '22023';
     end if;
   end if;
   if p_changes ? 'city' then
@@ -618,7 +618,7 @@ begin
     raise exception 'Votre boutique a déjà le badge.' using errcode = '22023';
   end if;
   if exists (select 1 from public.shop_badge_requests where shop_id = p_shop_id and status = 'pending') then
-    raise exception 'Une demande est déjà en cours de contrôle.' using errcode = '23505';
+    raise exception 'Une demande est déjà en cours de contrôle.' using errcode = '22023';
   end if;
   if p_documents is null or jsonb_typeof(p_documents) <> 'array' or jsonb_array_length(p_documents) not between 1 and 4 then
     raise exception 'Ajoutez vos documents.' using errcode = '22023';
@@ -788,9 +788,8 @@ begin
   return (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (
     select r.id, r.reason, r.details, r.status, r.created_at, r.handled_at,
            s.id as shop_id, s.name as shop_name, s.status as shop_status, s.verified_at is not null as shop_verified,
-           p.id as product_id, p.name as product_name, p.price_fcfa as product_price, p.status as product_status,
-           (select count(*) from public.shop_reports o where o.shop_id = r.shop_id and o.status = 'open'
-              and o.product_id is not distinct from r.product_id) as same_open
+           s.is_platform as shop_is_platform, private.product_thumb(p.id) as product_thumb,
+           p.id as product_id, p.name as product_name, p.price_fcfa as product_price, p.status as product_status
     from public.shop_reports r
     join public.shops s on s.id = r.shop_id
     left join public.products p on p.id = r.product_id
@@ -919,8 +918,13 @@ $$;
 -- 10. BurkiBuy : liste des boutiques et commission
 -- -----------------------------------------------------------------------------
 -- Taux général : non réglé au départ (aucune valeur inventée).
-insert into public.app_settings (key, value, is_public) values ('marketplace.commission_rate', 'null'::jsonb, false)
-on conflict (key) do nothing;
+-- Tenu hors des réglages ordinaires : seul le droit « shops.commission » le change.
+create table private.marketplace (
+  only_row        boolean primary key default true check (only_row),
+  commission_rate numeric(5, 2) check (commission_rate between 0 and 100)
+);
+insert into private.marketplace default values;
+revoke all on private.marketplace from public, anon, authenticated;
 
 -- Taux applicable, en pourcentage ; null = pas encore réglé. BurkiBuy ne se facture pas de commission.
 create or replace function private.shop_commission_rate(p_shop_id uuid)
@@ -932,8 +936,7 @@ set search_path = ''
 as $$
   select case when s.is_platform then 0
               else coalesce(v.commission_rate,
-                            (select case when jsonb_typeof(a.value) = 'number' then (a.value #>> '{}')::numeric end
-                             from public.app_settings a where a.key = 'marketplace.commission_rate')) end
+                            (select m.commission_rate from private.marketplace m)) end
   from public.shops s join public.shop_private v on v.shop_id = s.id
   where s.id = p_shop_id;
 $$;
@@ -955,7 +958,8 @@ begin
     if p_rate is null then
       raise exception 'Indiquez le taux général.' using errcode = '22023';
     end if;
-    update public.app_settings set value = to_jsonb(p_rate), updated_by = auth.uid() where key = 'marketplace.commission_rate';
+    update private.marketplace set commission_rate = p_rate where only_row;
+    perform private.log_shop('commission', '00000000-0000-4000-8000-000000000001', jsonb_build_object('general_rate', p_rate));
   else
     if exists (select 1 from public.shops where id = p_shop_id and is_platform) then
       raise exception 'BurkiBuy ne se facture pas de commission.' using errcode = '22023';
@@ -966,6 +970,25 @@ begin
     end if;
     perform private.log_shop('commission', p_shop_id, jsonb_build_object('commission_rate', p_rate));
   end if;
+end;
+$$;
+
+-- Réglages lus par la console, avec la commission générale (qui se change par admin_set_commission).
+create or replace function public.admin_get_settings()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_permission('settings.manage') then
+    raise exception 'Permission insuffisante.' using errcode = '42501';
+  end if;
+  return coalesce(private.admin_get_settings_core(), '{}'::jsonb)
+         || coalesce((select jsonb_object_agg(s.key, coalesce(a.value, 'null'::jsonb))
+                      from private.setting_specs s left join public.app_settings a on a.key = s.key), '{}'::jsonb)
+         || jsonb_build_object('marketplace.commission_rate', (select commission_rate from private.marketplace));
 end;
 $$;
 
@@ -990,7 +1013,7 @@ begin
                  'badge_pending', count(*) filter (where exists (select 1 from public.shop_badge_requests b
                                                                  where b.shop_id = s.id and b.status = 'pending')))
                from public.shops s),
-    'general_rate', (select value from public.app_settings where key = 'marketplace.commission_rate'),
+    'general_rate', (select commission_rate from private.marketplace),
     'items', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (
       select s.id, s.name, s.seller_type, s.city, s.district, s.status, s.is_platform, s.pickup_enabled, s.logo_path, s.created_at,
              s.verified_at is not null as verified,

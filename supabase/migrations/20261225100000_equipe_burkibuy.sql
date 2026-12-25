@@ -86,7 +86,7 @@ begin
   end if;
   select u.id into v_user from auth.users u where lower(u.email) = v_email and u.email_confirmed_at is not null;
   if exists (select 1 from public.user_roles where user_id = v_user) then
-    raise exception 'Cette personne fait déjà partie de l''équipe : modifiez ses rôles.' using errcode = '23505';
+    raise exception 'Cette personne fait déjà partie de l''équipe : modifiez ses rôles.' using errcode = '22023';
   end if;
   insert into public.team_invitations (email, role_codes, invited_by) values (v_email, p_role_codes, auth.uid())
   on conflict (email) do update set role_codes = excluded.role_codes, invited_by = excluded.invited_by, created_at = now();
@@ -217,7 +217,7 @@ begin
     raise exception 'Nom de 2 à 40 caractères, description de 200 caractères au plus.' using errcode = '22023';
   end if;
   if exists (select 1 from public.roles where lower(name) = lower(v_name) and code is distinct from v_code) then
-    raise exception 'Un rôle porte déjà ce nom.' using errcode = '23505';
+    raise exception 'Un rôle porte déjà ce nom.' using errcode = '22023';
   end if;
   if v_code is null then
     v_code := left(regexp_replace(replace(private.fold_text(v_name), ' ', '_'), '[^a-z_]', '', 'g'), 40);

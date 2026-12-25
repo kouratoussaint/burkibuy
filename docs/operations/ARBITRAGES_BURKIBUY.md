@@ -26,7 +26,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 
 | # | Sujet | Décision | Modifiable |
 | --- | --- | --- | --- |
-| B5 | Vendeurs | Inscription libre : la boutique s'ouvre sans validation préalable. Particuliers et entreprises. Un vendeur qui fournit ses pièces (pièce d'identité, ou IFU/RCCM) est contrôlé puis reçoit un badge ; sans pièces, il vend sans badge. Un vendeur peut avoir une équipe, avec les rôles existants (D48) limités à sa boutique. BurkiBuy peut vendre ses propres produits ; MON MOOD ne sera pas vendeur | Oui (avec accord) |
+| B5 | Vendeurs | Inscription libre : la boutique s'ouvre sans validation préalable. Particuliers et entreprises. Un vendeur qui fournit ses pièces (pièce d'identité, ou IFU/RCCM) est contrôlé puis reçoit un badge ; sans pièces, il vend sans badge. **Précisé le 25/12/2026 à 02:01** : une seule boutique par compte ; une boutique n'a pas d'équipe, seul son propriétaire la tient (les équipes n'existent que pour BurkiBuy). BurkiBuy peut vendre ses propres produits ; MON MOOD ne sera pas vendeur | Oui (avec accord) |
 | B6 | Articles | **Modifiée le 25/12/2026 à 01:25** : BurkiBuy ne vérifie pas les articles ; ils sont en ligne dès que le vendeur les publie, modifications comprises. Tous types de produits (vêtements, électronique, électroménager, alimentaire, etc.), sauf ceux que la loi ou Google Play interdit (B15). Version d'origine (00:53) : tous les articles vérifiés avant publication | Oui (avec accord) |
 | B7 | Commission | Pourcentage par vente : un taux général, et un taux propre possible par boutique (pas de taux par catégorie). Calculée sur les articles après remise, hors livraison ; due une fois la commande remise et payée ; annulée si un retour est remboursé | Console (taux) |
 | B8 | Encaissement | BurkiBuy encaisse les paiements mobiles, puis reverse aux vendeurs (voir point ouvert O2). Paiement à la réception gardé chez tous les vendeurs (D86) | Oui (avec accord) |
@@ -37,10 +37,12 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B13 | Migrations | Les 90 migrations de MON MOOD sont gardées, sans fusion | Non |
 | B14 | Dépôt | `kouratoussaint/burkibuy` reste public | Oui |
 | B15 | Produits interdits | Les produits interdits par la loi ou par Google Play sont refusés. Sans vérification préalable (B6), cela passe par les conditions des vendeurs, les signalements des clients et le retrait par BurkiBuy | Oui (avec accord) |
-| B16 | Rôle « Vendeur(se) » | Le nom du rôle (D48) est gardé dans les équipes des boutiques | Non |
+| B16 | Rôle « Vendeur(se) » | Le nom du rôle (D48) est gardé dans l'équipe de BurkiBuy | Non |
 | B17 | Pièces des vendeurs | Gardées tant que la boutique est sur BurkiBuy, effacées à sa fermeture | Oui (avec accord) |
 | B18 | Argent disponible | L'argent d'une vente peut être retiré après le délai de retour de la boutique (B11) | Oui (avec accord) |
 | B19 | Premier retrait | Pièce d'identité obligatoire avant le premier retrait, même sans badge | Oui (avec accord) |
+| B20 | Équipe et droits de BurkiBuy | Une personne rejoint l'équipe sur invitation par e-mail, qu'elle accepte. Les droits de la place de marché (voir, suspendre et retirer, pièces et badge, commission) sont séparés et peuvent être donnés à n'importe quel rôle ; d'autres rôles peuvent être créés | Console |
+| B21 | Options | Le plus possible d'options de l'application restent réglables depuis la console. Tout nouveau lot place ses limites et interrupteurs dans Paramètres | Console |
 
 ### Points ouverts
 
@@ -52,22 +54,30 @@ O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6 et O6 par B17.
 
 ## Lots livrés
 
+Aucun de ces lots n'est encore déployé (services non branchés, B3). Les migrations V1 ont donc été corrigées sur place le
+25/12/2026 pour retirer les équipes de boutique, au lieu d'en ajouter une qui les supprime.
+
 | Lot | Contenu |
 | --- | --- |
-| V1-A (25/12/2026) | **Base seulement, sans écran** (migration `20261225090000_boutiques.sql`, test `76_boutiques`). Boutiques ouvertes librement, une par compte, nom unique (« BurkiBuy » réservé) ; la boutique de BurkiBuy reçoit les articles existants. Équipe invitée par e-mail, acceptée par la personne ; rôles limités à la boutique (`private.has_shop_permission`), sans accès au fichier clients ; équipe, pièces et fermeture réservées au propriétaire. Badge : pièces dans un stockage privé, lisibles par le contrôle 10 minutes après une ouverture inscrite au journal. Signalements des clients (10 par jour), article retiré non republiable, boutique suspendue (articles hors ligne, remis en ligne à la réouverture). Commission : taux général non réglé au départ, taux propre par boutique, BurkiBuy sans commission. Fermeture (ou suppression du compte) : refusée s'il reste une commande en cours, pièces effacées. Trois permissions BurkiBuy, données au seul Administrateur : `shops.read`, `shops.manage`, `shops.verify` |
+| V1-A Base des boutiques (25/12/2026) | `20261225090000_boutiques.sql`, test `76`. Ouverture libre, une boutique par compte, nom unique (« BurkiBuy » réservé) ; la boutique de BurkiBuy reçoit les articles existants. Badge : photos dans un stockage privé, lisibles quelques minutes après une ouverture inscrite au journal. Signalements, article retiré non republiable, boutique suspendue (articles hors ligne, remis en ligne à la réouverture). Commission : taux général non réglé au départ, taux propre par boutique, BurkiBuy sans commission. Fermeture (ou suppression du compte) : refusée s'il reste une commande en cours, pièces effacées. Droits `shops.read`, `shops.manage`, `shops.verify`, `shops.commission`, au départ chez l'Administrateur seul |
+| Équipe BurkiBuy, base (25/12/2026) | `20261225100000_equipe_burkibuy.sql`, test `77`. Invitation par e-mail (valable 7 jours, réglable), acceptée avec une adresse confirmée ; rôles créés, renommés, désactivés ; règle S1 gardée (on ne donne que des droits que l'on a). **Écrans à valider** : V1-W-Equipe et V1-W-Droits |
+| V1-B Articles des vendeurs, base (25/12/2026) | `20261225110000_articles_vendeurs.sql`, test `78`. Le vendeur crée, publie, modifie, duplique, archive ses articles, tient son stock et ses photos, et rien d'autre. L'équipe ne modifie pas les articles des vendeurs (réglage pour l'autoriser), mais peut les retirer ; une promotion de BurkiBuy ne touche pas leurs prix |
+| V1-D Console Web (25/12/2026) | Menu « Place de marché » : Vendeurs, Signalements, Demandes de badge (maquettes validées le 25/12/2026 à 02:01). La fiche vendeur séparée de la maquette n'existe pas : l'aperçu contient tout et montre les articles en ligne. Paramètres › Place de marché (onglet ajouté sans maquette, composants existants) : ouverture des boutiques, badge, retrait, délai de retour le plus long, commission générale, articles par boutique, photos par article, mots refusés, intervention de l'équipe, signalements, lecture des pièces, durée d'une invitation. La liste Articles ne montre que ceux de BurkiBuy |
 
-Reste à faire dans V1 : droits des vendeurs sur les articles, le stock et les photos (V1-B), puis les écrans une fois les
-maquettes validées (V1-C Android, V1-D console Web).
+Reste à faire dans V1 : V1-C (écrans Android du vendeur et du client, mêmes réglages et pages dans la console Android, liste
+Articles limitée à BurkiBuy), puis « Équipe et rôles » une fois ses maquettes validées. Au lot des commandes : alertes de stock
+bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles).
 
 ## Corrections
 
+- 25/12/2026 : console Web, compteur illisible (blanc sur blanc) sur l'entrée active du menu, dû aux couleurs de B0.
 - 25/12/2026 : point manquant après « BurkiBuy » rétabli (CGU, e-mails d'invitation et de mot de passe), perdu au
   renommage de « MON MOOD. » (B0).
 
 ## Suite
 
 1. Brancher les services (DEMARRAGE_SERVICES.md), premier déploiement staging et premier APK.
-2. Lot V1, vendeurs : maquettes de l'inscription, du badge, de l'équipe et des signalements, mises à jour le 25/12/2026,
-   **à valider** : https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
+2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, sauf V1-W-Equipe et V1-W-Droits, **à valider** :
+   https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
 3. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
    argent, côté client, textes juridiques ; puis lancement.

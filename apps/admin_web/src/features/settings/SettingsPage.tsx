@@ -1,6 +1,7 @@
 import { LoyaltySettings } from './LoyaltySettings'
 import { AdminEmailSettingsTab } from './AdminEmailSettings'
 import { ClientEmailSettingsTab } from './ClientEmailSettings'
+import { MarketSettingsTab } from '../shops/MarketSettings'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -23,6 +24,7 @@ import {
 } from './SettingsSections'
 
 type Tab =
+  | 'marche'
   | 'commandes'
   | 'boutique'
   | 'paiements'
@@ -34,6 +36,7 @@ type Tab =
   | 'emails-clients'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'commandes', label: 'Commandes et livraison' },
+  { id: 'marche', label: 'Place de marché' },
   { id: 'boutique', label: 'Boutique en ligne' },
   { id: 'paiements', label: 'Paiements' },
   { id: 'textes', label: 'Textes et messages' },
@@ -296,10 +299,11 @@ export function SettingsPage() {
         </>
       )}
 
+      {tab === 'marche' && <MarketSettingsTab />}
       {tab === 'emails' && <AdminEmailSettingsTab />}
       {tab === 'emails-clients' && <ClientEmailSettingsTab />}
 
-      {tab !== 'emails' && tab !== 'emails-clients' && (
+      {tab !== 'marche' && tab !== 'emails' && tab !== 'emails-clients' && (
         <div>
           <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
             {save.isPending ? 'Enregistrement…' : 'Enregistrer les paramètres'}

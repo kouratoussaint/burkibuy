@@ -26,7 +26,7 @@ select throws_ok($$select public.admin_save_role(null, 'Modérateur')$$, '42501'
 select ok(not (public.admin_roles() ->> 'can_edit')::boolean, 'Gérant(e) : lecture des rôles');
 select pg_temp.as_user('a1');
 select is(public.admin_save_role(null, 'Modérateur', 'Signalements'), 'moderateur', 'Nouveau rôle');
-select throws_ok($$select public.admin_save_role(null, 'modérateur')$$, '23505', NULL, 'Nom de rôle unique');
+select throws_ok($$select public.admin_save_role(null, 'modérateur')$$, '22023', NULL, 'Nom de rôle unique');
 select throws_ok($$select public.admin_save_role('super_admin', 'Chef')$$, '22023', NULL, 'Administrateur non modifiable');
 select results_eq($$select public.set_role_permissions('moderateur', array['shops.read', 'shops.manage'])$$, array['shops.manage', 'shops.read'],
   'Droits des boutiques donnés à un autre profil');
