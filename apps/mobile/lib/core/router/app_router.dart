@@ -7,11 +7,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/shops/admin/admin_badges_pages.dart';
 import '../../features/shops/admin/admin_market_settings_page.dart';
+import '../../features/shops/admin/admin_seller_delivery_page.dart';
 import '../../features/shops/admin/admin_reports_pages.dart';
 import '../../features/shops/admin/admin_shops_pages.dart';
 import '../../features/shops/presentation/badge_page.dart';
 import '../../features/shops/presentation/my_products_page.dart';
 import '../../features/shops/presentation/my_shop_page.dart';
+import '../../features/shops/presentation/seller_order_page.dart';
+import '../../features/shops/presentation/seller_orders_page.dart';
 import '../../features/shops/presentation/public_shop_page.dart';
 import '../../features/shops/presentation/report_page.dart';
 import '../../features/shops/presentation/shop_form_page.dart';
@@ -37,6 +40,7 @@ import '../../features/notifications/presentation/admin_notifications_page.dart'
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/orders/presentation/admin/admin_new_order_page.dart';
 import '../../features/orders/presentation/admin/admin_order_edit_page.dart';
+import '../../features/orders/presentation/admin/admin_order_group_page.dart';
 import '../../features/orders/presentation/admin/admin_order_page.dart';
 import '../../features/orders/presentation/admin/admin_orders_page.dart';
 import '../../features/orders/presentation/admin/print_pages.dart';
@@ -227,6 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AdminBadgePage.route,
         builder: (_, state) => AdminBadgePage(requestId: state.pathParameters['id']!),
       ),
+      GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
       GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
       GoRoute(
@@ -256,6 +261,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: MyShopPage.route, builder: (_, _) => const MyShopPage()),
       GoRoute(path: ShopSettingsPage.route, builder: (_, _) => const ShopSettingsPage()),
       GoRoute(path: BadgePage.route, builder: (_, _) => const BadgePage()),
+      GoRoute(
+        path: SellerOrdersPage.route,
+        builder: (_, state) => SellerOrdersPage(initial: state.uri.queryParameters['etape']),
+      ),
+      GoRoute(
+        path: SellerOrderPage.route,
+        builder: (_, state) => SellerOrderPage(orderId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: MyProductsPage.route,
         builder: (_, state) => MyProductsPage(filter: state.uri.queryParameters['filtre'] ?? 'all'),
@@ -337,6 +350,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AdminOrderEditPage.route,
         builder: (_, state) => AdminOrderEditPage(orderId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AdminOrderGroupPage.route,
+        builder: (_, state) => AdminOrderGroupPage(orderId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AdminOrderPage.route,

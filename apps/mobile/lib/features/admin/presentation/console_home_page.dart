@@ -76,6 +76,12 @@ class _Body extends StatelessWidget {
         route: '/admin/commandes?statut=received',
       ),
       (
+        key: 'late_sellers',
+        label: 'Vendeurs en retard',
+        icon: Icons.running_with_errors_outlined,
+        route: '/admin/commandes?statut=late',
+      ),
+      (
         key: 'to_prepare',
         label: 'À préparer',
         icon: Icons.inventory_2_outlined,
@@ -86,7 +92,7 @@ class _Body extends StatelessWidget {
       (key: 'my_deliveries', label: 'Mes livraisons', icon: Icons.local_shipping_outlined, route: '/admin/livraisons'),
       (key: 'proofs', label: 'Captures à vérifier', icon: Icons.receipt_long_outlined, route: '/admin/captures'),
       (key: 'low_stock', label: 'Stock bas', icon: Icons.warning_amber_rounded, route: '/admin/catalogue'),
-    ].where((t) => o.count(t.key) != null).toList();
+    ].where((t) => o.count(t.key) != null && (t.key != 'late_sellers' || o.count(t.key)! > 0)).toList();
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [

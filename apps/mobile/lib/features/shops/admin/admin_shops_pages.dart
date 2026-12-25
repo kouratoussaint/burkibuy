@@ -348,6 +348,40 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    MmTile(
+                      title: 'Qui livre',
+                      icon: Icons.local_shipping_outlined,
+                      children: [
+                        RadioGroup<String>(
+                          groupValue: s.carrier ?? '',
+                          onChanged: (v) {
+                            if (!canManage || _busy || v == null) return;
+                            _run((r) => r.setCarrier(s.id, v.isEmpty ? null : v), 'Livraison réglée.');
+                          },
+                          child: Column(
+                            children: [
+                              for (final (value, label) in const [
+                                ('', 'Comme les autres (règle générale)'),
+                                ('seller', 'Ce vendeur livre ses commandes'),
+                                ('platform', 'BurkiBuy livre ses commandes'),
+                              ])
+                                RadioListTile<String>(
+                                  key: ValueKey('carrier-$value'),
+                                  value: value,
+                                  enabled: canManage,
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(label),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const Text(
+                          'Vaut pour les prochaines commandes.',
+                          style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                   ],
                   _Products(shopId: s.id, onWithdraw: canManage && !_busy ? _withdraw : null),
                 ],

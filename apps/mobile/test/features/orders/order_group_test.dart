@@ -141,7 +141,11 @@ void main() {
     expect(find.text('Refusée par le vendeur : Plus en stock'), findsOneWidget);
     expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('group-balance'))).data!), '13 500 F');
     expect(find.byKey(const ValueKey('mobile-money')), findsOneWidget);
+    // Nouvelle ouverture de la page.
+    await tester.pumpWidget(const SizedBox());
     await pump(tester, _group(parts, balance: 13500, proof: true), methods: const [orange]);
+    expect(find.text('BurkiBuy vérifie votre capture de paiement.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mobile-money')), findsNothing);
   });
 
   test('message du client selon l’étape', () {

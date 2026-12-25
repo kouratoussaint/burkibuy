@@ -27,7 +27,7 @@ const review = {
   product_id: 'p1',
   product_name: 'T-shirt Burkina',
   author: 'Awa Z.',
-  order_number: 'MM-2026-000001',
+  order_number: 'BB-2026-000001',
   customer: { id: 'c1' },
   order: { id: 'o1' },
 }
@@ -83,7 +83,7 @@ describe('Avis clients (lot 7.3)', () => {
     expect(await screen.findByText('Bonne qualité')).toBeInTheDocument()
     // Aperçus client et commande (D106) au lieu d'un texte.
     expect(screen.getByRole('button', { name: /Awa Z\./ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /MM-2026-000001/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /BB-2026-000001/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Masquer' }))
     const confirm = screen.getByRole('button', { name: 'Confirmer le masquage' })
     expect(confirm).toBeDisabled()

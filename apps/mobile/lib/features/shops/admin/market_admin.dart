@@ -33,6 +33,7 @@ class AdminShop {
     this.ownerName,
     this.whatsapp,
     this.ownRate,
+    this.carrier,
     this.suspendedReason,
     this.productsOnline = 0,
     this.openReports = 0,
@@ -54,6 +55,7 @@ class AdminShop {
     ownerName: j['owner_name'] as String?,
     whatsapp: j['whatsapp'] as String?,
     ownRate: j['own_rate'] as num?,
+    carrier: j['carrier'] as String?,
     suspendedReason: j['suspended_reason'] as String?,
     productsOnline: (j['products_online'] as num?)?.toInt() ?? 0,
     openReports: (j['open_reports'] as num?)?.toInt() ?? 0,
@@ -76,6 +78,9 @@ class AdminShop {
   final String? ownerName;
   final String? whatsapp;
   final num? ownRate;
+
+  /// Qui livre cette boutique : « seller », « platform », ou vide pour suivre la règle générale.
+  final String? carrier;
   final String? suspendedReason;
   final int productsOnline;
   final int openReports;
@@ -360,6 +365,9 @@ class MarketAdminRepository {
   /// [shopId] vide : taux général. [rate] vide pour une boutique : retour au taux général.
   Future<void> setCommission(num? rate, {String? shopId}) =>
       _run('admin_set_commission', {'p_rate': rate, 'p_shop_id': shopId});
+
+  Future<void> setCarrier(String shopId, String? carrier) =>
+      _run('admin_set_shop_carrier', {'p_shop_id': shopId, 'p_carrier': carrier});
 
   Future<void> withdrawProduct(String productId, String reason) =>
       _run('admin_set_product_withdrawn', {'p_product_id': productId, 'p_reason': reason});

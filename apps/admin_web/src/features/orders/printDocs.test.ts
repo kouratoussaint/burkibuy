@@ -8,7 +8,7 @@ vi.mock('../../lib/exporter', async (orig) => ({
 
 const order = (n: number, items = 2, o: Partial<PrintOrder> = {}): PrintOrder => ({
   id: `o${n}`,
-  number: `MM-0001${String(n).padStart(2, '0')}`,
+  number: `BB-0001${String(n).padStart(2, '0')}`,
   created_at: '2026-12-17T09:41:00Z',
   status: 'approved',
   customer: 'Zongo Awa',
@@ -47,7 +47,7 @@ describe('Bons et étiquettes (P2-C)', () => {
   })
 
   it('noms de fichiers', () => {
-    expect(printFileName('slips', [order(1)])).toBe('burkibuy-bons-MM-000101')
+    expect(printFileName('slips', [order(1)])).toBe('burkibuy-bons-BB-000101')
     expect(printFileName('labels', [order(1), order(2)])).toBe('burkibuy-etiquettes-2-commandes')
   })
 

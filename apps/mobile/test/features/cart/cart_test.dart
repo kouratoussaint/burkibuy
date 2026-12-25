@@ -6,8 +6,7 @@ import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show d
 import 'package:burkibuy/features/profile/data/profile_repository.dart' show Address;
 import 'package:burkibuy/features/profile/presentation/profile_providers.dart' show addressesProvider;
 import 'package:burkibuy/features/catalog/data/shop_repository.dart';
-import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart'
-    show PillButton, catalogImageLoaderProvider;
+import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart' show catalogImageLoaderProvider;
 import 'package:burkibuy/design_system/components/mm_toast.dart';
 import 'package:burkibuy/features/cart/data/cart_repository.dart';
 import 'package:burkibuy/features/cart/presentation/cart_page.dart';

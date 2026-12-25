@@ -102,11 +102,11 @@ describe('Modèles d’e-mails (ME2)', () => {
       ],
     })
     api.previewTemplate.mockResolvedValue({
-      subject: 'BurkiBuy · Nouvelle commande MM-000131',
+      subject: 'BurkiBuy · Nouvelle commande BB-000131',
       body: `Client : ${M('Ouédraogo Awa')}`,
       footer: 'BurkiBuy',
       articles: [],
-      values: { 'client.prenom': 'Awa', 'client.nom_complet': 'Ouédraogo Awa', 'commande.numero': 'MM-000131' },
+      values: { 'client.prenom': 'Awa', 'client.nom_complet': 'Ouédraogo Awa', 'commande.numero': 'BB-000131' },
     })
     api.saveTemplate.mockResolvedValue(undefined)
     api.resetTemplate.mockResolvedValue(undefined)
@@ -118,7 +118,7 @@ describe('Modèles d’e-mails (ME2)', () => {
     renderModels()
     expect(await screen.findByText('Modifié')).toBeTruthy()
     expect(screen.getByText('Par défaut')).toBeTruthy()
-    expect(await screen.findByText('avec la commande MM-000131')).toBeTruthy()
+    expect(await screen.findByText('avec la commande BB-000131')).toBeTruthy()
     expect(screen.getByTitle('Aperçu de l’e-mail')).toBeTruthy()
   })
 

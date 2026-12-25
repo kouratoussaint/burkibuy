@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
-import { getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission } from './shopsApi'
+import { type Carrier, getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission } from './shopsApi'
 
 /** Paramètres › Place de marché (B21) : toutes les options des vendeurs, en un seul endroit. */
 export function MarketSettingsTab() {
@@ -91,6 +91,103 @@ export function MarketSettingsTab() {
               />
               <span className="set-num__unit">%</span>
             </span>
+          </SettingRow>
+        </div>
+
+        <div className="mm-tile">
+          <h2>Livraison des vendeurs</h2>
+          <fieldset className="sh-commission">
+            <legend>Qui livre</legend>
+            {(
+              [
+                ['seller', 'Chaque vendeur livre ses commandes'],
+                ['platform', 'BurkiBuy livre tout'],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} className="mm-checkbox">
+                <input
+                  type="radio"
+                  name="default-carrier"
+                  checked={form.defaultCarrier === value}
+                  onChange={() => set({ defaultCarrier: value })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <h3>Exceptions par ville</h3>
+          {form.cityCarriers.map(({ city, carrier }) => (
+            <SettingRow key={city} label={city}>
+              <span className="v3-row">
+                <select
+                  className="mm-input"
+                  aria-label={`Qui livre à ${city}`}
+                  value={carrier}
+                  onChange={(e) =>
+                    set({
+                      cityCarriers: form.cityCarriers.map((c) =>
+                        c.city === city ? { city, carrier: e.target.value as Carrier } : c,
+                      ),
+                    })
+                  }
+                >
+                  <option value="seller">Le vendeur</option>
+                  <option value="platform">BurkiBuy</option>
+                </select>
+                <button
+                  type="button"
+                  className="v3-link"
+                  aria-label={`Retirer ${city}`}
+                  onClick={() => set({ cityCarriers: form.cityCarriers.filter((c) => c.city !== city) })}
+                >
+                  Retirer
+                </button>
+              </span>
+            </SettingRow>
+          ))}
+          <select
+            className="mm-input"
+            aria-label="Ajouter une ville"
+            value=""
+            onChange={(e) =>
+              e.target.value &&
+              set({
+                cityCarriers: [
+                  ...form.cityCarriers,
+                  { city: e.target.value, carrier: form.defaultCarrier === 'seller' ? 'platform' : 'seller' },
+                ],
+              })
+            }
+          >
+            <option value="">Ajouter une ville…</option>
+            {form.cities
+              .filter((c) => !form.cityCarriers.some((x) => x.city.toLowerCase() === c.toLowerCase()))
+              .map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+          </select>
+          <p className="mm-muted">
+            Pour un seul vendeur, réglez-le dans Vendeurs. Les frais par ville et les délais annoncés se règlent dans
+            « Commandes et livraison » ; les frais sont comptés une fois par vendeur.
+          </p>
+          <SettingRow label="Frais de livraison pour celui qui livre" hint="Sans commission dessus">
+            <Toggle
+              label="Frais de livraison pour celui qui livre"
+              checked={form.feeToCarrier}
+              onChange={(v) => set({ feeToCarrier: v })}
+            />
+          </SettingRow>
+          <h3>Commandes sans réponse</h3>
+          <SettingRow label="Rappel au vendeur après">
+            <UnitInput label="Rappel au vendeur après" unit="h" value={form.remindHours} onChange={(v) => set({ remindHours: v })} />
+          </SettingRow>
+          <SettingRow label="Alerte à BurkiBuy après">
+            <UnitInput label="Alerte à BurkiBuy après" unit="h" value={form.alertHours} onChange={(v) => set({ alertHours: v })} />
+          </SettingRow>
+          <SettingRow label="Annuler automatiquement" hint="Au moment de l’alerte">
+            <Toggle label="Annuler automatiquement" checked={form.autoCancel} onChange={(v) => set({ autoCancel: v })} />
           </SettingRow>
         </div>
 

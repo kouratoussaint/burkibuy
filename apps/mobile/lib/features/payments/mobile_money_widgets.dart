@@ -86,10 +86,7 @@ class MobileMoneyPayment extends ConsumerWidget {
                 shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.receipt_long),
-              label: const Text(
-                'J\'ai payé : envoyer la capture de la transaction',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              label: const Text('J\'ai payé : envoyer la capture', style: TextStyle(fontWeight: FontWeight.w700)),
               onPressed: () => showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,

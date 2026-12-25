@@ -1571,29 +1571,6 @@ begin
 end;
 $$;
 
--- Fermer sa boutique : seulement une fois les commandes terminées.
-
-create or replace function public.close_my_shop(p_shop_id uuid, p_confirmation text)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $$
-begin
-  perform private.require_shop(p_shop_id);
-  if coalesce(btrim(p_confirmation), '') <> 'FERMER' then
-    raise exception 'Tapez FERMER pour confirmer.' using errcode = '22023';
-  end if;
-  if (select status from public.shops where id = p_shop_id) = 'suspended' then
-    raise exception 'Boutique suspendue : écrivez à BurkiBuy.' using errcode = '22023';
-  end if;
-  if exists (select 1 from public.orders where shop_id = p_shop_id and private.order_is_open(status)) then
-    raise exception 'Terminez d''abord vos commandes en cours.' using errcode = '22023';
-  end if;
-  perform private.close_shop(p_shop_id);
-end;
-$$;
-
 
 -- -----------------------------------------------------------------------------
 -- 8. Équipe : commandes des vendeurs, relances, qui livre
@@ -1903,6 +1880,154 @@ begin
       where s.on_hand - s.reserved <= 3));
   end if;
   return v;
+end;
+$$;
+
+-- « Encaissé » du tableau de bord : l'argent reçu par BurkiBuy.
+
+create or replace function public.admin_dashboard(p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_today date := private.local_day(now());
+  v_to date := coalesce(p_to, v_today);
+  v_from date := coalesce(p_from, coalesce(p_to, v_today) - 6);
+  v_finance boolean := private.has_permission('stats.finance');
+  v_stock boolean := private.has_permission('stock.read');
+  v_result jsonb;
+begin
+  if not (private.has_permission('stats.read') or private.has_permission('orders.read')) then
+    raise exception 'Permission insuffisante.' using errcode = '42501';
+  end if;
+  if v_from > v_to then
+    raise exception 'La date de début doit précéder la date de fin.' using errcode = '22023';
+  end if;
+  if v_to - v_from > 365 then
+    raise exception 'Choisissez une période d''un an au plus.' using errcode = '22023';
+  end if;
+
+  with period_orders as (
+    select o.id, o.status, o.total_fcfa, o.owner_id, private.local_day(o.created_at) as day
+    from public.orders o
+    where private.local_day(o.created_at) between v_from and v_to
+  ), period_payments as (
+    select p.amount_fcfa, private.local_day(p.received_at) as day
+    from public.payments p
+    where p.voided_at is null and p.collected_by = 'platform' and private.local_day(p.received_at) between v_from and v_to
+  ), open_orders as (
+    select o.status, greatest(o.total_fcfa - private.order_paid(o.id), 0) as balance
+    from public.orders o
+    where o.status <> 'cancelled'
+  ), tops as (
+    select i.product_id, max(i.product_name) as name, sum(i.quantity)::integer as quantity,
+           sum(i.total_fcfa)::integer as amount
+    from public.order_items i
+    join period_orders po on po.id = i.order_id and po.status <> 'cancelled'
+    group by i.product_id
+    order by 3 desc, 4 desc, 2
+    limit 5
+  ), alerts as (
+    select p.name as product_name, null::text as sku, null::text as size, null::text as color_name,
+           coalesce(s.on_hand, 0) - coalesce(s.reserved, 0) as available,
+           coalesce(s.reorder_threshold, 0) as threshold
+    from public.products p
+    left join public.product_stock s on s.product_id = p.id
+    where p.status <> 'archived'
+      and coalesce(s.on_hand, 0) - coalesce(s.reserved, 0) <= coalesce(s.reorder_threshold, 0)
+  )
+  select jsonb_build_object(
+    'from', v_from,
+    'to', v_to,
+    'can_finance', v_finance,
+    'can_stock', v_stock,
+    'orders', (select jsonb_build_object(
+                 'placed', count(*),
+                 'cancelled', count(*) filter (where status = 'cancelled'),
+                 'handed_over', count(*) filter (where status in ('delivered', 'collected', 'closed')),
+                 'by_status', coalesce((select jsonb_object_agg(status, n) from (
+                     select status, count(*) as n from period_orders group by status) s), '{}'))
+               from period_orders),
+    'to_handle', (select jsonb_build_object(
+                    'to_confirm', count(*) filter (where status = 'received'),
+                    'to_prepare', count(*) filter (where status in ('approved', 'production_preparation')),
+                    'ready_for_pickup', count(*) filter (where status = 'ready_for_pickup'),
+                    'out_for_delivery', count(*) filter (where status = 'out_for_delivery'),
+                    'delivery_failed', count(*) filter (where status = 'delivery_failed'))
+                  from public.orders),
+    'finance', case when v_finance then jsonb_build_object(
+      'ordered_fcfa', (select coalesce(sum(total_fcfa), 0) from period_orders where status <> 'cancelled'),
+      'cashed_fcfa', (select coalesce(sum(amount_fcfa), 0) from period_payments),
+      'average_basket_fcfa', (select coalesce(round(avg(total_fcfa)), 0) from period_orders where status <> 'cancelled'),
+      'outstanding_fcfa', (select coalesce(sum(balance), 0) from open_orders),
+      'handed_over_unpaid_fcfa', (select coalesce(sum(balance), 0) from open_orders
+                                  where status in ('delivered', 'collected'))) end,
+    'days', (select coalesce(jsonb_agg(jsonb_build_object(
+               'day', d.day,
+               'orders', (select count(*) from period_orders po where po.day = d.day))
+               || case when v_finance then jsonb_build_object(
+                    'ordered_fcfa', (select coalesce(sum(total_fcfa), 0) from period_orders po
+                                     where po.day = d.day and po.status <> 'cancelled'),
+                    'cashed_fcfa', (select coalesce(sum(amount_fcfa), 0) from period_payments pp where pp.day = d.day))
+                  else '{}'::jsonb end
+               order by d.day), '[]')
+             from (select generate_series(v_from, v_to, interval '1 day')::date as day) d),
+    'top_products', (select coalesce(jsonb_agg(jsonb_build_object('product_id', product_id, 'name', name,
+                       'quantity', quantity) || case when v_finance then jsonb_build_object('amount_fcfa', amount)
+                                                     else '{}'::jsonb end
+                       order by quantity desc, amount desc, name), '[]') from tops),
+    'customers', jsonb_build_object(
+      'new', (select count(*) from public.profiles p
+              where private.local_day(p.created_at) between v_from and v_to
+                and not exists (select 1 from public.user_roles ur where ur.user_id = p.id)),
+      'buyers', (select count(distinct owner_id) from period_orders where status <> 'cancelled')),
+    'stock_alerts', case when v_stock then jsonb_build_object(
+      'count', (select count(*) from alerts),
+      'items', (select coalesce(jsonb_agg(to_jsonb(a) order by a.available, a.product_name, a.sku), '[]')
+                from (select * from alerts order by available, product_name, sku limit 10) a)) end
+  ) into v_result;
+  return v_result;
+end;
+$$;
+
+create or replace function public.admin_unpaid_orders(p_limit integer DEFAULT 50)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+begin
+  if not (private.has_permission('stats.finance') or private.has_permission('payments.record')) then
+    raise exception 'Permission insuffisante.' using errcode = '42501';
+  end if;
+  return (
+    with u as (
+      select o.id, o.number, o.owner_id, o.status, o.created_at, o.total_fcfa, o.fulfillment,
+             private.order_paid(o.id) as paid,
+             o.status in ('delivered', 'collected', 'closed') as handed_over
+      from public.orders o
+      -- L'argent d'une commande livrée par le vendeur ne passe par BurkiBuy qu'après la remise (paiement mobile).
+      where o.status <> 'cancelled' and (o.handed_by = 'platform' or o.status in ('delivered', 'collected', 'closed'))
+    ), d as (
+      select *, total_fcfa - paid as balance from u where paid < total_fcfa
+    )
+    select jsonb_build_object(
+      'count', (select count(*) from d),
+      'total_fcfa', (select coalesce(sum(balance), 0) from d),
+      'handed_over_count', (select count(*) from d where handed_over),
+      'handed_over_fcfa', (select coalesce(sum(balance), 0) from d where handed_over),
+      'items', coalesce((select jsonb_agg(jsonb_build_object(
+          'id', x.id, 'number', x.number,
+          'customer', coalesce(nullif(private.person_name(x.owner_id), ''), 'Client sans nom'),
+          'status', x.status, 'created_at', x.created_at, 'fulfillment', x.fulfillment,
+          'total_fcfa', x.total_fcfa, 'paid_fcfa', x.paid, 'balance_fcfa', x.balance, 'handed_over', x.handed_over)
+          order by x.handed_over desc, x.created_at)
+        from (select * from d order by handed_over desc, created_at
+              limit least(greatest(coalesce(p_limit, 50), 1), 200)) x), '[]')
+    )
+  );
 end;
 $$;
 

@@ -259,6 +259,7 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
 final partButtonStyle = OutlinedButton.styleFrom(
   foregroundColor: MmColors.ink,
   minimumSize: const Size.fromHeight(48),
+  padding: const EdgeInsets.symmetric(horizontal: 8),
   side: const BorderSide(color: Color(0xFFD1D5DB)),
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
   textStyle: const TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),

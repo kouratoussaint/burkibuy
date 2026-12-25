@@ -23,6 +23,7 @@ import '../../profile/presentation/profile_providers.dart';
 import '../data/orders_repository.dart';
 import 'checkout_items.dart';
 import 'order_group_page.dart';
+import '../../shops/admin/market_widgets.dart' show marketPhone;
 import 'order_parts.dart';
 import '../data/order_shop.dart';
 import '../../catalog/domain/shop_models.dart' show estimatedArrival;
@@ -457,7 +458,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               if ([saved.district, saved.landmark].whereType<String>().isNotEmpty)
                                 Text([saved.district, saved.landmark].whereType<String>().join(', '), style: muted),
                               if ((saved.phone ?? profileState.value?.whatsapp) case final phone?)
-                                Text(phone, style: muted),
+                                Text(marketPhone(phone), style: muted),
                             ],
                           ),
                         ),

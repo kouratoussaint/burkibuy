@@ -7,17 +7,21 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../orders/presentation/order_parts.dart' show waitingFor;
 import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
 import '../shops.dart';
 import 'badge_page.dart';
 import 'my_products_page.dart';
 import 'public_shop_page.dart';
 import 'shop_form_page.dart';
+import '../admin/market_widgets.dart' show MarketCount;
+import '../seller_orders.dart';
+import 'seller_orders_page.dart';
 import 'shop_widgets.dart';
 
 const _all = (filter: 'all', search: '');
 
-/// « Ma boutique » (maquette V1-M-EspaceVendeur). Les commandes y arriveront avec le lot des commandes par vendeur.
+/// « Ma boutique » (maquettes V1-M-EspaceVendeur et V2-V-Boutique).
 class MyShopPage extends ConsumerWidget {
   const MyShopPage({super.key});
 
@@ -32,7 +36,9 @@ class MyShopPage extends ConsumerWidget {
         AsyncValue(value: final s?) => RefreshIndicator(
           color: MmColors.primary,
           onRefresh: () async {
-            ref.invalidate(myShopProductsProvider);
+            ref
+              ..invalidate(myShopProductsProvider)
+              ..invalidate(sellerOrdersProvider);
             await ref.refresh(myShopProvider.future).then((_) {}, onError: (_) {});
           },
           child: _Body(shop: s),
@@ -66,8 +72,44 @@ class _Body extends ConsumerWidget {
     final withdrawn = products?.count('withdrawn') ?? 0;
     final low = products?.count('low_stock') ?? 0;
     final published = (products?.count('published') ?? 0) > 0;
+    final orders = ref.watch(sellerOrdersProvider).value ?? const SellerOrders();
+    final toConfirm = orders.count(SellerTab.toConfirm);
+    final toPrepare = orders.count(SellerTab.toPrepare);
+    final toDeliver = orders.count(SellerTab.toDeliver);
     const gap = SizedBox(height: MmSpace.s4);
     void openProducts(String filter) => context.push(MyProductsPage.routeFor(filter));
+    Future<void> openOrders(SellerTab tab) async {
+      await context.push(SellerOrdersPage.routeFor(tab));
+      ref.invalidate(sellerOrdersProvider);
+    }
+
+    final todo = [
+      if (toPrepare > 0)
+        _Todo(
+          key: const ValueKey('todo-prepare'),
+          count: toPrepare,
+          label: 'À préparer',
+          icon: Icons.inventory_2_outlined,
+          onTap: () => openOrders(SellerTab.toPrepare),
+        ),
+      if (toDeliver > 0)
+        _Todo(
+          key: const ValueKey('todo-deliver'),
+          count: toDeliver,
+          label: 'À livrer',
+          icon: Icons.local_shipping_outlined,
+          onTap: () => openOrders(SellerTab.toDeliver),
+        ),
+      if (withdrawn > 0)
+        _Todo(
+          count: withdrawn,
+          label: withdrawn > 1 ? 'Articles retirés par BurkiBuy' : 'Article retiré par BurkiBuy',
+          icon: Icons.warning_amber_rounded,
+          color: const Color(0xFFB91C1C),
+          onTap: () => openProducts('withdrawn'),
+        ),
+      if (low > 0) _Todo(count: low, label: 'Stock bas', icon: Icons.schedule, onTap: () => openProducts('low_stock')),
+    ];
 
     return ListView(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
@@ -127,6 +169,10 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        if (toConfirm > 0) ...[
+          gap,
+          _ToConfirm(count: toConfirm, oldest: orders.oldestAt, onTap: () => openOrders(SellerTab.toConfirm)),
+        ],
         if (shop.suspended) ...[
           gap,
           MmBanner(
@@ -170,37 +216,19 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ],
-        if (withdrawn > 0 || low > 0) ...[
+        if (todo.isNotEmpty) ...[
           gap,
           Text('À traiter', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: MmSpace.s2),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                if (withdrawn > 0)
-                  Expanded(
-                    child: _Todo(
-                      count: withdrawn,
-                      label: withdrawn > 1 ? 'Articles retirés par BurkiBuy' : 'Article retiré par BurkiBuy',
-                      icon: Icons.warning_amber_rounded,
-                      color: const Color(0xFFB91C1C),
-                      onTap: () => openProducts('withdrawn'),
-                    ),
-                  ),
-                if (low > 0)
-                  Expanded(
-                    child: _Todo(
-                      count: low,
-                      label: 'Stock bas',
-                      icon: Icons.schedule,
-                      onTap: () => openProducts('low_stock'),
-                    ),
-                  ),
-              ],
+          for (var i = 0; i < todo.length; i += 2) ...[
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [for (final t in todo.skip(i).take(2)) Expanded(child: t)],
+              ),
             ),
-          ),
+          ],
         ],
         gap,
         MmTile(
@@ -208,6 +236,14 @@ class _Body extends ConsumerWidget {
           children: [
             Column(
               children: [
+                _Link(
+                  key: const ValueKey('my-orders'),
+                  icon: Icons.inventory_2_outlined,
+                  label: 'Commandes',
+                  badge: toConfirm,
+                  onTap: () => openOrders(SellerTab.toConfirm),
+                ),
+                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
                 _Link(
                   key: const ValueKey('my-products'),
                   icon: Icons.checkroom_outlined,
@@ -279,6 +315,7 @@ class _Step extends StatelessWidget {
 
 class _Todo extends StatelessWidget {
   const _Todo({
+    super.key,
     required this.count,
     required this.label,
     required this.icon,
@@ -329,7 +366,10 @@ class _Todo extends StatelessWidget {
 }
 
 class _Link extends StatelessWidget {
-  const _Link({super.key, required this.icon, required this.label, required this.onTap, this.value});
+  const _Link({super.key, required this.icon, required this.label, required this.onTap, this.value, this.badge = 0});
+
+  /// Nombre à traiter, en jaune.
+  final int badge;
 
   final IconData icon;
   final String label;
@@ -343,10 +383,66 @@ class _Link extends StatelessWidget {
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (badge > 0) MarketCount(badge),
         if (value != null) Text(value!, style: const TextStyle(color: MmColors.inkMuted)),
         const Icon(Icons.chevron_right, color: MmColors.inkMuted),
       ],
     ),
     onTap: onTap,
+  );
+}
+
+/// « 2 commandes à confirmer » : la première chose à faire (maquette V2-V-Boutique).
+class _ToConfirm extends StatelessWidget {
+  const _ToConfirm({required this.count, required this.oldest, required this.onTap});
+
+  final int count;
+  final DateTime? oldest;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    key: const ValueKey('to-confirm'),
+    color: MmColors.primary,
+    borderRadius: BorderRadius.circular(MmRadius.tile),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Text(
+              '$count',
+              style: const TextStyle(
+                fontFamily: MmFonts.heading,
+                fontSize: 32,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+                color: MmColors.highlight,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    count > 1 ? 'commandes à confirmer' : 'commande à confirmer',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+                  ),
+                  if (oldest != null)
+                    Text(
+                      '${count > 1 ? 'La plus ancienne' : 'Elle'} attend depuis ${waitingFor(oldest!)}.',
+                      style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
+                    ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: MmColors.onPrimary),
+          ],
+        ),
+      ),
+    ),
   );
 }

@@ -11,9 +11,12 @@ import { Icon } from '../../ui/Icon'
 import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
 import { dateTime, money, shortWhen } from '../../ui/format'
 import { showFx } from '../../lib/fx'
+import { SellerParts } from './SellerParts'
 import {
   actionLabel,
+  fetchOrderShops,
   getOrder,
+  handedLabel,
   inTab,
   listOrders,
   ORDER_TABS,
@@ -57,17 +60,22 @@ export function OrdersPage() {
     const s = params.get('statut')
     if (s === 'received') return 'received'
     if (s === 'approved') return 'prepare'
+    if (s === 'late') return 'late'
     return (ORDER_TABS.find((t) => t.id === params.get('onglet'))?.id ?? 'all') as OrderTab
   })
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState<string | null>(null)
   const [courierFor, setCourierFor] = useState(false)
 
+  const shopId = params.get('vendeur')
+  const late = tab === 'late'
   const orders = useQuery({
-    queryKey: ['orders', query],
-    queryFn: () => listOrders(null, query, 200),
+    // « En retard » est lu à part : ces commandes peuvent être plus anciennes que les 200 dernières.
+    queryKey: ['orders', query, shopId, late],
+    queryFn: () => listOrders(null, query, 200, shopId, late),
     enabled: allowed,
   })
+  const shops = useQuery({ queryKey: ['order_shops'], queryFn: fetchOrderShops, enabled: allowed })
   const overview = useQuery({ queryKey: ['console_overview'], queryFn: fetchOverview, enabled: allowed })
   const couriers = useQuery({ queryKey: ['couriers'], queryFn: listCouriers, enabled: canDeliver && courierFor })
 
@@ -104,12 +112,13 @@ export function OrdersPage() {
     setMessage(m)
     await queryClient.invalidateQueries({ queryKey: ['orders'] })
     await queryClient.invalidateQueries({ queryKey: ['order'] })
+    await queryClient.invalidateQueries({ queryKey: ['order_group'] })
     await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
   }
   const picked = rows.filter((r) => checked.has(r.id))
   const [printing, setPrinting] = useState<{ ids: string[] | null } | null>(null)
   const toConfirm = picked.filter((r) => r.status === 'received')
-  const toAssign = picked.filter((r) => r.fulfillment === 'delivery')
+  const toAssign = picked.filter((r) => r.fulfillment === 'delivery' && r.handed_by === 'platform')
   const bulkConfirm = useMutation({
     mutationFn: async () => {
       let done = 0
@@ -165,7 +174,7 @@ export function OrdersPage() {
       <div className="v3-orders__list v3-card v3-card--flush">
         <div className="v3-tabs" role="tablist" aria-label="Étapes">
           {ORDER_TABS.map((t) => {
-            const n = tabCount(counts, t.id, proofs)
+            const n = tabCount(counts, t.id, proofs, orders.data?.late ?? null)
             return (
               <button
                 key={t.id}
@@ -203,6 +212,31 @@ export function OrdersPage() {
           <button type="submit" className="v3-btn v3-btn--sm">
             Rechercher
           </button>
+          {(shops.data?.length ?? 0) > 1 && (
+            <select
+              className="v3-orders__shop"
+              aria-label="Vendeur"
+              value={shopId ?? ''}
+              onChange={(e) => {
+                const id = e.target.value
+                setChecked(new Set())
+                setParams((p) => {
+                  const next = new URLSearchParams(p)
+                  next.delete('commande')
+                  if (id) next.set('vendeur', id)
+                  else next.delete('vendeur')
+                  return next
+                })
+              }}
+            >
+              <option value="">Tous les vendeurs</option>
+              {(shops.data ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
           <button type="button" className="v3-btn v3-btn--sm" onClick={() => setPrinting({ ids: null })}>
             <Icon name="print" size={14} /> Toutes les commandes à préparer
           </button>
@@ -228,6 +262,7 @@ export function OrdersPage() {
                   width: 16,
                 },
                 { header: 'Client', value: (o) => o.customer_name ?? '', width: 22 },
+                { header: 'Vendeur', value: (o) => o.shop_name ?? 'BurkiBuy', width: 18 },
                 {
                   header: 'Remise',
                   value: (o) => (o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : 'Retrait'),
@@ -323,6 +358,7 @@ export function OrdersPage() {
         <div className="v3-orders__head" aria-hidden="true">
           <span>Commande</span>
           <span>Client</span>
+          <span>Vendeur</span>
           <span className="v3-num">Total</span>
           <span>Paiement</span>
           <span>Étape</span>
@@ -355,10 +391,14 @@ export function OrdersPage() {
                     <span>
                       <b>{o.customer_name ?? 'Client sans nom'}</b>
                       <small>
-                        {o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : 'Retrait boutique'}
+                        {o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : `Retrait${o.shop_name ? '' : ' boutique'}`}
                         {o.pending_change ? ' · demande en attente' : ''}
                       </small>
                     </span>
+                  </span>
+                  <span className="v3-orow__shop">
+                    <b>{o.shop_name ?? 'BurkiBuy'}</b>
+                    <small>{handedLabel(o, !o.shop_name)}</small>
                   </span>
                   <b className="v3-num">{money(o.total_fcfa)}</b>
                   <span className="v3-orow__pay">
@@ -366,7 +406,11 @@ export function OrdersPage() {
                     <Pill tone={pay.tone}>{pay.label}</Pill>
                   </span>
                   <span>
-                    <Pill tone={statusTone(o.status)}>{STATUS_LABELS[o.status]}</Pill>
+                    {o.late ? (
+                      <Pill tone="bad">En retard</Pill>
+                    ) : (
+                      <Pill tone={statusTone(o.status)}>{STATUS_LABELS[o.status]}</Pill>
+                    )}
                   </span>
                 </button>
               </li>
@@ -430,6 +474,8 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
   const next = o.transitions.find(
     (t) => !['cancelled', 'correction_requested'].includes(t.to_status) && !t.blocked_reason && !t.requires_comment,
   )
+  // Vente d'un vendeur : ses actions (relancer, confirmer à sa place, annuler) sont dans la carte de chaque part.
+  const sellers = o.parts > 1 || (o.shop != null && !o.shop.is_platform)
   const wa = whatsappLink(o.customer?.whatsapp ?? o.contact_phone)
   const err = review.error ?? transition.error
 
@@ -496,6 +542,7 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
             </Link>
           </div>
         )}
+        {sellers && <SellerParts id={o.id} onDone={onDone} />}
         <div className="v3-preview__items">
           <b>Articles ({o.items.reduce((a, i) => a + i.quantity, 0)})</b>
           {o.items.map((i) => (
@@ -525,7 +572,7 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
           </p>
         )}
       </div>
-      {next && (
+      {next && !(sellers && o.status === 'received') && (
         <div className="v3-preview__foot">
           <button
             type="button"

@@ -19,7 +19,7 @@ vi.mock('./deliveriesApi', async (orig) => ({ ...(await orig<typeof import('./de
 
 const row = {
   id: 'o1',
-  number: 'MM-000001',
+  number: 'BB-000001',
   status: 'out_for_delivery',
   contact_phone: '+22670000001',
   total_fcfa: 6000,
@@ -95,16 +95,16 @@ describe('Livraisons (lot 8.2)', () => {
     permissions.add('deliveries.manage')
     const rows = [
       row,
-      { ...row, id: 'o2', number: 'MM-000002', customer_name: 'Issa Sawadogo' },
-      { ...row, id: 'o3', number: 'MM-000003', customer_name: 'Mariam Traoré' },
+      { ...row, id: 'o2', number: 'BB-000002', customer_name: 'Issa Sawadogo' },
+      { ...row, id: 'o3', number: 'BB-000003', customer_name: 'Mariam Traoré' },
     ]
     api.listDeliveries.mockResolvedValue(rows)
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Ordonner ma tournée' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Monter MM-000002' }))
-    // MM-000003 glissée sur la première place.
-    const third = screen.getByTestId('route-MM-000003')
-    const first = screen.getByTestId('route-MM-000002')
+    fireEvent.click(screen.getByRole('button', { name: 'Monter BB-000002' }))
+    // BB-000003 glissée sur la première place.
+    const third = screen.getByTestId('route-BB-000003')
+    const first = screen.getByTestId('route-BB-000002')
     const data = { effectAllowed: '', setData: vi.fn(), getData: () => '2' }
     fireEvent.dragStart(third, { dataTransfer: data })
     fireEvent.dragOver(first, { dataTransfer: data })
@@ -118,7 +118,7 @@ describe('Livraisons (lot 8.2)', () => {
   it('vue « Toutes » : pas d’ordre de tournée', async () => {
     permissions.add('orders.manage')
     permissions.add('deliveries.manage')
-    api.listDeliveries.mockResolvedValue([row, { ...row, id: 'o2', number: 'MM-000002' }])
+    api.listDeliveries.mockResolvedValue([row, { ...row, id: 'o2', number: 'BB-000002' }])
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Toutes' }))
     await waitFor(() => expect(api.listDeliveries).toHaveBeenCalledWith(true))

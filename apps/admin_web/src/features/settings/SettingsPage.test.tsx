@@ -42,7 +42,7 @@ const base = {
   defaultFee: '',
   cityFees: [{ city: 'Ouagadougou', fee: '1000' }],
   cancel: 'received' as const,
-  prefix: 'MM-',
+  prefix: 'BB-',
   digits: 6,
   cities: ['Ouagadougou', 'Bobo-Dioulasso', 'Koudougou'],
   discountAsAmount: true,
@@ -123,7 +123,7 @@ describe('Paramètres (lot 8.1)', () => {
     permissions.add('settings.manage')
     renderPage()
     expect(await screen.findByDisplayValue('+22667402044')).toBeInTheDocument()
-    expect(screen.getByText(/Exemple : MM-000001/)).toBeInTheDocument()
+    expect(screen.getByText(/Exemple : BB-000001/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/Lieu de retrait/), {
       target: { value: 'Gounghin' },
     })

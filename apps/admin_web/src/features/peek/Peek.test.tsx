@@ -32,7 +32,7 @@ const customer = {
 }
 const order = {
   id: 'o1',
-  number: 'MM-000001',
+  number: 'BB-000001',
   status: 'delivered',
   fulfillment: 'delivery',
   created_at: '2026-12-15T09:00:00Z',
@@ -54,7 +54,7 @@ describe('Aperçus client et commande (D106, lot R1)', () => {
 
   it('client : chiffres, WhatsApp et fiche ; un second clic ferme', async () => {
     permissions.add('customers.read')
-    wrap(<PeekLinks customerName="Zongo Awa" customerId="c1" orderId="o1" orderNumber="MM-000001" />)
+    wrap(<PeekLinks customerName="Zongo Awa" customerId="c1" orderId="o1" orderNumber="BB-000001" />)
     const link = screen.getByRole('button', { name: /Zongo Awa/ })
     fireEvent.click(link)
     expect(await screen.findByText(/27\s000 FCFA/)).toBeTruthy()
@@ -67,8 +67,8 @@ describe('Aperçus client et commande (D106, lot R1)', () => {
 
   it('commande : étape, reste à payer, ouverture ; Échap ferme', async () => {
     permissions.add('orders.read')
-    wrap(<PeekLinks customerName="Zongo Awa" orderId="o1" orderNumber="MM-000001" />)
-    fireEvent.click(screen.getByRole('button', { name: /MM-000001/ }))
+    wrap(<PeekLinks customerName="Zongo Awa" orderId="o1" orderNumber="BB-000001" />)
+    fireEvent.click(screen.getByRole('button', { name: /BB-000001/ }))
     expect(await screen.findByText(/reste 5\s000 FCFA/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Ouvrir la commande/ }).getAttribute('href')).toBe('/commandes/o1')
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -76,7 +76,7 @@ describe('Aperçus client et commande (D106, lot R1)', () => {
   })
 
   it('sans permission « Clients » : pas de lien vers la fiche', async () => {
-    wrap(<PeekLinks customerName="Zongo Awa" orderId="o1" orderNumber="MM-000001" />)
+    wrap(<PeekLinks customerName="Zongo Awa" orderId="o1" orderNumber="BB-000001" />)
     fireEvent.click(screen.getByRole('button', { name: /Zongo Awa/ }))
     expect(await screen.findByText(/27\s000 FCFA/)).toBeTruthy()
     expect(api.fetchCustomerPeek).toHaveBeenCalledWith(undefined, 'o1')

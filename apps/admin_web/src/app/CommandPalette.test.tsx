@@ -25,13 +25,13 @@ function renderPalette(paths: string[]) {
 describe('Recherche globale (Ctrl K)', () => {
   it('cherche le texte dans les commandes en premier, Entrée ouvre', () => {
     const onClose = renderPalette(['/commandes', '/clients'])
-    fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'MM-0001' } })
-    expect(screen.getByText('Chercher « MM-0001 » dans les commandes')).toBeInTheDocument()
-    expect(screen.getByText('Chercher « MM-0001 » dans les clients')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'BB-0001' } })
+    expect(screen.getByText('Chercher « BB-0001 » dans les commandes')).toBeInTheDocument()
+    expect(screen.getByText('Chercher « BB-0001 » dans les clients')).toBeInTheDocument()
     expect(screen.queryByText(/dans les articles/)).not.toBeInTheDocument()
     fireEvent.keyDown(screen.getByLabelText('Rechercher'), { key: 'Enter' })
     expect(onClose).toHaveBeenCalled()
-    expect(screen.getByTestId('where')).toHaveTextContent('/commandes?q=MM-0001')
+    expect(screen.getByTestId('where')).toHaveTextContent('/commandes?q=BB-0001')
   })
 
   it('trouve une page sans tenir compte des accents', () => {

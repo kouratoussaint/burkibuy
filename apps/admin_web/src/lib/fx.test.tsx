@@ -61,13 +61,13 @@ describe('Sons et animations de la console (lot R3)', () => {
       </MemoryRouter>,
     )
     act(() =>
-      showFx({ kind: 'order', title: 'Nouvelle commande MM-000012', body: 'Zongo Awa', to: '/commandes/o1' }, 'order'),
+      showFx({ kind: 'order', title: 'Nouvelle commande BB-000012', body: 'Zongo Awa', to: '/commandes/o1' }, 'order'),
     )
-    expect(screen.getByText('Nouvelle commande MM-000012')).toBeTruthy()
+    expect(screen.getByText('Nouvelle commande BB-000012')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ouvrir' }).getAttribute('href')).toBe('/commandes/o1')
     expect(played).toHaveLength(1)
     act(() => vi.advanceTimersByTime(9500))
-    expect(screen.queryByText('Nouvelle commande MM-000012')).toBeNull()
+    expect(screen.queryByText('Nouvelle commande BB-000012')).toBeNull()
     vi.useRealTimers()
   })
 

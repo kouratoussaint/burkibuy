@@ -69,7 +69,7 @@ describe('E-mails aux clients (D96)', () => {
       ],
     })
     api.previewClientTemplate.mockResolvedValue({
-      subject: 'Votre commande MM-000131 est bien reçue',
+      subject: 'Votre commande BB-000131 est bien reçue',
       body: 'Bonjour \uE000Awa\uE001,',
       footer: 'BurkiBuy',
       articles: null,
@@ -143,7 +143,7 @@ describe('E-mails aux clients (D96)', () => {
           sent_at: '2026-12-17T09:42:00Z',
           event: 'order.received',
           label: 'Commande reçue',
-          subject: 'Votre commande MM-000131 est bien reçue',
+          subject: 'Votre commande BB-000131 est bien reçue',
           status: 'sent',
           reason: null,
           order_id: null,
@@ -162,7 +162,7 @@ describe('E-mails aux clients (D96)', () => {
       ],
     })
     wrap(<CustomerEmails userId="c1" />)
-    expect(await screen.findByText('Votre commande MM-000131 est bien reçue')).toBeTruthy()
+    expect(await screen.findByText('Votre commande BB-000131 est bien reçue')).toBeTruthy()
     expect(screen.getByText('Non envoyé : promotions coupées par le client')).toBeTruthy()
     expect(screen.queryByText('Modifier l’adresse')).toBeNull()
     expect(emailStatus({ status: 'failed' } as never).text).toBe('Échec')

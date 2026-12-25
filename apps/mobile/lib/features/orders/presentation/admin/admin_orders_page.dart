@@ -17,6 +17,7 @@ import '../../../catalog/data/catalog_repository.dart';
 import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart' show Fulfillment, orderStatusLabel;
 import 'admin_new_order_page.dart';
+import 'admin_order_group_page.dart';
 import 'admin_order_page.dart';
 import 'console_v3_widgets.dart';
 import '../../../../design_system/components/mm_toast.dart';
@@ -30,13 +31,19 @@ final adminOrdersRepositoryProvider = Provider<AdminOrdersRepository>(
   (ref) => AdminOrdersRepository(ref.watch(supabaseClientProvider)),
 );
 final adminOrdersProvider = FutureProvider.autoDispose.family<AdminOrderList, ({String? status, String search})>(
-  (ref, f) => ref.watch(adminOrdersRepositoryProvider).list(status: f.status, search: f.search),
+  (ref, f) => ref
+      .watch(adminOrdersRepositoryProvider)
+      .list(status: f.status == lateFilter ? null : f.status, search: f.search, late: f.status == lateFilter),
 );
+
+/// « En retard » : vendeur sans réponse au-delà du délai réglé.
+const lateFilter = 'late';
 
 /// Filtres proposés (statuts courants de l'atelier).
 const _filters = <String?>[
   null,
   'received',
+  lateFilter,
   'technical_check',
   'human_review',
   'correction_requested',
@@ -183,6 +190,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                         ExportColumn('Commande', (o) => o.number, width: 13),
                         ExportColumn('Date', (o) => _d(o.createdAt), width: 11),
                         ExportColumn('Client', (o) => o.customerName ?? '', width: 22),
+                        ExportColumn('Vendeur', (o) => o.shopName ?? 'BurkiBuy', width: 18),
                         ExportColumn(
                           'Remise',
                           (o) => o.fulfillment == Fulfillment.delivery
@@ -253,7 +261,11 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                     Padding(
                       padding: const EdgeInsets.only(right: MmSpace.s2),
                       child: ChoiceChip(
-                        label: Text(s == null ? 'Toutes ($total)' : '${staffStatusLabel(s)} (${counts[s] ?? 0})'),
+                        label: Text(switch (s) {
+                          null => 'Toutes ($total)',
+                          lateFilter => 'En retard (${orders.value?.late ?? 0})',
+                          _ => '${staffStatusLabel(s)} (${counts[s] ?? 0})',
+                        }),
                         selected: _status == s,
                         showCheckmark: false,
                         selectedColor: MmColors.primary,
@@ -319,7 +331,12 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                         onLongPress: () => setState(() => _toggle(o.id)),
                         onTap: () async {
                           if (selecting) return setState(() => _toggle(o.id));
-                          await context.push(AdminOrderPage.routeFor(o.id));
+                          // Vente d'un vendeur : d'abord toute la commande, avec les actions sur son retard.
+                          await context.push(
+                            o.shopName == null && o.parts == 1
+                                ? AdminOrderPage.routeFor(o.id)
+                                : AdminOrderGroupPage.routeFor(o.id),
+                          );
                           ref.invalidate(adminOrdersProvider);
                         },
                         child: _selected.contains(o.id)

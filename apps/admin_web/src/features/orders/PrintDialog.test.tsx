@@ -14,14 +14,14 @@ const docs = vi.hoisted(() => ({
 }))
 vi.mock('./printDocs', async (orig) => ({ ...(await orig<typeof import('./printDocs')>()), ...docs }))
 
-const o = { id: 'o1', number: 'MM-000131', items: [{ product: 'T', color: null, size: 'M', quantity: 1 }] }
+const o = { id: 'o1', number: 'BB-000131', items: [{ product: 'T', color: null, size: 'M', quantity: 1 }] }
 const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 
 describe('Impression (P2-C)', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
-    docs.getPrintOrders.mockResolvedValue([o, { ...o, id: 'o2', number: 'MM-000130' }])
+    docs.getPrintOrders.mockResolvedValue([o, { ...o, id: 'o2', number: 'BB-000130' }])
     docs.getOrdersToPrepare.mockResolvedValue(['o1', 'o2'])
     docs.buildPrintPdf.mockResolvedValue(new Blob(['%PDF-']))
     docs.markPreparing.mockResolvedValue(2)

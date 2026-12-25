@@ -35,6 +35,7 @@ type TodoTone = 'orange' | 'amber' | 'blue' | 'red' | 'violet' | 'grey'
 /** « À faire » (maquette W3-Tableau-de-bord) : mêmes compteurs que l'accueil Android, chacun mène à sa liste. */
 const TODO: readonly { key: string; label: string; icon: IconName; tone: TodoTone; to: string }[] = [
   { key: 'to_confirm', label: 'Commandes à confirmer', icon: 'box', tone: 'orange', to: '/commandes?onglet=received' },
+  { key: 'late_sellers', label: 'Vendeurs en retard', icon: 'bell', tone: 'red', to: '/commandes?onglet=late' },
   { key: 'proofs', label: 'Captures à vérifier', icon: 'wallet', tone: 'amber', to: '/paiements' },
   { key: 'to_prepare', label: 'À préparer', icon: 'shirt', tone: 'blue', to: '/commandes?onglet=prepare' },
   { key: 'unassigned', label: 'Livraisons sans livreur', icon: 'truck', tone: 'red', to: '/livraisons' },

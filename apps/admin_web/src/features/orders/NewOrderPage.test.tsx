@@ -68,7 +68,7 @@ describe('Nouvelle commande (C1)', () => {
     catalog.listProductOptions.mockResolvedValue([{ id: P, name: 'T-shirt', status: 'published' }])
     catalog.listVariants.mockResolvedValue([variant('v1', 'Noir', 'M'), variant('v2', 'Noir', 'L')])
     api.quoteLine.mockResolvedValue(10000)
-    api.createOrder.mockResolvedValue({ id: 'o1', number: 'MM-000001' })
+    api.createOrder.mockResolvedValue({ id: 'o1', number: 'BB-000001' })
   })
 
   it('numéro et contrôles du formulaire', () => {

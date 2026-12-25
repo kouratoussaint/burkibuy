@@ -85,5 +85,5 @@ export const statsFixture: Stats = {
     { id: 'c2', name: 'Zongo Awa', orders: 2, amount_fcfa: 18000 },
   ],
   to_relaunch: [{ id: 'c3', name: 'Traoré Boukary', orders: 3, days: 74, whatsapp: '+22670000003' }],
-  dues: [{ order_id: 'o1', number: 'MM-000128', name: 'Kaboré Ousmane', status: 'delivered', balance_fcfa: 5000 }],
+  dues: [{ order_id: 'o1', number: 'BB-000128', name: 'Kaboré Ousmane', status: 'delivered', balance_fcfa: 5000 }],
 }

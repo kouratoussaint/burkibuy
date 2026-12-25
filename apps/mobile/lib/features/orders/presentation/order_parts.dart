@@ -38,6 +38,15 @@ bool partIsOpen(String s) => !partIsDone(s) && s != 'cancelled' && s != 'returne
 String partMoment(DateTime d, {DateTime? now}) =>
     DateUtils.isSameDay(d.toLocal(), now ?? DateTime.now()) ? mmTime(d) : mmDate(d).substring(0, 5);
 
+/// « 40 min », « 1 h 40 », « 3 jours » écoulés depuis [since].
+String waitingFor(DateTime since, {DateTime? now}) {
+  final d = (now ?? DateTime.now()).difference(since);
+  if (d.inMinutes < 60) return '${d.inMinutes < 1 ? 1 : d.inMinutes} min';
+  if (d.inHours >= 48) return '${d.inDays} jours';
+  final m = d.inMinutes % 60;
+  return '${d.inHours} h${m == 0 ? '' : ' ${m.toString().padLeft(2, '0')}'}';
+}
+
 /// Logo, nom, précision et état d'un vendeur.
 class ShopHeader extends StatelessWidget {
   const ShopHeader({super.key, required this.name, this.logoPath, this.subtitle, this.trailing, this.size = 40});

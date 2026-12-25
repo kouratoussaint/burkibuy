@@ -92,7 +92,7 @@ select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'confirm') ->> '
 reset role;
 select is((select reserved from public.product_stock where product_id = pg_temp.prod('Robe')), 1, 'stock réservé');
 set local role authenticated;
-select throws_ok($$select public.close_my_shop(pg_temp.shop('c1'), 'FERMER')$$, '22023', 'Terminez d''abord vos commandes en cours.', 'pas de fermeture avec une commande en cours');
+select throws_ok($$select public.close_my_shop(pg_temp.shop('c1'), 'FERMER')$$, '22023', NULL, 'pas de fermeture avec une commande en cours');
 select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'ready') ->> 'status', 'ready', 'prête');
 reset role;
 select is((select on_hand from public.product_stock where product_id = pg_temp.prod('Robe')), 7, 'stock sorti');

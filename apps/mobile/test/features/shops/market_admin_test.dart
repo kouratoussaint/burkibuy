@@ -5,6 +5,7 @@ import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show Cat
 import 'package:burkibuy/features/shops/admin/admin_badges_pages.dart';
 import 'package:burkibuy/features/shops/admin/admin_market_settings_page.dart';
 import 'package:burkibuy/features/shops/admin/admin_reports_pages.dart';
+import 'package:burkibuy/features/shops/admin/admin_seller_delivery_page.dart';
 import 'package:burkibuy/features/shops/admin/admin_shops_pages.dart';
 import 'package:burkibuy/features/shops/admin/market_admin.dart';
 import 'package:burkibuy/features/shops/shops.dart';
@@ -107,6 +108,7 @@ void main() {
     when(repo.settings).thenAnswer((_) async => _settings);
     when(() => repo.saveSettings(any())).thenAnswer((_) async {});
     when(() => repo.setCommission(any(), shopId: any(named: 'shopId'))).thenAnswer((_) async {});
+    when(() => repo.setCarrier(any(), any())).thenAnswer((_) async {});
     when(() => repo.withdrawProduct(any(), any())).thenAnswer((_) async {});
     when(
       () => repo.setSuspended(
@@ -149,6 +151,7 @@ void main() {
           path: AdminBadgePage.route,
           builder: (_, s) => AdminBadgePage(requestId: s.pathParameters['id']!),
         ),
+        GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
         GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       ],
     );
@@ -174,7 +177,7 @@ void main() {
     expect(routes({'orders.read'}), isEmpty);
     expect(routes({'shops.read'}), ['/admin/vendeurs', '/admin/signalements']);
     expect(routes({'shops.verify'}), ['/admin/badges']);
-    expect(routes({'settings.manage'}), ['/admin/place-de-marche']);
+    expect(routes({'settings.manage'}), ['/admin/livraison-vendeurs', '/admin/place-de-marche']);
   });
 
   test('taux saisi et regroupement des signalements', () {
@@ -336,5 +339,49 @@ void main() {
     await tester.pumpAndSettle();
     verify(() => repo.saveSettings(any())).called(1);
     verifyNever(() => repo.setCommission(any(), shopId: any(named: 'shopId')));
+  });
+
+  testWidgets('livraison des vendeurs : exceptions par ville, délais contrôlés, tout enregistré', (tester) async {
+    when(repo.settings).thenAnswer(
+      (_) async => const MarketSettings({
+        'delivery.city_carriers': {'Koudougou': 'platform'},
+        'delivery.lead_hours': {'Ouagadougou': 6},
+        'delivery.default_lead_hours': 24,
+        'address.cities': ['Banfora', 'Koudougou'],
+      }),
+    );
+    await pump(tester, AdminSellerDeliveryPage.route);
+    expect(find.text('Boutique et client à Ouagadougou'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('add-city')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Banfora'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('city-Koudougou')));
+    Finder field(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField));
+    await tester.enterText(field('remind-hours'), '8');
+    await tester.tap(find.byKey(const ValueKey('delivery-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Le rappel au vendeur vient avant l’alerte à BurkiBuy.'), findsOneWidget);
+    await tester.enterText(field('remind-hours'), '3');
+    await tester.tap(find.byKey(const ValueKey('auto-cancel')));
+    await tester.tap(find.byKey(const ValueKey('delivery-save')));
+    await tester.pumpAndSettle();
+    expect(verify(() => repo.saveSettings(captureAny())).captured.single, {
+      'delivery.default_carrier': 'seller',
+      'delivery.city_carriers': {'Koudougou': 'seller', 'Banfora': 'platform'},
+      'delivery.lead_hours': {'Ouagadougou': 6},
+      'delivery.default_lead_hours': 24,
+      'delivery.fee_to_carrier': true,
+      'orders.seller_remind_hours': 3,
+      'orders.seller_alert_hours': 6,
+      'orders.seller_auto_cancel': true,
+    });
+  });
+
+  testWidgets('fiche vendeur : qui livre cette boutique', (tester) async {
+    await pump(tester, AdminShopPage.routeFor('s1'), size: const Size(390, 2400));
+    await tester.tap(find.byKey(const ValueKey('carrier-platform')));
+    await tester.pumpAndSettle();
+    verify(() => repo.setCarrier('s1', 'platform')).called(1);
   });
 }

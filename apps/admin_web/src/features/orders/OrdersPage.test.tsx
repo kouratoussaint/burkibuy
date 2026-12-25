@@ -9,7 +9,14 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-const api = vi.hoisted(() => ({ listOrders: vi.fn(), getOrder: vi.fn(), transitionOrder: vi.fn() }))
+const api = vi.hoisted(() => ({
+  listOrders: vi.fn(),
+  getOrder: vi.fn(),
+  transitionOrder: vi.fn(),
+  fetchOrderShops: vi.fn(),
+  getOrderGroup: vi.fn(),
+  remindSeller: vi.fn(),
+}))
 vi.mock('./ordersApi', async (orig) => ({ ...(await orig<typeof import('./ordersApi')>()), ...api }))
 const v2 = vi.hoisted(() => ({ fetchOverview: vi.fn(), reviewProof: vi.fn() }))
 vi.mock('../v2/v2Api', async (orig) => ({ ...(await orig<typeof import('../v2/v2Api')>()), ...v2 }))
@@ -22,7 +29,7 @@ vi.mock('../deliveries/deliveriesApi', async (orig) => ({
 const ID2 = '70000000-0000-4000-8000-000000000002'
 const row = (over: Record<string, unknown>) => ({
   id: ID,
-  number: 'MM-000001',
+  number: 'BB-000001',
   status: 'received',
   fulfillment: 'delivery',
   total_fcfa: 9000,
@@ -36,6 +43,10 @@ const row = (over: Record<string, unknown>) => ({
   paid_fcfa: 0,
   pay_method: 'orange_money',
   proof_pending: true,
+  shop_name: null,
+  handed_by: 'platform',
+  late: false,
+  parts: 1,
   ...over,
 })
 
@@ -59,7 +70,7 @@ describe('Commandes v3 : liste et aperçu', () => {
         row({}),
         row({
           id: ID2,
-          number: 'MM-000002',
+          number: 'BB-000002',
           customer_name: 'Issa Kaboré',
           status: 'delivered',
           proof_pending: false,
@@ -69,7 +80,10 @@ describe('Commandes v3 : liste et aperçu', () => {
         }),
       ],
       counts: { received: 1, delivered: 1 },
+      late: 0,
     })
+    api.fetchOrderShops.mockResolvedValue([{ id: 's0', name: 'BurkiBuy' }])
+    api.remindSeller.mockResolvedValue(undefined)
     api.getOrder.mockResolvedValue({
       ...detail,
       status: 'received',
@@ -104,20 +118,20 @@ describe('Commandes v3 : liste et aperçu', () => {
     expect(within(list).queryByText('Awa Zongo')).toBeNull()
     fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'zongo' } })
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, 'zongo', 200))
+    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, 'zongo', 200, null, false))
   })
 
   it('reprend la recherche globale (?q=)', async () => {
     permissions.add('orders.read')
-    renderPage('/commandes?q=MM-0001')
-    await waitFor(() => expect(api.listOrders).toHaveBeenCalledWith(null, 'MM-0001', 200))
-    expect((screen.getByLabelText('Rechercher') as HTMLInputElement).value).toBe('MM-0001')
+    renderPage('/commandes?q=BB-0001')
+    await waitFor(() => expect(api.listOrders).toHaveBeenCalledWith(null, 'BB-0001', 200, null, false))
+    expect((screen.getByLabelText('Rechercher') as HTMLInputElement).value).toBe('BB-0001')
   })
 
   it('aperçu : valide la capture et confirme sans quitter la liste', async () => {
     permissions.add('orders.read')
     renderPage()
-    const preview = await screen.findByLabelText('Aperçu de MM-000001')
+    const preview = await screen.findByLabelText('Aperçu de BB-000001')
     const p = within(preview)
     expect(p.getByText('Capture reçue')).toBeTruthy()
     fireEvent.click(p.getByRole('button', { name: /Valider 6/ }))
@@ -132,7 +146,7 @@ describe('Commandes v3 : liste et aperçu', () => {
     permissions.add('orders.read')
     permissions.add('orders.manage')
     renderPage()
-    fireEvent.click(await screen.findByLabelText('Sélectionner MM-000001'))
+    fireEvent.click(await screen.findByLabelText('Sélectionner BB-000001'))
     const bar = screen.getByRole('region', { name: 'Actions groupées' })
     expect(within(bar).getByText('1 sélectionnée')).toBeTruthy()
     fireEvent.click(within(bar).getByRole('button', { name: /Confirmer/ }))
@@ -140,10 +154,78 @@ describe('Commandes v3 : liste et aperçu', () => {
     expect(await screen.findByText('1 commande confirmée.')).toBeTruthy()
   })
 
+  it('vendeur en retard : filtre, relance, confirmation et annulation de sa part', async () => {
+    permissions.add('orders.read')
+    api.fetchOrderShops.mockResolvedValue([
+      { id: 's0', name: 'BurkiBuy' },
+      { id: 's1', name: 'Awa Mode' },
+    ])
+    api.listOrders.mockResolvedValue({
+      items: [row({ number: 'BB-000123-2', shop_name: 'Awa Mode', handed_by: 'seller', late: true, parts: 2, proof_pending: false })],
+      counts: { received: 1 },
+      late: 1,
+    })
+    const shop = { id: 's1', name: 'Awa Mode', city: 'Bobo-Dioulasso', is_platform: false }
+    const part = {
+      id: ID,
+      number: 'BB-000123-2',
+      status: 'received',
+      fulfillment: 'delivery',
+      handed_by: 'seller',
+      created_at: new Date(Date.now() - 370 * 60_000).toISOString(),
+      items_total_fcfa: 18000,
+      delivery_fee_fcfa: 1000,
+      paid_fcfa: 0,
+      late: true,
+      reminded_at: null,
+      shop,
+      items: [{ name: 'Robe', quantity: 1, total_fcfa: 18000 }],
+      steps: {},
+    }
+    api.getOrder.mockResolvedValue({
+      ...detail,
+      status: 'received',
+      shop,
+      parts: 2,
+      transitions: [{ to_status: 'approved', requires_comment: false, blocked_reason: null }],
+    })
+    api.getOrderGroup.mockResolvedValue({
+      number: 'BB-000123',
+      customer: 'Awa Zongo',
+      total_fcfa: 32500,
+      can_manage: true,
+      can_cancel: true,
+      parts: [
+        { ...part, id: ID2, number: 'BB-000123-1', status: 'out_for_delivery', late: false, shop: { ...shop, id: 's2', name: 'Faso Électro' } },
+        part,
+      ],
+    })
+    renderPage('/commandes?onglet=late')
+    const card = await screen.findByRole('article', { name: 'Awa Mode, BB-000123-2' })
+    expect(api.listOrders).toHaveBeenCalledWith(null, '', 200, null, true)
+    expect(screen.getByRole('tab', { name: /En retard\s*1/ })).toBeTruthy()
+    expect(screen.getAllByRole('article')[0]).toBe(card)
+    expect(within(card).getByText(/Pas confirmée depuis 6 h 10/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Confirmer la commande' })).toBeNull()
+    fireEvent.click(within(card).getByRole('button', { name: 'Relancer' }))
+    await waitFor(() => expect(api.remindSeller).toHaveBeenCalledWith(ID))
+    expect(await screen.findByText('Rappel envoyé à Awa Mode.')).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: 'Confirmer à sa place' }))
+    await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'received', 'approved', null))
+    fireEvent.click(within(card).getByRole('button', { name: 'Annuler cette partie' }))
+    const cancel = within(card).getByRole('button', { name: 'Annuler cette partie' })
+    expect((cancel as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(within(card).getByLabelText('Motif (envoyé au client)'), { target: { value: 'Ne répond pas' } })
+    fireEvent.click(cancel)
+    await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'received', 'cancelled', 'Ne répond pas'))
+    fireEvent.change(screen.getByLabelText('Vendeur'), { target: { value: 's1' } })
+    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, '', 200, 's1', true))
+  })
+
   it('↓ passe à la commande suivante', async () => {
     permissions.add('orders.read')
     renderPage()
-    await screen.findByLabelText('Aperçu de MM-000001')
+    await screen.findByLabelText('Aperçu de BB-000001')
     fireEvent.keyDown(window, { key: 'ArrowDown' })
     await waitFor(() => expect(api.getOrder).toHaveBeenCalledWith(ID2))
   })

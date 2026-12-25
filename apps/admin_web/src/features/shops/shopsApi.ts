@@ -14,6 +14,7 @@ async function run(name: string, args: Record<string, unknown>): Promise<void> {
 }
 
 // --- Boutiques ----------------------------------------------------------------
+export type Carrier = 'seller' | 'platform'
 export const SHOP_FILTERS = ['all', 'open', 'badge_pending', 'suspended', 'closed'] as const
 export type ShopFilter = (typeof SHOP_FILTERS)[number]
 
@@ -32,6 +33,8 @@ const shopSchema = z.object({
   owner_name: z.string().nullable(),
   whatsapp: z.string().nullable(),
   own_rate: z.number().nullable(),
+  /** Qui livre cette boutique ; vide : règle de la ville ou règle générale. */
+  carrier: z.enum(['seller', 'platform']).nullable().default(null),
   suspended_reason: z.string().nullable(),
   products_online: z.number(),
   open_reports: z.number(),
@@ -55,6 +58,9 @@ export const setShopSuspended = (shopId: string, suspended: boolean, reason?: st
   run('admin_set_shop_suspended', { p_shop_id: shopId, p_suspended: suspended, p_reason: reason ?? null })
 export const setCommission = (rate: number | null, shopId: string | null) =>
   run('admin_set_commission', { p_rate: rate, p_shop_id: shopId })
+
+export const setShopCarrier = (shopId: string, carrier: Carrier | null) =>
+  run('admin_set_shop_carrier', { p_shop_id: shopId, p_carrier: carrier })
 
 /** « 7,5 » → 7.5 ; null si vide ; NaN si ce n'est pas un taux entre 0 et 100 avec deux décimales au plus. */
 export function parseRate(input: string): number | null {
@@ -186,6 +192,14 @@ export interface MarketSettings {
   maxPhotos: string
   invitationDays: string
   blockedWords: string[]
+  /** Livraison des vendeurs (lot V2) : règle générale, exceptions par ville, relances. */
+  defaultCarrier: Carrier
+  cityCarriers: { city: string; carrier: Carrier }[]
+  cities: string[]
+  feeToCarrier: boolean
+  remindHours: string
+  alertHours: string
+  autoCancel: boolean
   /** Taux général affiché ; vide tant qu'il n'est pas réglé. */
   rate: string
 }
@@ -195,6 +209,8 @@ export async function getMarketSettings(): Promise<MarketSettings> {
   const v = await rpc('admin_get_settings', undefined, z.record(z.string(), z.unknown()))
   const words = v['marketplace.blocked_words']
   const rate = v['marketplace.commission_rate']
+  const byCity = v['delivery.city_carriers']
+  const cities = v['address.cities']
   return {
     openEnabled: v['marketplace.open_enabled'] !== false,
     badgeEnabled: v['marketplace.badge_enabled'] !== false,
@@ -208,6 +224,16 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     maxPhotos: n(v['marketplace.max_photos'], 10),
     invitationDays: n(v['team.invitation_days'], 7),
     blockedWords: Array.isArray(words) ? words.filter((w): w is string => typeof w === 'string') : [],
+    defaultCarrier: v['delivery.default_carrier'] === 'platform' ? 'platform' : 'seller',
+    cityCarriers:
+      byCity !== null && typeof byCity === 'object'
+        ? Object.entries(byCity).map(([city, c]) => ({ city, carrier: c === 'platform' ? 'platform' : 'seller' }))
+        : [],
+    cities: Array.isArray(cities) ? cities.filter((c): c is string => typeof c === 'string') : [],
+    feeToCarrier: v['delivery.fee_to_carrier'] !== false,
+    remindHours: n(v['orders.seller_remind_hours'], 2),
+    alertHours: n(v['orders.seller_alert_hours'], 6),
+    autoCancel: v['orders.seller_auto_cancel'] === true,
     rate: typeof rate === 'number' ? String(rate).replace('.', ',') : '',
   }
 }
@@ -219,6 +245,9 @@ function int(label: string, value: string, min: number, max: number): number {
 }
 
 export async function saveMarketSettings(s: MarketSettings): Promise<void> {
+  const remind = int('Rappel au vendeur', s.remindHours, 1, 168)
+  const alert = int('Alerte à BurkiBuy', s.alertHours, 1, 168)
+  if (remind > alert) throw new Error('Le rappel au vendeur vient avant l’alerte à BurkiBuy.')
   await run('admin_update_settings', {
     p_values: {
       'marketplace.open_enabled': s.openEnabled,
@@ -232,6 +261,12 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.max_products': int('Articles par boutique', s.maxProducts, 0, 100000),
       'marketplace.max_photos': int('Photos par article', s.maxPhotos, 1, 50),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
+      'delivery.default_carrier': s.defaultCarrier,
+      'delivery.city_carriers': Object.fromEntries(s.cityCarriers.filter((c) => c.city).map((c) => [c.city, c.carrier])),
+      'delivery.fee_to_carrier': s.feeToCarrier,
+      'orders.seller_remind_hours': remind,
+      'orders.seller_alert_hours': alert,
+      'orders.seller_auto_cancel': s.autoCancel,
       'marketplace.blocked_words': [...new Set(s.blockedWords.map((w) => w.trim()).filter(Boolean))],
     },
   })

@@ -1,3 +1,4 @@
+import { SellerParts } from './SellerParts'
 import { PrintMenu } from './PrintMenu'
 import { OrderEditDialog } from './OrderEditDialog'
 import { CHANNEL_LABELS } from './newOrderApi'
@@ -206,6 +207,12 @@ export function OrderDetailPage() {
 
       <div className="v3-order__grid">
         <div className="v3-col">
+          {(o.parts > 1 || (o.shop != null && !o.shop.is_platform)) && (
+            <Card>
+              <CardTitle icon="bag">{o.parts > 1 ? 'Vendeurs de la commande' : 'Vendeur'}</CardTitle>
+              <SellerParts id={o.id} onDone={refresh} />
+            </Card>
+          )}
           {proofs.length > 0 && (
             <Card accent={pending.length > 0 && o.can_review_proofs}>
               <CardTitle

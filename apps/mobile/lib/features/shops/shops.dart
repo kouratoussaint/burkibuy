@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/providers.dart';
+import 'seller_orders.dart';
 import '../catalog/data/catalog_repository.dart';
 import '../catalog/domain/shop_models.dart';
 
@@ -364,6 +365,24 @@ class ShopsRepository {
         'p_product_id': productId,
         'p_changes': {'status': 'published'},
       },
+    ),
+  );
+
+  Future<SellerOrders> orders() => _guard(
+    () async =>
+        SellerOrders.fromJson(await _client.rpc<Map<String, dynamic>>('my_shop_orders', params: {'p_limit': 200})),
+  );
+
+  Future<SellerOrder> order(String id) => _guard(
+    () async =>
+        SellerOrder.fromJson(await _client.rpc<Map<String, dynamic>>('my_shop_order', params: {'p_order_id': id})),
+  );
+
+  /// Étape suivante d'une commande. [payment] à la remise : « cash » (gardé par le vendeur) ou « mobile » (à BurkiBuy).
+  Future<void> orderStep(String id, String action, {String? reason, String? payment}) => _guard(
+    () => _client.rpc<dynamic>(
+      'my_shop_order_step',
+      params: {'p_order_id': id, 'p_action': action, 'p_reason': reason, 'p_payment': payment},
     ),
   );
 

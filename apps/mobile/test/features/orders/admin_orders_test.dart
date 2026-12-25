@@ -138,6 +138,7 @@ void main() {
       () => repo.list(
         status: any(named: 'status'),
         search: any(named: 'search'),
+        late: any(named: 'late'),
       ),
     ).thenAnswer(
       (_) async => (
@@ -156,6 +157,7 @@ void main() {
           }),
         ],
         counts: {'received': 1},
+        late: 0,
       ),
     );
     await pump(tester, const AdminOrdersPage());
@@ -177,6 +179,7 @@ void main() {
       () => repo.list(
         status: any(named: 'status'),
         search: any(named: 'search'),
+        late: any(named: 'late'),
       ),
     ).thenAnswer(
       (_) async => (
@@ -196,6 +199,7 @@ void main() {
             }),
         ],
         counts: {'approved': 2},
+        late: 0,
       ),
     );
     await pump(tester, const AdminOrdersPage());
