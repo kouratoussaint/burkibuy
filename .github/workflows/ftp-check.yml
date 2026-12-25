@@ -16,15 +16,28 @@ jobs:
     environment: staging
     steps:
       - run: sudo apt-get install -y -qq lftp >/dev/null
-      - name: Connexion et contenu du dossier
+      # Dépôt public : aucun nom de fichier ni chemin dans le journal, seulement des réponses oui/non.
+      - name: Connexion et dossier cible
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          TARGET: ${{ vars.FTP_TARGET_DIR || secrets.FTP_TARGET_DIR }}
-          TARGET_VAR: ${{ vars.FTP_TARGET_DIR }}
+          TARGET: ${{ secrets.FTP_TARGET_DIR }}
         run: |
-          if [ -n "$TARGET_VAR" ]; then echo "Dossier (variable) : $TARGET_VAR"; else echo "Dossier : enregistré comme secret (masqué par GitHub)"; fi
-          echo "Profondeur du chemin : $(echo "$TARGET" | tr -cd '/' | wc -c) niveau(x) de « / »"
-          lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow no; set ftp:passive-mode on; set net:timeout 20; set net:max-retries 2; pwd; cd \"$TARGET\" && echo 'DOSSIER TROUVÉ' && cls -1a --sort=name; bye" 2>&1 \
-            | sed "s#$TARGET#<dossier cible>#g" | head -80
+          yn() { if "$@" >/dev/null 2>&1; then echo oui; else echo non; fi; }
+          ftp() { timeout 90 lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow no; set ftp:passive-mode on; set net:timeout 20; set net:max-retries 2; set cmd:fail-exit yes; $1; bye"; }
+          there() { ftp "cd \"$1\""; }
+          has() { ftp "cls -1a \"$1\"" 2>/dev/null | sed 's#/$##; s#.*/##' | grep -qx "$2"; }
+          dir="/$(echo "$TARGET" | sed 's#^/*##; s#/*$##')/"
+          echo "Commence par « / » : $(yn grep -q '^/' <<<"$TARGET")"
+          echo "Finit par « / » : $(yn grep -q '/$' <<<"$TARGET")"
+          echo "Finit par le dossier « app » : $(yn grep -q '/app/$' <<<"$dir")"
+          echo "Connexion : $(yn ftp 'cls -1')"
+          echo "Dossier cible présent : $(yn there "$dir")"
+          echo "Dossier parent présent : $(yn there "$(dirname "$dir")")"
+          echo "Le parent est la racine du site WordPress : $(yn has "$(dirname "$dir")" wp-config.php)"
+          echo "Racine FTP = racine du site WordPress : $(yn has / wp-config.php)"
+          echo "public_html à la racine FTP : $(yn has / public_html)"
+          echo "WordPress dans public_html : $(yn has /public_html wp-config.php)"
+          echo "WordPress dans domains/burkibuy.com/public_html : $(yn has /domains/burkibuy.com/public_html wp-config.php)"
+          echo "Dossier app déjà dans public_html : $(yn there /public_html/app)"
