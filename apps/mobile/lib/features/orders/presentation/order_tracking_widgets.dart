@@ -49,7 +49,7 @@ class OrderEtaBanner extends StatelessWidget {
         ? 'Le livreur vous appelle à l\'approche. Gardez votre téléphone à portée de main.'
         : order.deliveryDate != null
         ? 'Date fixée par la boutique, avant 18:00.'
-        : 'Délai habituel pour votre ville : ${order.leadHours ?? 24} h après la confirmation.';
+        : 'Délai habituel : ${order.leadHours ?? 24} h après la confirmation.';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(14)),
@@ -130,7 +130,7 @@ class OrderTimeline extends StatelessWidget {
                             border: Border.all(color: i <= current ? Colors.transparent : MmColors.border, width: 2),
                           ),
                           child: i < current
-                              ? const Icon(Icons.check, size: 14, color: MmColors.ink)
+                              ? const Icon(Icons.check, size: 14, color: MmColors.onPrimary)
                               : i == current
                               ? const Center(child: CircleAvatar(radius: 4, backgroundColor: MmColors.onPrimary))
                               : null,

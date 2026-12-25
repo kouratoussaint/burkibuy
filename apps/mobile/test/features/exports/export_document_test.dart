@@ -30,7 +30,7 @@ Map<String, dynamic> _receiptJson({bool voided = false}) => {
   'void_reason': voided ? 'Doublon' : null,
   'received_by': 'Moussa Koura',
   'order': {
-    'number': 'MM-000131',
+    'number': 'BB-000131',
     'created_at': '2026-12-16T13:50:00Z',
     'fulfillment': 'delivery',
     'items_total_fcfa': 8000,
@@ -51,9 +51,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('ligne de total sur les montants, aucune sur une liste vide', () {
-    expect(_spec([(n: 'MM-1', total: 9000, paid: 6000), (n: 'MM-2', total: 5500, paid: 0)]).data(), [
-      ['MM-1', 9000, 6000],
-      ['MM-2', 5500, 0],
+    expect(_spec([(n: 'BB-1', total: 9000, paid: 6000), (n: 'BB-2', total: 5500, paid: 0)]).data(), [
+      ['BB-1', 9000, 6000],
+      ['BB-2', 5500, 0],
       ['Total', 14500, 6000],
     ]);
     expect(_spec([]).data(), isEmpty);
@@ -88,7 +88,7 @@ void main() {
   test('reçu PDF et liste PDF fabriqués (logo et polices de l’application)', () async {
     final pdf = await buildReceiptPdf(Receipt.fromJson(_receiptJson(voided: true)));
     expect(String.fromCharCodes(pdf.take(4)), '%PDF');
-    final table = await buildTablePdf(_spec([(n: 'MM-1', total: 9000, paid: 6000)]));
+    final table = await buildTablePdf(_spec([(n: 'BB-1', total: 9000, paid: 6000)]));
     expect(String.fromCharCodes(table.take(4)), '%PDF');
   });
 }

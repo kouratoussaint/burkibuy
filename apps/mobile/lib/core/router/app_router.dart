@@ -42,6 +42,7 @@ import '../../features/orders/presentation/admin/admin_orders_page.dart';
 import '../../features/orders/presentation/admin/print_pages.dart';
 import '../../features/orders/data/print_docs.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/order_group_page.dart';
 import '../../features/orders/presentation/checkout_page.dart';
 import '../../features/cart/presentation/cart_page.dart';
 import '../../features/pricing/presentation/admin_pricing_page.dart';
@@ -351,6 +352,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminHomeBannersPage.route, builder: (_, _) => const AdminHomeBannersPage()),
       GoRoute(path: AdminPromotionsPage.route, builder: (_, _) => const AdminPromotionsPage()),
       GoRoute(path: NotificationPreferencesPage.route, builder: (_, _) => const NotificationPreferencesPage()),
+      GoRoute(
+        path: OrderGroupPage.route,
+        builder: (_, state) => OrderGroupPage(orderId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: OrderDetailPage.route,
         builder: (_, state) => OrderDetailPage(orderId: state.pathParameters['id']!),

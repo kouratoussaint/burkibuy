@@ -128,7 +128,7 @@ class ShopRepository {
       'delivery.default_lead_hours',
     ]);
     var byCity = <String, int>{};
-    var fallback = 48;
+    var fallback = 24;
     for (final r in rows) {
       final v = r['value'];
       if (r['key'] == 'delivery.lead_hours' && v is Map) {

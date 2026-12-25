@@ -767,8 +767,13 @@ List<ShopProduct> similarProducts(ShopProduct p, List<ShopProduct> all, {DateTim
 }
 
 /// Arrivée estimée : maintenant + délai de la ville (heures), arrondi au jour.
-DateTime estimatedArrival(String? city, Map<String, int> byCity, int fallback, {DateTime? now}) {
+///
+/// Le délai de la ville vaut quand la boutique y est aussi ([shopCity]) ; sinon, le délai général (B35).
+DateTime estimatedArrival(String? city, Map<String, int> byCity, int fallback, {String? shopCity, DateTime? now}) {
   final at = now ?? DateTime.now();
-  final key = byCity.keys.where((k) => k.toLowerCase() == (city ?? '').trim().toLowerCase()).firstOrNull;
+  final to = (city ?? '').trim().toLowerCase();
+  final key = shopCity != null && shopCity.trim().toLowerCase() != to
+      ? null
+      : byCity.keys.where((k) => k.toLowerCase() == to).firstOrNull;
   return at.add(Duration(hours: key == null ? fallback : byCity[key]!));
 }

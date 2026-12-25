@@ -56,7 +56,7 @@ class ShopSettings {
       cancel: statuses.contains('approved')
           ? CancelRule.approved
           : (statuses.contains('received') ? CancelRule.received : CancelRule.none),
-      prefix: v['orders.number_prefix'] as String? ?? 'MM-',
+      prefix: v['orders.number_prefix'] as String? ?? 'BB-',
       digits: (v['orders.number_digits'] as num? ?? 6).toInt(),
       cities: (v['address.cities'] as List?)?.cast<String>() ?? const [],
       display: ShopDisplay.fromSettings(v),

@@ -1,7 +1,7 @@
 -- Lot V2 : une commande par vendeur, étapes et encaissement du vendeur, relances, droits (B32 à B37).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(82);
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
@@ -92,6 +92,7 @@ select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'confirm') ->> '
 reset role;
 select is((select reserved from public.product_stock where product_id = pg_temp.prod('Robe')), 1, 'stock réservé');
 set local role authenticated;
+select throws_ok($$select public.close_my_shop(pg_temp.shop('c1'), 'FERMER')$$, '22023', 'Terminez d''abord vos commandes en cours.', 'pas de fermeture avec une commande en cours');
 select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'ready') ->> 'status', 'ready', 'prête');
 reset role;
 select is((select on_hand from public.product_stock where product_id = pg_temp.prod('Robe')), 7, 'stock sorti');
@@ -99,6 +100,8 @@ set local role authenticated;
 select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'depart') ->> 'status', 'out_for_delivery', 'en route');
 select pg_temp.as_user('c3');
 select is(public.get_order(pg_temp.ord('BB-000001-2')) #>> '{courier,phone}', '+22670000001', 'client : appeler le vendeur pendant la livraison');
+select is(public.get_order(pg_temp.ord('BB-000001-1')) -> 'can_request_change', 'false'::jsonb, 'client : pas de demande de modification chez un vendeur');
+select throws_ok($$select public.request_order_change(pg_temp.ord('BB-000001-1'), 'Autre taille')$$, '22023', NULL, 'demande de modification refusée');
 select is(public.get_order(pg_temp.ord('BB-000001-1')) -> 'courier', 'null'::jsonb, 'client : pas de numéro avant le départ');
 select pg_temp.as_user('c1');
 select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'absent', 'Client absent') ->> 'status', 'delivery_failed', 'client absent');

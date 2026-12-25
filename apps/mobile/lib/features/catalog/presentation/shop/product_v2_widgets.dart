@@ -304,7 +304,10 @@ class _BackInStockButtonState extends ConsumerState<BackInStockButton> {
 
 /// Livraison estimée pour la ville de l'adresse par défaut (délais réglés par la boutique).
 class DeliveryEstimateRow extends ConsumerWidget {
-  const DeliveryEstimateRow({super.key, this.now});
+  const DeliveryEstimateRow({super.key, this.seller, this.now});
+
+  /// Vendeur de l'article ; vide pour un article de BurkiBuy.
+  final ShopSeller? seller;
 
   final DateTime? now;
 
@@ -315,15 +318,20 @@ class DeliveryEstimateRow extends ConsumerWidget {
     final lead = ref.watch(deliveryLeadProvider).value;
     final at = now ?? DateTime.now();
     final title = lead == null
-        ? 'Livraison ou retrait à la boutique'
+        ? 'Livraison selon votre ville'
         : city == null
         ? 'Livré en ${_hours(lead.byCity.values.isEmpty ? lead.fallback : lead.byCity.values.reduce((a, b) => a < b ? a : b))} à ${_hours(lead.fallback)}'
-        : 'Livré ${friendlyDay(estimatedArrival(city, lead.byCity, lead.fallback, now: at), now: at)} à $city';
+        : 'Livré ${friendlyDay(
+            estimatedArrival(city, lead.byCity, lead.fallback, shopCity: seller?.city, now: at),
+            now: at,
+          )} à $city';
     return _Row(
       icon: Icons.local_shipping_outlined,
       color: MmColors.successInk,
       title: title,
-      subtitle: 'Frais selon votre ville, affichés avant de confirmer · ou retrait gratuit à la boutique',
+      subtitle:
+          'Frais selon votre ville, affichés avant de confirmer'
+          '${seller == null || seller!.isPlatform || seller!.pickup ? ' · ou retrait gratuit à la boutique' : ''}',
     );
   }
 

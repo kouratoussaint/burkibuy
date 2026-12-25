@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
+import 'order_shop.dart';
 
 enum Fulfillment {
   delivery('delivery', 'Livraison'),
@@ -292,6 +293,13 @@ class OrderDetail {
     this.loyaltyDiscountFcfa = 0,
     this.loyaltyEarned,
     this.loyaltyPending,
+    this.shop = OrderShop.burkibuy,
+    this.sellerDelivers = false,
+    this.groupNumber,
+    this.part = 1,
+    this.parts = 1,
+    this.late = false,
+    this.remindedAt,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -299,6 +307,13 @@ class OrderDetail {
     final eta = j['estimated_delivery_at'];
     final place = j['pickup_place'];
     return OrderDetail(
+      shop: OrderShop.parse(j['shop']),
+      sellerDelivers: j['handed_by'] == 'seller',
+      groupNumber: j['group_number'] as String?,
+      part: (j['part'] as num?)?.toInt() ?? 1,
+      parts: (j['parts'] as num?)?.toInt() ?? 1,
+      late: j['late'] as bool? ?? false,
+      remindedAt: j['reminded_at'] == null ? null : DateTime.parse(j['reminded_at'] as String).toLocal(),
       id: j['id'] as String,
       number: j['number'] as String,
       status: j['status'] as String,
@@ -364,6 +379,19 @@ class OrderDetail {
 
   final String id;
   final String number;
+
+  /// Vendeur de cette partie ; il livre lui-même si [sellerDelivers].
+  final OrderShop shop;
+  final bool sellerDelivers;
+
+  /// Numéro commun à toutes les parties ; [part] sur [parts].
+  final String? groupNumber;
+  final int part;
+  final int parts;
+
+  /// Vendeur sans réponse depuis trop longtemps, et dernier rappel envoyé.
+  final bool late;
+  final DateTime? remindedAt;
   final String status;
   final Fulfillment fulfillment;
 
@@ -421,7 +449,37 @@ class OrderDetail {
   final List<ChangeRequestView> changeRequests;
 }
 
-typedef PlacedOrder = ({String id, String number, int totalFcfa, bool replayed});
+/// [parts] : nombre de vendeurs, donc de parties à suivre.
+typedef PlacedOrder = ({String id, String number, int totalFcfa, bool replayed, int parts});
+
+/// Une commande du client et ses parties, une par vendeur.
+class OrderGroup {
+  const OrderGroup({
+    required this.number,
+    required this.totalFcfa,
+    required this.balanceFcfa,
+    required this.parts,
+    this.proofPending = false,
+  });
+
+  factory OrderGroup.fromJson(Map<String, dynamic> j) => OrderGroup(
+    number: j['number'] as String,
+    totalFcfa: (j['total_fcfa'] as num).toInt(),
+    balanceFcfa: (j['balance_fcfa'] as num).toInt(),
+    proofPending: j['proof_pending'] as bool? ?? false,
+    parts: [for (final p in (j['parts'] as List).cast<Map<String, dynamic>>()) OrderDetail.fromJson(p)],
+  );
+
+  final String number;
+
+  /// Total et reste à payer, sans les parties annulées.
+  final int totalFcfa;
+  final int balanceFcfa;
+
+  /// Une capture de paiement attend sa vérification.
+  final bool proofPending;
+  final List<OrderDetail> parts;
+}
 
 class OrderSummary {
   const OrderSummary({
@@ -439,6 +497,9 @@ class OrderSummary {
     this.reviewed = false,
     this.city,
     this.lastMessage,
+    this.shopName,
+    this.part = 1,
+    this.parts = 1,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> j) => OrderSummary(
@@ -448,6 +509,9 @@ class OrderSummary {
     reviewed: j['reviewed'] as bool? ?? false,
     city: j['city'] as String?,
     lastMessage: j['last_message'] as String?,
+    shopName: j['shop_name'] as String?,
+    part: (j['part'] as num?)?.toInt() ?? 1,
+    parts: (j['parts'] as num?)?.toInt() ?? 1,
     id: j['id'] as String,
     number: j['number'] as String,
     status: j['status'] as String,
@@ -482,6 +546,11 @@ class OrderSummary {
 
   /// Message de l'équipe pour l'étape en cours.
   final String? lastMessage;
+
+  /// Vendeur ; vide pour une vente de BurkiBuy. [part] sur [parts] quand la commande vient de plusieurs vendeurs.
+  final String? shopName;
+  final int part;
+  final int parts;
 
   int get balanceFcfa => status == 'cancelled' ? 0 : (totalFcfa - paidFcfa).clamp(0, totalFcfa);
 }
@@ -531,17 +600,20 @@ class OrdersRepository {
     int? expectedTotalFcfa,
     String? promoCode,
     Map<String, dynamic>? loyalty,
+    Map<String, Fulfillment>? modes,
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'place_order',
       params: {
         'p_idempotency_key': idempotencyKey,
         'p_fulfillment': fulfillment.code,
-        'p_address_id': fulfillment == Fulfillment.delivery ? addressId : null,
+        'p_address_id': addressId,
         'p_note': note,
         'p_expected_total_fcfa': expectedTotalFcfa,
         'p_promo_code': ?promoCode,
         'p_loyalty': ?loyalty,
+        // Remise choisie vendeur par vendeur, quand elle n'est pas la même pour tous.
+        if (modes != null) 'p_modes': {for (final e in modes.entries) e.key: e.value.code},
       },
     );
     return (
@@ -549,6 +621,7 @@ class OrdersRepository {
       number: r['number'] as String,
       totalFcfa: (r['total_fcfa'] as num).toInt(),
       replayed: r['replayed'] as bool? ?? false,
+      parts: (r['parts'] as num?)?.toInt() ?? 1,
     );
   });
 
@@ -560,6 +633,12 @@ class OrdersRepository {
 
   Future<OrderDetail> detail(String id) => _guard(
     () async => OrderDetail.fromJson(await _client.rpc<Map<String, dynamic>>('get_order', params: {'p_order_id': id})),
+  );
+
+  /// Toutes les parties de la commande à laquelle appartient [id].
+  Future<OrderGroup> group(String id) => _guard(
+    () async =>
+        OrderGroup.fromJson(await _client.rpc<Map<String, dynamic>>('my_order_group', params: {'p_order_id': id})),
   );
 
   Future<void> cancel(String id, {String? reason}) =>

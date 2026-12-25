@@ -22,7 +22,7 @@ Map<String, dynamic> _detail({
   'can_review_proofs': proofs.isNotEmpty,
   'quick_messages': ['Votre article part en impression, il sera prêt demain matin.'],
   'id': 'o1',
-  'number': 'MM-000001',
+  'number': 'BB-000001',
   'status': status,
   'fulfillment': 'pickup',
   'address': null,
@@ -144,7 +144,7 @@ void main() {
         items: [
           AdminOrderRow.fromJson({
             'id': 'o1',
-            'number': 'MM-000001',
+            'number': 'BB-000001',
             'status': 'received',
             'fulfillment': 'delivery',
             'total_fcfa': 8812,
@@ -159,7 +159,7 @@ void main() {
       ),
     );
     await pump(tester, const AdminOrdersPage());
-    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('BB-000001'), findsOneWidget);
     expect(find.text('Awa Zongo'), findsOneWidget);
     expect(find.text('Demande de modification en attente'), findsOneWidget);
     expect(find.text('Toutes (1)'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
           for (final id in ['o1', 'o2'])
             AdminOrderRow.fromJson({
               'id': id,
-              'number': 'MM-00000${id.substring(1)}',
+              'number': 'BB-00000${id.substring(1)}',
               'status': 'approved',
               'fulfillment': 'delivery',
               'total_fcfa': 8812,

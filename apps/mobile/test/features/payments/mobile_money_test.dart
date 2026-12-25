@@ -74,7 +74,7 @@ void main() {
         child: const MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: MobileMoneyPayment(orderId: 'o1', amountFcfa: 6000, orderNumber: 'MM-000001'),
+              child: MobileMoneyPayment(orderId: 'o1', amountFcfa: 6000, orderNumber: 'BB-000001'),
             ),
           ),
         ),
@@ -118,7 +118,7 @@ void main() {
         child: const MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: MobileMoneyPayment(orderId: 'o1', amountFcfa: 6000, orderNumber: 'MM-000001'),
+              child: MobileMoneyPayment(orderId: 'o1', amountFcfa: 6000, orderNumber: 'BB-000001'),
             ),
           ),
         ),
@@ -134,7 +134,7 @@ void main() {
     final pending = PendingProof(
       id: 'p1',
       orderId: 'o1',
-      number: 'MM-000001',
+      number: 'BB-000001',
       method: 'orange_money',
       amountFcfa: 6000,
       customer: 'Awa Zongo',
@@ -158,7 +158,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('BB-000001'), findsOneWidget);
     expect(find.text('Awa Zongo'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('validate-p1')));
     await tester.pumpAndSettle();
@@ -182,7 +182,7 @@ void main() {
             PendingProof.fromJson({
               'id': 'p2',
               'order_id': 'o2',
-              'number': 'MM-000002',
+              'number': 'BB-000002',
               'method': 'moov_money',
               'amount_fcfa': 8000,
               'customer': 'Zongo Awa',
@@ -197,7 +197,7 @@ void main() {
             PendingProof.fromJson({
               'id': 'p3',
               'order_id': 'o3',
-              'number': 'MM-000003',
+              'number': 'BB-000003',
               'method': 'orange_money',
               'amount_fcfa': 5000,
               'customer': 'Sawadogo Issa',
@@ -229,7 +229,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Toutes (2)'), findsOneWidget);
     expect(find.text('Zongo Awa'), findsOneWidget);
-    expect(find.text('MM-000002'), findsOneWidget);
+    expect(find.text('BB-000002'), findsOneWidget);
     expect(find.text('Envoyée le 18/12/2026 à 09:05'), findsOneWidget);
     expect(find.textContaining('Validée le 18/12/2026 à 10:30 par Ouédraogo Ali · reçu REC-000009'), findsOneWidget);
     expect(find.textContaining('Montant illisible'), findsOneWidget);

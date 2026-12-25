@@ -24,7 +24,7 @@ void main() {
     when(() => repo.order('o1')).thenAnswer(
       (_) async => {
         'id': 'o1',
-        'number': 'MM-000131',
+        'number': 'BB-000131',
         'status': 'approved',
         'fulfillment': 'delivery',
         'city': 'Ouagadougou',
@@ -43,7 +43,7 @@ void main() {
         ],
         child: const MaterialApp(
           home: Scaffold(
-            body: PeekLinks(customerName: 'Zongo Awa', orderId: 'o1', orderNumber: 'MM-000131'),
+            body: PeekLinks(customerName: 'Zongo Awa', orderId: 'o1', orderNumber: 'BB-000131'),
           ),
         ),
       ),
@@ -58,7 +58,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('peek-order-o1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('panel-customer')), findsNothing);
-    expect(find.text('Commande MM-000131'), findsOneWidget);
+    expect(find.text('Commande BB-000131'), findsOneWidget);
     expect(find.text('Ouvrir la commande'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('peek-order-o1')));
     await tester.pumpAndSettle();

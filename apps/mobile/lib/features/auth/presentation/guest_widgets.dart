@@ -292,7 +292,7 @@ class _FindOrderPageState extends ConsumerState<FindOrderPage> {
               MmTextField(
                 key: const ValueKey('find-number'),
                 label: 'Numéro de commande',
-                hint: 'MM-000136',
+                hint: 'BB-000136',
                 controller: _number,
                 icon: Icons.receipt_long_outlined,
               ),

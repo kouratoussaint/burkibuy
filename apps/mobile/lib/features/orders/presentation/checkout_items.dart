@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_banner.dart';
-import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../cart/data/cart_repository.dart';
@@ -11,17 +10,17 @@ import '../../cart/presentation/item_edit_sheet.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
-import '../../pricing/data/pricing_repository.dart' show fcfa;
+import 'order_parts.dart' show mmF;
 import '../../pricing/presentation/quote_widgets.dart' show QuantityStepper;
 
 /// Articles modifiables sur l'écran « Valider la commande » (maquettes VC, validées le 17/12/2026) : retirer
 /// (avec « Annuler »), changer la quantité, la couleur ou la taille. Chaque changement modifie le panier ; les prix
 /// viennent du serveur.
 class CheckoutItems extends ConsumerStatefulWidget {
-  const CheckoutItems({required this.cart, required this.onAddMore, super.key});
+  const CheckoutItems({required this.items, super.key});
 
-  final Cart cart;
-  final VoidCallback onAddMore;
+  /// Articles d'un même vendeur.
+  final List<CartItem> items;
 
   @override
   ConsumerState<CheckoutItems> createState() => _CheckoutItemsState();
@@ -84,13 +83,11 @@ class _CheckoutItemsState extends ConsumerState<CheckoutItems> {
 
   @override
   Widget build(BuildContext context) {
-    final count = widget.cart.items.fold<int>(0, (n, i) => n + i.quantity);
     final catalog = ref.watch(shopCatalogProvider).value;
-    return MmTile(
-      title: 'Articles ($count)',
-      icon: Icons.shopping_bag_outlined,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in widget.cart.items)
+        for (final item in widget.items)
           _ItemRow(
             key: ValueKey('checkout-item-${item.id}'),
             item: item,
@@ -105,16 +102,6 @@ class _CheckoutItemsState extends ConsumerState<CheckoutItems> {
                   .update(item.id, lines: [(variantId: item.lines.single.variantId, quantity: q)]),
             ),
           ),
-        const Divider(height: 1),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const ValueKey('checkout-add-more'),
-            onPressed: widget.onAddMore,
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter d’autres articles'),
-          ),
-        ),
       ],
     );
   }
@@ -226,7 +213,7 @@ class _ItemRow extends ConsumerWidget {
                               TextSpan(
                                 children: [
                                   TextSpan(
-                                    text: fcfa(q.totalFcfa),
+                                    text: mmF(q.totalFcfa),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       color: old != null ? MmColors.discount : MmColors.ink,
@@ -234,7 +221,7 @@ class _ItemRow extends ConsumerWidget {
                                   ),
                                   if (old != null)
                                     TextSpan(
-                                      text: '  ${fcfa(old)}',
+                                      text: '  ${mmF(old)}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: MmColors.inkMuted,

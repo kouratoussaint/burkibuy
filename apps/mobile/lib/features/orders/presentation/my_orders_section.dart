@@ -10,6 +10,7 @@ import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
 import 'order_detail_page.dart';
+import 'order_group_page.dart';
 import '../../cart/presentation/cart_page.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -199,7 +200,7 @@ class MyOrderCard extends ConsumerWidget {
       _ when o.paidFcfa > 0 => ('Reste ${fcfa(o.balanceFcfa)}', const Color(0xFF9A3412)),
       _ => (o.fulfillment == Fulfillment.pickup ? 'À payer au retrait' : 'À payer à la livraison', MmColors.inkMuted),
     };
-    void open() => context.push(OrderDetailPage.routeFor(o.id));
+    void open() => context.push(o.parts > 1 ? OrderGroupPage.routeFor(o.id) : OrderDetailPage.routeFor(o.id));
     final actions = <(String, IconData, bool, VoidCallback)>[
       if (!done && o.status != 'cancelled') ('Suivre', Icons.local_shipping_outlined, true, open),
       if (!done && o.status != 'cancelled' && o.balanceFcfa > 0 && !o.proofPending)
@@ -233,6 +234,12 @@ class MyOrderCard extends ConsumerWidget {
                           MmStatusPill(label: orderStatusLabel(o.status), kind: _pill(o.status)),
                         ],
                       ),
+                      if (o.shopName != null || o.parts > 1)
+                        Text(
+                          '${o.shopName ?? 'BurkiBuy'}${o.parts > 1 ? ', partie ${o.part} sur ${o.parts}' : ''}',
+                          key: ValueKey('order-shop-${o.id}'),
+                          style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                        ),
                       // Message de la boutique pour l'étape en cours (maquette V5-Commandes-message).
                       if (o.lastMessage case final m?)
                         Padding(

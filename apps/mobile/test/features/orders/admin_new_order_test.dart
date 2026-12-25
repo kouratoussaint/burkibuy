@@ -25,7 +25,7 @@ void main() {
   setUp(() {
     repo = _Repo();
     when(() => repo.quoteLine(any(), any(), any())).thenAnswer((i) async => 5000 * (i.positionalArguments[2] as int));
-    when(() => repo.createOrder(any())).thenAnswer((_) async => (id: 'o1', number: 'MM-000009'));
+    when(() => repo.createOrder(any())).thenAnswer((_) async => (id: 'o1', number: 'BB-000009'));
   });
   tearDown(MmToast.hide);
 
@@ -154,7 +154,7 @@ void main() {
     when(() => repo.detail('o1')).thenAnswer(
       (_) async => AdminOrderDetail.fromJson({
         'id': 'o1',
-        'number': 'MM-000001',
+        'number': 'BB-000001',
         'status': 'approved',
         'fulfillment': 'pickup',
         'address': null,

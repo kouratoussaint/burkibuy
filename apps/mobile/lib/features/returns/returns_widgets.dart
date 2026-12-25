@@ -510,6 +510,6 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
 /// « 6 h à Ouagadougou, 24 h dans les autres villes » à partir des délais réglés dans la console.
 String deliveryHelpText(({Map<String, int> byCity, int fallback})? lead) {
   if (lead == null) return 'Délais selon la ville, affichés avant de confirmer';
-  final cities = [for (final e in lead.byCity.entries) '${e.value} h à ${e.key}'];
-  return [...cities, '${lead.fallback} h ${cities.isEmpty ? 'partout' : 'dans les autres villes'}'].join(', ');
+  final cities = [for (final e in lead.byCity.entries) '${e.value} h si la boutique et vous êtes à ${e.key}'];
+  return [...cities, '${lead.fallback} h ${cities.isEmpty ? 'partout' : 'dans les autres cas'}'].join(', ');
 }

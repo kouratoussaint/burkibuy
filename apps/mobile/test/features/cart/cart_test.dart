@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show deliveryFeeProvider;
+import 'package:burkibuy/features/profile/data/profile_repository.dart' show Address;
+import 'package:burkibuy/features/profile/presentation/profile_providers.dart' show addressesProvider;
 import 'package:burkibuy/features/catalog/data/shop_repository.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart'
     show PillButton, catalogImageLoaderProvider;
@@ -83,7 +86,7 @@ final _cartJson = <String, dynamic>{
   'complete': false,
 };
 
-String _plain(String s) => s.replaceAll(' ', ' ');
+String _plain(String s) => s.replaceAll(RegExp(r'[\u00A0\u202F]'), ' ');
 
 void main() {
   late _Repo repo;
@@ -103,7 +106,7 @@ void main() {
   });
   tearDown(MmToast.hide);
 
-  Future<void> pump(WidgetTester tester, Cart cart) async {
+  Future<void> pump(WidgetTester tester, Cart cart, {List<Address> addresses = const []}) async {
     when(() => repo.get()).thenAnswer((_) async => cart);
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2;
@@ -114,6 +117,9 @@ void main() {
           cartRepositoryProvider.overrideWithValue(repo),
           shopCatalogProvider.overrideWith(_Catalog.new),
           shopRepositoryProvider.overrideWithValue(shop),
+          addressesProvider.overrideWith((ref) async => addresses),
+          deliveryLeadProvider.overrideWith((ref) async => (byCity: const {'Ouagadougou': 6}, fallback: 24)),
+          deliveryFeeProvider.overrideWith((ref, city) async => 1000),
           catalogImageLoaderProvider.overrideWithValue(
             (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
           ),
@@ -146,9 +152,8 @@ void main() {
     expect(find.text('Variante indisponible pour cet article.'), findsOneWidget);
     expect(find.text(sampleTariffMessage), findsOneWidget, reason: 'signalé une seule fois');
     final texts = tester.widgetList<Text>(find.byType(Text)).map((t) => _plain(t.data ?? '')).toList();
-    expect(texts.where((t) => t == '6 812 FCFA').length, greaterThanOrEqualTo(2));
-    final order = tester.widget<PillButton>(find.byType(PillButton));
-    expect(order.label, startsWith('Commander'));
+    expect(texts.where((t) => t.contains('6 812 F')).length, greaterThanOrEqualTo(2));
+    final order = tester.widget<FilledButton>(find.byKey(const ValueKey('cart-order')));
     expect(order.onPressed, isNull, reason: 'une ligne non chiffrée bloque la commande');
   });
 
@@ -173,6 +178,39 @@ void main() {
     await tester.tap(find.byTooltip('Retirer du panier').first);
     await tester.pumpAndSettle();
     verify(() => repo.remove('i1')).called(1);
+  });
+
+  testWidgets('deux vendeurs : une carte et une livraison chacun, total commun', (tester) async {
+    Map<String, dynamic> item(String id, String name, int price, Map<String, dynamic> shop) => {
+      'id': id,
+      'product_id': 'p-$id',
+      'product_name': name,
+      'title': name,
+      'lines': [
+        {'variant_id': 'v$id', 'quantity': 1},
+      ],
+      'quote': {..._quote(price), 'rule_set': null},
+      'shop': shop,
+    };
+    await pump(
+      tester,
+      Cart.fromJson({
+        'items': [
+          item('1', 'Bouilloire', 12500, {'id': 's1', 'name': 'Faso Électro', 'city': 'Ouagadougou', 'verified': true}),
+          item('2', 'Robe', 18000, {'id': 's2', 'name': 'Awa Mode', 'city': 'Bobo-Dioulasso'}),
+        ],
+        'total_fcfa': 30500,
+        'is_sample': false,
+        'complete': true,
+      }),
+      addresses: const [Address(id: 'a', label: 'Maison', city: 'Ouagadougou', isDefault: true)],
+    );
+    expect(find.textContaining('2 articles chez 2 vendeurs'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('cart-s2')), matching: find.text('Robe')), findsOneWidget);
+    expect(find.text('Vérifiée'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Livré .+ à Ouagadougou$')), findsNWidgets(2));
+    expect(find.textContaining('2 livraisons'), findsWidgets);
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('cart-total'))).data!), '32 500 F');
   });
 
   testWidgets('article de la boutique : quantité, économie des promotions, barre de commande', (tester) async {
@@ -202,7 +240,9 @@ void main() {
     expect(find.text('Panier (1)'), findsOneWidget);
     expect(find.text('Blanc · M'), findsOneWidget);
     expect(find.textContaining('Vous économisez'), findsOneWidget);
-    expect(find.text('Commander (1)'), findsOneWidget);
+    expect(find.text('BurkiBuy'), findsOneWidget, reason: 'vendeur');
+    expect(find.text('Livraison selon votre ville'), findsOneWidget, reason: 'aucune adresse');
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('cart-total'))).data!), '4 000 F');
     await tester.tap(find.byTooltip('Augmenter la quantité'));
     await tester.pumpAndSettle();
     verify(() => repo.update('i9', lines: [(variantId: 'v1', quantity: 2)])).called(1);

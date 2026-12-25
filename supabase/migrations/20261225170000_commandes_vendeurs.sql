@@ -677,7 +677,7 @@ begin
 
   -- Le vendeur est prévenu de ses commandes ; l'équipe l'est pour celles de BurkiBuy, puis en cas de retard.
   if not private.is_platform_shop(v_order.shop_id) then
-    if v_shop.owner_id is distinct from new.actor_id then
+    if v_shop.owner_id is not null and v_shop.owner_id is distinct from new.actor_id then
       if new.to_status = 'received' and new.from_status is null then
         perform private.notify(v_shop.owner_id, 'shop.order_received', v_vars || jsonb_build_object('boutique', v_shop.name),
           jsonb_build_object('route', '/ma-boutique/commandes/' || v_order.id, 'order_id', v_order.id));
@@ -838,8 +838,9 @@ as $$
                                'verified', s.verified_at is not null, 'is_platform', s.is_platform),
     'handed_by', o.handed_by, 'group_id', o.group_id, 'group_number', coalesce(o.group_number, o.number), 'part', o.part, 'parts', o.parts,
     'late', private.order_is_late(o), 'reminded_at', o.reminded_at)
+    -- Une demande de modification s'adresse à l'équipe : le vendeur d'une boutique ne la reçoit pas.
     || case when s.is_platform then '{}'::jsonb
-            else jsonb_build_object('pickup_place', to_jsonb(concat_ws(', ', 'Chez ' || s.name, s.district, s.city))) end
+            else jsonb_build_object('can_request_change', false, 'pickup_place', to_jsonb(concat_ws(', ', 'Chez ' || s.name, s.district, s.city))) end
     -- Le vendeur livre lui-même : le client peut l'appeler pendant la livraison.
     || case when o.handed_by = 'seller' and o.status = 'out_for_delivery'
             then jsonb_build_object('courier', jsonb_build_object('first_name', s.name, 'phone', v.whatsapp_e164)) else '{}'::jsonb end
@@ -903,6 +904,71 @@ begin
   end if;
   return private.get_order_fi(p_order_id) || coalesce(private.order_loyalty(p_order_id), '{}')
     || coalesce(private.order_shop_info(p_order_id), '{}');
+end;
+$$;
+
+create or replace function public.request_order_change(p_order_id uuid, p_message text, p_order_item_id uuid DEFAULT NULL::uuid, p_propose_latest_version boolean DEFAULT false)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_uid uuid := auth.uid();
+  v_order public.orders;
+  v_item public.order_items;
+  v_version uuid;
+  v_lines jsonb;
+  v_quote jsonb;
+  v_id uuid;
+begin
+  select * into v_order from public.orders where id = p_order_id and owner_id = v_uid for update;
+  if not found then
+    raise exception 'Commande introuvable.' using errcode = 'P0002';
+  end if;
+  if not private.is_platform_shop(v_order.shop_id) then
+    raise exception 'Cette commande vient d''un vendeur : écrivez à BurkiBuy pour la modifier.' using errcode = '22023';
+  end if;
+  if not private.order_status_allowed('orders.change_request_statuses', v_order.status) then
+    raise exception 'La commande est déjà en fabrication : contactez la boutique.' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.change_requests where order_id = p_order_id and status = 'pending') then
+    raise exception 'Une demande est déjà en attente pour cette commande.' using errcode = '22023';
+  end if;
+  if char_length(trim(coalesce(p_message, ''))) not between 3 and 1000 then
+    raise exception 'Décrivez la modification souhaitée (3 à 1 000 caractères).' using errcode = '22023';
+  end if;
+  if p_order_item_id is not null then
+    select * into v_item from public.order_items where id = p_order_item_id and order_id = p_order_id;
+    if not found then
+      raise exception 'Article introuvable dans cette commande.' using errcode = 'P0002';
+    end if;
+  end if;
+
+  if coalesce(p_propose_latest_version, false) then
+    if v_item.creation_version_id is null then
+      raise exception 'Choisissez un article personnalisé pour proposer une nouvelle version.' using errcode = '22023';
+    end if;
+    select c.current_version_id into v_version
+    from public.creation_versions cv join public.creations c on c.id = cv.creation_id
+    where cv.id = v_item.creation_version_id and c.owner_id = v_uid;
+    if v_version is null or v_version = v_item.creation_version_id then
+      raise exception 'Enregistrez d''abord une nouvelle version de la création.' using errcode = '22023';
+    end if;
+    select jsonb_agg(jsonb_build_object('variant_id', l.variant_id, 'quantity', l.quantity)) into v_lines
+    from public.order_item_lines l where l.order_item_id = v_item.id;
+    v_quote := public.compute_quote(v_item.product_id, v_lines, p_creation_version_id => v_version,
+                                    p_techniques => v_item.techniques, p_save => true);
+  end if;
+
+  insert into public.change_requests (order_id, order_item_id, requested_by, message, proposed_creation_version_id,
+                                      proposed_quote_id, price_delta_fcfa)
+  values (p_order_id, p_order_item_id, v_uid, trim(p_message), v_version, (v_quote ->> 'quote_id')::uuid,
+          (v_quote ->> 'total_fcfa')::integer - v_item.total_fcfa)
+  returning id into v_id;
+  insert into public.order_events (order_id, from_status, to_status, actor_id, comment)
+  values (p_order_id, v_order.status, v_order.status, v_uid, 'Demande de modification envoyée');
+  return v_id;
 end;
 $$;
 
@@ -1505,6 +1571,30 @@ begin
 end;
 $$;
 
+-- Fermer sa boutique : seulement une fois les commandes terminées.
+
+create or replace function public.close_my_shop(p_shop_id uuid, p_confirmation text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+begin
+  perform private.require_shop(p_shop_id);
+  if coalesce(btrim(p_confirmation), '') <> 'FERMER' then
+    raise exception 'Tapez FERMER pour confirmer.' using errcode = '22023';
+  end if;
+  if (select status from public.shops where id = p_shop_id) = 'suspended' then
+    raise exception 'Boutique suspendue : écrivez à BurkiBuy.' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.orders where shop_id = p_shop_id and private.order_is_open(status)) then
+    raise exception 'Terminez d''abord vos commandes en cours.' using errcode = '22023';
+  end if;
+  perform private.close_shop(p_shop_id);
+end;
+$$;
+
+
 -- -----------------------------------------------------------------------------
 -- 8. Équipe : commandes des vendeurs, relances, qui livre
 -- -----------------------------------------------------------------------------
@@ -1553,9 +1643,10 @@ security definer
 set search_path = ''
 as $$
   update public.orders set reminded_at = now() where id = o.id;
-  select private.notify((select owner_id from public.shops where id = o.shop_id), 'shop.order_reminder',
+  select private.notify(s.owner_id, 'shop.order_reminder',
     jsonb_build_object('numero', o.number, 'heures', floor(extract(epoch from now() - o.created_at) / 3600)::integer),
-    jsonb_build_object('route', '/ma-boutique/commandes/' || o.id, 'order_id', o.id));
+    jsonb_build_object('route', '/ma-boutique/commandes/' || o.id, 'order_id', o.id))
+  from public.shops s where s.id = o.shop_id and s.owner_id is not null;
 $$;
 
 create or replace function public.admin_remind_seller(p_order_id uuid)

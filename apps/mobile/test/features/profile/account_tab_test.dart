@@ -23,7 +23,7 @@ class _Fav extends FavoritesNotifier {
 
 OrderSummary _o(String id, String status, {int paid = 0, bool reviewed = false}) => OrderSummary.fromJson({
   'id': id,
-  'number': 'MM-$id',
+  'number': 'BB-$id',
   'status': status,
   'fulfillment': 'delivery',
   'total_fcfa': 9000,
