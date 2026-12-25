@@ -93,7 +93,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Politique de confidentialité'), findsWidgets);
-    expect(find.text('Version du 25/12/2026'), findsOneWidget);
+    expect(find.text('Version du 25/12/2026 (2)'), findsOneWidget);
     expect(find.text('7. Vos droits'), findsOneWidget);
     expect(find.textContaining('Exécution du contrat'), findsWidgets);
   });

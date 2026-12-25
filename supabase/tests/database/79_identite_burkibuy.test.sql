@@ -12,7 +12,7 @@ select is((select string_agg(distinct m[1], ',') from public.legal_documents, re
   ' Elles ont été développées par FasoSoft', 'textes juridiques : FasoSoft seulement comme développeur');
 select is((select count(*)::integer from public.legal_documents
            where body ~ 'BFBBD2018A1313|00110118X|1462|67 40 20 44|fasosoft\.com'), 0, 'aucune coordonnée de FasoSoft');
-select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.2', 'nouvelle version à accepter');
+select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.3', 'nouvelle version à accepter');
 select is(private.shop_identity() ->> 'whatsapp', null, 'reçu : même numéro non répété');
 update public.app_settings set value = '"+22670000009"' where key = 'support.whatsapp_e164';
 select is(private.shop_identity() ->> 'whatsapp', '+22670000009', 'reçu : autre numéro WhatsApp affiché');

@@ -73,7 +73,7 @@ void main() {
     await pump(tester, {'settings.manage'});
     expect(find.text('Identité de la boutique'), findsOneWidget, reason: 'menu des sections (lot F2)');
     await open(tester, SettingsSection.orders);
-    expect(find.text('Ouagadougou'), findsOneWidget);
+    expect(find.text('Ouagadougou'), findsNWidgets(2), reason: 'frais et délai de la ville');
     await tester.enterText(
       find.descendant(of: find.byKey(const ValueKey('pickup-place')), matching: find.byType(TextField)),
       'Gounghin',

@@ -19,19 +19,19 @@ set local request.jwt.claims = '{"role":"anon"}';
 select is((select title from public.legal_documents where id = 'vendeurs'), 'Conditions des vendeurs', 'conditions des vendeurs publiques');
 select ok(not (select requires_acceptance from public.legal_documents where id = 'vendeurs'), 'les clients n''ont pas à les accepter');
 select ok((select body !~ 'seul vendeur' and body ~ 'place de marché' from public.legal_documents where id = 'cgu'), 'CGU : plusieurs vendeurs');
-select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.2', 'nouvelle version des CGU à accepter');
+select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.3', 'nouvelle version des CGU à accepter');
 select throws_ok($$select public.marketplace_info()$$, '42501', null, 'options : connexion demandée');
 reset role;
 
 -- Options et commission.
 set local role authenticated;
 select pg_temp.as_user('c4');
-select is(public.marketplace_info(), '{"open_enabled": true, "badge_enabled": true, "pickup_enabled": true, "reports_enabled": true, "commission_rate": null}'::jsonb,
+select is(public.marketplace_info(), '{"open_enabled": true, "badge_enabled": true, "pickup_enabled": true, "reports_enabled": true, "commission_rate": 5.00}'::jsonb,
   'options lues, commission pas encore réglée');
 select is(public.my_shop(), null, 'pas de boutique');
 select pg_temp.as_user('c1');
 select lives_ok($$select public.open_shop('Awa Mode', 'individual', 'Bobo-Dioulasso', '+22670000001', true, 'Belleville', 'Robes', true)$$, 'boutique ouverte');
-select ok(public.my_shop() ? 'commission_rate' and public.my_shop() ->> 'commission_rate' is null, 'taux pas encore réglé : vide');
+select ok(public.my_shop() ->> 'commission_rate' = '5.00', 'taux général de départ');
 reset role;
 update private.marketplace set commission_rate = 8;
 set local role authenticated;

@@ -49,7 +49,7 @@ class OrderEtaBanner extends StatelessWidget {
         ? 'Le livreur vous appelle à l\'approche. Gardez votre téléphone à portée de main.'
         : order.deliveryDate != null
         ? 'Date fixée par la boutique, avant 18:00.'
-        : 'Délai habituel pour votre ville : ${order.leadHours ?? 48} h après la confirmation.';
+        : 'Délai habituel pour votre ville : ${order.leadHours ?? 24} h après la confirmation.';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(14)),
