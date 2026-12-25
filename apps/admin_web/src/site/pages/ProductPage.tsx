@@ -123,7 +123,7 @@ function Product({ p }: { p: ProductData }) {
 
   return (
     <>
-      <Crumbs items={[{ label: 'Accueil', to: '/' }, ...p.path.map((c) => ({ label: c.name, to: `/rayon/${c.slug}` })), { label: p.name }]} />
+      <Crumbs items={[{ label: 'Accueil', to: '/' }, ...p.path.map((c) => ({ label: c.name, to: `/produits/${c.slug}` })), { label: p.name }]} />
       <div className="s-product">
         <div className="s-box s-gallery">
           <div className="s-gallery__main">
@@ -396,7 +396,7 @@ function Product({ p }: { p: ProductData }) {
         </Section>
       )}
       {p.similar.length > 0 && (
-        <Section title="Articles similaires" icon="grid" to={p.path[0] ? `/rayon/${p.path[p.path.length - 1]!.slug}` : undefined}>
+        <Section title="Articles similaires" icon="grid" to={p.path[0] ? `/produits/${p.path[p.path.length - 1]!.slug}` : undefined}>
           <Cards items={p.similar} row />
         </Section>
       )}

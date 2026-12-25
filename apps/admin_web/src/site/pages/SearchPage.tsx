@@ -77,7 +77,7 @@ export function SearchPage() {
   usePageTitle(title)
 
   const tags: [string, () => void][] = [
-    ...(f.rayon && title !== catName ? [[catName ?? f.rayon, () => set({ rayon: null })] as [string, () => void]] : []),
+    ...(f.rayon && title !== catName ? [[catName ?? f.rayon, () => set({ produits: null })] as [string, () => void]] : []),
     ...(f.flash && title !== 'Ventes flash' ? [['Ventes flash', () => flip('flash')] as [string, () => void]] : []),
     ...(f.rapide ? [[quick ?? 'Livraison rapide', () => flip('rapide')] as [string, () => void]] : []),
     ...(f.retrait ? [['Retrait gratuit', () => flip('retrait')] as [string, () => void]] : []),
@@ -98,15 +98,15 @@ export function SearchPage() {
   const filters = d && (
     <div className="s-filters">
       {d.facets.categories.length > 0 && (
-        <Group title="Rayon">
+        <Group title="Produits">
           {d.category && (
-            <button type="button" className="s-flink" onClick={() => set({ rayon: d.category!.path.length > 1 ? d.category!.path[d.category!.path.length - 2]!.slug : null })}>
+            <button type="button" className="s-flink" onClick={() => set({ produits: d.category!.path.length > 1 ? d.category!.path[d.category!.path.length - 2]!.slug : null })}>
               <SiteIcon name="back" size={14} />
-              <span>{d.category.path.length > 1 ? d.category.path[d.category.path.length - 2]!.name : 'Tous les rayons'}</span>
+              <span>{d.category.path.length > 1 ? d.category.path[d.category.path.length - 2]!.name : 'Tous les produits'}</span>
             </button>
           )}
           {d.facets.categories.map((c) => (
-            <button key={c.id} type="button" className="s-flink" onClick={() => set({ rayon: c.slug })}>
+            <button key={c.id} type="button" className="s-flink" onClick={() => set({ produits: c.slug })}>
               <span>{c.name}</span>
               <small>{c.count}</small>
             </button>
@@ -196,7 +196,7 @@ export function SearchPage() {
       <Crumbs
         items={[
           { label: 'Accueil', to: '/' },
-          ...path.map((p, i) => ({ label: p.name, to: title === catName && i === path.length - 1 ? undefined : `/rayon/${p.slug}` })),
+          ...path.map((p, i) => ({ label: p.name, to: title === catName && i === path.length - 1 ? undefined : `/produits/${p.slug}` })),
           ...(title === catName && path.length ? [] : [{ label: f.q ? 'Recherche' : title }]),
         ]}
       />
@@ -252,8 +252,8 @@ export function SearchPage() {
                       Tout effacer
                     </button>
                   ) : (
-                    <Link to="/rayons" className="s-btn">
-                      Voir les rayons
+                    <Link to="/produits" className="s-btn">
+                      Voir les produits
                     </Link>
                   )}
                 </Empty>

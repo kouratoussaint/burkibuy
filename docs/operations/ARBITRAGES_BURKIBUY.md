@@ -71,6 +71,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B47 | Ouverture du site client | Il reste sur `burkibuy.com/app` pour les essais, puis remplace le site WordPress quand Toussaint le demande (même réponse, précise B24) | Oui (avec accord) |
 | B48 | Forme du site client | Vraie place de marché : barre de recherche, menu des rayons, raccourcis, ventes flash, marques, boutiques, filtres. Vingt maquettes validées le 25/12/2026 à 17:48 | Non |
 | B49 | Rayons de départ | Les dix rayons des maquettes validées, créés par la migration ; noms, images, ordre et sous-rayons se changent dans la console | Oui |
+| B50 | Mot « rayon » | Remplacé par « produits » sur le site et dans ses réglages : « Tous les produits », adresses `/produits` et `/produits/…` (les anciennes `/rayon…` y renvoient). Demande du 25/12/2026 à 18:54 | Non |
 
 ### Points ouverts
 

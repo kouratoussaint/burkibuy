@@ -33,8 +33,8 @@ function Hero({ banners }: { banners: HomeBanner[] }) {
           <div className="s-hero__text">
             <strong>Achetez et vendez en toute sérénité.</strong>
             <span>Des boutiques de tout le Burkina Faso, livrées chez vous.</span>
-            <Link to="/rayons" className="s-btn s-btn--yellow">
-              Voir les rayons
+            <Link to="/produits" className="s-btn s-btn--yellow">
+              Voir les produits
             </Link>
           </div>
           <div className="s-hero__art">
@@ -138,7 +138,7 @@ export function HomePage() {
     ...[...roots]
       .sort((a, b) => b.count - a.count)
       .slice(0, quick ? 7 : 8)
-      .map((c) => ({ label: c.name, to: `/rayon/${c.slug}`, node: <RayonImage rayon={c} size={56} /> })),
+      .map((c) => ({ label: c.name, to: `/produits/${c.slug}`, node: <RayonImage rayon={c} size={56} /> })),
   ]
 
   const parts: Record<string, () => React.ReactNode> = {
@@ -169,10 +169,10 @@ export function HomePage() {
       ),
     categories: () =>
       roots.length > 0 && (
-        <Section title="Tous les rayons" icon="grid" to="/rayons" more="Voir le détail">
+        <Section title="Tous les produits" icon="grid" to="/produits" more="Voir le détail">
           <div className="s-tiles">
             {roots.slice(0, 10).map((c) => (
-              <Link key={c.id} to={`/rayon/${c.slug}`}>
+              <Link key={c.id} to={`/produits/${c.slug}`}>
                 <RayonImage rayon={c} />
                 <span>{c.name}</span>
               </Link>
@@ -200,7 +200,7 @@ export function HomePage() {
       d && d.banners.length > inHero && (
         <div className="s-banners">
           {d.banners.slice(inHero, inHero + 3).map((b) => (
-            <Link key={b.id} to={bannerPath(b) ?? '/rayons'} className={isDark(b.background) ? 'is-dark' : undefined} style={{ background: b.background }}>
+            <Link key={b.id} to={bannerPath(b) ?? '/produits'} className={isDark(b.background) ? 'is-dark' : undefined} style={{ background: b.background }}>
               <span>
                 <b>{b.title}</b>
                 {b.subtitle && <RichText source={b.subtitle} />}
@@ -223,15 +223,15 @@ export function HomePage() {
                   childrenOf(menu, c.id)
                     .slice(0, 5)
                     .map((s) => (
-                      <Link key={s.id} to={`/rayon/${s.slug}`}>
+                      <Link key={s.id} to={`/produits/${s.slug}`}>
                         {s.name}
                       </Link>
                     ))}
                 <span className="s-block__art">
                   <RayonImage rayon={c ?? { slug: b.slug }} size={92} />
                 </span>
-                <Link to={`/rayon/${b.slug}`} className="s-btn s-btn--ghost">
-                  Tout le rayon
+                <Link to={`/produits/${b.slug}`} className="s-btn s-btn--ghost">
+                  Tout voir
                 </Link>
               </div>
               <Cards items={b.items} row />
@@ -277,9 +277,9 @@ export function HomePage() {
     <>
       <h1 className="s-hidden">BurkiBuy, achetez et vendez en toute sérénité</h1>
       <div className="s-start">
-        <nav aria-label="Tous les rayons" className="s-start__rayons">
+        <nav aria-label="Tous les produits" className="s-start__rayons">
           {roots.slice(0, 10).map((c) => (
-            <Link key={c.id} to={`/rayon/${c.slug}`}>
+            <Link key={c.id} to={`/produits/${c.slug}`}>
               <RayonIcon slug={c.slug} />
               <span>{c.name}</span>
               <SiteIcon name="chev" size={14} />
@@ -312,7 +312,7 @@ export function HomePage() {
         <SectionSlot key={k} render={parts[k]!} />
       ))}
       {d && d.total === 0 && (
-        <Empty icon="bag" title="Les premiers articles arrivent" text="Les boutiques préparent leurs rayons. Vous vendez ? Soyez parmi les premiers.">
+        <Empty icon="bag" title="Les premiers articles arrivent" text="Les boutiques préparent leurs produits. Vous vendez ? Soyez parmi les premiers.">
           <SellButton className="s-btn">Ouvrir ma boutique</SellButton>
         </Empty>
       )}

@@ -11,7 +11,7 @@ import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react
 import { playSound } from './lib/fx'
 import { type ComponentType, lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router'
 import { NAV_ITEMS } from './app/navigation'
 import { SiteLayout } from './site/SiteLayout'
 import { HomePage } from './site/pages/HomePage'
@@ -74,6 +74,9 @@ const TrackPage = page(() => import('./site/pages/HelpPages'), 'TrackPage')
 const HelpPage = page(() => import('./site/pages/HelpPages'), 'HelpPage')
 const NotFoundPage = page(() => import('./site/pages/HelpPages'), 'NotFoundPage')
 
+/** Anciennes adresses, en ligne le 25/12/2026. */
+const OldRayon = () => <Navigate to={`/produits/${useParams().slug}`} replace />
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
   // Lot R3 : dans la console, une action refusée joue le son d'erreur ; le site des clients reste silencieux.
@@ -98,8 +101,10 @@ const router = createBrowserRouter(
       element: <SiteLayout />,
       children: [
         { path: '/', element: <HomePage /> },
-        { path: '/rayons', element: <RayonsPage /> },
-        { path: '/rayon/:slug', element: <RayonPage /> },
+        { path: '/produits', element: <RayonsPage /> },
+        { path: '/produits/:slug', element: <RayonPage /> },
+        { path: '/rayons', element: <Navigate to="/produits" replace /> },
+        { path: '/rayon/:slug', element: <OldRayon /> },
         { path: '/recherche', element: <SearchPage /> },
         { path: '/article/:slug', element: <ProductPage /> },
         { path: '/marques', element: <BrandsPage /> },

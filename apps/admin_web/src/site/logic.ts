@@ -8,7 +8,7 @@ export function bannerPath(b: HomeBanner): string | null {
     case 'newest':
       return searchPath({ tri: 'new' })
     case 'category':
-      return b.link_value ? `/rayon/${b.link_value}` : null
+      return b.link_value ? `/produits/${b.link_value}` : null
     case 'product':
       return b.link_value ? `/article/${b.link_value}` : null
     default:

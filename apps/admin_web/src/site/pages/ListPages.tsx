@@ -12,7 +12,7 @@ import { usePageTitle } from '../usePageTitle'
 
 /** Tous les rayons : grille ; sur téléphone, colonne des rayons et sous-rayons à droite. */
 export function RayonsPage() {
-  usePageTitle('Tous les rayons')
+  usePageTitle('Tous les produits')
   const { menu } = useSite()
   const roots = rootCategories(menu)
   const [on, setOn] = useState<string | null>(null)
@@ -22,9 +22,9 @@ export function RayonsPage() {
   const brands = menu.brands.filter((b) => b.categories.includes(current.id)).slice(0, 6)
   return (
     <>
-      <h1 className="s-title">Tous les rayons</h1>
+      <h1 className="s-title">Tous les produits</h1>
       <div className="s-rayons">
-        <div className="s-rayons__list" role="tablist" aria-label="Rayons" aria-orientation="vertical">
+        <div className="s-rayons__list" role="tablist" aria-label="Produits" aria-orientation="vertical">
           {roots.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={c.id === current.id} onClick={() => setOn(c.id)}>
               <RayonIcon slug={c.slug} size={24} />
@@ -33,7 +33,7 @@ export function RayonsPage() {
           ))}
         </div>
         <div role="tabpanel" aria-label={current.name}>
-          <Link to={`/rayon/${current.slug}`} className="s-rayons__banner">
+          <Link to={`/produits/${current.slug}`} className="s-rayons__banner">
             <span>
               <b>{current.name}</b>
               {current.count > 0 ? plural(current.count, 'article') : 'Bientôt'}
@@ -42,10 +42,10 @@ export function RayonsPage() {
           </Link>
           {subs.length > 0 && (
             <div className="s-box">
-              <h2 className="s-h3">Dans ce rayon</h2>
+              <h2 className="s-h3">Types de produits</h2>
               <div className="s-subs">
                 {subs.map((s) => (
-                  <Link key={s.id} to={`/rayon/${s.slug}`}>
+                  <Link key={s.id} to={`/produits/${s.slug}`}>
                     <RayonImage rayon={s} size={56} />
                     {s.name}
                   </Link>
@@ -63,8 +63,8 @@ export function RayonsPage() {
               </div>
             </div>
           )}
-          <Link to={`/rayon/${current.slug}`} className="s-btn s-btn--line">
-            Voir tout le rayon
+          <Link to={`/produits/${current.slug}`} className="s-btn s-btn--line">
+            Tout voir
           </Link>
         </div>
       </div>
@@ -92,9 +92,9 @@ export function RayonPage() {
   if (best.isPending) return <Loading cards={12} />
   if (best.isError) {
     return best.error.message.includes('introuvable') ? (
-      <Empty icon="grid" title="Rayon introuvable">
-        <Link to="/rayons" className="s-btn">
-          Voir tous les rayons
+      <Empty icon="grid" title="Produits introuvables">
+        <Link to="/produits" className="s-btn">
+          Voir tous les produits
         </Link>
       </Empty>
     ) : (
@@ -114,7 +114,7 @@ export function RayonPage() {
   const small = d.total <= 12
   return (
     <>
-      <Crumbs items={[{ label: 'Accueil', to: '/' }, ...path.map((p, i) => ({ label: p.name, to: i < path.length - 1 ? `/rayon/${p.slug}` : undefined }))]} />
+      <Crumbs items={[{ label: 'Accueil', to: '/' }, ...path.map((p, i) => ({ label: p.name, to: i < path.length - 1 ? `/produits/${p.slug}` : undefined }))]} />
       <section className="s-rhead">
         <div>
           <h1>{cat?.name}</h1>
@@ -123,9 +123,9 @@ export function RayonPage() {
         <RayonImage rayon={{ slug: cat && menu.categories.find((c) => c.id === cat.id)?.image_path ? cat.slug : (root?.slug ?? slug), image_path: menu.categories.find((c) => c.id === cat?.id)?.image_path }} size={110} />
       </section>
       {subs.length > 0 && (
-        <nav aria-label="Sous-rayons" className="s-subs s-subs--page">
+        <nav aria-label="Types de produits" className="s-subs s-subs--page">
           {subs.map((s) => (
-            <Link key={s.id} to={`/rayon/${s.slug}`}>
+            <Link key={s.id} to={`/produits/${s.slug}`}>
               <RayonImage rayon={s} size={70} />
               {s.name}
             </Link>
@@ -133,9 +133,9 @@ export function RayonPage() {
         </nav>
       )}
       {d.total === 0 ? (
-        <Empty icon="bag" title="Les premiers articles arrivent" text="Aucune boutique ne vend encore dans ce rayon.">
-          <Link to="/rayons" className="s-btn s-btn--line">
-            Voir les autres rayons
+        <Empty icon="bag" title="Les premiers articles arrivent" text="Aucune boutique ne vend encore ces produits.">
+          <Link to="/produits" className="s-btn s-btn--line">
+            Voir les autres produits
           </Link>
         </Empty>
       ) : (
@@ -146,7 +146,7 @@ export function RayonPage() {
                 <SiteIcon name="bolt" size={26} stroke={2.2} />
                 <h2>Ventes flash</h2>
                 <Countdown until={flash.data!.items.map((c) => c.ends_at ?? '9').sort()[0]!} />
-                <Link to={searchPath({ rayon: slug, flash: true })} className="s-more">
+                <Link to={searchPath({ produits: slug, flash: true })} className="s-more">
                   Tout voir
                   <SiteIcon name="chev" size={16} />
                 </Link>
@@ -155,10 +155,10 @@ export function RayonPage() {
             </section>
           )}
           {brands.length > 0 && (
-            <Section title="Marques du rayon" icon="tag" to="/marques" more="Toutes les marques">
+            <Section title="Marques" icon="tag" to="/marques" more="Toutes les marques">
               <div className="s-brands">
                 {brands.slice(0, 12).map((b) => (
-                  <Link key={b.slug} to={searchPath({ rayon: slug, marque: b.slug })} className="s-brand">
+                  <Link key={b.slug} to={searchPath({ produits: slug, marque: b.slug })} className="s-brand">
                     <BrandLogo brand={b} />
                     <span>{plural(b.count, 'article')}</span>
                   </Link>
@@ -170,7 +170,7 @@ export function RayonPage() {
             <Section title="Par prix" icon="wallet">
               <div className="s-ranges">
                 {ranges.map(([a, b]) => (
-                  <Link key={`${a}-${b}`} to={searchPath({ rayon: slug, min: a ?? undefined, max: b ?? undefined })}>
+                  <Link key={`${a}-${b}`} to={searchPath({ produits: slug, min: a ?? undefined, max: b ?? undefined })}>
                     {priceRangeLabel(a, b)}
                   </Link>
                 ))}
@@ -178,20 +178,20 @@ export function RayonPage() {
             </Section>
           )}
           {small ? (
-            <Section title="Tous les articles" icon="grid" to={searchPath({ rayon: slug })} more="Filtrer">
+            <Section title="Tous les articles" icon="grid" to={searchPath({ produits: slug })} more="Filtrer">
               <Cards items={d.items} />
             </Section>
           ) : (
             <>
-              <Section title="Meilleures ventes du rayon" icon="rise" to={searchPath({ rayon: slug, tri: 'best' })} more="Le classement">
+              <Section title="Meilleures ventes" icon="rise" to={searchPath({ produits: slug, tri: 'best' })} more="Le classement">
                 <Cards items={d.items.slice(0, 6)} ranked row />
               </Section>
               {fresh.data && (
-                <Section title="Nouveautés" icon="spark" to={searchPath({ rayon: slug, tri: 'new' })}>
+                <Section title="Nouveautés" icon="spark" to={searchPath({ produits: slug, tri: 'new' })}>
                   <Cards items={fresh.data.items} row />
                 </Section>
               )}
-              <Link to={searchPath({ rayon: slug })} className="s-btn s-btn--line s-btn--center">
+              <Link to={searchPath({ produits: slug })} className="s-btn s-btn--line s-btn--center">
                 Voir les {plural(d.total, 'article')}
               </Link>
             </>
@@ -310,7 +310,7 @@ export function ShopsPage() {
           </select>
         </label>
         <label>
-          Rayon
+          Produits
           <select className="s-input" value={cat} onChange={(e) => setCat(e.target.value)}>
             <option value="">Tous</option>
             {rootCategories(menu).map((c) => (

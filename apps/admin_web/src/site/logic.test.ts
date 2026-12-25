@@ -122,7 +122,7 @@ describe('Panier et commandes', () => {
 describe('Accueil et marques', () => {
   it('liens des bannières', () => {
     const b = { id: '1', title: '', subtitle: null, image_path: null, background: '#306E35', link_kind: 'category', link_value: 'mode' } as const
-    expect(bannerPath(b)).toBe('/rayon/mode')
+    expect(bannerPath(b)).toBe('/produits/mode')
     expect(bannerPath({ ...b, link_value: null })).toBeNull()
     expect(bannerPath({ ...b, link_kind: 'promo' })).toBe('/recherche?promo=1')
   })
