@@ -53,6 +53,10 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B29 | Commission visible | Le taux général est montré avant l'ouverture d'une boutique, et le taux appliqué dans Réglages de la boutique. Tant qu'il n'est pas réglé, aucun chiffre n'est affiché | Oui |
 | B30 | Réglages de départ | Commission générale 5 % ; livraison 6 h à Ouagadougou et 24 h ailleurs (remplace D34) ; Orange Money 65 25 82 01 et Moov Money 53 82 61 61 au nom de BurkiBuy ; nom légal BURKIBUY ; le 65 25 82 01 est aussi le WhatsApp ; conditions des vendeurs approuvées (réponses du 25/12/2026 à 11:15). Confirmé à 12:37 : le 65 est chez Orange et le 53 chez Moov ; pas d'heures de livraison, le délai de 6 h court jour et nuit. Tout reste réglable dans Paramètres | Oui (avec accord) |
 | B31 | Jaune de mise en valeur | Demande du 25/12/2026 à 11:49. Texte et icônes à mettre en valeur en jaune `#FFE15A` (jeton `highlight`) sur le vert BurkiBuy ou sur fond foncé, jamais sur blanc ; le jaune du logo `#EDC307` sert de fond aux compteurs et aux étiquettes, avec un texte noir. Le reste du texte sur vert reste blanc (B27). Contrastes gardés par un test | Oui (avec accord) |
+| B32 | Qui livre | Au départ, chaque vendeur livre ses commandes. BurkiBuy peut prendre une ville ou un vendeur à sa charge depuis la console (précise B10, accord du 25/12/2026 à 13:32) | Console |
+| B33 | Frais de livraison | Ils vont à celui qui livre, sans commission dessus | Oui (avec accord) |
+| B34 | Commande sans réponse | Rappel au vendeur après 2 h, alerte à BurkiBuy après 6 h, sans annulation automatique | Console (durées) |
+| B35 | Délais par vendeur | 6 h quand la boutique et le client sont tous deux à Ouagadougou, 24 h sinon (précise B30) | Console |
 
 ### Points ouverts
 
@@ -61,6 +65,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
 | O9 | RCCM et IFU de BURKIBUY, à ajouter aux textes juridiques et dans Paramètres › Identité quand ils sont fournis | Ouverture au public |
 | O11 | Relecture du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
+| O12 | Frais de livraison par ville : aucun montant de départ n'est réglé ; sans montant, la livraison est refusée | Première vente livrée |
+| O13 | Préfixe des numéros de commande : encore « MM- » (MON MOOD) ; « BB- » proposé dans les maquettes | Première vraie commande |
 
 O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24 et O10 par B30.
 
@@ -95,6 +101,9 @@ Demande de fusion Dependabot n° 1 fusionnée le 25/12/2026 après contrôle com
 (aussi dans Paramètres). Un premier rôle ne se donne plus directement, ni dans l'application ni par la base : il faut une
 invitation acceptée (B20). L'invitation s'envoie depuis la console Web ; l'écran Android correspondant demande une maquette.
 Le délai de livraison court jour et nuit : pas d'heures de livraison (réponse du 25/12/2026 à 12:37). RCCM et IFU plus tard (O9).
+
+Lot « Commandes par vendeur » : dix maquettes « V2-… » préparées le 25/12/2026, **à valider** (panier, validation et suivi du client ;
+Ma boutique, commandes, confirmation, livraison du vendeur ; commande et réglages dans la console Android ; commandes sur le Web).
 
 **V1 est terminé.** Reste ensuite, dans l'ordre : commandes par vendeur, argent des vendeurs, site Web client. Au lot des commandes : commandes par
 vendeur, alertes de stock bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles). Le catalogue
