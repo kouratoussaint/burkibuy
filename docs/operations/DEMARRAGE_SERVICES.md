@@ -25,8 +25,9 @@ adresses de retour, connexion invité, protection du changement de mot de passe)
 Une **nouvelle** clé, jamais celle de MON MOOD. Sur votre ordinateur (Java installé) :
 
 ```bash
-keytool -genkeypair -v -keystore burkibuy.jks -alias burkibuy -keyalg RSA -keysize 2048 -validity 10000
+keytool -genkeypair -v -storetype PKCS12 -keystore burkibuy.jks -alias burkibuy -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=BurkiBuy, O=FasoSoft, C=BF"
 base64 -w0 burkibuy.jks > burkibuy.jks.b64      # macOS : base64 -i burkibuy.jks -o burkibuy.jks.b64
+# Windows (PowerShell) : [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\burkibuy.jks")) | Set-Content burkibuy.jks.b64
 ```
 
 | Secret | Valeur |
@@ -43,7 +44,7 @@ l'application sur Google Play.
 | Secret ou variable | Valeur |
 | --- | --- |
 | `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD` (secrets) | accès FTP de l'hébergement |
-| `FTP_TARGET_DIR` (secret ou variable) | dossier de destination, ex. `/public_html/projets/burkibuy/admin/` |
+| `FTP_TARGET_DIR` (secret) | dossier de destination, avec la barre finale, ex. `/public_html/projets/burkibuy/admin/` |
 | `ADMIN_WEB_URL` (variable) | adresse publique, ex. `https://fasosoft.com/projets/burkibuy/admin/` |
 | `ADMIN_WEB_BASE_PATH` (variable) | chemin, ex. `/projets/burkibuy/admin/` |
 
@@ -63,11 +64,17 @@ Sans ces variables, la console vise `https://fasosoft.com/projets/burkibuy/admin
 ## 5. E-mails (facultatif au départ)
 
 Brevo (même compte possible) : vérifier une adresse d'expéditeur BurkiBuy, puis saisir `BREVO_API_KEY` et
-`BREVO_SMTP_KEY`. Sans eux, Supabase envoie les e-mails de compte avec son service par défaut, limité.
+`BREVO_SMTP_KEY`. Sans eux, le service par défaut de Supabase n'envoie qu'aux adresses des membres de l'organisation
+Supabase, en très petit nombre : les autres testeurs ne peuvent pas confirmer leur compte.
 
-## 6. Activer
+## 6. Premier administrateur (après le premier déploiement)
 
-1. Settings › Secrets and variables › Actions › Variables : créer `SECRETS_READY` = `true` (active les tâches
+1. Supabase › Authentication › Users › Add user : votre e-mail, un mot de passe, « Auto Confirm User » coché.
+2. Supabase › SQL Editor : `select private.bootstrap_super_admin('votre@adresse');` (refusé s'il en existe déjà un).
+
+## 7. Activer
+
+1. Une fois le premier déploiement réussi : Settings › Secrets and variables › Actions › Variables : créer `SECRETS_READY` = `true` (active les tâches
    planifiées : effacement des fichiers, fidélité quotidienne).
 2. Settings › Code security : activer « Dependabot security updates ».
 3. Prévenir Claude : premier déploiement staging, premier APK et vérifications.

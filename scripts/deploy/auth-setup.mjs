@@ -30,20 +30,19 @@ if (current.security_update_password_require_reauthentication === true) {
   patch.security_update_password_require_reauthentication = true
 }
 
-if (adminUrl) {
-  const allowed = String(current.uri_allow_list ?? '')
-    .split(',')
-    .map((u) => u.trim())
-    .filter(Boolean)
-  const wanted = `${adminUrl.replace(/\/+$/, '')}/**`
-  if (allowed.includes(wanted)) {
-    console.log('✓ Adresse de retour de la console Web déjà autorisée.')
-  } else {
-    patch.uri_allow_list = [...allowed, wanted].join(',')
-  }
-} else {
-  console.log('ℹ ADMIN_WEB_URL absent : adresse de retour de la console Web non réglée.')
-}
+// Adresses de retour : l'application Android (liens reçus par e-mail) et la console Web. Celles déjà présentes sont gardées.
+const allowed = String(current.uri_allow_list ?? '')
+  .split(',')
+  .map((u) => u.trim())
+  .filter(Boolean)
+const wanted = ['burkibuy://auth-callback', ...(adminUrl ? [`${adminUrl.replace(/\/+$/, '')}/**`] : [])]
+const missing = wanted.filter((u) => !allowed.includes(u))
+if (missing.length === 0) console.log('✓ Adresses de retour (application, console Web) déjà autorisées.')
+else patch.uri_allow_list = [...allowed, ...missing].join(',')
+if (!adminUrl) console.log('ℹ ADMIN_WEB_URL absent : adresse de retour de la console Web non réglée.')
+
+// D8 : 8 caractères au moins (majuscule, minuscule et chiffre : contrôlés aussi par l'application).
+if (Number(current.password_min_length ?? 0) < 8) patch.password_min_length = 8
 
 if (Object.keys(patch).length === 0) process.exit(0)
 const res = await fetch(url, { method: 'PATCH', headers, body: JSON.stringify(patch) })
@@ -52,4 +51,5 @@ if (patch.external_anonymous_users_enabled) console.log('✓ Connexions anonymes
 if (patch.security_update_password_require_reauthentication) {
   console.log('✓ Changement de mot de passe protégé par un code (session de plus de 24 h).')
 }
-if (patch.uri_allow_list) console.log('✓ Adresse de retour de la console Web autorisée (mot de passe oublié).')
+if (patch.uri_allow_list) console.log(`✓ Adresses de retour autorisées : ${missing.join(', ')}`)
+if (patch.password_min_length) console.log('✓ Mot de passe : 8 caractères au moins.')

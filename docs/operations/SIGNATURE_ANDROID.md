@@ -1,19 +1,15 @@
 # Signature de l'application Android
 
-Android n'installe une mise à jour par-dessus une version existante que si les deux sont signées avec **la même clé**. Avant le 13/12/2026, chaque APK de test était signé avec une clé de débogage créée par la machine de construction GitHub, différente à chaque fois : il fallait désinstaller avant chaque installation.
+Android n'installe une mise à jour par-dessus une version existante que si les deux sont signées avec **la même clé**.
 
 ## Clé BurkiBuy
 
-- Créée le 13/12/2026 à la demande du porteur de projet (PKCS12, RSA 4096 bits, validité 10 000 jours, alias `burkibuy`).
-- **Le fichier `burkibuy-upload.jks` et son mot de passe ne sont jamais commités** (`*.jks` est ignoré par Git). Ils sont conservés par le porteur de projet et dans les secrets GitHub.
-- Servira aussi de clé d'envoi (upload key) pour Google Play (T6).
-
-Empreintes du certificat (publiques, utiles pour Firebase et Google Play) :
-
-```
-SHA1: 81:C7:E9:FD:E1:51:67:D0:20:2F:AA:B4:97:C5:C5:A8:28:CD:A2:99
-SHA256: 93:2C:11:B5:B1:C7:08:CE:45:85:0D:75:F4:F0:36:F7:11:DD:B8:96:DB:65:3E:D2:ED:1E:12:D3:36:DF:07:F6
-```
+- **À créer** par le porteur de projet (commande dans [DEMARRAGE_SERVICES.md](DEMARRAGE_SERVICES.md), partie 2). Jamais celle
+  de MON MOOD.
+- Le fichier `burkibuy.jks` et son mot de passe ne sont jamais commités (`*.jks` est ignoré par Git) ni envoyés dans une
+  conversation. Ils sont conservés par le porteur de projet et dans les secrets GitHub.
+- Servira aussi de clé d'envoi (upload key) pour Google Play.
+- Empreintes du certificat (publiques, utiles pour Firebase) : à noter ici après le premier APK, dont le résumé les affiche.
 
 ## Secrets GitHub (environnement `staging`)
 
