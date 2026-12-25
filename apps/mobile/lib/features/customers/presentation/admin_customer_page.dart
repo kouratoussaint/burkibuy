@@ -187,7 +187,7 @@ class _Hero extends StatelessWidget {
                 backgroundColor: MmColors.primary,
                 child: Text(
                   initialsOf(r.displayName),
-                  style: const TextStyle(color: MmColors.ink, fontWeight: FontWeight.w700, fontSize: 20),
+                  style: const TextStyle(color: MmColors.onPrimary, fontWeight: FontWeight.w700, fontSize: 20),
                 ),
               ),
               const SizedBox(width: 12),

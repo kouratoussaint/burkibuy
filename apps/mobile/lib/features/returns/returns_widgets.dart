@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/config/contact.dart';
 import '../../core/format/date_time.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/components/mm_toast.dart';
@@ -29,6 +30,7 @@ class HelpCenterPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final faq = ref.watch(faqProvider);
     final display = shopDisplay(ref);
+    final contact = ref.watch(shopContactProvider).value ?? const ShopContact();
     return Scaffold(
       backgroundColor: MmColors.background,
       appBar: AppBar(title: const Text('Aide et contact')),
@@ -55,31 +57,38 @@ class HelpCenterPage extends ConsumerWidget {
                           Uri.parse('https://wa.me/${n.replaceAll('+', '')}'),
                         );
                     if (!ok && context.mounted) {
-                      MmToast.show(context, 'WhatsApp indisponible : contact@fasosoft.com', kind: MmBannerKind.warning);
+                      MmToast.show(
+                        context,
+                        contact.email.isEmpty ? 'WhatsApp indisponible.' : 'WhatsApp indisponible : ${contact.email}',
+                        kind: MmBannerKind.warning,
+                      );
                     }
                   },
                 ),
               ),
-              Expanded(
-                child: _ContactCard(
-                  icon: Icons.call,
-                  color: MmColors.primary,
-                  title: 'Appeler',
-                  subtitle: '+226 67 40 20 44',
-                  onTap: () => ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: '+22667402044')),
-                ),
-              ),
-              Expanded(
-                child: _ContactCard(
-                  icon: Icons.mail_outline,
-                  color: const Color(0xFF2563EB),
-                  title: 'E-mail',
-                  subtitle: 'contact@fasosoft.com',
-                  onTap: () => ref.read(externalLinkLauncherProvider)(
-                    Uri(scheme: 'mailto', path: 'contact@fasosoft.com', query: 'subject=BurkiBuy'),
+              if (contact.phone.isNotEmpty)
+                Expanded(
+                  child: _ContactCard(
+                    key: const ValueKey('help-call'),
+                    icon: Icons.call,
+                    color: MmColors.primary,
+                    title: 'Appeler',
+                    subtitle: contact.phone,
+                    onTap: () => ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: contact.phoneDigits)),
                   ),
                 ),
-              ),
+              if (contact.email.isNotEmpty)
+                Expanded(
+                  child: _ContactCard(
+                    icon: Icons.mail_outline,
+                    color: const Color(0xFF2563EB),
+                    title: 'E-mail',
+                    subtitle: contact.email,
+                    onTap: () => ref.read(externalLinkLauncherProvider)(
+                      Uri(scheme: 'mailto', path: contact.email, query: 'subject=BurkiBuy'),
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -206,8 +215,8 @@ class _HelpHero extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: Stack(
       children: [
-        const Positioned(right: -18, top: -14, child: Icon(Icons.support_agent, size: 130, color: Color(0x33111827))),
-        const Positioned(right: 96, bottom: 8, child: Icon(Icons.forum_outlined, size: 40, color: Color(0x40111827))),
+        const Positioned(right: -18, top: -14, child: Icon(Icons.support_agent, size: 130, color: Color(0x33FFFFFF))),
+        const Positioned(right: 96, bottom: 8, child: Icon(Icons.forum_outlined, size: 40, color: Color(0x40FFFFFF))),
         const Positioned(right: 70, top: 14, child: Icon(Icons.favorite, size: 22, color: Color(0x66FFFFFF))),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 110, 20),
@@ -218,10 +227,10 @@ class _HelpHero extends StatelessWidget {
               Text(
                 'Comment pouvons-nous\nvous aider ?',
                 style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, color: MmColors.ink),
+                    ?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, color: MmColors.onPrimary),
               ),
               const SizedBox(height: 4),
-              const Text('L\'équipe BurkiBuy vous répond tous les jours.', style: TextStyle(color: MmColors.ink)),
+              const Text('L\'équipe BurkiBuy vous répond tous les jours.', style: TextStyle(color: MmColors.onPrimary)),
             ],
           ),
         ),

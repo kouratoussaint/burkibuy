@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/contact.dart' show developedBy;
 import '../../../core/format/date_time.dart';
 import '../../../core/feedback/feedback.dart';
 import '../../../core/features.dart';
@@ -107,9 +108,9 @@ class AccountTab extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // En-tête orange : identité, statut, réglages, compteurs.
+          // En-tête vert : identité, statut, réglages, compteurs.
           Container(
-            decoration: const BoxDecoration(gradient: LinearGradient(colors: [MmColors.primary, Color(0xFFFF9A3D)])),
+            color: MmColors.primary,
             padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(context).top + 12, 14, 18),
             child: Column(
               children: [
@@ -201,13 +202,14 @@ class AccountTab extends ConsumerWidget {
                               fontFamily: MmFonts.heading,
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
+                              color: MmColors.onPrimary,
                             ),
                           ),
                           Text(
                             profile?.whatsapp == null ? email : _phone(profile!.whatsapp!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
                           ),
                           if (kept >= loyalMin)
                             Container(
@@ -236,7 +238,7 @@ class AccountTab extends ConsumerWidget {
                     IconButton(
                       key: const ValueKey('account-settings'),
                       tooltip: 'Réglages',
-                      style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .6)),
+                      style: IconButton.styleFrom(backgroundColor: Colors.white),
                       icon: const Icon(Icons.settings_outlined, color: MmColors.ink),
                       onPressed: () => context.push(AccountSettingsPage.route),
                     ),
@@ -285,7 +287,7 @@ class AccountTab extends ConsumerWidget {
                 child: ListTile(
                   key: const ValueKey('account-staff'),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.primary),
+                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.iconTint),
                   title: const Text(
                     'Espace équipe',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
@@ -667,6 +669,15 @@ class AccountSettingsPage extends ConsumerWidget {
                   onTap: () => context.push(DeleteAccountPage.route),
                 ),
               ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: Text(
+              developedBy,
+              key: ValueKey('developed-by'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
           ),
         ],

@@ -28,7 +28,7 @@ const wrap = (ui: React.ReactNode) => {
 
 const settings = {
   enabled: false,
-  sender: 'notifications@fasosoft.com',
+  sender: 'notifications@burkibuy.com',
   reply_to: null,
   attach_receipt: true,
   daily_limit: 300,
@@ -88,13 +88,13 @@ describe('E-mails aux clients (D96)', () => {
     expect(screen.getByText('Clé SMTP à ajouter')).toBeTruthy()
     expect(screen.getByText(/Paiement reçu \(reçu PDF joint\)/)).toBeTruthy()
     fireEvent.click(screen.getByRole('switch', { name: 'Envoyer des e-mails aux clients' }))
-    fireEvent.change(screen.getByPlaceholderText('contact@fasosoft.com'), { target: { value: 'contact@fasosoft.com' } })
+    fireEvent.change(screen.getByPlaceholderText('contact@burkibuy.com'), { target: { value: 'contact@burkibuy.com' } })
     fireEvent.click(screen.getByRole('switch', { name: 'Annonces de la boutique' }))
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }))
     await waitFor(() =>
       expect(api.saveClientEmail).toHaveBeenCalledWith({
         enabled: true,
-        replyTo: 'contact@fasosoft.com',
+        replyTo: 'contact@burkibuy.com',
         attachReceipt: true,
         dailyLimit: '300',
         events: { 'order.received': true, 'payment.received': true, 'promo.announcement': true },
@@ -117,14 +117,14 @@ describe('E-mails aux clients (D96)', () => {
       link: 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
       button: 'Ouvrir l’application',
       notice: 'Vous recevez cet e-mail parce que vous avez accepté les e-mails Promotions.',
-      unsubscribe: 'https://fasosoft.com/projets/burkibuy/admin/desabonnement?t=abc',
+      unsubscribe: 'https://burkibuy.com/app/desabonnement?t=abc',
     }
     const html = emailHtml(e)
     expect(html).toContain('>Ouvrir l’application</a>')
     expect(html).toContain('Ne plus recevoir ces e-mails</a>')
     expect(html).toContain('accepté les e-mails Promotions')
     expect(emailText(e)).toContain(
-      'Ne plus recevoir ces e-mails : https://fasosoft.com/projets/burkibuy/admin/desabonnement?t=abc',
+      'Ne plus recevoir ces e-mails : https://burkibuy.com/app/desabonnement?t=abc',
     )
     expect(emailHtml({ ...e, unsubscribe: 'javascript:alert(1)' })).not.toContain('Ne plus recevoir')
   })

@@ -47,12 +47,16 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B23 | Connexion unique | Une seule page de connexion pour tous. Elle ouvre l'espace du profil : site (client), Ma boutique (vendeur), console (équipe). Un compte à plusieurs profils retrouve son dernier espace utilisé et change d'espace par un bouton. Les droits restent contrôlés par le serveur | Oui (avec accord) |
 | B24 | Site WordPress actuel | Le nouveau BurkiBuy remplace le site WordPress de burkibuy.com quand il est prêt ; rien n'est à reprendre (vendeurs, articles, comptes, commandes). D'ici là les deux partagent la même adresse, choix confirmé le 25/12/2026 à 03:12 | Oui (avec accord) |
 | B25 | Textes publics | Aucun texte ni description sur la console dans les pages publiques. L'entrée « Console BurkiBuy » n'apparaît que dans le menu des membres de l'équipe | Oui (avec accord) |
+| B26 | Identité | Coordonnées de BurkiBuy partout : Ouagadougou, 65 25 82 01, contact@burkibuy.com, réglables dans Paramètres › Identité. FasoSoft ne paraît plus que dans « Développé par FasoSoft » (demande du 25/12/2026 à 09:59) | Oui (avec accord) |
+| B27 | Texte sur vert | Texte et icônes en blanc sur tout fond vert plein, sur Android, le Web, les e-mails et les exports. Le vert de validation passe de `#10B981` à `#047857` pour que le blanc reste lisible. Remplace D2 (texte noir) | Oui (avec accord) |
 
 ### Points ouverts
 
 | # | Question | Bloque |
 | --- | --- | --- |
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
+| O9 | Exploitant légal de BurkiBuy : les CGU et la politique de confidentialité ne citent plus de RCCM ni d'IFU (ceux de FasoSoft ont été retirés). Nom, RCCM et IFU de l'exploitant à fournir | Ouverture au public |
+| O10 | Numéros Orange Money et Moov Money de départ (67 40 20 44 et 71 22 22 28, au nom de KOURA Toussaint) : gardés, à confirmer ou à changer dans Paramètres › Paiement | Premier paiement réel |
 
 O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, et O8 par B24.
 
@@ -87,7 +91,7 @@ bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les
 2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, V1-W-Equipe et V1-W-Droits à 03:12 :
    https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
 3. Site Web (B22, B23) : maquettes WEB-Connexion, WEB-Accueil, WEB-MenuSelonProfil, WEB-MaBoutique, WEB-Console,
-   WEB-M-Connexion et WEB-M-Accueil dans le même tableau, corrigées le 25/12/2026 à 03:13, **à valider**. Seuls les textes de la page de connexion existante
+   WEB-M-Connexion et WEB-M-Accueil dans le même tableau, corrigées le 25/12/2026 à 03:13 et validées à 09:59. Seuls les textes de la page de connexion existante
    ont été changés.
 4. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
    argent, côté client, textes juridiques ; puis lancement.

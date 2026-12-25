@@ -1,7 +1,7 @@
 {
   "id": "confidentialite",
   "title": "Politique de confidentialité",
-  "version": "2026-12-17",
+  "version": "2026-12-25",
   "blocks": [
     {
       "type": "p",
@@ -13,28 +13,22 @@
     },
     {
       "type": "p",
-      "text": "FasoSoft, qui édite et exploite BurkiBuy :"
+      "text": "BurkiBuy, qui édite et exploite l'application :"
     },
     {
       "type": "ul",
       "items": [
         {
-          "text": "RCCM : BFBBD2018A1313 · IFU : 00110118X"
+          "text": "Adresse : Ouagadougou, Burkina Faso"
         },
         {
-          "text": "Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso"
+          "text": "E-mail : contact@burkibuy.com"
         },
         {
-          "text": "Adresse postale : 01 BP 1462 Bobo-Dioulasso 01"
+          "text": "Téléphone et WhatsApp : +226 65 25 82 01"
         },
         {
-          "text": "E-mail : contact@fasosoft.com"
-        },
-        {
-          "text": "Téléphone et WhatsApp : +226 67 40 20 44"
-        },
-        {
-          "text": "Site web : www.fasosoft.com"
+          "text": "Site web : burkibuy.com"
         }
       ]
     },
@@ -274,7 +268,7 @@
           "text": "Vous pouvez consulter et corriger la plupart de vos données directement dans l'application : Compte → Mes informations, Mes adresses."
         },
         {
-          "text": "Pour toute autre demande, écrivez à contact@fasosoft.com ou sur WhatsApp au +226 67 40 20 44. Nous pourrons vous demander de justifier de votre identité. Nous répondons au plus tard dans un délai d'un mois."
+          "text": "Pour toute autre demande, écrivez à contact@burkibuy.com ou sur WhatsApp au +226 65 25 82 01. Nous pourrons vous demander de justifier de votre identité. Nous répondons au plus tard dans un délai d'un mois."
         },
         {
           "text": "Vous pouvez introduire une réclamation auprès de l'ARCOD."

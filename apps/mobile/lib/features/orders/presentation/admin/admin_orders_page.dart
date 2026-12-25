@@ -410,9 +410,12 @@ class _SwipeToConfirmState extends ConsumerState<_SwipeToConfirm> {
         decoration: BoxDecoration(color: MmColors.success, borderRadius: BorderRadius.circular(16)),
         child: const Row(
           children: [
-            Icon(Icons.check, color: MmColors.ink),
+            Icon(Icons.check, color: MmColors.onPrimary),
             SizedBox(width: 8),
-            Text('Confirmer', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+              'Confirmer',
+              style: TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+            ),
           ],
         ),
       ),

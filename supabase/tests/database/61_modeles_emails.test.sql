@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(23);
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
-update public.app_settings set value = '["patron@fasosoft.com"]' where key = 'admin_email.recipients';
+update public.app_settings set value = '["patron@burkibuy.com"]' where key = 'admin_email.recipients';
 update public.app_settings set value = '"https://admin.burkibuy.bf/admin"' where key = 'admin_email.console_url';
 update public.app_settings set value = '{"name":"BurkiBuy","phone":"+22625000000","address":"Ouaga 2000","city":"Ouagadougou"}'
 where key = 'shop.identity';

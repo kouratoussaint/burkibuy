@@ -27,9 +27,9 @@ abstract final class MmColors {
   /// Pastille vert clair derrière l'icône d'en-tête d'une tuile
   static const Color iconTint = Color(0xFFE2EFE3);
   /// Vert de validation
-  static const Color success = Color(0xFF10B981);
-  /// Texte sur vert (décision D2, contraste 6,99:1)
-  static const Color onSuccess = Color(0xFF111827);
+  static const Color success = Color(0xFF047857);
+  /// Texte blanc sur vert (25/12/2026, contraste 5,5:1)
+  static const Color onSuccess = Color(0xFFFFFFFF);
   /// Erreur
   static const Color error = Color(0xFFEF4444);
   /// Alerte

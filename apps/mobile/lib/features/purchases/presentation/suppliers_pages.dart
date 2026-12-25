@@ -52,7 +52,7 @@ class _AdminSuppliersPageState extends ConsumerState<AdminSuppliersPage> {
           ? FloatingActionButton.extended(
               key: const ValueKey('supplier-add'),
               backgroundColor: MmColors.primary,
-              foregroundColor: MmColors.ink,
+              foregroundColor: MmColors.onPrimary,
               onPressed: () => showSupplierSheet(context, ref),
               icon: const Icon(Icons.add),
               label: const Text('Nouveau fournisseur'),

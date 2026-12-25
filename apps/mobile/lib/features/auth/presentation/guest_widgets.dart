@@ -69,7 +69,7 @@ class AccountRequiredSheet extends StatelessWidget {
             key: const ValueKey('guest-sign-up'),
             style: FilledButton.styleFrom(
               backgroundColor: MmColors.primary,
-              foregroundColor: MmColors.ink,
+              foregroundColor: MmColors.onPrimary,
               minimumSize: const Size.fromHeight(48),
             ),
             onPressed: () {
@@ -137,7 +137,7 @@ class GuestAccountHeader extends StatelessWidget {
             Expanded(
               child: FilledButton.icon(
                 key: const ValueKey('guest-create-account'),
-                style: FilledButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.ink),
+                style: FilledButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
                 onPressed: () => context.push(Routes.signUp),
                 icon: const Icon(Icons.person_add_alt, size: 18),
                 label: const Text('Créer un compte'),
@@ -315,7 +315,7 @@ class _FindOrderPageState extends ConsumerState<FindOrderPage> {
                 key: const ValueKey('find-submit'),
                 style: FilledButton.styleFrom(
                   backgroundColor: MmColors.primary,
-                  foregroundColor: MmColors.ink,
+                  foregroundColor: MmColors.onPrimary,
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: _busy ? null : _find,
@@ -457,7 +457,7 @@ class _GuestAccountOfferState extends ConsumerState<GuestAccountOffer> {
               key: const ValueKey('offer-create'),
               style: FilledButton.styleFrom(
                 backgroundColor: MmColors.primary,
-                foregroundColor: MmColors.ink,
+                foregroundColor: MmColors.onPrimary,
                 minimumSize: const Size.fromHeight(48),
               ),
               onPressed: _busy ? null : _create,

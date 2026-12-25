@@ -443,6 +443,7 @@ class _EditorState extends ConsumerState<_Editor> {
                 selected: _sizes.contains(z),
                 showCheckmark: false,
                 selectedColor: MmColors.primary,
+                labelStyle: TextStyle(color: _sizes.contains(z) ? MmColors.onPrimary : MmColors.ink),
                 onSelected: (_) => setState(() {
                   if (_sizes.contains(z)) {
                     _sizes.remove(z);
@@ -1177,7 +1178,11 @@ class _MediaCell extends StatelessWidget {
           ),
           child: Text(
             isThumb ? 'Vignette' : media.kind.label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MmColors.ink),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: isThumb ? MmColors.onPrimary : MmColors.ink,
+            ),
           ),
         ),
       ),

@@ -1,7 +1,7 @@
 {
   "id": "cgu",
   "title": "Conditions générales d'utilisation et de vente",
-  "version": "2026-12-16",
+  "version": "2026-12-25",
   "blocks": [
     {
       "type": "p",
@@ -13,34 +13,28 @@
     },
     {
       "type": "p",
-      "text": "L'application et la boutique BurkiBuy sont éditées et exploitées par FasoSoft."
+      "text": "L'application et la boutique BurkiBuy sont éditées et exploitées par BurkiBuy. Elles ont été développées par FasoSoft."
     },
     {
       "type": "ul",
       "items": [
         {
-          "text": "RCCM : BFBBD2018A1313 · IFU : 00110118X"
+          "text": "Adresse : Ouagadougou, Burkina Faso"
         },
         {
-          "text": "Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso"
+          "text": "E-mail : contact@burkibuy.com"
         },
         {
-          "text": "Adresse postale : 01 BP 1462 Bobo-Dioulasso 01"
+          "text": "Téléphone et WhatsApp : +226 65 25 82 01"
         },
         {
-          "text": "E-mail : contact@fasosoft.com"
-        },
-        {
-          "text": "Téléphone et WhatsApp : +226 67 40 20 44"
-        },
-        {
-          "text": "Site web : www.fasosoft.com"
+          "text": "Site web : burkibuy.com"
         }
       ]
     },
     {
       "type": "p",
-      "text": "Dans ces conditions, « nous », « la boutique » ou « BurkiBuy » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application."
+      "text": "Dans ces conditions, « nous » ou « la boutique » désignent BurkiBuy ; « vous » désigne la personne qui utilise l'application."
     },
     {
       "type": "h2",
@@ -206,7 +200,7 @@
           "text": "**Remboursement** : par le moyen de paiement utilisé (espèces, Orange Money ou Moov Money), dans les 7 jours suivant la réception et le contrôle de l'article retourné."
         },
         {
-          "text": "**Réclamation** : la boutique répond à toute demande dans les 48 heures ouvrées. Contact : WhatsApp au +226 67 40 20 44 ou contact@fasosoft.com, avec votre numéro de commande."
+          "text": "**Réclamation** : la boutique répond à toute demande dans les 48 heures ouvrées. Contact : WhatsApp au +226 65 25 82 01 ou contact@burkibuy.com, avec votre numéro de commande."
         }
       ]
     },

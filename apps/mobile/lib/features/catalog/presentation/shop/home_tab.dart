@@ -316,8 +316,8 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Bannière orange « Ventes flash » : plus forte réduction en cours et, si une promotion a une date de fin,
-/// compte à rebours jusqu'à la plus proche (texte #111827 sur orange, D2).
+/// Bannière verte « Ventes flash » : plus forte réduction en cours et, si une promotion a une date de fin,
+/// compte à rebours jusqu'à la plus proche (texte blanc sur vert).
 class FlashBanner extends StatefulWidget {
   const FlashBanner({
     super.key,
@@ -444,9 +444,15 @@ class _FlashBannerState extends State<FlashBanner> {
                               style: text.bodySmall?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w600),
                             ),
                             chip(two(left.inHours % 24)),
-                            const Text(':', style: TextStyle(fontWeight: FontWeight.w700)),
+                            const Text(
+                              ':',
+                              style: TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+                            ),
                             chip(two(left.inMinutes % 60)),
-                            const Text(':', style: TextStyle(fontWeight: FontWeight.w700)),
+                            const Text(
+                              ':',
+                              style: TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+                            ),
                             chip(two(left.inSeconds % 60)),
                           ],
                         ),

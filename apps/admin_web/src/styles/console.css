@@ -433,7 +433,7 @@ body {
 }
 .v3-pill--orange {
   background: var(--v3-soft);
-  color: #9a3412;
+  color: #1f4d25;
 }
 .v3-avatar {
   display: inline-flex;
@@ -1216,6 +1216,7 @@ body {
 }
 .v3-preview__hero {
   background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
   padding: 14px 16px;
 }
 .v3-preview__num {
@@ -1340,6 +1341,7 @@ body {
 }
 .v3-hero {
   background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
   border-radius: 16px;
   padding: 18px 22px;
   display: flex;
@@ -1352,6 +1354,7 @@ body {
   padding: 0 10px;
   border-radius: 999px;
   background: #fff;
+  color: var(--mm-color-ink);
   font-size: 12px;
   font-weight: 600;
   display: inline-flex;
@@ -1382,7 +1385,7 @@ body {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: rgb(17 24 39 / 0.5);
+  color: rgb(255 255 255 / 0.8);
   text-align: center;
 }
 .v3-step::before {
@@ -1392,18 +1395,18 @@ body {
   left: calc(-50% + 14px);
   right: calc(50% + 14px);
   height: 2px;
-  background: rgb(17 24 39 / 0.25);
+  background: rgb(255 255 255 / 0.35);
 }
 .v3-step:first-child::before {
   display: none;
 }
 .v3-step--done,
 .v3-step--now {
-  color: var(--mm-color-ink);
+  color: var(--mm-color-on-primary);
 }
 .v3-step--done::before,
 .v3-step--now::before {
-  background: var(--mm-color-ink);
+  background: var(--mm-color-on-primary);
 }
 .v3-step--now {
   font-weight: 700;
@@ -1421,12 +1424,13 @@ body {
   background: var(--mm-color-primary);
 }
 .v3-step--done .v3-step__dot {
-  background: var(--mm-color-ink);
-  color: #fff;
-  border-color: var(--mm-color-ink);
+  background: #fff;
+  color: var(--mm-color-primary);
+  border-color: #fff;
 }
 .v3-step--now .v3-step__dot {
   background: #fff;
+  color: var(--mm-color-primary);
 }
 .v3-step__at {
   opacity: 0.75;
@@ -1462,6 +1466,14 @@ body {
   height: 100%;
   border-radius: 4px;
   background: var(--mm-color-ink);
+}
+.v3-hero .v3-bar,
+.v3-preview__hero .v3-bar {
+  background: rgb(255 255 255 / 0.3);
+}
+.v3-hero .v3-bar i,
+.v3-preview__hero .v3-bar i {
+  background: var(--mm-color-on-primary);
 }
 .v3-order__grid {
   display: grid;
@@ -3122,6 +3134,7 @@ body {
 }
 .sg-size.is-on {
   background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
   border-color: var(--mm-color-primary);
 }
 .sg-size:focus-visible {
@@ -3202,6 +3215,7 @@ body {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
   font-size: 11px;
   font-weight: 700;
 }
@@ -3251,8 +3265,8 @@ body {
   color: var(--mm-ink, #111827);
 }
 .st-off-chip {
-  background: #306E35;
-  color: #111827;
+  background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
   border-radius: 5px;
   padding: 1px 6px;
   font-weight: 700;

@@ -475,7 +475,7 @@ Future<Uint8List> buildStatsReportPdf(
           pw.TableHelper.fromTextArray(
             headers: headers,
             data: rows,
-            headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: pdfInk),
+            headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: PdfColors.white),
             headerDecoration: const pw.BoxDecoration(color: pdfOrange),
             cellStyle: const pw.TextStyle(fontSize: 8.5, color: pdfInk),
             cellAlignments: {

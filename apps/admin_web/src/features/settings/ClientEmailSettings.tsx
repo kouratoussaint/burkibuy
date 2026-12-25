@@ -155,7 +155,7 @@ function ClientEmailPanel() {
               <input
                 className="mm-input"
                 value={form.replyTo}
-                placeholder="contact@fasosoft.com"
+                placeholder="contact@burkibuy.com"
                 onChange={(e) => set({ replyTo: e.target.value })}
               />
               <small className="mm-muted">

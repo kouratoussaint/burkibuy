@@ -90,6 +90,7 @@ const base = {
     address: '',
     city: 'Ouagadougou',
     phone: '',
+    email: '',
     rccm: '',
     ifu: '',
     receiptFooter: '',

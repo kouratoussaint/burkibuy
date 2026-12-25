@@ -246,7 +246,7 @@ class _ProofCard extends StatelessWidget {
                       key: ValueKey('validate-${p.id}'),
                       style: FilledButton.styleFrom(
                         backgroundColor: MmColors.success,
-                        foregroundColor: MmColors.ink,
+                        foregroundColor: MmColors.onPrimary,
                         minimumSize: const Size.fromHeight(48),
                         shape: const StadiumBorder(),
                       ),

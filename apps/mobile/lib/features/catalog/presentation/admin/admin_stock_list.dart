@@ -589,7 +589,7 @@ class _StockSheetState extends ConsumerState<StockSheet> {
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: MmColors.primary,
-                  selectedForegroundColor: MmColors.ink,
+                  selectedForegroundColor: MmColors.onPrimary,
                 ),
                 onSelectionChanged: (s) => _select(s.first),
               ),
