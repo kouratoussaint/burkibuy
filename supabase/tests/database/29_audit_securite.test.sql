@@ -32,7 +32,9 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
   array['creation_withdrawn', 'product_is_public', 'review_photo_is_public', 'template_is_public', 'valid_model_credit', 'valid_model_layout'],
   'Visiteur : fonctions internes limitées à celles des règles de lecture du catalogue et des photos d''avis en ligne (R2)');
 select is((select array_agg(distinct schemaname || '.' || tablename order by schemaname || '.' || tablename)
-           from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]),
+           from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]
+             -- pg_cron (relance des vendeurs, V2) : ses règles d'origine ne montrent à chacun que ses propres tâches.
+             and not (schemaname = 'cron' and qual ilike '%username = current_user%')),
   array['public.app_settings', 'public.categories', 'public.home_banners', 'public.legal_documents', 'public.personalization_zones', 'public.product_3d_models',
         'public.product_media', 'public.product_variants', 'public.products', 'public.shops', 'public.size_guides', 'public.techniques',
         'public.template_collections', 'public.template_versions', 'public.templates', 'public.zone_techniques',
