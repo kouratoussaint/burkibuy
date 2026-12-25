@@ -125,8 +125,8 @@ export function AdminLayout() {
   if (!staff) {
     return (
       <main className="mm-center mm-stack">
-        <h1>Accès réservé à l'équipe</h1>
-        <p>Ce compte n'a aucun rôle d'administration. Contactez un administrateur.</p>
+        <h1>Vous êtes connecté</h1>
+        <p>Le site arrive bientôt. En attendant, retrouvez votre compte dans l’application BurkiBuy.</p>
         <button type="button" className="mm-button mm-button--secondary" onClick={() => void signOut()}>
           Se déconnecter
         </button>

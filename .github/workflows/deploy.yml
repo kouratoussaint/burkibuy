@@ -21,6 +21,10 @@ on:
         type: choice
         options: [database, admin-web, both]
         default: database
+      ftp_dir:
+        description: "Dossier FTP (remplace FTP_TARGET_DIR). « / » si le compte FTP ouvre directement sur app"
+        required: false
+        default: ""
       base_path:
         description: "Chemin public de la console web (ex. /admin/). Vide : variable ADMIN_WEB_BASE_PATH, sinon /"
         required: false
@@ -137,14 +141,24 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_BASE_PATH: ${{ inputs.base_path || vars.ADMIN_WEB_BASE_PATH || '/app/' }}
-      # burkibuy.com héberge aussi un site WordPress : la console ne doit jamais s'écrire à sa racine (B22).
-      - name: Dossier FTP (jamais la racine du site)
+      # burkibuy.com héberge aussi un site WordPress : la console ne doit jamais s'écrire dans son dossier (B22).
+      # Le chemin est relatif au dossier d'arrivée du compte FTP : « / » si le compte ouvre directement sur app.
+      - name: Dossier FTP (jamais celui de WordPress)
+        id: ftp
         env:
-          TARGET: ${{ secrets.FTP_TARGET_DIR }}
-          BASE: ${{ inputs.base_path || vars.ADMIN_WEB_BASE_PATH || '/app/' }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          TARGET: ${{ inputs.ftp_dir || secrets.FTP_TARGET_DIR }}
         run: |
-          case "$BASE" in /?*/) ;; *) echo "::error::Le chemin public doit être un sous-dossier, ex. /app/"; exit 1 ;; esac
-          case "$TARGET" in *"$BASE") echo "Dossier FTP conforme au chemin public." ;; *) echo "::error::FTP_TARGET_DIR doit finir par $BASE"; exit 1 ;; esac
+          dir="/$(echo "$TARGET" | sed 's#^/*##; s#/*$##')/"; dir="${dir/#\/\//\/}"
+          sudo apt-get install -y -qq lftp >/dev/null
+          run() { timeout 90 lftp -u "$FTP_USER,$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow no; set net:timeout 20; set net:max-retries 2; set cmd:fail-exit yes; $1; bye" 2>/dev/null; }
+          run 'cls -1a' >/dev/null || { echo "::error::Connexion FTP impossible"; exit 1; }
+          if run "cls -1a \"$dir\"" | sed 's#/$##; s#.*/##' | grep -qxE 'wp-config.php|wp-content|public_html'; then
+            echo "::error::Ce dossier contient un site ou l'hébergement entier : envoi refusé."; exit 1
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Chemin public de la console
         run: grep -o 'src="[^"]*"' dist/index.html
       - uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
@@ -154,4 +168,14 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           local-dir: apps/admin_web/dist/
-          server-dir: ${{ secrets.FTP_TARGET_DIR }}
+          server-dir: ${{ steps.ftp.outputs.dir }}
+      - name: La console répond à l'adresse publique
+        env:
+          URL: ${{ vars.ADMIN_WEB_URL || 'https://burkibuy.com/app/' }}
+        run: |
+          js=$(grep -oE 'assets/index-[^"]+\.js' dist/index.html | head -1)
+          for i in 1 2 3 4 5 6; do
+            if curl -sL -m 20 "$URL?v=$GITHUB_RUN_ID$i" | grep -qF "$js"; then echo "En ligne : $URL"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::Envoi fait, mais $URL ne sert pas cette version : vérifier FTP_TARGET_DIR"; exit 1

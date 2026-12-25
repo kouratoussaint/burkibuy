@@ -16,7 +16,7 @@ qu'une décision ci-dessous ne les remplace pas.
 | # | Sujet | Décision | Modifiable |
 | --- | --- | --- | --- |
 | B1 | Création (24/12/2026) | Dépôt `kouratoussaint/burkibuy` = copie de MON MOOD avec son historique ; paquet Android et identifiant `com.fasosoft.burkibuy` ; nom du paquet Dart `burkibuy` ; lien de retour `burkibuy://auth-callback` ; marque « BurkiBuy » partout (écrans, e-mails, notifications, textes juridiques, base) | Non |
-| B2 | Marque provisoire (B0) | Logo reçu le 24/12/2026, utilisé comme logo et, sans le texte, comme icône ; couleurs tirées du logo (vert `#306E35` principal, rouge, jaune, bleu) ; slogan provisoire « Les boutiques du Burkina, au même endroit. » (voir docs/brand) | Oui : couleurs, slogan |
+| B2 | Marque provisoire (B0) | Logo reçu le 24/12/2026, utilisé comme logo et, sans le texte, comme icône ; couleurs tirées du logo (vert `#306E35` principal, rouge, jaune, bleu) ; slogan « Achetez et vendez en toute sérénité. » (25/12/2026 à 03:12) | Oui : couleurs, slogan |
 | B3 | Services non encore branchés (B0) | Aucun secret MON MOOD n'est repris. Tant que les services BurkiBuy ne sont pas créés : notifications push coupées dans l'application (Firebase vide), tâches planifiées inactives (variable de dépôt `SECRETS_READY`), pas de déploiement. Guide : [DEMARRAGE_SERVICES.md](DEMARRAGE_SERVICES.md) | — |
 | B4 | Hérité de MON MOOD, à revoir pour la place de marché | Textes juridiques (édités par FasoSoft, rédigés pour une boutique unique) ; préfixe des numéros de commande `MM-` (réglable dans Paramètres) ; personnalisation des vêtements (en pause, D20) ; modèles 3D de démonstration | À décider |
 
@@ -45,15 +45,16 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B21 | Options | Le plus possible d'options de l'application restent réglables depuis la console. Tout nouveau lot place ses limites et interrupteurs dans Paramètres | Console |
 | B22 | Site Web | BurkiBuy est aussi un site Web pour les clients et les vendeurs, léger, dans le même projet que la console (réponses du 25/12/2026 à 02:57). Adresse : `burkibuy.com/app` | Oui (avec accord) |
 | B23 | Connexion unique | Une seule page de connexion pour tous. Elle ouvre l'espace du profil : site (client), Ma boutique (vendeur), console (équipe). Un compte à plusieurs profils retrouve son dernier espace utilisé et change d'espace par un bouton. Les droits restent contrôlés par le serveur | Oui (avec accord) |
+| B24 | Site WordPress actuel | Le nouveau BurkiBuy remplace le site WordPress de burkibuy.com quand il est prêt ; rien n'est à reprendre (vendeurs, articles, comptes, commandes). D'ici là les deux partagent la même adresse, choix confirmé le 25/12/2026 à 03:12 | Oui (avec accord) |
+| B25 | Textes publics | Aucun texte ni description sur la console dans les pages publiques. L'entrée « Console BurkiBuy » n'apparaît que dans le menu des membres de l'équipe | Oui (avec accord) |
 
 ### Points ouverts
 
 | # | Question | Bloque |
 | --- | --- | --- |
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
-| O8 | burkibuy.com est déjà une place de marché WordPress en ligne (vu le 25/12/2026) : devenir du site actuel, de ses vendeurs, articles, comptes et commandes. Même adresse que `/app`, donc une faille d'une extension WordPress exposerait aussi les connexions de `/app` ; `app.burkibuy.com` les séparerait | Ouverture de `/app` au public |
 
-O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17 et O7 par B22 et B23.
+O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, et O8 par B24.
 
 ## Lots livrés
 
@@ -64,7 +65,7 @@ place. À partir de là, une migration ne se modifie plus : on en ajoute une nou
 | Lot | Contenu |
 | --- | --- |
 | V1-A Base des boutiques (25/12/2026) | `20261225090000_boutiques.sql`, test `76`. Ouverture libre, une boutique par compte, nom unique (« BurkiBuy » réservé) ; la boutique de BurkiBuy reçoit les articles existants. Badge : photos dans un stockage privé, lisibles quelques minutes après une ouverture inscrite au journal. Signalements, article retiré non republiable, boutique suspendue (articles hors ligne, remis en ligne à la réouverture). Commission : taux général non réglé au départ, taux propre par boutique, BurkiBuy sans commission. Fermeture (ou suppression du compte) : refusée s'il reste une commande en cours, pièces effacées. Droits `shops.read`, `shops.manage`, `shops.verify`, `shops.commission`, au départ chez l'Administrateur seul |
-| Équipe BurkiBuy, base (25/12/2026) | `20261225100000_equipe_burkibuy.sql`, test `77`. Invitation par e-mail (valable 7 jours, réglable), acceptée avec une adresse confirmée ; rôles créés, renommés, désactivés ; règle S1 gardée (on ne donne que des droits que l'on a). **Écrans à valider** : V1-W-Equipe et V1-W-Droits |
+| Équipe BurkiBuy, base (25/12/2026) | `20261225100000_equipe_burkibuy.sql`, test `77`. Invitation par e-mail (valable 7 jours, réglable), acceptée avec une adresse confirmée ; rôles créés, renommés, désactivés ; règle S1 gardée (on ne donne que des droits que l'on a). Écrans V1-W-Equipe et V1-W-Droits validés le 25/12/2026 à 03:12, à coder |
 | V1-B Articles des vendeurs, base (25/12/2026) | `20261225110000_articles_vendeurs.sql`, test `78`. Le vendeur crée, publie, modifie, duplique, archive ses articles, tient son stock et ses photos, et rien d'autre. L'équipe ne modifie pas les articles des vendeurs (réglage pour l'autoriser), mais peut les retirer ; une promotion de BurkiBuy ne touche pas leurs prix |
 | V1-D Console Web (25/12/2026) | Menu « Place de marché » : Vendeurs, Signalements, Demandes de badge (maquettes validées le 25/12/2026 à 02:01). La fiche vendeur séparée de la maquette n'existe pas : l'aperçu contient tout et montre les articles en ligne. Paramètres › Place de marché (onglet ajouté sans maquette, composants existants) : ouverture des boutiques, badge, retrait, délai de retour le plus long, commission générale, articles par boutique, photos par article, mots refusés, intervention de l'équipe, signalements, lecture des pièces, durée d'une invitation. La liste Articles ne montre que ceux de BurkiBuy |
 
@@ -82,9 +83,10 @@ bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les
 
 1. Services (DEMARRAGE_SERVICES.md) : Supabase et clé Android branchés le 25/12/2026, premier APK staging publié le même
    jour ; restent le FTP (console), puis Brevo et Firebase.
-2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, sauf V1-W-Equipe et V1-W-Droits, **à valider** :
+2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, V1-W-Equipe et V1-W-Droits à 03:12 :
    https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
 3. Site Web (B22, B23) : maquettes WEB-Connexion, WEB-Accueil, WEB-MenuSelonProfil, WEB-MaBoutique, WEB-Console,
-   WEB-M-Connexion et WEB-M-Accueil dans le même tableau, **à valider**. Rien n'est codé.
+   WEB-M-Connexion et WEB-M-Accueil dans le même tableau, corrigées le 25/12/2026 à 03:13, **à valider**. Seuls les textes de la page de connexion existante
+   ont été changés.
 4. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
    argent, côté client, textes juridiques ; puis lancement.

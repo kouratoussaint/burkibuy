@@ -28,4 +28,4 @@ Source unique : `packages/design_tokens/tokens.json`, puis `node scripts/generat
 
 - Version du logo en plus grande taille (l'actuelle fait 800 px de large).
 - Version pour fond sombre, si besoin.
-- Slogan définitif (provisoire : « Les boutiques du Burkina, au même endroit. »).
+- Slogan : « Achetez et vendez en toute sérénité. » (choisi le 25/12/2026).
