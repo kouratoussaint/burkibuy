@@ -40,4 +40,8 @@ jobs:
           echo "public_html à la racine FTP : $(yn has / public_html)"
           echo "WordPress dans public_html : $(yn has /public_html wp-config.php)"
           echo "WordPress dans domains/burkibuy.com/public_html : $(yn has /domains/burkibuy.com/public_html wp-config.php)"
+          echo "WordPress dans le dossier d'arrivée : $(yn has . wp-config.php)"
+          echo "public_html dans le dossier d'arrivée : $(yn has . public_html)"
+          echo "domains dans le dossier d'arrivée : $(yn has . domains)"
+          echo "Éléments dans le dossier d'arrivée : $(ftp 'cls -1' 2>/dev/null | grep -c .)"
           echo "Dossier app déjà dans public_html : $(yn there /public_html/app)"
