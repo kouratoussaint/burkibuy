@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PaymentLogo } from '../../components/PaymentLogo'
-import { askReturn, getOrderGroup, getReturns, type OrderGroup, type OrderItem, type OrderPart, rpc, sendProof, SiteError } from '../api'
+import { getOrderGroup, type OrderGroup, type OrderItem, type OrderPart, rpc, sendProof, SiteError } from '../api'
 import { mobileMoney, setting, useSite, whatsappUrl } from '../context'
 import { arrivalAt, dateTime, isDone, localPhone, money, overallStatus, plural, statusLabel, statusTone, stepIndex } from '../format'
 import { Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Star } from '../parts'
 import { SiteIcon } from '../SiteIcon'
 import { usePageTitle } from '../usePageTitle'
-import { RETURN_REASONS, RETURN_STATUS, RETURN_WISHES } from '../logic'
+import { askReturn, clientStage, getMyReturns, REASONS, WISHES } from '../../returns/api'
 import { ShopLine } from './CartPage'
 
 export function StatusBadge({ status }: { status: string }) {
@@ -177,7 +177,7 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
   const [asking, setAsking] = useState(false)
   const [review, setReview] = useState<OrderItem | null>(null)
   const [back, setBack] = useState<OrderItem | null>(null)
-  const returns = useQuery({ queryKey: ['site', 'returns', p.id], queryFn: () => getReturns([p.id]), enabled: isDone(p.status) })
+  const returns = useQuery({ queryKey: ['site', 'returns', p.id], queryFn: () => getMyReturns(p.id), enabled: isDone(p.status) })
   const cancel = useMutation({
     mutationFn: () => rpc('cancel_order', { p_order_id: p.id }),
     onSuccess: async () => {
@@ -224,12 +224,16 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
             <div className="s-line__text">
               <b>{i.title}</b>
               <small>{i.lines.map((l) => [l.size && `Taille ${l.size}`, l.color_name, `quantité ${l.quantity}`].filter(Boolean).join(', ')).join(' ; ')}</small>
-              {asked && <small>Retour : {RETURN_STATUS[asked.status] ?? asked.status}{asked.staff_note && `. ${asked.staff_note}`}</small>}
               <span className="s-line__acts">
                 {i.can_review && (
                   <button type="button" className="s-textbtn" onClick={() => setReview(i)}>
                     {i.review ? 'Modifier mon avis' : 'Donner mon avis'}
                   </button>
+                )}
+                {asked && (
+                  <Link to={`/compte/retours/${asked.id}`} className="s-textbtn">
+                    Retour : {clientStage(asked).label.toLowerCase().replace('burkibuy', 'BurkiBuy')}
+                  </Link>
                 )}
                 {returnable && !asked && (
                   <button type="button" className="s-textbtn" onClick={() => setBack(i)}>
@@ -468,7 +472,7 @@ function ReturnDialog({ item, part, onClose }: { item: OrderItem; part: OrderPar
           <label className="s-field">
             Motif
             <select value={reason} onChange={(e) => setReason(e.target.value)}>
-              {Object.entries(RETURN_REASONS).map(([k, l]) => (
+              {Object.entries(REASONS).map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
@@ -478,7 +482,7 @@ function ReturnDialog({ item, part, onClose }: { item: OrderItem; part: OrderPar
           <label className="s-field">
             Vous souhaitez
             <select value={wish} onChange={(e) => setWish(e.target.value)}>
-              {Object.entries(RETURN_WISHES).map(([k, l]) => (
+              {Object.entries(WISHES).map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
@@ -493,7 +497,10 @@ function ReturnDialog({ item, part, onClose }: { item: OrderItem; part: OrderPar
             Photo (facultatif)
             <input type="file" accept="image/png,image/jpeg" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
-          <p className="s-muted">{setting(menu, 'returns.conditions', '')}</p>
+          <p className="s-muted">
+            {setting(menu, 'returns.conditions', '')} {setting(menu, 'returns.client_pays', true) && 'Si le retour est accepté, le transport de l’article rendu est à votre charge.'}
+          </p>
+          {!part.shop.is_platform && <p className="s-muted">Le vendeur vous répond sous {setting(menu, 'returns.seller_hours', 48)} h. Sans réponse, BurkiBuy décide.</p>}
           {send.isError && errorText(send.error)}
           <button type="submit" className="s-btn" disabled={send.isPending}>
             Envoyer la demande

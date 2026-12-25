@@ -197,6 +197,7 @@ class ShopProduct {
     this.description,
     this.categoryId,
     this.brand,
+    this.brandLogo,
     this.position = 0,
     this.variants = const [],
     this.media = const [],
@@ -229,6 +230,7 @@ class ShopProduct {
         {'name': final String name, 'status': 'published'} => name,
         _ => null,
       },
+      brandLogo: (j['brands'] as Map?)?['logo_path'] as String?,
       position: (j['position'] as num?)?.toInt() ?? 0,
       variants: variants,
       media: media,
@@ -249,6 +251,7 @@ class ShopProduct {
 
   /// Marque acceptée par BurkiBuy.
   final String? brand;
+  final String? brandLogo;
   final int position;
   final List<ShopVariant> variants;
   final List<ShopMedia> media;
@@ -378,7 +381,7 @@ class ShopProduct {
     'name': name,
     'description': description,
     'category_id': categoryId,
-    'brands': brand == null ? null : {'name': brand, 'status': 'published'},
+    'brands': brand == null ? null : {'name': brand, 'logo_path': brandLogo, 'status': 'published'},
     'position': position,
     'product_variants': [for (final v in variants) v.toJson()],
     'product_media': [for (final m in media) m.toJson()],
@@ -448,11 +451,108 @@ class ShopCatalog {
     return c;
   }
 
+  /// Marques des articles en vente, de la plus fournie à la moins fournie. [rootId] : dans une catégorie.
+  List<ShopBrand> brands([String? rootId]) {
+    final out = <String, ShopBrand>{};
+    for (final p in products) {
+      final name = p.brand;
+      if (name == null || !p.hasPrice || (rootId != null && rootOf(p.categoryId)?.id != rootId)) continue;
+      out[name] = (name: name, logo: p.brandLogo ?? out[name]?.logo, count: (out[name]?.count ?? 0) + 1);
+    }
+    return out.values.toList()..sort((a, b) => b.count != a.count ? b.count - a.count : a.name.compareTo(b.name));
+  }
+
+  /// Photo d'un article de la catégorie ou du type [id].
+  String? photoOf(String id) => products
+      .where((p) => p.thumbPath != null && (p.categoryId == id || rootOf(p.categoryId)?.id == id))
+      .firstOrNull
+      ?.thumbPath;
+
   Map<String, dynamic> toJson() => {
     'categories': [for (final c in categories) c.toJson()],
     'products': [for (final p in products) p.toJson()],
     'fetched_at': fetchedAt.toUtc().toIso8601String(),
   };
+}
+
+typedef ShopBrand = ({String name, String? logo, int count});
+
+/// Boutique sur l'accueil et la page Boutiques (`site_shops`).
+class ShopCardInfo {
+  const ShopCardInfo({
+    required this.id,
+    required this.name,
+    required this.city,
+    this.logoPath,
+    this.verified = false,
+    this.products = 0,
+    this.rating,
+    this.reviews = 0,
+    this.thumbs = const [],
+  });
+
+  factory ShopCardInfo.fromJson(Map<String, dynamic> j) => ShopCardInfo(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    city: j['city'] as String? ?? '',
+    logoPath: j['logo_path'] as String?,
+    verified: j['verified'] == true,
+    products: (j['products'] as num?)?.toInt() ?? 0,
+    rating: (j['rating'] as num?)?.toDouble(),
+    reviews: (j['reviews'] as num?)?.toInt() ?? 0,
+    thumbs: [
+      for (final t in (j['thumbs'] as List? ?? const []))
+        if (t is String) t,
+    ],
+  );
+
+  final String id;
+  final String name;
+  final String city;
+  final String? logoPath;
+  final bool verified;
+  final int products;
+  final double? rating;
+  final int reviews;
+  final List<String> thumbs;
+}
+
+/// Commande en cours montrée en haut de l'accueil.
+typedef CurrentOrder = ({String id, String status, bool pickup, String shop, String? thumb, DateTime? estimatedAt});
+
+/// Accueil du client connecté (`app_home`) : commande en cours et articles déjà achetés.
+typedef HomeInfo = ({CurrentOrder? order, List<String> again});
+
+HomeInfo homeInfoFromJson(Map<String, dynamic> j) {
+  final o = j['order'] as Map<String, dynamic>?;
+  return (
+    order: o == null
+        ? null
+        : (
+            id: o['id'] as String,
+            status: o['status'] as String,
+            pickup: o['fulfillment'] == 'pickup',
+            shop: o['shop'] as String? ?? 'BurkiBuy',
+            thumb: o['thumb'] as String?,
+            estimatedAt: o['estimated_at'] == null ? null : DateTime.parse(o['estimated_at'] as String),
+          ),
+    again: [for (final id in (j['again'] as List? ?? const [])) id as String],
+  );
+}
+
+bool sameCity(String? a, String? b) => a != null && b != null && a.trim().toLowerCase() == b.trim().toLowerCase();
+
+/// Délai (heures) d'un vendeur de [shopCity] vers [city] : le délai court vaut dans la même ville.
+int leadHoursFor(({Map<String, int> byCity, int fallback}) lead, String? city, String? shopCity) {
+  if (!sameCity(city, shopCity)) return lead.fallback;
+  return lead.byCity.entries.where((e) => sameCity(e.key, city)).firstOrNull?.value ?? lead.fallback;
+}
+
+/// « Aujourd’hui », « Demain » ou « En 3 jours ».
+String arrivalDay(int hours, DateTime now) {
+  final d = now.add(Duration(hours: hours));
+  final days = DateTime(d.year, d.month, d.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  return days <= 0 ? 'Aujourd’hui' : (days == 1 ? 'Demain' : 'En $days jours');
 }
 
 /// Filtres de la boutique (appliqués sur le téléphone : fonctionnent hors connexion).
@@ -479,6 +579,8 @@ class ShopFilter {
     this.sort = ShopSort.relevance,
     this.minPrice,
     this.maxPrice,
+    this.brand,
+    this.city,
   });
 
   final String query;
@@ -494,6 +596,10 @@ class ShopFilter {
   /// Fourchette de prix (FCFA, prix actuel le plus bas de l'article).
   final int? minPrice;
   final int? maxPrice;
+
+  /// Marque choisie ; ville du client pour les articles livrés vite (vendeurs de cette ville).
+  final String? brand;
+  final String? city;
 
   bool get hasExtraFilters =>
       size != null || color != null || availableOnly || promoOnly || minPrice != null || maxPrice != null;
@@ -517,6 +623,8 @@ class ShopFilter {
     ShopSort? sort,
     int? Function()? minPrice,
     int? Function()? maxPrice,
+    String? Function()? brand,
+    String? Function()? city,
   }) => ShopFilter(
     query: query ?? this.query,
     categoryId: categoryId != null ? categoryId() : this.categoryId,
@@ -527,6 +635,8 @@ class ShopFilter {
     sort: sort ?? this.sort,
     minPrice: minPrice != null ? minPrice() : this.minPrice,
     maxPrice: maxPrice != null ? maxPrice() : this.maxPrice,
+    brand: brand != null ? brand() : this.brand,
+    city: city != null ? city() : this.city,
   );
 
   /// [forSaleOnly] : boutique (D20) — les articles sans prix ne sont pas montrés. [popularity] : ventes par
@@ -556,6 +666,8 @@ class ShopFilter {
       if (promoOnly && !p.onPromo(at)) return false;
       if (categoryId != null && !inCategory(p.categoryId)) return false;
       if (availableOnly && !p.hasAvailableVariant) return false;
+      if (brand != null && p.brand != brand) return false;
+      if (city != null && !sameCity(p.seller?.city, city)) return false;
       if (size != null && !p.sizes.any((s) => s.toLowerCase() == size!.toLowerCase())) return false;
       if (color != null && !p.colors.any((c) => c.name.toLowerCase() == color!.toLowerCase())) return false;
       if (minPrice != null || maxPrice != null) {

@@ -8,7 +8,6 @@ import 'package:burkibuy/features/orders/data/orders_repository.dart';
 import 'package:burkibuy/features/orders/data/payments_repository.dart';
 import 'package:burkibuy/features/orders/presentation/admin/admin_payments_page.dart';
 import 'package:burkibuy/features/orders/presentation/payments_widgets.dart';
-import 'package:burkibuy/features/returns/returns.dart';
 
 class _Repo extends Mock implements PaymentsRepository {}
 
@@ -176,23 +175,5 @@ void main() {
     await pump(tester, const SizedBox(height: 1600, child: AdminPaymentsPage()), {'payments.record'});
     expect(find.text('Zongo Awa'), findsOneWidget);
     expect(find.text('Client'), findsNothing);
-  });
-
-  test('retour de la liste de l’équipe : client lu (lot R1)', () {
-    final r = ReturnRequest.fromJson({
-      'id': 'r1',
-      'order_id': 'o1',
-      'order_item_id': 'i1',
-      'reason': 'size',
-      'wish': 'exchange',
-      'status': 'pending',
-      'created_at': '2026-12-19T08:00:00Z',
-      'orders': {'number': 'BB-000001'},
-      'customer_id': 'c1',
-      'customer_name': 'Zongo Awa',
-    });
-    expect(r.orderNumber, 'BB-000001');
-    expect(r.customerId, 'c1');
-    expect(r.customerName, 'Zongo Awa');
   });
 }

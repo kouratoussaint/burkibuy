@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/contact.dart' show developedBy;
-import '../../../core/format/date_time.dart';
 import '../../../core/feedback/feedback.dart';
 import '../../../core/features.dart';
 import '../../../core/push/push_service.dart';
@@ -12,7 +11,6 @@ import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_image_viewer.dart';
 import '../../../design_system/components/mm_setting_row.dart';
 import '../../../design_system/components/mm_tile.dart';
-import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../admin/data/console_settings.dart';
 import '../../catalog/presentation/shop/product_page.dart' show FavoritesPage;
@@ -24,9 +22,9 @@ import '../../notifications/presentation/notification_preferences_page.dart';
 import '../../orders/data/orders_repository.dart' show OrderSummary;
 import '../../orders/presentation/checkout_page.dart' show myOrdersProvider;
 import '../../orders/presentation/my_orders_section.dart';
-import '../../orders/presentation/order_detail_page.dart'
-    show OrderDetailPage, externalLinkLauncherProvider, supportWhatsappProvider;
+import '../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider, supportWhatsappProvider;
 import '../../personalization/presentation/my_creations_page.dart';
+import '../../returns/return_pages.dart' show MyReturnsPage;
 import '../../returns/returns.dart';
 import '../../returns/returns_widgets.dart' show HelpCenterPage;
 import '../../shops/presentation/sell_card.dart';
@@ -40,19 +38,6 @@ const homeOrdersTab = 4;
 
 /// Version affichée en bas de « Mon compte ».
 const appVersionLabel = 'BurkiBuy · version 1.0';
-
-/// Retours en cours du client (demande envoyée ou acceptée), sur toutes ses commandes.
-final myOpenReturnsProvider = FutureProvider.autoDispose<List<ReturnRequest>>((ref) async {
-  final client = ref.watch(supabaseClientProvider);
-  final uid = client.auth.currentUser?.id;
-  if (uid == null) return const [];
-  final rows = await client
-      .from('return_requests')
-      .select('*, orders!inner(number, owner_id)')
-      .eq('orders.owner_id', uid)
-      .order('created_at', ascending: false);
-  return [for (final r in rows) ReturnRequest.fromJson(r)];
-});
 
 /// « Mon compte », variante A « Marché » validée le 17/12/2026 (suite de V2-Compte, D109) : en-tête orange avec
 /// compteurs, espace équipe, commandes par étape, trois groupes, déconnexion en bas ; réglages derrière la roue.
@@ -72,8 +57,8 @@ class AccountTab extends ConsumerWidget {
     final favorites = ref.watch(favoritesProvider).value?.length ?? 0;
     final loyalty = ref.watch(myLoyaltyProvider).value;
     final addresses = ref.watch(addressesProvider).value?.length;
-    final returns = ref.watch(myOpenReturnsProvider).value ?? const <ReturnRequest>[];
-    final openReturns = returns.where((r) => r.status == 'pending' || r.status == 'accepted').length;
+    final returns = ref.watch(myReturnsProvider).value ?? const <ReturnInfo>[];
+    final openReturns = returns.where((r) => !r.stage.finished).length;
     final loyalMin = ref.watch(consoleSettingsProvider).value?.loyalMin ?? 2;
     final kept = orders.where((o) => o.status != 'cancelled').length;
     final name = [profile?.lastName, profile?.firstName].whereType<String>().join(' ').trim();
@@ -744,59 +729,6 @@ class FeedbackSettingsPage extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Retours et échanges du client, toutes commandes confondues ; une ligne ouvre la commande.
-class MyReturnsPage extends ConsumerWidget {
-  const MyReturnsPage({super.key});
-
-  static const route = '/profil/retours';
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(myOpenReturnsProvider);
-    return Scaffold(
-      backgroundColor: MmColors.surfaceMuted,
-      appBar: AppBar(title: const Text('Retours et échanges')),
-      body: switch (list) {
-        AsyncData(:final value) when value.isEmpty => const MmEmptyState(
-          icon: Icons.assignment_return_outlined,
-          title: 'Aucun retour',
-          message: 'Pour retourner ou échanger un article, ouvrez la commande concernée.',
-        ),
-        AsyncData(:final value) => ListView(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          children: [
-            for (final r in value)
-              Padding(
-                padding: const EdgeInsets.only(bottom: MmSpace.s2),
-                child: Material(
-                  color: MmColors.tile,
-                  borderRadius: BorderRadius.circular(14),
-                  child: ListTile(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    leading: const Icon(Icons.assignment_return_outlined),
-                    title: Text(r.orderNumber ?? 'Commande', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(
-                      '${returnWishes[r.wish] ?? r.wish} · ${returnStatuses[r.status] ?? r.status}\n'
-                      'Demandé le ${mmDateTime(r.createdAt)}',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(OrderDetailPage.routeFor(r.orderId)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        AsyncError(:final error) => MmErrorState(
-          message: mmErrorMessage(error, 'Chargement impossible.'),
-          offline: mmIsOffline(error),
-          onRetry: () => ref.invalidate(myOpenReturnsProvider),
-        ),
-        _ => const MmListSkeleton(rows: 3),
-      },
     );
   }
 }

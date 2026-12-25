@@ -25,7 +25,7 @@ import 'package:go_router/go_router.dart';
 import '../../catalog/presentation/admin/admin_size_guides_page.dart';
 import '../../catalog/presentation/shop/home_v2_widgets.dart' show GuaranteesStrip;
 import '../../payments/admin_mobile_money_settings_page.dart';
-import '../../returns/admin_returns_page.dart' show AdminFaqPage;
+import '../../returns/admin_faq_page.dart' show AdminFaqPage;
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(supabaseClientProvider)),

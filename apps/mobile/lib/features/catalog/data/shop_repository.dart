@@ -93,6 +93,19 @@ class ShopRepository {
     return ShopDisplay.fromSettings({for (final r in rows) r['key'] as String: r['value']});
   }
 
+  /// Commande en cours et articles déjà achetés du client connecté.
+  Future<HomeInfo> home() async => homeInfoFromJson(await _client.rpc<Map<String, dynamic>>('app_home'));
+
+  /// Boutiques qui ont un article en vente.
+  Future<List<ShopCardInfo>> shops() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('site_shops');
+      return [for (final r in rows.cast<Map<String, dynamic>>()) ShopCardInfo.fromJson(r)];
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
   /// Alertes de l'utilisateur : clés « produit:type[:variante] ».
   Future<Set<String>> myAlerts() async {
     final rows = await _client.from('product_alerts').select('product_id, variant_id, kind');
@@ -177,7 +190,7 @@ class ShopRepository {
             'product_variants(id, sku, size, color_name, color_hex, material, availability, position, archived_at, '
             'price_fcfa, promo_price_fcfa), '
             'product_media(id, variant_id, kind, path, alt_text, position), '
-            'brands(name, status), shops!products_shop_id_fkey(${ShopSeller.columns})',
+            'brands(name, logo_path, status), shops!products_shop_id_fkey(${ShopSeller.columns})',
           )
           .eq('status', 'published')
           .order('position')

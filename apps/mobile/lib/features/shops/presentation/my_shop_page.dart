@@ -9,6 +9,8 @@ import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../orders/presentation/order_parts.dart' show AmountLine, mmF, waitingFor;
 import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
+import '../../returns/returns.dart' show shopReturnsProvider;
+import '../../returns/seller_returns_pages.dart';
 import '../shops.dart';
 import 'badge_page.dart';
 import 'my_products_page.dart';
@@ -81,6 +83,7 @@ class _Body extends ConsumerWidget {
     final toConfirm = orders.count(SellerTab.toConfirm);
     final toPrepare = orders.count(SellerTab.toPrepare);
     final toDeliver = orders.count(SellerTab.toDeliver);
+    final returns = ref.watch(shopReturnsProvider).value?.count('to_answer') ?? 0;
     const gap = SizedBox(height: MmSpace.s4);
     void openProducts(String filter) => context.push(MyProductsPage.routeFor(filter));
     Future<void> openOrders(SellerTab tab) async {
@@ -88,7 +91,21 @@ class _Body extends ConsumerWidget {
       ref.invalidate(sellerOrdersProvider);
     }
 
+    Future<void> openReturns() async {
+      await context.push(SellerReturnsPage.route);
+      ref.invalidate(shopReturnsProvider);
+    }
+
     final todo = [
+      if (returns > 0)
+        _Todo(
+          key: const ValueKey('todo-returns'),
+          count: returns,
+          label: returns > 1 ? 'Retours à répondre' : 'Retour à répondre',
+          icon: Icons.assignment_return_outlined,
+          color: const Color(0xFFB91C1C),
+          onTap: openReturns,
+        ),
       if (toPrepare > 0)
         _Todo(
           key: const ValueKey('todo-prepare'),
@@ -248,6 +265,14 @@ class _Body extends ConsumerWidget {
                   label: 'Commandes',
                   badge: toConfirm,
                   onTap: () => openOrders(SellerTab.toConfirm),
+                ),
+                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
+                _Link(
+                  key: const ValueKey('my-returns'),
+                  icon: Icons.assignment_return_outlined,
+                  label: 'Retours',
+                  badge: returns,
+                  onTap: openReturns,
                 ),
                 const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
                 _Link(

@@ -83,8 +83,14 @@ describe('Site des clients', () => {
     expect(screen.getByRole('link', { name: 'Console BurkiBuy' })).toHaveAttribute('href', '/console')
   })
 
+  it('accueil : ni cœur ni panier sur les articles (B59)', async () => {
+    open('/', <HomePage />, { site_home: { ...empty, reco: [card()], best: [card()], total: 1 } })
+    expect((await screen.findAllByRole('link', { name: /Savon noir/ })).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Savon noir/ })).toBeNull()
+  })
+
   it('premier ajout d’un visiteur : session invitée, puis ajout ; un favori demande un compte', async () => {
-    open('/', <HomePage />, { site_home: { ...empty, reco: [card()], total: 1 }, add_to_cart: 'i1' })
+    open('/recherche', <SearchPage />, { site_search: { total: 1, page: 1, size: 20, items: [card()], category: null, facets }, add_to_cart: 'i1' })
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter Savon noir au panier' }))
     expect(await screen.findByText('Savon noir est dans votre panier.')).toBeInTheDocument()
     expect(db.auth.signInAnonymously).toHaveBeenCalledOnce()
@@ -94,7 +100,7 @@ describe('Site des clients', () => {
   })
 
   it('un article à options ouvre sa fiche au lieu d’être ajouté', async () => {
-    const router = open('/', <HomePage />, { site_home: { ...empty, reco: [card({ variant_id: null })], total: 1 } })
+    const router = open('/recherche', <SearchPage />, { site_search: { total: 1, page: 1, size: 20, items: [card({ variant_id: null })], category: null, facets } })
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir les options de Savon noir' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/article/savon'))
     expect(db.rpc).not.toHaveBeenCalledWith('add_to_cart', expect.anything())

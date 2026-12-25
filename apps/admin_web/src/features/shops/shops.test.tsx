@@ -241,10 +241,18 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       debtWarn: '80',
       debtBlock: true,
       debtReopen: true,
+      returnHours: '48',
+      returnRemind: '12',
+      contestDays: '3',
+      returnClientPays: true,
       siteSections: [
         { id: 'flash', on: true },
         { id: 'shops', on: true },
         { id: 'brands', on: false },
+      ],
+      appSections: [
+        { id: 'order', on: true },
+        { id: 'best', on: false },
       ],
       siteHero: '3',
       siteFlashDays: '7',
@@ -265,8 +273,11 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(screen.getByLabelText('Annuler automatiquement'))
     fireEvent.change(screen.getByLabelText('Limite avant blocage'), { target: { value: '15000' } })
     fireEvent.click(screen.getByLabelText('Bloquer automatiquement'))
+    fireEvent.change(screen.getByLabelText('Contester un refus'), { target: { value: '5' } })
+    fireEvent.click(screen.getByLabelText('Transport payé par le client'))
     fireEvent.click(screen.getByRole('button', { name: 'Monter Boutiques à découvrir' }))
     fireEvent.click(screen.getByLabelText('Afficher Ventes flash'))
+    fireEvent.click(screen.getByLabelText('Afficher Meilleures ventes (application)'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
     await waitFor(() =>
       expect(api.saveMarketSettings).toHaveBeenCalledWith(
@@ -277,6 +288,12 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
           autoCancel: true,
           debtLimit: '15000',
           debtBlock: false,
+          contestDays: '5',
+          returnClientPays: false,
+          appSections: [
+            { id: 'order', on: true },
+            { id: 'best', on: true },
+          ],
           siteSections: [
             { id: 'shops', on: true },
             { id: 'flash', on: false },

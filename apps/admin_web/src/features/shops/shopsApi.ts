@@ -214,8 +214,14 @@ export interface MarketSettings {
   debtWarn: string
   debtBlock: boolean
   debtReopen: boolean
+  /** Retours (B11, B57, B58). */
+  returnHours: string
+  returnRemind: string
+  contestDays: string
+  returnClientPays: boolean
   /** Sections de l'accueil du site, dans l'ordre ; celles qui sont coupées restent listées. */
   siteSections: { id: string; on: boolean }[]
+  appSections: { id: string; on: boolean }[]
   siteHero: string
   siteFlashDays: string
   siteBudget: string
@@ -240,10 +246,28 @@ export const SITE_SECTIONS: Record<string, string> = {
   reco: 'Recommandé pour vous',
   trending: 'Recherches populaires',
 }
+/** Accueil de l'application Android ; les quatre dernières sont coupées au départ. */
+export const APP_SECTIONS: Record<string, string> = {
+  order: 'Commande en cours',
+  shortcuts: 'Raccourcis',
+  banners: 'Bannières',
+  flash: 'Ventes flash',
+  categories: 'Catégories',
+  again: 'Acheter de nouveau',
+  shops: 'Boutiques près de vous',
+  brands: 'Marques',
+  guarantees: 'Garanties',
+  reco: 'Pour vous',
+  best: 'Meilleures ventes',
+  newest: 'Nouveautés',
+  viewed: 'Vus récemment',
+  points: 'Points à utiliser',
+}
+const APP_START = Object.keys(APP_SECTIONS).slice(0, 10)
 /** Ordre enregistré d'abord, puis les sections coupées. */
-export function orderSections(value: unknown): { id: string; on: boolean }[] {
-  const all = Object.keys(SITE_SECTIONS)
-  const on = Array.isArray(value) ? [...new Set(value.filter((x): x is string => all.includes(x as string)))] : all
+export function orderSections(value: unknown, names = SITE_SECTIONS, start = Object.keys(names)): { id: string; on: boolean }[] {
+  const all = Object.keys(names)
+  const on = Array.isArray(value) ? [...new Set(value.filter((x): x is string => all.includes(x as string)))] : start
   return [...on.map((id) => ({ id, on: true })), ...all.filter((x) => !on.includes(x)).map((id) => ({ id, on: false }))]
 }
 
@@ -286,7 +310,12 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     debtWarn: n(v['payouts.debt_warn_percent'], 80),
     debtBlock: v['payouts.debt_block'] !== false,
     debtReopen: v['payouts.debt_reopen'] !== false,
+    returnHours: n(v['returns.seller_hours'], 48),
+    returnRemind: n(v['returns.remind_hours'], 12),
+    contestDays: n(v['returns.contest_days'], 3),
+    returnClientPays: v['returns.client_pays'] !== false,
     siteSections: orderSections(v['site.sections']),
+    appSections: orderSections(v['app.home_sections'], APP_SECTIONS, APP_START),
     siteHero: n(v['site.hero_banners'], 3),
     siteFlashDays: n(v['site.flash_days'], 7),
     siteBudget: n(v['site.budget_price'], 5000),
@@ -308,6 +337,9 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
   const remind = int('Rappel au vendeur', s.remindHours, 1, 168)
   const alert = int('Alerte à BurkiBuy', s.alertHours, 1, 168)
   if (remind > alert) throw new Error('Le rappel au vendeur vient avant l’alerte à BurkiBuy.')
+  const answer = int('Réponse du vendeur à un retour', s.returnHours, 1, 336)
+  const before = int('Rappel avant la fin du délai', s.returnRemind, 0, 335)
+  if (before >= answer) throw new Error('Le rappel d’un retour vient avant la fin du délai du vendeur.')
   await run('admin_update_settings', {
     p_values: {
       'marketplace.open_enabled': s.openEnabled,
@@ -318,7 +350,12 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.return_days_max': int('Délai de retour le plus long', s.returnDaysMax, 1, 365),
       'marketplace.reports_daily_max': int('Signalements par jour', s.reportsDailyMax, 1, 100),
       'marketplace.document_minutes': int('Lecture d’une pièce', s.documentMinutes, 1, 60),
+      'returns.seller_hours': answer,
+      'returns.remind_hours': before,
+      'returns.contest_days': int('Contestation d’un refus', s.contestDays, 0, 60),
+      'returns.client_pays': s.returnClientPays,
       'site.sections': s.siteSections.filter((x) => x.on).map((x) => x.id),
+      'app.home_sections': s.appSections.filter((x) => x.on).map((x) => x.id),
       'site.hero_banners': int('Bannières dans le grand cadre', s.siteHero, 1, 10),
       'site.flash_days': int('Vente flash', s.siteFlashDays, 1, 60),
       'site.budget_price': int('Raccourci « Moins de »', s.siteBudget, 100, 1000000),

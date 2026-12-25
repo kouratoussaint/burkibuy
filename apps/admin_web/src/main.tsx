@@ -66,6 +66,7 @@ const ShopProductsPage = page(() => import('./boutique/pages/ProductsPage'), 'Pr
 const SellerProductPage = page(() => import('./boutique/pages/ProductPage'), 'SellerProductPage')
 const ShopOrdersPage = page(() => import('./boutique/pages/OrdersPage'), 'OrdersPage')
 const SellerOrderPage = page(() => import('./boutique/pages/OrderPage'), 'SellerOrderPage')
+const ShopReturnsPage = page(() => import('./boutique/pages/ReturnsPage'), 'ShopReturnsPage')
 const MoneyPage = page(() => import('./boutique/pages/MoneyPage'), 'MoneyPage')
 const PayoutPage = page(() => import('./boutique/pages/PayoutPage'), 'PayoutPage')
 const BadgePage = page(() => import('./boutique/pages/BadgePage'), 'BadgePage')
@@ -82,6 +83,7 @@ const CartPage = page(() => import('./site/pages/CartPage'), 'CartPage')
 const CheckoutPage = page(() => import('./site/pages/CheckoutPage'), 'CheckoutPage')
 const OrderPage = page(() => import('./site/pages/OrderPage'), 'OrderPage')
 const AccountPage = page(() => import('./site/pages/AccountPage'), 'AccountPage')
+const ReturnPage = page(() => import('./site/pages/ReturnPage'), 'ReturnPage')
 const TrackPage = page(() => import('./site/pages/HelpPages'), 'TrackPage')
 const HelpPage = page(() => import('./site/pages/HelpPages'), 'HelpPage')
 const NotFoundPage = page(() => import('./site/pages/HelpPages'), 'NotFoundPage')
@@ -119,6 +121,8 @@ const router = createBrowserRouter(
         { path: 'articles/:id', element: <SellerProductPage /> },
         { path: 'commandes', element: <ShopOrdersPage /> },
         { path: 'commandes/:id', element: <SellerOrderPage /> },
+        { path: 'retours', element: <ShopReturnsPage /> },
+        { path: 'retours/:id', element: <ShopReturnsPage /> },
         { path: 'argent', element: <MoneyPage /> },
         { path: 'versements', element: <Navigate to="/ma-boutique/argent" replace /> },
         { path: 'versement', element: <PayoutPage /> },
@@ -146,6 +150,7 @@ const router = createBrowserRouter(
         { path: '/valider', element: <CheckoutPage /> },
         { path: '/commande/:id', element: <OrderPage /> },
         { path: '/compte', element: <AccountPage /> },
+        { path: '/compte/retours/:id', element: <ReturnPage /> },
         { path: '/compte/:page', element: <AccountPage /> },
         { path: '/suivi', element: <TrackPage /> },
         { path: '/aide', element: <HelpPage /> },

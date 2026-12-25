@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../app/session-context'
 import { supabase } from '../lib/supabase'
+import type { ReturnInfo } from '../returns/api'
 import { prepareImage } from '../features/catalog/helpers'
 import { rpc, SiteError, siteError } from '../site/api'
 
@@ -195,6 +196,18 @@ export const getShopOrders = (filter: OrderTab | 'all', search = '', offset = 0,
 export const getShopOrder = (id: string) => rpc<SellerOrder>('my_shop_order', { p_order_id: id })
 export const orderStep = (id: string, action: OrderAction, more: { reason?: string; payment?: 'cash' | 'mobile' } = {}) =>
   rpc<SellerOrder>('my_shop_order_step', { p_order_id: id, p_action: action, p_reason: more.reason ?? null, p_payment: more.payment ?? null })
+export type ReturnTab = 'to_answer' | 'open' | 'done'
+export interface ReturnList {
+  seller_hours: number
+  counts: Record<ReturnTab, number>
+  items: ReturnInfo[]
+}
+export const getShopReturns = (filter: ReturnTab, limit = 200) => rpc<ReturnList>('my_shop_returns', { p_filter: filter, p_limit: limit, p_offset: 0 })
+export const getShopReturn = (id: string) => rpc<ReturnInfo>('my_shop_return', { p_id: id })
+export const answerReturn = (id: string, accept: boolean, note: string) => rpc<ReturnInfo>('answer_return', { p_id: id, p_accept: accept, p_note: note.trim() })
+/** Retours à répondre : même lecture que l'onglet « À répondre ». */
+export const useReturnsToAnswer = () =>
+  useQuery({ queryKey: [KEY, 'returns', 'to_answer'], queryFn: () => getShopReturns('to_answer'), staleTime: 30_000, refetchInterval: 120_000 })
 export const getMoney = () => rpc<Money>('my_shop_money')
 export const getMonth = (month: string) => rpc<{ month: Month; movements: Movement[] }>('my_shop_month', { p_month: month })
 export const getPayouts = () => rpc<Payout[]>('my_shop_payouts')

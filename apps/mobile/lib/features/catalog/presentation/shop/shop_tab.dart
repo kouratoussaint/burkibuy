@@ -17,10 +17,13 @@ import '../../../../design_system/components/mm_v2.dart';
 /// filtres (promotion, taille, couleur), nombre d'articles, grille sur fond gris clair. Recherche et filtres
 /// appliqués sur le téléphone : ils fonctionnent aussi hors connexion.
 class ShopTab extends ConsumerStatefulWidget {
-  const ShopTab({super.key, this.onSearch});
+  const ShopTab({super.key, this.onSearch, this.onCategories});
 
   /// Ouvre la recherche plein écran (lot 10.3) ; sans elle, le champ se tape directement.
   final VoidCallback? onSearch;
+
+  /// Revient à la page des catégories.
+  final VoidCallback? onCategories;
 
   @override
   ConsumerState<ShopTab> createState() => _ShopTabState();
@@ -111,12 +114,19 @@ class _ShopTabState extends ConsumerState<ShopTab> {
             SliverToBoxAdapter(
               child: Container(
                 color: MmColors.tile,
-                padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 4, MmSpace.s2),
+                padding: EdgeInsets.fromLTRB(widget.onCategories == null ? 12 : 0, MmSpace.s2, 4, MmSpace.s2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       children: [
+                        if (widget.onCategories != null)
+                          IconButton(
+                            key: const ValueKey('back-categories'),
+                            tooltip: 'Catégories',
+                            icon: const Icon(Icons.arrow_back, color: MmColors.ink),
+                            onPressed: widget.onCategories,
+                          ),
                         Expanded(
                           child: TextField(
                             key: const ValueKey('shop-search'),
@@ -127,7 +137,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                             onTap: widget.onSearch,
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
-                              hintText: 'Rechercher un article',
+                              hintText: 'Article, marque ou boutique',
                               isDense: true,
                               filled: true,
                               fillColor: MmColors.tile,
@@ -187,6 +197,27 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
+                            if (filter.brand case final b?)
+                              pill(
+                                '$b  ×',
+                                on: true,
+                                tooltip: 'Retirer la marque',
+                                onTap: () => _update(filter.copyWith(brand: () => null)),
+                              ),
+                            if (filter.city case final c?)
+                              pill(
+                                'Livré vite à $c  ×',
+                                on: true,
+                                tooltip: 'Retirer',
+                                onTap: () => _update(filter.copyWith(city: () => null)),
+                              ),
+                            if (filter.maxPrice != null || filter.minPrice != null)
+                              pill(
+                                filter.minPrice == null ? 'Moins de ${mmAmount(filter.maxPrice!)} F  ×' : 'Prix  ×',
+                                on: true,
+                                tooltip: 'Retirer le prix',
+                                onTap: () => _update(filter.copyWith(minPrice: () => null, maxPrice: () => null)),
+                              ),
                             pill(
                               filter.sort == ShopSort.relevance ? 'Trier' : 'Tri : ${filter.sort.label}',
                               on: filter.sort != ShopSort.relevance,

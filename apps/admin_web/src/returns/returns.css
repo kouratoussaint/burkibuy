@@ -1,0 +1,130 @@
+:is(ul, ol).rt-thread.rt-thread,
+:is(ul, ol).rt-steps.rt-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rt-thread {
+  gap: 10px;
+}
+.rt-msg {
+  background: #f3f4f6;
+  color: #111827;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rt-msg--team {
+  background: #e2efe3;
+}
+.rt-msg__who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rt-msg__who svg {
+  color: #306e35;
+  flex: none;
+}
+.rt-msg__who b {
+  flex: 1;
+  font-weight: 600;
+}
+.rt-msg__who small {
+  font-size: 12.5px;
+  color: #4b5563;
+}
+.rt-photo {
+  width: 132px;
+  height: 104px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  color: #4b5563;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: zoom-in;
+}
+.rt-photo:disabled {
+  cursor: default;
+}
+.rt-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rt-photo:focus-visible {
+  outline: 2px solid #306e35;
+  outline-offset: 2px;
+}
+.rt-steps li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+  color: #4b5563;
+}
+.rt-steps li:last-child {
+  padding-bottom: 0;
+}
+.rt-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: #d1d5db;
+}
+.rt-steps li.is-done::before {
+  background: #306e35;
+}
+.rt-steps i {
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #d1d5db;
+  background: #fff;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.rt-steps .is-done i {
+  background: #306e35;
+  border-color: #306e35;
+}
+.rt-steps .is-now i {
+  background: #edc307;
+  border-color: #edc307;
+}
+.rt-steps b {
+  display: block;
+  font-weight: 600;
+  line-height: 26px;
+}
+.rt-steps .is-done b,
+.rt-steps .is-now b {
+  color: #111827;
+}
+.rt-steps small {
+  display: block;
+  font-size: 13px;
+  color: #4b5563;
+}

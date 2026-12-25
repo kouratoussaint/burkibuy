@@ -9,6 +9,7 @@ import { MoneyPage } from './pages/MoneyPage'
 import { OpenShopPage } from './pages/OpenPage'
 import { SellerOrderPage } from './pages/OrderPage'
 import { OverviewPage } from './pages/OverviewPage'
+import { ShopReturnsPage } from './pages/ReturnsPage'
 import { SellerProductPage } from './pages/ProductPage'
 import { ProductsPage } from './pages/ProductsPage'
 
@@ -54,7 +55,7 @@ const orders = { counts: {}, oldest_at: null, alert_hours: 6, items: [] }
 const products = { counts: { all: 0, published: 0, draft: 0, archived: 0, withdrawn: 0, low_stock: 0 }, items: [] }
 
 function open(path: string, replies: Record<string, unknown> = {}) {
-  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], ...replies }
+  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_returns: { seller_hours: 48, counts: { to_answer: 0, open: 0, done: 0 }, items: [] }, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], ...replies }
   db.rpc.mockImplementation(async (name: string) => (all[name] instanceof Error ? { data: null, error: { code: '22023', message: (all[name] as Error).message } } : { data: all[name] ?? null, error: null }))
   const router = createMemoryRouter(
     [
@@ -67,6 +68,8 @@ function open(path: string, replies: Record<string, unknown> = {}) {
           { path: 'articles/nouveau', element: <SellerProductPage /> },
           { path: 'articles/:id', element: <p>fiche</p> },
           { path: 'commandes/:id', element: <SellerOrderPage /> },
+          { path: 'retours', element: <ShopReturnsPage /> },
+          { path: 'retours/:id', element: <ShopReturnsPage /> },
           { path: 'argent', element: <MoneyPage /> },
         ],
       },
@@ -238,5 +241,28 @@ describe('Ma boutique', () => {
     open('/ma-boutique')
     expect(await screen.findByText('Bien démarrer')).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/console/i)
+  })
+
+  it('retours : répondre, puis recevoir l’article', async () => {
+    const r = {
+      id: 'r1', order_id: 'o1', order_item_id: 'i1', order_number: 'BB-000214', stage: 'shop', reason: 'size', wish: 'refund', created_at: '2026-12-24T03:10:00Z', due_at: new Date(Date.now() + 6 * 3_600_000).toISOString(), why: null,
+      contest_until: null, decided_at: null, decided_by: null, note: null, received_at: null, closed_at: null, refund_fcfa: 18000, refund_by: 'shop', refund_ref: null, delivered_at: null, client_pays: true,
+      shop: { id: 's1', name: 'Awa Mode', city: 'Bobo-Dioulasso', is_platform: false }, item: { name: 'Robe longue', quantity: 1, total_fcfa: 18000, thumb: null, options: 'Taille M, Vert' },
+      customer: 'Traoré Moussa', customer_id: null, phone: null as string | null, thread: [{ author: 'client', body: 'Trop serrée', photo: null, at: '2026-12-24T03:10:00Z' }],
+    }
+    const list = { seller_hours: 48, counts: { to_answer: 1, open: 0, done: 0 }, items: [r] }
+    const accepted = { ...r, stage: 'to_receive', decided_by: 'shop', phone: '+22670000003' }
+    const router = open('/ma-boutique/retours', { my_shop_returns: list, answer_return: accepted, my_shop_return: accepted, return_step: { ...accepted, stage: 'to_refund' } })
+    expect(await screen.findByText(/Trop serrée/)).toBeTruthy()
+    expect(screen.getByText(/Sans réponse en 48 h, BurkiBuy décide/)).toBeTruthy()
+    click('Envoyer ma réponse')
+    expect(db.rpc).not.toHaveBeenCalledWith('answer_return', expect.anything())
+    type('Comment vous rendre l’article ?', 'À la boutique')
+    click('Envoyer ma réponse')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('answer_return', { p_id: 'r1', p_accept: true, p_note: 'À la boutique' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ma-boutique/retours/r1'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Article reçu' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Article reçu' }))
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('return_step', { p_id: 'r1', p_step: 'received', p_note: null, p_restock: true }))
   })
 })

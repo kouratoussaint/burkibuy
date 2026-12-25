@@ -4,7 +4,7 @@ import { Failed, Loading } from '../../site/parts'
 import { dateTime, money, plural } from '../../site/format'
 import { SiteIcon, type SiteIconName } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
-import { getMoney, getProducts, KEY, type Money, type MyShop, useMarketInfo, useOrderCounts } from '../api'
+import { getMoney, getProducts, KEY, type Money, type MyShop, useMarketInfo, useOrderCounts, useReturnsToAnswer } from '../api'
 import { useShop } from '../BoutiqueLayout'
 import { currentPrice, rate, since } from '../logic'
 import { Box, Line, Logo, Pill, Thumb, Two } from '../parts'
@@ -14,6 +14,7 @@ export function OverviewPage() {
   const shop = useShop()
   usePageTitle('Ma boutique')
   const orders = useOrderCounts()
+  const back = useReturnsToAnswer().data
   const products = useQuery({ queryKey: [KEY, 'products', 'recent'], queryFn: () => getProducts('all', '', 'recent', 0, 4) })
   const cash = useQuery({ queryKey: [KEY, 'money'], queryFn: getMoney })
   const n = products.data?.counts
@@ -52,6 +53,11 @@ export function OverviewPage() {
           </Link>
         </span>
       </div>
+      {back && back.counts.to_answer > 0 && (
+        <Link to="/ma-boutique/retours" className="s-notice s-notice--wait">
+          <b>{plural(back.counts.to_answer, 'retour')} à traiter.</b> Répondez sous {back.seller_hours} h, sinon BurkiBuy décide à votre place.
+        </Link>
+      )}
       <div className="b-todo">
         {todo.map(
           (t) =>

@@ -11,7 +11,7 @@ import '../site/site.css'
 import { SiteIcon, type SiteIconName } from '../site/SiteIcon'
 import { SiteProvider } from '../site/SiteProvider'
 import { initialsOf } from '../ui/format'
-import { type MyShop, useMyShop, useOrderCounts } from './api'
+import { type MyShop, useMyShop, useOrderCounts, useReturnsToAnswer } from './api'
 import './boutique.css'
 import { Logo } from './parts'
 
@@ -46,19 +46,23 @@ const NAV: { to: string; icon: SiteIconName; label: string; short?: string }[] =
   { to: '/ma-boutique', icon: 'chart', label: 'Vue d’ensemble', short: 'Boutique' },
   { to: '/ma-boutique/articles', icon: 'shirt', label: 'Mes articles', short: 'Articles' },
   { to: '/ma-boutique/commandes', icon: 'box', label: 'Commandes', short: 'Commandes' },
+  { to: '/ma-boutique/retours', icon: 'ret', label: 'Retours' },
   { to: '/ma-boutique/argent', icon: 'wallet', label: 'Mon argent', short: 'Argent' },
   { to: '/ma-boutique/badge', icon: 'verified', label: 'Boutique vérifiée' },
   { to: '/ma-boutique/reglages', icon: 'gear', label: 'Réglages' },
 ]
 
 function Shell({ shop }: { shop: MyShop }) {
-  const waiting = useOrderCounts().data?.counts.to_confirm ?? 0
+  const badges: Record<string, number> = {
+    '/ma-boutique/commandes': useOrderCounts().data?.counts.to_confirm ?? 0,
+    '/ma-boutique/retours': useReturnsToAnswer().data?.counts.to_answer ?? 0,
+  }
   const state = shop.debt_blocked ? ['Bloquée', 'bad'] : shop.status === 'suspended' ? ['Suspendue', 'bad'] : ['Ouverte', 'ok']
   const [plus, setPlus] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => rememberSpace('boutique'), [])
   // Une page à validation (article, commande) a sa propre barre d'action en bas de l'écran du téléphone.
-  const own = /^\/ma-boutique\/(articles|commandes)\/./.test(pathname)
+  const own = /^\/ma-boutique\/(articles|commandes|retours)\/./.test(pathname)
   return (
     <>
       <Header />
@@ -75,7 +79,7 @@ function Shell({ shop }: { shop: MyShop }) {
             <NavLink key={n.to} to={n.to} end={n.to === '/ma-boutique'}>
               <SiteIcon name={n.icon} size={21} />
               <span>{n.label}</span>
-              {n.short === 'Commandes' && waiting > 0 && <i>{waiting}</i>}
+              {badges[n.to] ? <i>{badges[n.to]}</i> : null}
             </NavLink>
           ))}
           <span className="s-grow" />
@@ -99,13 +103,16 @@ function Shell({ shop }: { shop: MyShop }) {
             <NavLink key={n.to} to={n.to} end={n.to === '/ma-boutique'}>
               <span className="s-count-icon">
                 <SiteIcon name={n.icon} size={24} />
-                {n.short === 'Commandes' && waiting > 0 && <i>{waiting}</i>}
+                {badges[n.to] ? <i>{badges[n.to]}</i> : null}
               </span>
               {n.short}
             </NavLink>
           ))}
           <button type="button" onClick={() => setPlus(true)}>
-            <SiteIcon name="list" size={24} />
+            <span className="s-count-icon">
+              <SiteIcon name="list" size={24} />
+              {badges['/ma-boutique/retours'] ? <i>{badges['/ma-boutique/retours']}</i> : null}
+            </span>
             Plus
           </button>
         </nav>
@@ -117,6 +124,7 @@ function Shell({ shop }: { shop: MyShop }) {
               <Link key={n.to} to={n.to}>
                 <SiteIcon name={n.icon} size={21} />
                 {n.label}
+                {badges[n.to] ? <i>{badges[n.to]}</i> : null}
               </Link>
             ))}
             <SeeShop shop={shop} />

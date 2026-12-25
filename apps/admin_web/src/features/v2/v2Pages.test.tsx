@@ -18,7 +18,8 @@ const api = vi.hoisted(() => ({
   setSearchTermHidden: vi.fn(),
   reviewProof: vi.fn(),
   proofUrl: vi.fn(),
-  fetchOpenReturns: vi.fn(),
+  fetchReturns: vi.fn(),
+  finishReturn: vi.fn(),
   decideReturn: vi.fn(),
   fetchBanners: vi.fn(),
   saveBanner: vi.fn(),
@@ -184,33 +185,31 @@ describe('Console Web v2 (lot 10.8)', () => {
     expect(screen.getByText(/Encaissements/)).toBeTruthy()
   })
 
-  it('retours : refus seulement avec une raison', async () => {
+  it('retours : trancher demande un motif, rembourser termine', async () => {
     permissions.add('orders.manage')
-    api.fetchOpenReturns.mockResolvedValue([
-      {
-        id: 'r1',
-        order_id: 'o1',
-        reason: 'size',
-        wish: 'exchange',
-        description: 'Trop petit',
-        status: 'pending',
-        staff_note: null,
-        created_at: '2026-12-16T08:00:00Z',
-        orders: { number: 'BB-000001' },
-        customer_id: 'c1',
-        customer_name: 'Zongo Awa',
-      },
-    ])
+    const r = {
+      id: 'r1', order_id: 'o1', order_item_id: 'i1', order_number: 'BB-000001', stage: 'team', reason: 'size', wish: 'refund', created_at: '2026-12-16T08:00:00Z', due_at: null, why: 'contest',
+      contest_until: null, decided_at: null, decided_by: null, note: null, received_at: null, closed_at: null, refund_fcfa: 18000, refund_by: 'team', refund_ref: null, delivered_at: null, client_pays: true,
+      shop: { id: 's1', name: 'Awa Mode', city: 'Bobo-Dioulasso', is_platform: false }, item: { name: 'Robe', quantity: 1, total_fcfa: 18000, thumb: null, options: null },
+      customer: 'Zongo Awa', customer_id: 'c1', phone: '+22670000003', thread: [{ author: 'client', body: 'Trop petit', photo: null, at: '2026-12-16T08:00:00Z' }],
+    }
+    const list = (stage: string) => ({ seller_hours: 48, counts: { to_decide: 1, at_shops: 0, to_finish: 1, done: 0 }, items: [{ ...r, stage }] })
+    api.fetchReturns.mockImplementation(async (tab: string) => list(tab === 'to_finish' ? 'to_refund' : 'team'))
     api.decideReturn.mockResolvedValue(null)
+    api.finishReturn.mockResolvedValue(null)
     wrap(<ReturnsPage />)
-    expect(await screen.findByText('Trop petit')).toBeTruthy()
+    expect(await screen.findByText(/Trop petit/)).toBeTruthy()
+    expect(screen.getByText('Le client conteste')).toBeTruthy()
     // Lot R1 : le nom du client (et non « Client »), cliquable pour l'aperçu.
     expect(screen.getByRole('button', { name: /Zongo Awa/ })).toBeTruthy()
-    const refuse = screen.getByText('Refuser') as HTMLButtonElement
+    const refuse = screen.getByText('Refuser le retour') as HTMLButtonElement
     expect(refuse.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Consigne BB-000001'), { target: { value: 'Article porté' } })
+    fireEvent.change(screen.getByLabelText('Motif envoyé aux deux'), { target: { value: 'Article porté' } })
     fireEvent.click(refuse)
     await waitFor(() => expect(api.decideReturn).toHaveBeenCalledWith('r1', 'rejected', 'Article porté'))
+    fireEvent.click(screen.getByRole('button', { name: /À rembourser/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Client remboursé de/ }))
+    await waitFor(() => expect(api.finishReturn).toHaveBeenCalledWith('r1', 'refunded', ''))
   })
 
   it('bannières : création', async () => {

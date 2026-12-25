@@ -164,7 +164,7 @@ export function HomePage() {
               <SiteIcon name="chev" size={16} />
             </Link>
           </div>
-          <Cards items={d.flash} row />
+          <Cards plain items={d.flash} row />
         </section>
       ),
     categories: () =>
@@ -193,7 +193,7 @@ export function HomePage() {
     best: () =>
       d && d.best.length > 0 && (
         <Section title="Meilleures ventes" icon="rise" to={searchPath({ tri: 'best' })} more="Le classement">
-          <Cards items={d.best} ranked row />
+          <Cards plain items={d.best} ranked row />
         </Section>
       ),
     banners: () =>
@@ -235,7 +235,7 @@ export function HomePage() {
                   Tout voir
                 </Link>
               </div>
-              <Cards items={b.items} row />
+              <Cards plain items={b.items} row />
             </section>
           )
         }),
@@ -252,7 +252,7 @@ export function HomePage() {
     reco: () =>
       d && d.reco.length > 0 && (
         <Section title="Recommandé pour vous" icon="heart" to="/recherche" more="Tout voir">
-          <Cards items={d.reco} />
+          <Cards plain items={d.reco} />
           {d.total > d.reco.length && (
             <Link to="/recherche" className="s-btn s-btn--line s-btn--center">
               Voir les {plural(d.total, 'article')}
@@ -312,7 +312,7 @@ export function HomePage() {
       )}
       {(seen.data?.length ?? 0) > 0 && (
         <Section title="Vus récemment" icon="clock">
-          <Cards items={seen.data!} row />
+          <Cards plain items={seen.data!} row />
         </Section>
       )}
     </>

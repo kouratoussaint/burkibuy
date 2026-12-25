@@ -4,14 +4,14 @@ import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from
 import { useSession } from '../../app/session-context'
 import { LEGAL_PATHS } from '../../features/legal/legalPaths'
 import { initialsOf } from '../../ui/format'
-import { type Address, deleteAddress, getCards, getNotices, getReturns, type Loyalty, rpc, saveAddress, saveProfile, SiteError } from '../api'
+import { type Address, deleteAddress, getCards, getNotices, type Loyalty, rpc, saveAddress, saveProfile, SiteError } from '../api'
 import { cities, setting, useAddresses, useOrders, useProfile, useSite } from '../context'
 import { dateOnly, dateTime, groupOrders, isDone, isToPay, localPhone, money, type OrderRow, overallStatus, plural, stepIndex, toE164 } from '../format'
 import { Cards, Dialog, Empty, Failed, Loading, Notice, Photo, Section } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
 import { SellTile } from '../SiteLayout'
 import { usePageTitle } from '../usePageTitle'
-import { RETURN_REASONS, RETURN_STATUS, RETURN_WISHES } from '../logic'
+import { clientStage, getMyReturns } from '../../returns/api'
 import { StatusBadge } from './OrderPage'
 
 const PAGES = {
@@ -304,30 +304,27 @@ function Favorites() {
 }
 
 function Returns() {
-  const orders = useOrders()
-  const ids = (orders.data ?? []).map((o) => o.id)
-  const q = useQuery({ queryKey: ['site', 'returns', 'all', ids.length], queryFn: () => getReturns(ids), enabled: ids.length > 0 })
+  const q = useQuery({ queryKey: ['site', 'returns', 'all'], queryFn: () => getMyReturns() })
   return (
     <Section title="Retours et échanges" icon="ret">
       <p className="s-muted">Une demande se fait depuis une commande livrée.</p>
-      {!q.data?.length && !q.isFetching && <p>Aucune demande pour le moment.</p>}
+      {q.isError && <Failed error={q.error} retry={() => void q.refetch()} />}
+      {q.data?.length === 0 && <p>Aucune demande pour le moment.</p>}
       {q.data?.map((r) => {
-        const o = orders.data?.find((x) => x.id === r.order_id)
+        const s = clientStage(r)
         return (
-          <div key={r.id} className="s-row">
-            <span>
-              <b>{RETURN_WISHES[r.wish] ?? r.wish}, {RETURN_STATUS[r.status] ?? r.status}</b>
-              <small>
-                {RETURN_REASONS[r.reason] ?? r.reason}. {o?.number}, {dateOnly(r.created_at)}
-              </small>
-              {r.staff_note && <small>Réponse : {r.staff_note}</small>}
+          <Link key={r.id} to={`/compte/retours/${r.id}`} className="s-row s-row--link">
+            <span className="s-line__pic s-line__pic--small">
+              <Photo path={r.item.thumb} />
             </span>
-            {o && (
-              <Link to={`/commande/${o.id}`} className="s-textbtn">
-                Voir
-              </Link>
-            )}
-          </div>
+            <span>
+              <b>{r.item.name}</b>
+              <small>
+                {r.order_number}, {r.shop.name}, {dateOnly(r.created_at)}
+              </small>
+            </span>
+            <span className={`s-status s-status--${s.tone}`}>{s.label}</span>
+          </Link>
         )
       })}
       <Link to="/compte/commandes" className="s-btn s-btn--line">
@@ -487,7 +484,7 @@ function Notices() {
             <small>{dateTime(n.created_at)}</small>
           </span>
           {(n.data?.order_id || n.data?.route?.startsWith('/ma-boutique')) && (
-            <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route : `/commande/${n.data.order_id}`} className="s-textbtn">
+            <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route : n.data.return_id ? `/compte/retours/${n.data.return_id}` : `/commande/${n.data.order_id}`} className="s-textbtn">
               Voir
             </Link>
           )}
