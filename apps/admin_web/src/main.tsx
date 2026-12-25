@@ -65,6 +65,7 @@ const router = createBrowserRouter(
     { path: '/cgu', element: <LegalPage id="cgu" /> },
     { path: '/confidentialite', element: <LegalPage id="confidentialite" /> },
     { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
+    { path: '/conditions-vendeurs', element: <LegalPage id="vendeurs" /> },
     { path: '/desabonnement', element: <UnsubscribePage /> },
     {
       path: '/',

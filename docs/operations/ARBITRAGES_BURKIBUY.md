@@ -49,6 +49,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B25 | Textes publics | Aucun texte ni description sur la console dans les pages publiques. L'entrée « Console BurkiBuy » n'apparaît que dans le menu des membres de l'équipe | Oui (avec accord) |
 | B26 | Identité | Coordonnées de BurkiBuy partout : Ouagadougou, 65 25 82 01, contact@burkibuy.com, réglables dans Paramètres › Identité. FasoSoft ne paraît plus que dans « Développé par FasoSoft » (demande du 25/12/2026 à 09:59) | Oui (avec accord) |
 | B27 | Texte sur vert | Texte et icônes en blanc sur tout fond vert plein, sur Android, le Web, les e-mails et les exports. Le vert de validation passe de `#10B981` à `#047857` pour que le blanc reste lisible. Remplace D2 (texte noir) | Oui (avec accord) |
+| B28 | Conditions des vendeurs | Texte public « Conditions des vendeurs », écrit à partir des décisions B5 à B19, accepté à l'ouverture d'une boutique et modifiable dans Textes juridiques. Les CGU disent maintenant que BurkiBuy réunit plusieurs vendeurs | Oui : **texte à relire** (O11) |
+| B29 | Commission visible | Le taux général est montré avant l'ouverture d'une boutique, et le taux appliqué dans Réglages de la boutique. Tant qu'il n'est pas réglé, aucun chiffre n'est affiché | Oui |
 
 ### Points ouverts
 
@@ -57,6 +59,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
 | O9 | Exploitant légal de BurkiBuy : les CGU et la politique de confidentialité ne citent plus de RCCM ni d'IFU (ceux de FasoSoft ont été retirés). Nom, RCCM et IFU de l'exploitant à fournir | Ouverture au public |
 | O10 | Numéros Orange Money et Moov Money de départ (67 40 20 44 et 71 22 22 28, au nom de KOURA Toussaint) : gardés, à confirmer ou à changer dans Paramètres › Paiement | Premier paiement réel |
+| O11 | Relecture des conditions des vendeurs et du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
 
 O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, et O8 par B24.
 
@@ -73,9 +76,14 @@ place. À partir de là, une migration ne se modifie plus : on en ajoute une nou
 | V1-B Articles des vendeurs, base (25/12/2026) | `20261225110000_articles_vendeurs.sql`, test `78`. Le vendeur crée, publie, modifie, duplique, archive ses articles, tient son stock et ses photos, et rien d'autre. L'équipe ne modifie pas les articles des vendeurs (réglage pour l'autoriser), mais peut les retirer ; une promotion de BurkiBuy ne touche pas leurs prix |
 | V1-D Console Web (25/12/2026) | Menu « Place de marché » : Vendeurs, Signalements, Demandes de badge (maquettes validées le 25/12/2026 à 02:01). La fiche vendeur séparée de la maquette n'existe pas : l'aperçu contient tout et montre les articles en ligne. Paramètres › Place de marché (onglet ajouté sans maquette, composants existants) : ouverture des boutiques, badge, retrait, délai de retour le plus long, commission générale, articles par boutique, photos par article, mots refusés, intervention de l'équipe, signalements, lecture des pièces, durée d'une invitation. La liste Articles ne montre que ceux de BurkiBuy |
 
-Reste à faire dans V1 : V1-C (écrans Android du vendeur et du client, mêmes réglages et pages dans la console Android, liste
-Articles limitée à BurkiBuy), puis « Équipe et rôles » une fois ses maquettes validées. Au lot des commandes : alertes de stock
-bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles).
+**V1-C livré le 25/12/2026** (Android) : carte « Vendez sur BurkiBuy » dans Mon compte, ouverture et réglages de la boutique, Ma
+boutique, Mes articles (même fiche que la console, limitée aux articles du vendeur), badge, boutique publique, signalement,
+« Vendu par… » sur la fiche article. La liste Articles de la console Android se limite à BurkiBuy.
+
+Reste à faire dans V1 : pages Vendeurs, Signalements, Badges et réglages de la place de marché dans la console Android
+(**maquettes à faire valider**, la console Web les a déjà), puis « Équipe et rôles ». Au lot des commandes : commandes par
+vendeur, alertes de stock bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles). Le catalogue
+de l'application charge 500 articles au plus : à revoir avant cette limite.
 
 ## Corrections
 

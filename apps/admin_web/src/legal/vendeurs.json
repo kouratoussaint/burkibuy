@@ -1,0 +1,164 @@
+{
+  "id": "vendeurs",
+  "title": "Conditions des vendeurs",
+  "version": "2026-12-25",
+  "blocks": [
+    {
+      "type": "p",
+      "text": "Ces conditions s'appliquent à toute personne qui ouvre une boutique sur BurkiBuy. Elles complètent les conditions générales d'utilisation et de vente et la politique de confidentialité. En ouvrant votre boutique, vous les acceptez."
+    },
+    {
+      "type": "h2",
+      "text": "1. Votre boutique"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "L'ouverture est gratuite, pour un particulier comme pour une entreprise."
+        },
+        {
+          "text": "Chaque compte peut avoir une seule boutique."
+        },
+        {
+          "text": "Vous donnez des informations exactes : nom, ville, numéro WhatsApp. Votre numéro est réservé à BurkiBuy ; les clients ne le voient pas."
+        },
+        {
+          "text": "Le nom de votre boutique ne doit pas imiter celui de BurkiBuy, d'une autre boutique ou d'une marque qui ne vous appartient pas."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "2. Vos articles"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "Un article est en vente dès que vous le publiez. BurkiBuy ne le contrôle pas avant : vous êtes responsable de ce que vous vendez, de vos photos, de vos descriptions, de vos prix et de votre stock."
+        },
+        {
+          "text": "Les articles interdits par la loi du Burkina Faso ou par les règles de Google Play sont refusés, par exemple la drogue, le tabac, les armes, les médicaments et les contrefaçons."
+        },
+        {
+          "text": "Les clients peuvent signaler un article ou une boutique. BurkiBuy peut retirer un article ; vous recevez le motif et cet article ne peut pas être remis en ligne."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "3. Le badge « Boutique vérifiée »"
+    },
+    {
+      "type": "p",
+      "text": "Le badge est facultatif. Pour l'obtenir, un particulier envoie sa pièce d'identité et une entreprise son RCCM ou son IFU. Vos documents restent privés : seules les personnes de BurkiBuy chargées du contrôle peuvent les ouvrir. Ils sont gardés tant que votre boutique est sur BurkiBuy."
+    },
+    {
+      "type": "h2",
+      "text": "4. La commission de BurkiBuy"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "La commission est un pourcentage du prix des articles vendus, après remise et sans les frais de livraison."
+        },
+        {
+          "text": "Elle est due quand la commande est livrée et payée."
+        },
+        {
+          "text": "Le taux appliqué à votre boutique est affiché dans Ma boutique, Réglages de la boutique."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "5. Vos paiements"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "Le client paie par mobile money à BurkiBuy, ou en espèces à la livraison."
+        },
+        {
+          "text": "BurkiBuy vous reverse votre part à votre demande, une fois passé le délai de retour de votre boutique. Un montant minimum peut être demandé ; les frais de transfert sont à votre charge."
+        },
+        {
+          "text": "Une pièce d'identité est demandée avant votre premier retrait, même sans badge."
+        },
+        {
+          "text": "Si vous avez encaissé des espèces, la commission due à BurkiBuy est retenue sur vos prochains versements. Au-delà d'un plafond, votre boutique peut être suspendue jusqu'au règlement."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "6. Livraison et retours"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "La livraison est assurée par vous ou par BurkiBuy, selon la commande."
+        },
+        {
+          "text": "Vous pouvez proposer le retrait chez vous."
+        },
+        {
+          "text": "Vous acceptez les retours pendant 7 jours au moins ; vous pouvez offrir un délai plus long."
+        },
+        {
+          "text": "Vous répondez à une demande de retour dans les 48 heures. Sans réponse, BurkiBuy décide."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "7. Les informations des clients"
+    },
+    {
+      "type": "p",
+      "text": "Vous voyez les coordonnées d'un client seulement après sa commande. Elles servent uniquement à préparer, livrer et suivre cette commande. Il est interdit de les garder pour un autre usage ou de les transmettre."
+    },
+    {
+      "type": "h2",
+      "text": "8. Vos promotions"
+    },
+    {
+      "type": "p",
+      "text": "Le coût des remises et des codes promo que vous créez est à votre charge. BurkiBuy paie les siens."
+    },
+    {
+      "type": "h2",
+      "text": "9. Suspension et fermeture"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "BurkiBuy peut suspendre une boutique qui ne respecte pas ces conditions. Vous recevez le motif."
+        },
+        {
+          "text": "Vous pouvez fermer votre boutique à tout moment, une fois vos commandes en cours terminées. Vos documents et votre numéro sont alors effacés."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "10. Nous contacter"
+    },
+    {
+      "type": "ul",
+      "items": [
+        {
+          "text": "E-mail : contact@burkibuy.com"
+        },
+        {
+          "text": "Téléphone et WhatsApp : +226 65 25 82 01"
+        }
+      ]
+    }
+  ]
+}

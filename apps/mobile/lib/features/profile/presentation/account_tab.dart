@@ -29,6 +29,7 @@ import '../../orders/presentation/order_detail_page.dart'
 import '../../personalization/presentation/my_creations_page.dart';
 import '../../returns/returns.dart';
 import '../../returns/returns_widgets.dart' show HelpCenterPage;
+import '../../shops/presentation/sell_card.dart';
 import 'credits_page.dart';
 import 'delete_account_page.dart';
 import 'profile_providers.dart';
@@ -292,12 +293,13 @@ class AccountTab extends ConsumerWidget {
                     'Espace équipe',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
-                  subtitle: const Text('Console de la boutique', style: TextStyle(color: Color(0xFFD1D5DB))),
+                  subtitle: const Text('Console BurkiBuy', style: TextStyle(color: Color(0xFFD1D5DB))),
                   trailing: const Icon(Icons.chevron_right, color: Colors.white),
                   onTap: () => context.push(Routes.admin),
                 ),
               ),
             ),
+          const SellCard(),
           // Mes commandes par étape.
           _Card(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),

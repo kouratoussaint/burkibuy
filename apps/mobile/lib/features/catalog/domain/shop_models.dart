@@ -124,6 +124,68 @@ class ShopMedia {
   };
 }
 
+/// Boutique qui vend l'article, telle que le client la voit (colonnes publiques seulement).
+class ShopSeller {
+  const ShopSeller({
+    required this.id,
+    required this.name,
+    required this.city,
+    this.district,
+    this.description,
+    this.logoPath,
+    this.pickup = false,
+    this.returnDays,
+    this.verified = false,
+    this.isPlatform = false,
+  });
+
+  factory ShopSeller.fromJson(Map<String, dynamic> j) => ShopSeller(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    city: j['city'] as String,
+    district: j['district'] as String?,
+    description: j['description'] as String?,
+    logoPath: j['logo_path'] as String?,
+    pickup: j['pickup_enabled'] == true,
+    returnDays: (j['return_days'] as num?)?.toInt(),
+    verified: j['verified_at'] != null,
+    isPlatform: j['is_platform'] == true,
+  );
+
+  static const columns =
+      'id, name, city, district, description, logo_path, pickup_enabled, return_days, verified_at, is_platform';
+
+  final String id;
+  final String name;
+  final String city;
+  final String? district;
+  final String? description;
+  final String? logoPath;
+  final bool pickup;
+
+  /// Délai de retour propre à la boutique ; null : délai commun.
+  final int? returnDays;
+  final bool verified;
+
+  /// Boutique de BurkiBuy.
+  final bool isPlatform;
+
+  String get place => [district, city].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'city': city,
+    'district': district,
+    'description': description,
+    'logo_path': logoPath,
+    'pickup_enabled': pickup,
+    'return_days': returnDays,
+    'verified_at': verified ? 'oui' : null,
+    'is_platform': isPlatform,
+  };
+}
+
 /// Couleur proposée sur la fiche produit.
 typedef ShopColor = ({String name, String? hex});
 
@@ -142,6 +204,7 @@ class ShopProduct {
     this.promoStartsAt,
     this.promoEndsAt,
     this.publishedAt,
+    this.seller,
   });
 
   factory ShopProduct.fromJson(Map<String, dynamic> j) {
@@ -169,6 +232,7 @@ class ShopProduct {
       promoStartsAt: j['promo_starts_at'] == null ? null : DateTime.parse(j['promo_starts_at'] as String),
       promoEndsAt: j['promo_ends_at'] == null ? null : DateTime.parse(j['promo_ends_at'] as String),
       publishedAt: j['published_at'] == null ? null : DateTime.parse(j['published_at'] as String),
+      seller: j['shops'] is Map<String, dynamic> ? ShopSeller.fromJson(j['shops'] as Map<String, dynamic>) : null,
     );
   }
 
@@ -189,6 +253,9 @@ class ShopProduct {
 
   /// Date de publication (section « Nouveautés »).
   final DateTime? publishedAt;
+
+  /// Boutique qui vend l'article.
+  final ShopSeller? seller;
 
   /// Une variante disponible est en promotion à l'instant [at].
   bool onPromo(DateTime at) => variants.any((v) => v.available && (priceOf(v, at)?.onPromo ?? false));
@@ -311,6 +378,7 @@ class ShopProduct {
     'promo_starts_at': promoStartsAt?.toIso8601String(),
     'promo_ends_at': promoEndsAt?.toIso8601String(),
     'published_at': publishedAt?.toIso8601String(),
+    'shops': seller?.toJson(),
   };
 }
 

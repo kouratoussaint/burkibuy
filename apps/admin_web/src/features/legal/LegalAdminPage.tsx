@@ -22,6 +22,7 @@ const SHORT: Record<LegalId, string> = {
   cgu: 'Conditions (CGU)',
   confidentialite: 'Confidentialité',
   'suppression-compte': 'Suppression de compte',
+  vendeurs: 'Vendeurs',
 }
 const when = (s: string) =>
   new Date(s).toLocaleString('fr-FR', {

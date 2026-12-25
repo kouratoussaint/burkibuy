@@ -12,15 +12,15 @@ LegalDocument _load(String id) =>
     LegalDocument.fromJson(jsonDecode(File('assets/legal/$id.json').readAsStringSync()) as Map<String, dynamic>);
 
 void main() {
-  test('les trois textes sont publiés, à la version acceptée à l’inscription', () {
+  test('les textes sont publiés, à la version acceptée à l’inscription', () {
     for (final id in LegalIds.all) {
       final doc = _load(id);
       expect(doc.id, id);
       expect(doc.blocks, isNotEmpty);
     }
     // Repli de l'APK : la version la plus récente des textes à accepter (textes du 25/12/2026, B26).
-    expect(_load(LegalIds.privacy).version, Env.termsVersion);
-    expect(_load(LegalIds.terms).version.compareTo(Env.termsVersion), lessThanOrEqualTo(0));
+    expect(_load(LegalIds.terms).version, Env.termsVersion);
+    expect(_load(LegalIds.privacy).version.compareTo(Env.termsVersion), lessThanOrEqualTo(0));
   });
 
   test('coordonnées et cadre légal présents', () {

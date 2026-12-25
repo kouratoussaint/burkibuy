@@ -21,25 +21,37 @@ import 'admin_catalog_page.dart';
 import 'catalog_admin_providers.dart';
 import 'admin_stock_list.dart' show StockBoxes, StockSheet;
 import '../../../purchases/presentation/product_cost_tile.dart';
+import '../../../shops/shops.dart';
+import '../shop/shop_providers.dart' show shopCatalogProvider;
 
 /// Fiche produit de l'admin Android (création et modification). Pas de maquette dédiée :
 /// composants validés (tuiles UI-01, barre d'actions UI-02), comme la fiche de l'admin Web.
 class AdminProductEditorPage extends ConsumerWidget {
-  const AdminProductEditorPage({super.key, required this.productId});
+  const AdminProductEditorPage({super.key, required this.productId, this.seller = false});
 
   static const route = '/admin/catalogue/produit/:id';
   static String routeFor(String? id) => '/admin/catalogue/produit/${id ?? 'nouveau'}';
 
+  /// Même fiche dans « Mes articles » : le vendeur modifie ses propres articles (contrôle par la base).
+  static const sellerRoute = '/ma-boutique/article/:id';
+  static String sellerRouteFor(String? id) => '/ma-boutique/article/${id ?? 'nouveau'}';
+
   /// null = nouveau produit.
   final String? productId;
+  final bool seller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (productId == null) return const _Editor(product: null, options: null);
+    if (productId == null) return _Editor(product: null, options: null, seller: seller);
     final product = ref.watch(adminProductProvider(productId!));
     final options = ref.watch(adminOptionsProvider(productId!));
     return switch ((product, options)) {
-      (AsyncData(value: final p), AsyncData(value: final o)) => _Editor(key: ValueKey(p.id), product: p, options: o),
+      (AsyncData(value: final p), AsyncData(value: final o)) => _Editor(
+        key: ValueKey(p.id),
+        product: p,
+        options: o,
+        seller: seller,
+      ),
       (AsyncError(:final error), _) || (_, AsyncError(:final error)) => Scaffold(
         appBar: AppBar(),
         body: Padding(
@@ -58,10 +70,11 @@ class AdminProductEditorPage extends ConsumerWidget {
 }
 
 class _Editor extends ConsumerStatefulWidget {
-  const _Editor({super.key, required this.product, required this.options});
+  const _Editor({super.key, required this.product, required this.options, required this.seller});
 
   final ProductDetail? product;
   final ProductOptions? options;
+  final bool seller;
 
   @override
   ConsumerState<_Editor> createState() => _EditorState();
@@ -97,6 +110,19 @@ class _EditorState extends ConsumerState<_Editor> {
   final _startThreshold = TextEditingController();
 
   ProductDetail? get _product => widget.product;
+  bool get _seller => widget.seller;
+
+  /// Le vendeur tient lui-même le stock de ses articles ; dans la console, c'est la permission « Stock ».
+  bool _canStock(Set<String>? permissions) => _seller || (permissions?.contains('stock.manage') ?? false);
+
+  void _refreshLists() {
+    ref.invalidate(adminProductsProvider);
+    if (_seller) {
+      ref.invalidate(myShopProductsProvider);
+      // La boutique du client montre l'article publié (ou ne le montre plus) sans attendre.
+      ref.read(shopCatalogProvider.notifier).refresh().ignore();
+    }
+  }
 
   @override
   void dispose() {
@@ -155,7 +181,7 @@ class _EditorState extends ConsumerState<_Editor> {
     });
     try {
       await action();
-      ref.invalidate(adminProductsProvider);
+      _refreshLists();
       if (mounted) MmToast.show(context, success, kind: MmBannerKind.success);
     } on CatalogFailure catch (e) {
       setState(() => _error = e.message);
@@ -182,7 +208,14 @@ class _EditorState extends ConsumerState<_Editor> {
       for (final s in _sizes)
         if (parseFcfa(_sizePrices[s]?.text ?? '') != null) s: parseFcfa(_sizePrices[s]!.text)!,
     };
-    final canStock = ref.read(myPermissionsProvider).value?.contains('stock.manage') ?? false;
+    final canStock = _canStock(ref.read(myPermissionsProvider).value);
+    final shop = _seller ? await ref.read(myShopProvider.future).then((s) => s, onError: (_) => null) : null;
+    if (_seller && shop == null) {
+      if (mounted) {
+        setState(() => _error = 'Votre boutique n’a pas pu être lue. Vérifiez votre connexion et réessayez.');
+      }
+      return;
+    }
     await _run(() async {
       if (_product == null) {
         final id = await repo.createProductFull(
@@ -192,10 +225,17 @@ class _EditorState extends ConsumerState<_Editor> {
           sizePrices: prices,
           stock: canStock ? int.tryParse(_startStock.text.trim()) ?? 0 : 0,
           threshold: canStock ? int.tryParse(_startThreshold.text.trim()) ?? 0 : 0,
+          shopId: shop?.id,
         );
-        if (mounted) context.pushReplacement(AdminProductEditorPage.routeFor(id));
+        if (mounted) {
+          context.pushReplacement(
+            _seller ? AdminProductEditorPage.sellerRouteFor(id) : AdminProductEditorPage.routeFor(id),
+          );
+        }
       } else {
-        await repo.updateProduct(_product!.id, _draft().toRow());
+        _seller
+            ? await repo.saveShopProduct(_product!.id, _draft())
+            : await repo.updateProduct(_product!.id, _draft().toRow());
         await repo.setProductOptions(_product!.id, colors: colors, sizes: _sizes, sizePrices: prices);
         setState(() {
           for (final c in named) {
@@ -207,7 +247,7 @@ class _EditorState extends ConsumerState<_Editor> {
           ..invalidate(adminOptionsProvider(_product!.id))
           ..invalidate(stockOverviewProvider);
       }
-    }, _product == null ? 'Produit créé : ajoutez ses photos' : 'Produit enregistré');
+    }, _product == null ? '$_word créé : ajoutez ses photos' : '$_word enregistré');
   }
 
   Future<void> _setStatus(PublicationStatus next) async {
@@ -215,13 +255,16 @@ class _EditorState extends ConsumerState<_Editor> {
     final repo = ref.read(catalogRepositoryProvider);
     await _run(
       () async {
-        await repo.updateProduct(_product!.id, {..._draft().toRow(), 'status': next.name});
+        _seller
+            ? await repo.saveShopProduct(_product!.id, _draft(), status: next)
+            : await repo.updateProduct(_product!.id, {..._draft().toRow(), 'status': next.name});
         ref.invalidate(adminProductProvider(_product!.id));
       },
       switch (next) {
-        PublicationStatus.published => 'Produit publié : visible dans la boutique',
-        PublicationStatus.draft => 'Produit repassé en brouillon',
-        PublicationStatus.archived => 'Produit archivé',
+        PublicationStatus.published =>
+          _seller ? 'Article publié : il est en vente' : 'Produit publié : visible dans la boutique',
+        PublicationStatus.draft => '$_word repassé en brouillon',
+        PublicationStatus.archived => '$_word archivé',
       },
     );
   }
@@ -232,10 +275,10 @@ class _EditorState extends ConsumerState<_Editor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isDraft ? 'Supprimer ce brouillon ?' : 'Archiver ce produit ?'),
+        title: Text(isDraft ? 'Supprimer ce brouillon ?' : 'Archiver cet article ?'),
         content: Text(
           isDraft
-              ? 'Le produit, ses variantes et ses photos seront supprimés définitivement.'
+              ? 'L’article, ses options et ses photos seront supprimés définitivement.'
               : 'Il ne sera plus visible des clients. Vous pourrez le restaurer.',
         ),
         actions: [
@@ -251,7 +294,8 @@ class _EditorState extends ConsumerState<_Editor> {
     if (ok != true || !mounted) return;
     if (isDraft) {
       await _run(() async {
-        await ref.read(catalogRepositoryProvider).deleteDraftProduct(p.id);
+        final repo = ref.read(catalogRepositoryProvider);
+        _seller ? await repo.deleteShopProduct(p.id) : await repo.deleteDraftProduct(p.id);
         if (mounted) context.pop();
       }, 'Brouillon supprimé');
     } else {
@@ -259,11 +303,13 @@ class _EditorState extends ConsumerState<_Editor> {
     }
   }
 
+  String get _word => _seller ? 'Article' : 'Produit';
+
   Widget _hint(String t) => Text(t, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted));
 
   /// Stock de l'article : en stock, réservé, disponible ; réception, inventaire et seuil (maquette SG-M-Article).
   Widget _stockTile(ProductDetail? p) {
-    final canStock = ref.watch(myPermissionsProvider).value?.contains('stock.manage') ?? false;
+    final canStock = _canStock(ref.watch(myPermissionsProvider).value);
     final o = widget.options;
     if (p == null || o == null) {
       return MmTile(
@@ -561,9 +607,13 @@ class _EditorState extends ConsumerState<_Editor> {
   Widget build(BuildContext context) {
     final categories = ref.watch(adminCategoriesProvider).value ?? const <CatalogCategory>[];
     final p = _product;
+    if (_seller) ref.watch(myShopProvider); // garde la boutique lue pendant la saisie
     return Scaffold(
       appBar: AppBar(
-        title: Text(p == null ? 'Nouveau produit' : p.name, overflow: TextOverflow.ellipsis),
+        title: Text(
+          p == null ? (_seller ? 'Nouvel article' : 'Nouveau produit') : p.name,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (p != null)
             IconButton(
@@ -595,7 +645,7 @@ class _EditorState extends ConsumerState<_Editor> {
               const MmTile(
                 title: 'Photos',
                 icon: Icons.photo_library_outlined,
-                children: [Text('Les photos s’ajoutent une fois le produit créé.')],
+                children: [Text('Les photos s’ajoutent une fois l’article créé.')],
               ),
             const SizedBox(height: MmSpace.s4),
             _stockTile(p),
@@ -609,7 +659,7 @@ class _EditorState extends ConsumerState<_Editor> {
               icon: Icons.info_outline,
               children: [
                 MmTextField(
-                  label: 'Nom du produit',
+                  label: _seller ? 'Nom de l’article' : 'Nom du produit',
                   hint: 'Ex. T-shirt unisexe',
                   controller: _name,
                   showLabelAbove: true,
@@ -618,15 +668,16 @@ class _EditorState extends ConsumerState<_Editor> {
                   },
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez le nom du produit.' : null,
                 ),
-                MmTextField(
-                  label: 'Adresse web',
-                  controller: _slug,
-                  showLabelAbove: true,
-                  onChanged: (_) => _slugTouched = true,
-                  validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
-                      ? null
-                      : 'Lettres minuscules, chiffres et tirets uniquement.',
-                ),
+                if (!_seller)
+                  MmTextField(
+                    label: 'Adresse web',
+                    controller: _slug,
+                    showLabelAbove: true,
+                    onChanged: (_) => _slugTouched = true,
+                    validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
+                        ? null
+                        : 'Lettres minuscules, chiffres et tirets uniquement.',
+                  ),
                 DropdownButtonFormField<String?>(
                   initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
                   isExpanded: true,
@@ -645,12 +696,13 @@ class _EditorState extends ConsumerState<_Editor> {
                   ],
                   onChanged: (v) => setState(() => _categoryId = v),
                 ),
-                MmTextField(
-                  label: 'Famille (facultatif)',
-                  hint: 'Ex. textile, accessoire, objet',
-                  controller: _kind,
-                  showLabelAbove: true,
-                ),
+                if (!_seller)
+                  MmTextField(
+                    label: 'Famille (facultatif)',
+                    hint: 'Ex. textile, accessoire, objet',
+                    controller: _kind,
+                    showLabelAbove: true,
+                  ),
                 MmRichTextField(
                   label: 'Description',
                   hint: 'Matière, coupe, conseils d\'entretien…',
@@ -723,7 +775,7 @@ class _EditorState extends ConsumerState<_Editor> {
                 _sizePricesBlock(),
               ],
             ),
-            if (p != null) ...[
+            if (p != null && !_seller) ...[
               const SizedBox(height: MmSpace.s4),
               ProductCostTile(productId: p.id),
               ProductReceiptsTile(productId: p.id),
@@ -734,7 +786,7 @@ class _EditorState extends ConsumerState<_Editor> {
       bottomNavigationBar: MmActionBar(
         children: [
           MmButton(
-            label: p == null ? 'Créer le produit' : 'Enregistrer',
+            label: p == null ? (_seller ? 'Créer l’article' : 'Créer le produit') : 'Enregistrer',
             loading: _saving,
             onPressed: _saving ? null : _save,
           ),

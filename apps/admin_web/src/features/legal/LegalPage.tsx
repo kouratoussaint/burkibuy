@@ -27,6 +27,7 @@ export function LegalPage({ id }: { id: keyof typeof LEGAL_PATHS }) {
           <Link to={LEGAL_PATHS.cgu}>Conditions</Link>
           <Link to={LEGAL_PATHS.confidentialite}>Confidentialité</Link>
           <Link to={LEGAL_PATHS['suppression-compte']}>Suppression de compte</Link>
+          <Link to={LEGAL_PATHS.vendeurs}>Vendeurs</Link>
         </nav>
       </header>
       <main className="mm-tile mm-legal__body">
