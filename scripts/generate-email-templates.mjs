@@ -150,7 +150,7 @@ const templates = [
       badgeHtml: badge('&#128273;', c.primary, c.primarySoft),
       title: 'Nouveau mot de passe',
       body:
-        p('Vous avez demandé à réinitialiser le mot de passe de votre compte BurkiBuy Appuyez sur le bouton ci-dessous pour en choisir un nouveau.') +
+        p('Vous avez demandé à réinitialiser le mot de passe de votre compte BurkiBuy. Appuyez sur le bouton ci-dessous pour en choisir un nouveau.') +
         button('Choisir un nouveau mot de passe') +
         fallbackLink() +
         note('Ce lien est valable <strong style="color:#111827;">1 heure</strong> et ne peut servir qu\'une seule fois. Votre mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.') +
@@ -184,7 +184,7 @@ const templates = [
       badgeHtml: badge('&#9733;', c.primary, c.primarySoft),
       title: 'Vous êtes invité(e)',
       body:
-        p('Un administrateur vous a invité(e) à rejoindre BurkiBuy Acceptez l\'invitation pour créer votre accès.') +
+        p('Un administrateur vous a invité(e) à rejoindre BurkiBuy. Acceptez l\'invitation pour créer votre accès.') +
         button('Accepter l\'invitation') +
         fallbackLink() +
         note('Cette invitation est personnelle. Si vous ne vous attendiez pas à la recevoir, ignorez cet e-mail.'),

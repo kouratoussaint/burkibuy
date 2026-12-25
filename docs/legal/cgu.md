@@ -6,7 +6,7 @@ version: 2026-12-16
 
 # Conditions générales d'utilisation et de vente
 
-Bienvenue sur BurkiBuy Ces conditions encadrent l'utilisation de l'application et de la boutique BurkiBuy, ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
+Bienvenue sur BurkiBuy. Ces conditions encadrent l'utilisation de l'application et de la boutique BurkiBuy, ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
 
 ## 1. Qui sommes-nous
 
