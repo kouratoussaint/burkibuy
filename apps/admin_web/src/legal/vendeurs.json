@@ -1,7 +1,7 @@
 {
   "id": "vendeurs",
   "title": "Conditions des vendeurs",
-  "version": "2026-12-25",
+  "version": "2026-12-25.2",
   "blocks": [
     {
       "type": "p",
@@ -142,6 +142,9 @@
         },
         {
           "text": "Vous pouvez fermer votre boutique à tout moment, une fois vos commandes en cours terminées. Vos documents et votre numéro sont alors effacés."
+        },
+        {
+          "text": "Votre boutique se ferme après votre dernier versement et le règlement de toute somme due à BurkiBuy."
         }
       ]
     },

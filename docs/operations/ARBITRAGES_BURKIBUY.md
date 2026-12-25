@@ -66,6 +66,9 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B42 | Commission due sur les espèces | Limite de dette avant blocage de la boutique (même réponse, précise B9). Montant : B43 | Console |
 | B43 | Limite de dette et blocage | 10 000 F. Le vendeur est prévenu à 80 %. À la limite : articles cachés, plus de nouvelles commandes, commandes en cours terminées normalement ; la boutique rouvre seule dès que BurkiBuy a vérifié le règlement (maquettes V3 validées le 25/12/2026 à 15:29, ferme O14) | Console |
 | B44 | Ordre des lots | L'argent des vendeurs d'abord, le site Web client ensuite (même réponse) | Non |
+| B45 | Retour d'une vente payée en espèces au vendeur | Le vendeur rend lui-même l'argent au client ; la commission est annulée (réponse du 25/12/2026 à 16:36, ferme O15). Il reçoit la somme à rendre par notification | Non |
+| B46 | Fermeture d'une boutique | Après le dernier versement et le règlement de toute somme due ; phrase ajoutée à l'article 9 des conditions des vendeurs (même réponse, ferme O16) | Textes juridiques |
+| B47 | Ouverture du site client | Il reste sur `burkibuy.com/app` pour les essais, puis remplace le site WordPress quand Toussaint le demande (même réponse, précise B24) | Oui (avec accord) |
 
 ### Points ouverts
 
@@ -74,10 +77,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
 | O9 | RCCM et IFU de BURKIBUY, à ajouter aux textes juridiques et dans Paramètres › Identité quand ils sont fournis | Ouverture au public |
 | O11 | Relecture du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
-| O15 | Retour remboursé d'une vente payée en espèces au vendeur : règle codée au départ, le vendeur rend lui-même l'argent au client et sa commission est annulée. À confirmer | Premier retour chez un vendeur |
-| O16 | Conditions des vendeurs, article 9 : ajouter qu'une boutique se ferme après le dernier versement et le règlement de la somme due (déjà appliqué par le serveur) | Ouverture au public |
 
-O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39, O13 par B40 et O14 par B43.
+O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39, O13 par B40, O14 par B43, O15 par B45 et O16 par B46.
 
 ## Lots livrés
 
@@ -137,10 +138,12 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
   « Même nom que la pièce d'identité » est devenu un rappel avec les boutons Recto et Verso, car seule une personne peut comparer.
 - Ouvrir une demande dans la console la réserve une heure : le vendeur ne peut plus l'annuler pendant l'envoi.
 - Un vendeur sans article en ligne peut retirer tout son reste, même sous le minimum, pour pouvoir fermer sa boutique.
-- Une boutique ne se ferme pas avec de l'argent à recevoir ou une somme due (O16).
+- Une boutique ne se ferme pas avec de l'argent à recevoir ou une somme due (B46).
 - **BurkiBuy n'envoie pas l'argent automatiquement** : l'équipe fait le transfert avec son téléphone et note la référence.
 
 Reste : réponse du vendeur à un retour sous 48 h (B11), site Web client.
+Site Web client : treize maquettes « WEB-… » préparées le 25/12/2026, **à valider**.
+
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 
 ## Corrections
