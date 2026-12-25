@@ -59,7 +59,15 @@ const consoleStockRoute = '/admin/catalogue?section=stock';
 const consoleMenuGroups = <(String, List<String>)>[
   (
     'Place de marché',
-    ['/admin/vendeurs', '/admin/signalements', '/admin/badges', '/admin/livraison-vendeurs', '/admin/place-de-marche'],
+    [
+      '/admin/vendeurs',
+      '/admin/versements',
+      '/admin/signalements',
+      '/admin/badges',
+      '/admin/livraison-vendeurs',
+      '/admin/argent-vendeurs',
+      '/admin/place-de-marche',
+    ],
   ),
   (
     'Ventes',
@@ -132,6 +140,8 @@ const consoleMenuHints = <String, String>{
   '/admin/vendeurs': 'Boutiques, commission, suspension',
   '/admin/signalements': 'Articles et boutiques signalés',
   '/admin/badges': 'Documents à contrôler',
+  '/admin/versements': 'Argent à envoyer aux vendeurs',
+  '/admin/argent-vendeurs': 'Minimum, délai, limite de dette',
   '/admin/livraison-vendeurs': 'Qui livre, délais, relances',
   '/admin/place-de-marche': 'Options des vendeurs, commission',
   '/admin/captures': 'Paiements mobiles à vérifier',

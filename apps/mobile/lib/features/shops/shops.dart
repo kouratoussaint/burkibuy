@@ -75,6 +75,7 @@ class MyShop {
     this.commissionRate,
     this.badgeStatus,
     this.badgeReason,
+    this.debtBlocked = false,
   });
 
   factory MyShop.fromJson(Map<String, dynamic> j) {
@@ -99,6 +100,7 @@ class MyShop {
       commissionRate: j['commission_rate'] as num?,
       badgeStatus: badge?['status'] as String?,
       badgeReason: badge?['reason'] as String?,
+      debtBlocked: j['debt_blocked'] == true,
     );
   }
 
@@ -127,6 +129,9 @@ class MyShop {
   /// pending, approved, rejected ; null : jamais demandé.
   final String? badgeStatus;
   final String? badgeReason;
+
+  /// Suspendue parce que la somme due à BurkiBuy a atteint la limite : elle rouvre dès le règlement vérifié.
+  final bool debtBlocked;
 
   bool get suspended => status == 'suspended';
 }
@@ -238,6 +243,18 @@ final shopPhotoPickerProvider = Provider<PhotoPicker>(
   },
 );
 
+/// Refus de nos fonctions : le message français dit pourquoi (« votre propre boutique », etc.) ; le reste est traduit.
+Future<T> shopGuard<T>(Future<T> Function() action) async {
+  try {
+    return await action();
+  } on PostgrestException catch (e) {
+    if (e.code == '42501' && !e.message.startsWith('permission denied')) throw CatalogFailure(e.message);
+    throw mapCatalogError(e);
+  } catch (e) {
+    throw mapCatalogError(e);
+  }
+}
+
 class ShopsRepository {
   ShopsRepository(this._client);
 
@@ -245,17 +262,7 @@ class ShopsRepository {
 
   static const documentsBucket = 'shop-documents';
 
-  Future<T> _guard<T>(Future<T> Function() action) async {
-    try {
-      return await action();
-    } on PostgrestException catch (e) {
-      // Refus de nos fonctions : message en français écrit pour le vendeur ou le client.
-      if (e.code == '42501' && !e.message.startsWith('permission denied')) throw CatalogFailure(e.message);
-      throw mapCatalogError(e);
-    } catch (e) {
-      throw mapCatalogError(e);
-    }
-  }
+  Future<T> _guard<T>(Future<T> Function() action) => shopGuard(action);
 
   Future<MarketplaceInfo> info() =>
       _guard(() async => MarketplaceInfo.fromJson(await _client.rpc<Map<String, dynamic>>('marketplace_info')));
@@ -295,7 +302,7 @@ class ShopsRepository {
 
   /// Envoie le logo, puis l'enregistre. L'ancien fichier est effacé par le serveur.
   Future<void> setLogo(String shopId, PickedPhoto photo) => _guard(() async {
-    final path = 'boutiques/$shopId/${_randomId()}.${photo.extension}';
+    final path = 'boutiques/$shopId/${randomFileId()}.${photo.extension}';
     await _client.storage
         .from(catalogBucket)
         .uploadBinary(path, photo.bytes, fileOptions: FileOptions(contentType: photo.contentType));
@@ -327,7 +334,7 @@ class ShopsRepository {
     try {
       final docs = <Map<String, String>>[];
       for (final e in documents.entries) {
-        final path = '$shopId/${_randomId()}.${e.value.extension}';
+        final path = '$shopId/${randomFileId()}.${e.value.extension}';
         await bucket.uploadBinary(path, e.value.bytes, fileOptions: FileOptions(contentType: e.value.contentType));
         sent.add(path);
         docs.add({'kind': e.key.db, 'path': path});
@@ -398,11 +405,12 @@ class ShopsRepository {
       params: {'p_shop_id': shopId, 'p_reason': reason.name, 'p_details': details, 'p_product_id': productId},
     ),
   );
+}
 
-  static String _randomId() {
-    final r = Random.secure();
-    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
-  }
+/// Nom de fichier imprévisible.
+String randomFileId() {
+  final r = Random.secure();
+  return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
 Duration? _noRetry(int count, Object error) => null;

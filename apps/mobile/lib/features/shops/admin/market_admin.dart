@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/providers.dart';
-import '../../catalog/data/catalog_repository.dart';
 import '../shops.dart';
 
 /// Place de marché dans la console Android (maquettes V1-A validées le 25/12/2026) : vendeurs, signalements, badges,
@@ -35,6 +34,8 @@ class AdminShop {
     this.ownRate,
     this.carrier,
     this.suspendedReason,
+    this.debtBlocked = false,
+    this.debtFcfa = 0,
     this.productsOnline = 0,
     this.openReports = 0,
   });
@@ -57,6 +58,8 @@ class AdminShop {
     ownRate: j['own_rate'] as num?,
     carrier: j['carrier'] as String?,
     suspendedReason: j['suspended_reason'] as String?,
+    debtBlocked: j['debt_blocked'] == true,
+    debtFcfa: (j['debt_fcfa'] as num?)?.toInt() ?? 0,
     productsOnline: (j['products_online'] as num?)?.toInt() ?? 0,
     openReports: (j['open_reports'] as num?)?.toInt() ?? 0,
   );
@@ -82,6 +85,10 @@ class AdminShop {
   /// Qui livre cette boutique : « seller », « platform », ou vide pour suivre la règle générale.
   final String? carrier;
   final String? suspendedReason;
+
+  /// Bloquée par la somme due à BurkiBuy, et cette somme.
+  final bool debtBlocked;
+  final int debtFcfa;
   final int productsOnline;
   final int openReports;
 
@@ -291,17 +298,7 @@ class MarketAdminRepository {
 
   final SupabaseClient _client;
 
-  Future<T> _guard<T>(Future<T> Function() action) async {
-    try {
-      return await action();
-    } on PostgrestException catch (e) {
-      // Refus de nos fonctions : le message français dit pourquoi (« votre propre boutique », etc.).
-      if (e.code == '42501' && !e.message.startsWith('permission denied')) throw CatalogFailure(e.message);
-      throw mapCatalogError(e);
-    } catch (e) {
-      throw mapCatalogError(e);
-    }
-  }
+  Future<T> _guard<T>(Future<T> Function() action) => shopGuard(action);
 
   Future<void> _run(String name, Map<String, dynamic> params) =>
       _guard(() => _client.rpc<dynamic>(name, params: params));

@@ -36,6 +36,9 @@ const shopSchema = z.object({
   /** Qui livre cette boutique ; vide : règle de la ville ou règle générale. */
   carrier: z.enum(['seller', 'platform']).nullable().default(null),
   suspended_reason: z.string().nullable(),
+  /** Bloquée par la somme due à BurkiBuy (lot V3), et cette somme. */
+  debt_blocked: z.boolean().default(false),
+  debt_fcfa: z.number().nullable().default(0),
   products_online: z.number(),
   open_reports: z.number(),
 })
@@ -200,6 +203,14 @@ export interface MarketSettings {
   remindHours: string
   alertHours: string
   autoCancel: boolean
+  /** Argent des vendeurs (lot V3). */
+  payoutMin: string
+  payoutHours: string
+  payoutIdentity: boolean
+  debtLimit: string
+  debtWarn: string
+  debtBlock: boolean
+  debtReopen: boolean
   /** Taux général affiché ; vide tant qu'il n'est pas réglé. */
   rate: string
 }
@@ -234,6 +245,13 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     remindHours: n(v['orders.seller_remind_hours'], 2),
     alertHours: n(v['orders.seller_alert_hours'], 6),
     autoCancel: v['orders.seller_auto_cancel'] === true,
+    payoutMin: n(v['payouts.min_amount'], 5000),
+    payoutHours: n(v['payouts.delay_hours'], 24),
+    payoutIdentity: v['payouts.identity_required'] !== false,
+    debtLimit: n(v['payouts.debt_limit'], 10000),
+    debtWarn: n(v['payouts.debt_warn_percent'], 80),
+    debtBlock: v['payouts.debt_block'] !== false,
+    debtReopen: v['payouts.debt_reopen'] !== false,
     rate: typeof rate === 'number' ? String(rate).replace('.', ',') : '',
   }
 }
@@ -267,6 +285,13 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'orders.seller_remind_hours': remind,
       'orders.seller_alert_hours': alert,
       'orders.seller_auto_cancel': s.autoCancel,
+      'payouts.min_amount': int('Montant minimum d’un versement', s.payoutMin, 1, 1000000),
+      'payouts.delay_hours': int('Versé en', s.payoutHours, 1, 720),
+      'payouts.identity_required': s.payoutIdentity,
+      'payouts.debt_limit': int('Limite avant blocage', s.debtLimit, 1, 1000000),
+      'payouts.debt_warn_percent': int('Prévenir le vendeur à', s.debtWarn, 1, 100),
+      'payouts.debt_block': s.debtBlock,
+      'payouts.debt_reopen': s.debtReopen,
       'marketplace.blocked_words': [...new Set(s.blockedWords.map((w) => w.trim()).filter(Boolean))],
     },
   })

@@ -7,12 +7,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/shops/admin/admin_badges_pages.dart';
 import '../../features/shops/admin/admin_market_settings_page.dart';
+import '../../features/shops/admin/admin_payouts_pages.dart';
 import '../../features/shops/admin/admin_seller_delivery_page.dart';
+import '../../features/shops/admin/admin_seller_money_page.dart';
 import '../../features/shops/admin/admin_reports_pages.dart';
 import '../../features/shops/admin/admin_shops_pages.dart';
 import '../../features/shops/presentation/badge_page.dart';
 import '../../features/shops/presentation/my_products_page.dart';
 import '../../features/shops/presentation/my_shop_page.dart';
+import '../../features/shops/presentation/payout_request_page.dart';
+import '../../features/shops/presentation/seller_money_page.dart';
+import '../../features/shops/presentation/seller_payouts_page.dart';
 import '../../features/shops/presentation/seller_order_page.dart';
 import '../../features/shops/presentation/seller_orders_page.dart';
 import '../../features/shops/presentation/public_shop_page.dart';
@@ -231,6 +236,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AdminBadgePage.route,
         builder: (_, state) => AdminBadgePage(requestId: state.pathParameters['id']!),
       ),
+      GoRoute(path: AdminPayoutsPage.route, builder: (_, _) => const AdminPayoutsPage()),
+      GoRoute(
+        path: AdminPayoutPage.route,
+        builder: (_, state) => AdminPayoutPage(payoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: AdminSellerMoneyPage.route, builder: (_, _) => const AdminSellerMoneyPage()),
       GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
       GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
@@ -259,6 +270,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: ShopFormPage.route, builder: (_, _) => const ShopFormPage()),
       GoRoute(path: MyShopPage.route, builder: (_, _) => const MyShopPage()),
+      GoRoute(path: SellerMoneyPage.route, builder: (_, _) => const SellerMoneyPage()),
+      GoRoute(path: PayoutRequestPage.route, builder: (_, _) => const PayoutRequestPage()),
+      GoRoute(path: SellerPayoutsPage.route, builder: (_, _) => const SellerPayoutsPage()),
       GoRoute(path: ShopSettingsPage.route, builder: (_, _) => const ShopSettingsPage()),
       GoRoute(path: BadgePage.route, builder: (_, _) => const BadgePage()),
       GoRoute(

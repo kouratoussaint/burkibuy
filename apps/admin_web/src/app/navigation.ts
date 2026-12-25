@@ -1,7 +1,7 @@
 import type { IconName } from '../ui/Icon'
 
 /** Compteur de travail affiché à côté d'une entrée du menu (lu dans console_overview / console_header). */
-export type NavBadge = 'to_confirm' | 'proofs' | 'low_stock' | 'returns_open' | 'reports_open' | 'badges_pending'
+export type NavBadge = 'to_confirm' | 'proofs' | 'low_stock' | 'returns_open' | 'reports_open' | 'badges_pending' | 'payouts_pending'
 
 /** Entrée du menu de la console Web v3 (maquettes W3 validées le 16/12/2026). */
 export interface NavItem {
@@ -53,6 +53,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'shield',
     anyOf: ['shops.verify'],
     badge: 'badges_pending',
+  },
+  {
+    path: '/versements',
+    label: 'Versements',
+    group: 'Place de marché',
+    icon: 'wallet',
+    anyOf: ['shops.payouts'],
+    badge: 'payouts_pending',
+  },
+  {
+    path: '/chiffres-boutiques',
+    label: 'Chiffres par boutique',
+    group: 'Place de marché',
+    icon: 'chart',
+    anyOf: ['shops.payouts', 'stats.finance'],
   },
   { path: '/commandes', label: 'Commandes', group: 'Ventes', icon: 'box', anyOf: ['orders.read'], badge: 'to_confirm' },
   {
