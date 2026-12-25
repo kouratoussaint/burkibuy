@@ -49,6 +49,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | # | Question | Bloque |
 | --- | --- | --- |
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
+| O7 | BurkiBuy sur le Web pour les clients et les vendeurs, avec une connexion unique qui s'adapte au profil (demande du 25/12/2026 à 02:45) : technique, adresse du site et accueil des comptes à plusieurs profils | Lot Web |
 
 O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6 et O6 par B17.
 
@@ -77,8 +78,8 @@ bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les
 
 ## Suite
 
-1. Services (DEMARRAGE_SERVICES.md) : Supabase branché le 25/12/2026 ; restent la clé Android dans GitHub (premier APK), le
-   FTP (console), puis Brevo et Firebase.
+1. Services (DEMARRAGE_SERVICES.md) : Supabase et clé Android branchés le 25/12/2026, premier APK staging publié le même
+   jour ; restent le FTP (console), puis Brevo et Firebase.
 2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, sauf V1-W-Equipe et V1-W-Droits, **à valider** :
    https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
 3. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
