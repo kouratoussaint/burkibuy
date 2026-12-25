@@ -72,6 +72,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B48 | Forme du site client | Vraie place de marché : barre de recherche, menu des rayons, raccourcis, ventes flash, marques, boutiques, filtres. Vingt maquettes validées le 25/12/2026 à 17:48 | Non |
 | B49 | Rayons de départ | Les dix rayons des maquettes validées, créés par la migration ; noms, images, ordre et sous-rayons se changent dans la console | Oui |
 | B50 | Mot « rayon » | Remplacé par « produits » sur le site et dans ses réglages : « Tous les produits », adresses `/produits` et `/produits/…` (les anciennes `/rayon…` y renvoient). Demande du 25/12/2026 à 18:54 | Non |
+| B51 | « Ma boutique » sur le Web | Dix-sept maquettes « WEB-V-… » et « WEB-M-V-… » validées le 25/12/2026 à 19:29 | Non |
 
 ### Points ouverts
 
@@ -157,11 +158,19 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
 - Mesuré avec 4 100 articles : accueil 0,28 s, recherche 0,17 s dans la base.
 - Construits dans le même style, sans maquette propre : sous-pages du compte, Suivre ma commande, Aide.
 - `noindex` reste posé tant que le site est en essai (B47).
-- Pas encore sur le site : ouvrir et gérer sa boutique, dépenser ses points (application Android), écran de gestion des marques.
+- Pas encore sur le site : dépenser ses points (application Android), écran de gestion des marques.
   La table `brands` existe ; sans marque, le site n'en parle pas.
 
-Reste : réponse du vendeur à un retour sous 48 h (B11), « Ma boutique » sur le Web, gestion des marques.
-« Ma boutique » sur le Web : dix-sept maquettes « WEB-V-… » et « WEB-M-V-… » préparées le 25/12/2026, **à valider**.
+**« Ma boutique » sur le Web livrée le 25/12/2026** (B51, `apps/admin_web/src/boutique`, `20261225210000_ma_boutique_web.sql`, test `86`).
+- Mêmes adresses que dans l'application (`/ma-boutique/…`) : une notification ouvre la bonne page partout. Même compte, dernier espace retrouvé.
+- Ouvrir sa boutique, articles (photos, couleurs, tailles, prix par taille, promotion, stock), commandes de la confirmation à la remise,
+  argent, versement avec pièce d'identité, somme due et capture, badge, réglages, fermeture.
+- Les règles et les droits sont ceux de l'application : mêmes fonctions. La migration ajoute seulement des données d'affichage
+  (ventes par article, tri, photos et recherche des commandes, mois au choix) ; les anciens appels d'Android marchent sans changement.
+- Pendant la saisie du prix, le vendeur voit la commission et son gain. Une photo qui ne part pas laisse l'article en brouillon.
+- Ajouts sans maquette propre, repris de l'application : prix par taille, menu « Autres actions », onglet « Toutes » les commandes.
+
+Reste : réponse du vendeur à un retour sous 48 h (B11), gestion des marques.
 
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 

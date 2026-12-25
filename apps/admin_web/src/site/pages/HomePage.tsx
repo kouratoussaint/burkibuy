@@ -7,7 +7,7 @@ import { childrenOf, recentlySeen, rootCategories, searchPath, setting, useSite 
 import { isDark, money, plural, quickLabel } from '../format'
 import { BrandTile, Cards, Countdown, Empty, Failed, Loading, RayonImage, Section, ShopTile } from '../parts'
 import { RayonIcon, SiteIcon, type SiteIconName } from '../SiteIcon'
-import { SellButton } from '../SiteLayout'
+import { SellButton, SellTile } from '../SiteLayout'
 import { bannerPath } from '../logic'
 import { usePageTitle } from '../usePageTitle'
 
@@ -288,14 +288,7 @@ export function HomePage() {
         </nav>
         <Hero banners={d?.banners.slice(0, inHero) ?? []} />
         <div className="s-start__side">
-          <SellButton className="s-side s-side--yellow">
-            <span>
-              <b>Vendez sur BurkiBuy</b>
-              Ouverture gratuite
-              <u>Ouvrir ma boutique</u>
-            </span>
-            <SiteIcon name="shop" size={58} stroke={1.4} />
-          </SellButton>
+          <SellTile size={58} />
           <Link to="/suivi" className="s-side">
             <span>
               <b>Votre commande</b>

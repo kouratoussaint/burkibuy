@@ -407,7 +407,7 @@ export interface Notice {
   body: string
   created_at: string
   read_at: string | null
-  data: { order_id?: string }
+  data: { order_id?: string; route?: string }
 }
 export async function getNotices(userId: string): Promise<Notice[]> {
   const { data, error } = await supabase

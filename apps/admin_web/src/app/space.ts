@@ -1,17 +1,18 @@
-/** Dernier espace utilisé sur ce navigateur (B23) : un membre de l'équipe y revient après sa connexion. */
+/** Dernier espace utilisé sur ce navigateur (B23) : un vendeur ou un membre de l'équipe y revient après sa connexion. */
 const KEY = 'bb.espace'
-export type Space = 'site' | 'console'
+export type Space = 'site' | 'console' | 'boutique'
 
 export function rememberSpace(space: Space): void {
   try {
     localStorage.setItem(KEY, space)
   } catch {
-    // Stockage indisponible : la connexion ouvrira la console.
+    // Stockage indisponible : la connexion ouvrira l'espace du profil.
   }
 }
 export function lastSpace(): Space {
   try {
-    return localStorage.getItem(KEY) === 'site' ? 'site' : 'console'
+    const v = localStorage.getItem(KEY)
+    return v === 'site' || v === 'boutique' ? v : 'console'
   } catch {
     return 'console'
   }
@@ -19,5 +20,7 @@ export function lastSpace(): Space {
 /** Page à ouvrir après la connexion : [next] demandé, sinon l'espace du profil. Une adresse extérieure est refusée. */
 export function afterLogin(next: string | null, staff: boolean): string {
   if (next && /^\/(?![/\\])/.test(next)) return next
-  return staff && lastSpace() === 'console' ? '/console' : '/'
+  const last = lastSpace()
+  if (last === 'boutique') return '/ma-boutique'
+  return staff && last === 'console' ? '/console' : '/'
 }
