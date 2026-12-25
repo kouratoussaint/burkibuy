@@ -12,7 +12,7 @@
 import { emailHtml } from '../../supabase/functions/admin-mailer/render.ts'
 
 const dry = process.argv.includes('--dry')
-const consoleUrl = (process.env.ADMIN_WEB_URL ?? 'https://fasosoft.com/projets/burkibuy/admin/').trim().replace(/\/+$/, '')
+const consoleUrl = (process.env.ADMIN_WEB_URL ?? 'https://burkibuy.com/app/').trim().replace(/\/+$/, '')
 
 /** Modèles Supabase Auth : le lien est {{ .ConfirmationURL }}, remplacé par Supabase à l'envoi. */
 export function templates(hours) {

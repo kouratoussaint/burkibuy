@@ -43,15 +43,17 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B19 | Premier retrait | Pièce d'identité obligatoire avant le premier retrait, même sans badge | Oui (avec accord) |
 | B20 | Équipe et droits de BurkiBuy | Une personne rejoint l'équipe sur invitation par e-mail, qu'elle accepte. Les droits de la place de marché (voir, suspendre et retirer, pièces et badge, commission) sont séparés et peuvent être donnés à n'importe quel rôle ; d'autres rôles peuvent être créés | Console |
 | B21 | Options | Le plus possible d'options de l'application restent réglables depuis la console. Tout nouveau lot place ses limites et interrupteurs dans Paramètres | Console |
+| B22 | Site Web | BurkiBuy est aussi un site Web pour les clients et les vendeurs, léger, dans le même projet que la console (réponses du 25/12/2026 à 02:57). Adresse : `burkibuy.com/app` | Oui (avec accord) |
+| B23 | Connexion unique | Une seule page de connexion pour tous. Elle ouvre l'espace du profil : site (client), Ma boutique (vendeur), console (équipe). Un compte à plusieurs profils retrouve son dernier espace utilisé et change d'espace par un bouton. Les droits restent contrôlés par le serveur | Oui (avec accord) |
 
 ### Points ouverts
 
 | # | Question | Bloque |
 | --- | --- | --- |
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
-| O7 | BurkiBuy sur le Web pour les clients et les vendeurs, avec une connexion unique qui s'adapte au profil (demande du 25/12/2026 à 02:45) : technique, adresse du site et accueil des comptes à plusieurs profils | Lot Web |
+| O8 | burkibuy.com est déjà une place de marché WordPress en ligne (vu le 25/12/2026) : devenir du site actuel, de ses vendeurs, articles, comptes et commandes. Même adresse que `/app`, donc une faille d'une extension WordPress exposerait aussi les connexions de `/app` ; `app.burkibuy.com` les séparerait | Ouverture de `/app` au public |
 
-O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6 et O6 par B17.
+O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17 et O7 par B22 et B23.
 
 ## Lots livrés
 
@@ -82,5 +84,7 @@ bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les
    jour ; restent le FTP (console), puis Brevo et Firebase.
 2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, sauf V1-W-Equipe et V1-W-Droits, **à valider** :
    https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
-3. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
+3. Site Web (B22, B23) : maquettes WEB-Connexion, WEB-Accueil, WEB-MenuSelonProfil, WEB-MaBoutique, WEB-Console,
+   WEB-M-Connexion et WEB-M-Accueil dans le même tableau, **à valider**. Rien n'est codé.
+4. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
    argent, côté client, textes juridiques ; puis lancement.
