@@ -4,12 +4,17 @@ Android n'installe une mise à jour par-dessus une version existante que si les 
 
 ## Clé BurkiBuy
 
-- **À créer** par le porteur de projet (commande dans [DEMARRAGE_SERVICES.md](DEMARRAGE_SERVICES.md), partie 2). Jamais celle
-  de MON MOOD.
+- Créée le 25/12/2026 par Claude, à la demande du porteur de projet, et remise à lui seul (PKCS12, RSA 4096 bits, valable
+  jusqu'au 12/05/2054, alias `burkibuy`). Ce n'est pas celle de MON MOOD.
 - Le fichier `burkibuy.jks` et son mot de passe ne sont jamais commités (`*.jks` est ignoré par Git) ni envoyés dans une
   conversation. Ils sont conservés par le porteur de projet et dans les secrets GitHub.
 - Servira aussi de clé d'envoi (upload key) pour Google Play.
-- Empreintes du certificat (publiques, utiles pour Firebase) : à noter ici après le premier APK, dont le résumé les affiche.
+- Empreintes du certificat (publiques, utiles pour Firebase et Google Play) :
+
+```
+SHA1: B8:B9:71:9A:5A:81:05:13:B9:F8:D7:3E:12:BC:6F:88:E6:C5:6C:BB
+SHA256: 58:6D:6A:B3:4E:F5:1C:F7:D8:C8:70:E1:3F:94:93:C3:20:88:33:EF:60:70:5D:94:35:D0:CC:95:87:F8:0D:BA
+```
 
 ## Secrets GitHub (environnement `staging`)
 

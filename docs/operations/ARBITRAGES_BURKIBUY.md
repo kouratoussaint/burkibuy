@@ -54,8 +54,9 @@ O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6 et O6 par B17.
 
 ## Lots livrés
 
-Aucun de ces lots n'est encore déployé (services non branchés, B3). Les migrations V1 ont donc été corrigées sur place le
-25/12/2026 pour retirer les équipes de boutique, au lieu d'en ajouter une qui les supprime.
+**Premier déploiement staging le 25/12/2026** (commit da40412) : les 93 migrations et les deux fonctions serveur sont en
+place. À partir de là, une migration ne se modifie plus : on en ajoute une nouvelle. Avant ce déploiement, celles de V1 avaient
+été corrigées sur place pour retirer les équipes de boutique.
 
 | Lot | Contenu |
 | --- | --- |
@@ -76,7 +77,8 @@ bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les
 
 ## Suite
 
-1. Brancher les services (DEMARRAGE_SERVICES.md), premier déploiement staging et premier APK.
+1. Services (DEMARRAGE_SERVICES.md) : Supabase branché le 25/12/2026 ; restent la clé Android dans GitHub (premier APK), le
+   FTP (console), puis Brevo et Firebase.
 2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, sauf V1-W-Equipe et V1-W-Droits, **à valider** :
    https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
 3. Lots place de marché : V1 vendeurs et droits par boutique, puis fiche article par type de produit, sous-commandes,
