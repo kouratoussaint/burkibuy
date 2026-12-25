@@ -62,6 +62,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B38 | Vendeur en retard | BurkiBuy peut le relancer, confirmer à sa place ou annuler sa part | Droits « Gérer » et « Annuler les commandes » |
 | B39 | Frais de livraison de départ | 1 000 F dans toutes les villes ; un montant plus élevé se règle ville par ville (ferme O12) | Console |
 | B40 | Numéros de commande | « BB-000123 » ; « -1 », « -2 » par vendeur seulement quand il y en a plusieurs (ferme O13) | Console (préfixe) |
+| B41 | Versements aux vendeurs | Montant minimum 5 000 F ; BurkiBuy verse en 24 h au plus après la demande, moins si possible (réponses du 25/12/2026 à 15:09) | Console |
+| B42 | Commission due sur les espèces | Limite de dette avant blocage de la boutique (même réponse, précise B9). Montant de la limite : voir O14 | Console |
 
 ### Points ouverts
 
@@ -70,6 +72,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
 | O9 | RCCM et IFU de BURKIBUY, à ajouter aux textes juridiques et dans Paramètres › Identité quand ils sont fournis | Ouverture au public |
 | O11 | Relecture du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
+| O14 | Montant de la limite de dette d'un vendeur : 10 000 F proposés dans les maquettes V3 | Lot « Argent des vendeurs » |
 
 O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39 et O13 par B40.
 
@@ -117,6 +120,8 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
 - Relances par `private.watch_seller_orders()`, toutes les dix minutes (pg_cron).
 - Une demande de modification reste réservée aux ventes de BurkiBuy ; pour un vendeur, le client écrit à BurkiBuy.
 - Taux de commission et livreur sont figés à la commande : un réglage changé ne touche pas les commandes passées.
+
+Lot « Argent des vendeurs » : onze maquettes « V3-… » préparées le 25/12/2026, **à valider**.
 
 Reste pour l'argent des vendeurs : solde, demandes de versement, commission due sur les espèces, statistiques par boutique (elles
 comptent encore toutes les ventes ensemble). Reste aussi : réponse du vendeur à un retour sous 48 h (B11), site Web client.
