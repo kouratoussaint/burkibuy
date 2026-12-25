@@ -869,7 +869,12 @@ class _SalesView extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       fcfaOr(c.cashedFcfa),
-                      style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 30, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontFamily: MmFonts.heading,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: MmColors.highlight,
+                      ),
                     ),
                   ),
                   Text(
@@ -882,7 +887,7 @@ class _SalesView extends ConsumerWidget {
                     child: LinearProgressIndicator(
                       value: c.orderedFcfa > 0 ? (c.cashedFcfa / c.orderedFcfa).clamp(0, 1).toDouble() : 0,
                       minHeight: 6,
-                      color: MmColors.onPrimary,
+                      color: MmColors.highlight,
                       backgroundColor: Colors.white.withValues(alpha: .3),
                     ),
                   ),

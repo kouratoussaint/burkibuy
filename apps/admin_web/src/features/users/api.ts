@@ -17,9 +17,6 @@ export const adminUserSchema = z.object({
 })
 export type AdminUser = z.infer<typeof adminUserSchema>
 
-export const roleSchema = z.object({ code: z.string(), name: z.string(), description: z.string().nullable() })
-export type Role = z.infer<typeof roleSchema>
-
 export const PAGE_SIZE = 25
 
 export async function listUsers(params: { search: string; staffOnly: boolean; page: number }) {
@@ -32,16 +29,6 @@ export async function listUsers(params: { search: string; staffOnly: boolean; pa
   if (error) throw new Error(toFrench(error))
   const rows = z.array(adminUserSchema).parse(data ?? [])
   return { rows, total: rows[0]?.total_count ?? 0 }
-}
-
-export async function listRoles(): Promise<Role[]> {
-  const { data, error } = await supabase
-    .from('roles')
-    .select('code, name, description')
-    .eq('active', true)
-    .order('name')
-  if (error) throw new Error(toFrench(error))
-  return z.array(roleSchema).parse(data ?? [])
 }
 
 export async function setUserRoles(userId: string, roleCodes: string[]) {

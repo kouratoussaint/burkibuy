@@ -30,6 +30,7 @@ import '../../personalization/presentation/my_creations_page.dart';
 import '../../returns/returns.dart';
 import '../../returns/returns_widgets.dart' show HelpCenterPage;
 import '../../shops/presentation/sell_card.dart';
+import '../team_invitation.dart';
 import 'credits_page.dart';
 import 'delete_account_page.dart';
 import 'profile_providers.dart';
@@ -218,17 +219,17 @@ class AccountTab extends ConsumerWidget {
                               margin: const EdgeInsets.only(top: 4),
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: MmColors.ink.withValues(alpha: .85),
+                                color: MmColors.brandYellow,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.star, size: 12, color: Color(0xFFFBBF24)),
+                                  Icon(Icons.star, size: 12, color: MmColors.ink),
                                   SizedBox(width: 4),
                                   Text(
                                     'Client fidèle',
-                                    style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                                    style: TextStyle(color: MmColors.ink, fontSize: 11, fontWeight: FontWeight.w700),
                                   ),
                                 ],
                               ),
@@ -288,7 +289,7 @@ class AccountTab extends ConsumerWidget {
                 child: ListTile(
                   key: const ValueKey('account-staff'),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.iconTint),
+                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.highlight),
                   title: const Text(
                     'Espace équipe',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
@@ -299,6 +300,7 @@ class AccountTab extends ConsumerWidget {
                 ),
               ),
             ),
+          TeamInvitationCard(onAccepted: () => ref.invalidate(myPermissionsProvider)),
           const SellCard(),
           // Mes commandes par étape.
           _Card(
@@ -525,8 +527,8 @@ class _Stage extends StatelessWidget {
             Badge(
               isLabelVisible: count > 0,
               label: Text('$count'),
-              backgroundColor: MmColors.primary,
-              textColor: MmColors.onPrimary,
+              backgroundColor: MmColors.brandYellow,
+              textColor: MmColors.ink,
               child: Icon(icon, size: 26, color: MmColors.ink),
             ),
             const SizedBox(height: 6),

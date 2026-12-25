@@ -55,7 +55,7 @@ class OrderEtaBanner extends StatelessWidget {
       decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          Icon(onTheWay ? Icons.delivery_dining : Icons.local_shipping_outlined, color: MmColors.onPrimary, size: 30),
+          Icon(onTheWay ? Icons.delivery_dining : Icons.local_shipping_outlined, color: MmColors.highlight, size: 30),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -67,7 +67,7 @@ class OrderEtaBanner extends StatelessWidget {
                     fontFamily: MmFonts.heading,
                     fontWeight: FontWeight.w700,
                     fontSize: 17,
-                    color: MmColors.onPrimary,
+                    color: MmColors.highlight,
                   ),
                 ),
                 const SizedBox(height: 2),

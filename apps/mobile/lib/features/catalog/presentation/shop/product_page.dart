@@ -854,8 +854,8 @@ class _RoundButton extends StatelessWidget {
                   value: badge,
                   child: Text('$badge', style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
-                backgroundColor: MmColors.primary,
-                textColor: MmColors.onPrimary,
+                backgroundColor: MmColors.brandYellow,
+                textColor: MmColors.ink,
                 child: i,
               )
             : i,

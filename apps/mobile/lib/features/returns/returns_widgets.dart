@@ -227,7 +227,7 @@ class _HelpHero extends StatelessWidget {
               Text(
                 'Comment pouvons-nous\nvous aider ?',
                 style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, color: MmColors.onPrimary),
+                    ?.copyWith(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, color: MmColors.highlight),
               ),
               const SizedBox(height: 4),
               const Text('L\'équipe BurkiBuy vous répond tous les jours.', style: TextStyle(color: MmColors.onPrimary)),

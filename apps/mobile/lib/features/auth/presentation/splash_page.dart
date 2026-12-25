@@ -52,7 +52,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               Text(
                 'Achetez et vendez\nen toute sérénité.',
                 textAlign: TextAlign.center,
-                style: text.headlineSmall?.copyWith(color: MmColors.surface, fontWeight: FontWeight.w500),
+                style: text.headlineSmall?.copyWith(color: MmColors.highlight, fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: MmSpace.s12),
               const SizedBox.square(

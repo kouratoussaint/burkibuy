@@ -44,7 +44,7 @@ import { NotificationsAdminPage } from './features/notifications/NotificationsAd
 import { OrdersPage } from './features/orders/OrdersPage'
 import { OrderDetailPage } from './features/orders/OrderDetailPage'
 import { PricingPage } from './features/pricing/PricingPage'
-import { UsersPage } from './features/users/UsersPage'
+import { TeamPage } from './features/users/TeamPage'
 import { BannersPage } from './features/v2/BannersPage'
 import { ReturnsPage } from './features/v2/ReturnsPage'
 import { ShopsPage } from './features/shops/ShopsPage'
@@ -71,7 +71,7 @@ const router = createBrowserRouter(
       path: '/',
       element: <AdminLayout />,
       children: [
-        { path: 'utilisateurs', element: <UsersPage /> },
+        { path: 'utilisateurs', element: <TeamPage /> },
         { path: 'vendeurs', element: <ShopsPage /> },
         { path: 'signalements', element: <ReportsPage /> },
         { path: 'badges', element: <BadgesPage /> },

@@ -442,8 +442,8 @@ class MmBottomNav extends StatelessWidget {
   Widget _icon(MmNavItem d, Widget icon) => d.badge > 0
       ? Badge(
           label: Text(d.badge > 99 ? '99+' : '${d.badge}', style: const TextStyle(fontWeight: FontWeight.w700)),
-          backgroundColor: MmColors.primary,
-          textColor: MmColors.onPrimary,
+          backgroundColor: MmColors.brandYellow,
+          textColor: MmColors.ink,
           child: icon,
         )
       : icon;

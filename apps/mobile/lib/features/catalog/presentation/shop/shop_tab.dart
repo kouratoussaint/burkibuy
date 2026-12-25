@@ -167,8 +167,8 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                           icon: Badge(
                             isLabelVisible: filter.hasExtraFilters,
                             label: Text('${filter.extraFilterCount}'),
-                            backgroundColor: MmColors.primary,
-                            textColor: MmColors.onPrimary,
+                            backgroundColor: MmColors.brandYellow,
+                            textColor: MmColors.ink,
                             child: const Icon(Icons.tune, color: MmColors.ink),
                           ),
                           onPressed: c != null ? () => _openFilters(c, filter) : null,

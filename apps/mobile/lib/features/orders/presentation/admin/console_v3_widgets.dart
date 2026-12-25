@@ -199,6 +199,7 @@ class OrderHeroV3 extends StatelessWidget {
                             fontFamily: MmFonts.heading,
                             fontSize: 30,
                             fontWeight: FontWeight.w700,
+                            color: MmColors.highlight,
                           ),
                         ),
                       ),
@@ -223,7 +224,7 @@ class OrderHeroV3 extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: ratio,
                 minHeight: 8,
-                color: MmColors.onPrimary,
+                color: MmColors.highlight,
                 backgroundColor: const Color(0x4DFFFFFF),
                 semanticsLabel: 'Montant payé',
               ),

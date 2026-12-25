@@ -108,7 +108,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { path: '/promotions', label: 'Promotions et codes', group: 'Boutique', icon: 'tag', anyOf: ['catalog.manage'] },
   { path: '/notifications', label: 'Notifications', group: 'Boutique', icon: 'bell', anyOf: ['notifications.manage'] },
-  { path: '/utilisateurs', label: 'Équipe et rôles', group: 'Administration', icon: 'user', anyOf: ['users.manage'] },
+  { path: '/utilisateurs', label: 'Équipe et rôles', group: 'Administration', icon: 'user', anyOf: ['users.manage', 'roles.manage'] },
   {
     path: '/statistiques',
     label: 'Statistiques & Rapports',
