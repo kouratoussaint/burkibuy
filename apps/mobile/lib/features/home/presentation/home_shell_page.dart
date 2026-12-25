@@ -13,6 +13,7 @@ import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/home_tab.dart';
+import '../../catalog/presentation/shop/market_pages.dart';
 import '../../catalog/presentation/shop/product_page.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_tab.dart';
@@ -56,6 +57,9 @@ const homeShopTab = 1;
 
 class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
+
+  /// Onglet Catégories : la liste des catégories (vrai) ou les articles filtrés (faux).
+  bool _browse = true;
   DateTime? _lastBack;
 
   /// Onglets quittés par un raccourci du contenu (« Mes commandes » du Compte, « Voir la boutique »…) : le bouton
@@ -70,6 +74,21 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     });
   }
 
+  /// Articles, avec un filtre éventuel ; Retour ramène aux catégories ou à l'écran d'avant.
+  void _openArticles([ShopFilter? filter]) {
+    if (filter != null) ref.read(shopFilterProvider.notifier).set(filter);
+    _fromCategories = _tab == homeShopTab && _browse;
+    setState(() => _browse = false);
+    _goTab(homeShopTab);
+  }
+
+  bool _fromCategories = false;
+
+  void _backToCategories() => setState(() {
+    _browse = true;
+    _fromCategories = false;
+  });
+
   bool _reminderShown = false;
   bool _termsShown = false;
 
@@ -79,6 +98,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     final asked = ref.read(homeTabRequestProvider);
     if (asked != null) {
       _tab = asked;
+      _browse = asked != homeShopTab;
       Future.microtask(() => ref.read(homeTabRequestProvider.notifier).clear());
     }
     // Reprise après fermeture forcée : les brouillons restés sur le téléphone sont renvoyés.
@@ -135,12 +155,13 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
         .set(
           r.categoryId != null
               ? ShopFilter(categoryId: r.categoryId, sort: filter.sort)
-              : filter.copyWith(query: r.query, categoryId: () => null),
+              : ShopFilter(query: r.query, sort: filter.sort),
         );
-    _goTab(1);
+    _openArticles();
   }
 
   void _onBack() {
+    if (_tab == homeShopTab && !_browse && _fromCategories) return _backToCategories();
     if (_history.isNotEmpty) {
       setState(() => _tab = _history.removeLast());
       return;
@@ -162,7 +183,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   Widget build(BuildContext context) {
     ref.listen(homeTabRequestProvider, (_, tab) {
       if (tab == null) return;
-      _goTab(tab);
+      tab == homeShopTab ? _openArticles() : _goTab(tab);
       ref.read(homeTabRequestProvider.notifier).clear();
     });
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
@@ -174,32 +195,33 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     if (!visible.contains(_tab)) _tab = 0;
     final body = switch (_tab) {
       0 => HomeTab(
-        onOpenShop: (categoryId) {
-          ref.read(shopFilterProvider.notifier).set(ShopFilter(categoryId: categoryId));
-          _goTab(1);
-        },
-        onOpenShopFilter: (filter) {
-          ref.read(shopFilterProvider.notifier).set(filter);
-          _goTab(1);
-        },
+        onOpenShop: (categoryId) => _openArticles(ShopFilter(categoryId: categoryId)),
+        onOpenShopFilter: _openArticles,
         onSearch: _openSearch,
+        onOpenCategories: () {
+          _backToCategories();
+          _goTab(homeShopTab);
+        },
+        onOpenOrders: () => _goTab(homeOrdersTab),
         onCreate: () {
-          _goTab(1);
+          _openArticles();
           if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      1 => ShopTab(onSearch: _openSearch),
+      1 when _browse => CategoriesView(onOpen: _openArticles, onSearch: _openSearch),
+      1 => ShopTab(onSearch: _openSearch, onCategories: _backToCategories),
       2 => CreateTab(
         onCreateFree: () {
-          _goTab(1);
+          _openArticles();
           MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      3 => CartView(title: 'Panier', onBrowse: () => _goTab(1)),
+      3 => CartView(title: 'Panier', onBrowse: () => _openArticles(const ShopFilter())),
       4 => const _OrdersTab(),
       _ => _ProfileTab(onOpenOrders: () => _goTab(homeOrdersTab)),
     };
 
+    final green = _tab == 0 || (_tab == homeShopTab && _browse);
     final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
     return PopScope(
       canPop: false,
@@ -207,10 +229,15 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        body: SafeArea(
-          child: AnimatedSwitcher(
-            duration: MmMotion.transition,
-            child: KeyedSubtree(key: ValueKey(_tab), child: body),
+        // Accueil et Catégories : le bandeau vert monte jusque sous l'heure du téléphone.
+        body: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: SafeArea(
+            top: !green,
+            child: AnimatedSwitcher(
+              duration: MmMotion.transition,
+              child: KeyedSubtree(key: ValueKey((_tab, _tab == homeShopTab && _browse)), child: body),
+            ),
           ),
         ),
         bottomNavigationBar: MmBottomNav(
@@ -227,6 +254,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
           onSelected: (i) => setState(() {
             _history.clear();
             _tab = visible[i];
+            _browse = true;
+            _fromCategories = false;
           }),
         ),
       ),

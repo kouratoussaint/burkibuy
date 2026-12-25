@@ -6,6 +6,7 @@ import '../../data/catalog_repository.dart';
 import '../../data/shop_repository.dart';
 import '../../domain/shop_display.dart';
 import '../../domain/shop_models.dart';
+import '../../../profile/presentation/profile_providers.dart' show addressesProvider;
 
 final shopRepositoryProvider = Provider<ShopRepository>(
   (ref) => ShopRepository(ref.watch(supabaseClientProvider), SharedPreferences.getInstance()),
@@ -195,6 +196,30 @@ final shopDisplayProvider = FutureProvider<ShopDisplay>((ref) async {
   } catch (_) {
     return const ShopDisplay();
   }
+});
+
+/// Commande en cours et articles déjà achetés (accueil) ; vide sans session ou hors connexion.
+final homeInfoProvider = FutureProvider.autoDispose<HomeInfo>((ref) async {
+  const none = (order: null, again: <String>[]);
+  if (ref.watch(currentUserIdProvider) == null) return none;
+  try {
+    return await ref.watch(shopRepositoryProvider).home();
+  } catch (_) {
+    return none;
+  }
+});
+
+/// Boutiques avec un article en vente.
+final shopsListProvider = FutureProvider.autoDispose<List<ShopCardInfo>>(
+  (ref) => ref.watch(shopRepositoryProvider).shops(),
+  retry: (_, _) => null,
+);
+
+/// Ville de livraison du client : son adresse principale ; null sans adresse.
+final deliveryCityProvider = Provider.autoDispose<String?>((ref) {
+  if (ref.watch(currentUserIdProvider) == null) return null;
+  final a = ref.watch(addressesProvider).value ?? const [];
+  return a.isEmpty ? null : (a.where((x) => x.isDefault).firstOrNull ?? a.first).city;
 });
 
 /// Lecture synchrone des réglages d'affichage.

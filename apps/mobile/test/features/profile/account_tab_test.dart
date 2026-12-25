@@ -12,6 +12,7 @@ import 'package:burkibuy/features/orders/data/orders_repository.dart';
 import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show myOrdersProvider;
 import 'package:burkibuy/features/orders/presentation/my_orders_section.dart';
 import 'package:burkibuy/features/orders/presentation/order_detail_page.dart' show supportWhatsappProvider;
+import 'package:burkibuy/features/returns/returns.dart' show myReturnsProvider;
 import 'package:burkibuy/features/profile/data/profile_repository.dart';
 import 'package:burkibuy/features/profile/presentation/account_tab.dart';
 import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
@@ -86,7 +87,7 @@ void main() {
             }),
           ),
           addressesProvider.overrideWith((ref) async => const []),
-          myOpenReturnsProvider.overrideWith((ref) async => const []),
+          myReturnsProvider.overrideWith((ref) async => const []),
           consoleSettingsProvider.overrideWith((ref) async => const ConsoleSettings()),
           supportWhatsappProvider.overrideWith((ref) async => '+22667402044'),
         ],

@@ -195,6 +195,12 @@ class ProductCard extends ConsumerWidget {
     final display = shopDisplay(ref);
     final sold = display.soldShown(ref.watch(salesCountsProvider).value?[product.id], product: false);
     final discount = price == null ? null : display.discountLabel(price.current, price.regular);
+    // Arrivée dans la ville du client ; livraison rapide en vert, sinon les ventes passent devant.
+    final city = ref.watch(deliveryCityProvider);
+    final lead = city == null ? null : ref.watch(deliveryLeadProvider).value;
+    final hours = lead == null || !product.hasAvailableVariant ? null : leadHoursFor(lead, city, product.seller?.city);
+    final fast = hours != null && hours < lead!.fallback;
+    final arrival = hours == null || (!fast && sold != null) ? null : arrivalDay(hours, DateTime.now());
     final scaler = MediaQuery.textScalerOf(context);
     final radius = BorderRadius.circular(12);
     return Semantics(
@@ -230,7 +236,12 @@ class ProductCard extends ConsumerWidget {
                           // Photo entière : une robe ou un pagne en hauteur n'est pas coupé.
                           child: CatalogImage(path: product.thumbPath, decodeWidth: 400, fit: BoxFit.contain),
                         ),
-                        if (discount != null) Positioned(top: 6, left: 6, child: MmDiscountChip(label: discount)),
+                        if (discount != null)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: MmDiscountChip(label: discount, color: MmColors.discount),
+                          ),
                         if (showFavorite) Positioned(top: 2, right: 2, child: FavoriteButton(product: product)),
                         if (!product.hasAvailableVariant && product.variants.isNotEmpty)
                           const Positioned(
@@ -249,8 +260,17 @@ class ProductCard extends ConsumerWidget {
                         children: [
                           SizedBox(
                             height: scaler.scale(13) * 1.25 * 2,
-                            child: Text(
-                              product.name,
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  if (product.brand case final b?)
+                                    TextSpan(
+                                      text: '$b ',
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  TextSpan(text: product.name),
+                                ],
+                              ),
                               style: const TextStyle(fontSize: 13, height: 1.25, color: MmColors.ink),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -274,11 +294,39 @@ class ProductCard extends ConsumerWidget {
                                         regular: price.regular,
                                         fromPrefix: product.hasVariablePrice,
                                         inline: true,
+                                        short: true,
                                       ),
                                     ),
                             ),
                           const SizedBox(height: 2),
-                          MmRatingLine(average: rating?.average, sold: sold),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: MmRatingLine(
+                                  average: rating?.average,
+                                  count: arrival == null ? null : rating?.count,
+                                  sold: arrival == null ? sold : null,
+                                ),
+                              ),
+                              if (arrival != null) ...[
+                                Icon(
+                                  Icons.local_shipping_outlined,
+                                  size: 13,
+                                  color: fast ? MmColors.successInk : MmColors.inkMuted,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  arrival,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    height: 1.3,
+                                    fontWeight: fast ? FontWeight.w600 : null,
+                                    color: fast ? MmColors.successInk : MmColors.inkMuted,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
                     ),

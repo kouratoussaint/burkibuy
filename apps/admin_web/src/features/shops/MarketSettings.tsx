@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
 import { Icon } from '../../ui/Icon'
-import { type Carrier, getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission, SITE_SECTIONS } from './shopsApi'
+import { APP_SECTIONS, type Carrier, getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission, SITE_SECTIONS } from './shopsApi'
 
 /** Paramètres › Place de marché (B21) : toutes les options des vendeurs, en un seul endroit. */
 export function MarketSettingsTab() {
@@ -44,12 +44,6 @@ export function MarketSettingsTab() {
   const set = (patch: Partial<MarketSettings>) => {
     setSaved(false)
     setDraft({ ...form, ...patch })
-  }
-  const move = (i: number, by: number) => {
-    const list = [...form.siteSections]
-    const [s] = list.splice(i, 1)
-    list.splice(i + by, 0, s!)
-    set({ siteSections: list })
   }
   const addWord = () => {
     const w = word.trim()
@@ -320,25 +314,15 @@ export function MarketSettingsTab() {
         </div>
 
         <div className="mm-tile">
+          <h2>Application Android</h2>
+          <h3>Accueil, dans l’ordre</h3>
+          <Sections names={APP_SECTIONS} value={form.appSections} onChange={(appSections) => set({ appSections })} suffix=" (application)" />
+        </div>
+
+        <div className="mm-tile">
           <h2>Site des clients</h2>
           <h3>Accueil, dans l’ordre</h3>
-          {form.siteSections.map((s, i) => (
-            <SettingRow key={s.id} label={SITE_SECTIONS[s.id]}>
-              <span className="v3-row">
-                <button type="button" className="v3-iconbtn" disabled={i === 0} onClick={() => move(i, -1)}>
-                  <Icon name="up" label={`Monter ${SITE_SECTIONS[s.id]}`} />
-                </button>
-                <button type="button" className="v3-iconbtn" disabled={i === form.siteSections.length - 1} onClick={() => move(i, 1)}>
-                  <Icon name="down" label={`Descendre ${SITE_SECTIONS[s.id]}`} />
-                </button>
-                <Toggle
-                  label={`Afficher ${SITE_SECTIONS[s.id]}`}
-                  checked={s.on}
-                  onChange={(on) => set({ siteSections: form.siteSections.map((x) => (x.id === s.id ? { ...x, on } : x)) })}
-                />
-              </span>
-            </SettingRow>
-          ))}
+          <Sections names={SITE_SECTIONS} value={form.siteSections} onChange={(siteSections) => set({ siteSections })} />
           <h3>Contenu</h3>
           <SettingRow label="Bannières dans le grand cadre" hint="Les suivantes passent en petites bannières">
             <UnitInput label="Bannières dans le grand cadre" value={form.siteHero} onChange={(v) => set({ siteHero: v })} />
@@ -391,4 +375,41 @@ export function MarketSettingsTab() {
       </div>
     </div>
   )
+}
+
+/** Sections d'un accueil : ordre et affichage. */
+function Sections({
+  names,
+  value,
+  onChange,
+  suffix = '',
+}: {
+  names: Record<string, string>
+  value: { id: string; on: boolean }[]
+  onChange: (v: { id: string; on: boolean }[]) => void
+  suffix?: string
+}) {
+  const move = (i: number, by: number) => {
+    const list = [...value]
+    const [s] = list.splice(i, 1)
+    list.splice(i + by, 0, s!)
+    onChange(list)
+  }
+  return value.map((s, i) => (
+    <SettingRow key={s.id} label={names[s.id]!}>
+      <span className="v3-row">
+        <button type="button" className="v3-iconbtn" disabled={i === 0} onClick={() => move(i, -1)}>
+          <Icon name="up" label={`Monter ${names[s.id]}${suffix}`} />
+        </button>
+        <button type="button" className="v3-iconbtn" disabled={i === value.length - 1} onClick={() => move(i, 1)}>
+          <Icon name="down" label={`Descendre ${names[s.id]}${suffix}`} />
+        </button>
+        <Toggle
+          label={`Afficher ${names[s.id]}${suffix}`}
+          checked={s.on}
+          onChange={(on) => onChange(value.map((x) => (x.id === s.id ? { ...x, on } : x)))}
+        />
+      </span>
+    </SettingRow>
+  ))
 }

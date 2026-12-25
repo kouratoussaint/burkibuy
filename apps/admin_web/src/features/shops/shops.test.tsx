@@ -250,6 +250,10 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
         { id: 'shops', on: true },
         { id: 'brands', on: false },
       ],
+      appSections: [
+        { id: 'order', on: true },
+        { id: 'best', on: false },
+      ],
       siteHero: '3',
       siteFlashDays: '7',
       siteBudget: '5000',
@@ -273,6 +277,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(screen.getByLabelText('Transport payé par le client'))
     fireEvent.click(screen.getByRole('button', { name: 'Monter Boutiques à découvrir' }))
     fireEvent.click(screen.getByLabelText('Afficher Ventes flash'))
+    fireEvent.click(screen.getByLabelText('Afficher Meilleures ventes (application)'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
     await waitFor(() =>
       expect(api.saveMarketSettings).toHaveBeenCalledWith(
@@ -285,6 +290,10 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
           debtBlock: false,
           contestDays: '5',
           returnClientPays: false,
+          appSections: [
+            { id: 'order', on: true },
+            { id: 'best', on: true },
+          ],
           siteSections: [
             { id: 'shops', on: true },
             { id: 'flash', on: false },

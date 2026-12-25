@@ -262,6 +262,7 @@ class MarketSettings {
     'marketplace.brand_proposals': true,
     'marketplace.brand_auto': false,
     'site.empty_types': true,
+    'returns.client_pays': true,
   };
 
   /// (libellé, valeur de départ, minimum, maximum)
@@ -270,6 +271,9 @@ class MarketSettings {
     'marketplace.max_products': ('Articles par boutique', 0, 0, 100000),
     'marketplace.max_photos': ('Photos par article', 10, 1, 50),
     'marketplace.brand_pending_max': ('Marques en attente par boutique', 10, 1, 200),
+    'returns.seller_hours': ('Réponse du vendeur à un retour', 48, 1, 336),
+    'returns.remind_hours': ('Rappel avant la fin du délai', 12, 0, 335),
+    'returns.contest_days': ('Contester un refus', 3, 0, 60),
     'marketplace.reports_daily_max': ('Signalements par jour', 10, 1, 100),
     'marketplace.document_minutes': ('Lecture d’une pièce', 10, 1, 60),
     'team.invitation_days': ('Durée d’une invitation', 7, 1, 90),

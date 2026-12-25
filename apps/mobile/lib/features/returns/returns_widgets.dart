@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/contact.dart';
-import '../../core/format/date_time.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/components/mm_toast.dart';
 import '../../design_system/components/mm_rich_text.dart';
@@ -15,6 +14,8 @@ import '../notifications/presentation/notifications_page.dart' show notification
 import '../orders/data/orders_repository.dart';
 import '../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 import '../payments/mobile_money_widgets.dart' show proofPickerProvider, PickedProof;
+import 'return_pages.dart';
+import 'return_widgets.dart';
 import 'returns.dart';
 import '../catalog/presentation/shop/shop_providers.dart' show shopDisplay, deliveryLeadProvider;
 import '../payments/payment_logos.dart';
@@ -297,11 +298,10 @@ class OrderReturnsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final returns = ref.watch(orderReturnsProvider(order.id)).value ?? const <ReturnRequest>[];
+    final returns = ref.watch(orderReturnsProvider(order.id)).value ?? const <ReturnInfo>[];
     final display = shopDisplay(ref);
     final canAsk = _received && display.returnsEnabled;
     if (!canAsk && returns.isEmpty) return const SizedBox.shrink();
-    String itemTitle(String id) => order.items.where((i) => i.id == id).firstOrNull?.title ?? 'Article';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
@@ -311,32 +311,7 @@ class OrderReturnsSection extends ConsumerWidget {
         children: [
           const Text('Retours', style: TextStyle(fontWeight: FontWeight.w700)),
           for (final r in returns)
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${itemTitle(r.orderItemId)} · ${returnWishes[r.wish]}'),
-                      Text(
-                        '${returnReasons[r.reason] ?? r.reason} · demandé le ${mmDateTime(r.createdAt)}',
-                        style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                      ),
-                      if (r.staffNote != null) Text('Boutique : ${r.staffNote}', style: const TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ),
-                MmStatusPill(
-                  label: returnStatuses[r.status] ?? r.status,
-                  kind: switch (r.status) {
-                    'accepted' => MmPillKind.ok,
-                    'rejected' => MmPillKind.bad,
-                    'closed' => MmPillKind.mute,
-                    _ => MmPillKind.warn,
-                  },
-                ),
-              ],
-            ),
+            ReturnRow(r, status: clientStatus(r), onTap: () => context.push(ReturnPage.routeFor(r.id))),
           if (canAsk)
             OutlinedButton.icon(
               key: const ValueKey('return-start'),
@@ -414,12 +389,14 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
             photo: _photo?.bytes,
             photoExtension: _photo?.extension ?? 'jpg',
           );
-      ref.invalidate(orderReturnsProvider(widget.order.id));
+      ref
+        ..invalidate(orderReturnsProvider(widget.order.id))
+        ..invalidate(myReturnsProvider);
       if (!mounted) return;
       Navigator.pop(context);
       MmToast.show(
         context,
-        'Demande envoyée. La boutique vous répond sous 48 heures ouvrées.',
+        'Demande envoyée. Réponse sous ${shopDisplay(ref).sellerReturnHours} h.',
         kind: MmBannerKind.success,
       );
     } catch (e) {
@@ -489,6 +466,11 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
             icon: const Icon(Icons.photo_camera_outlined),
             label: Text(_photo == null ? 'Ajouter une photo (facultatif)' : 'Changer la photo'),
           ),
+          if (shopDisplay(ref).clientPaysReturn)
+            const Text(
+              'Si le retour est accepté, le transport de l’article rendu est à votre charge.',
+              style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+            ),
           if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
           FilledButton(
             key: const ValueKey('return-send'),

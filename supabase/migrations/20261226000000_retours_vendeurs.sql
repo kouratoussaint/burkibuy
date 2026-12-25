@@ -696,6 +696,32 @@ grant execute on function private.return_photo_for_shop(text) to authenticated;
 create policy "return-photos: lecture vendeur" on storage.objects for select to authenticated
   using (bucket_id = 'return-photos' and (select private.return_photo_for_shop((storage.foldername(name))[1])));
 
+-- -----------------------------------------------------------------------------
+-- 6. Accueil de l'application (maquette APP-Accueil) : commande en cours et articles déjà achetés
+-- -----------------------------------------------------------------------------
+insert into private.setting_specs (key, kind, is_public, label) values ('app.home_sections', 'string_list', true, 'Sections de l''accueil de l''application')
+on conflict (key) do nothing;
+insert into public.app_settings (key, value, is_public) values
+  ('app.home_sections', '["order", "shortcuts", "banners", "flash", "categories", "again", "shops", "brands", "guarantees", "reco"]', true)
+on conflict (key) do nothing;
+
+create function public.app_home() returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'order', (select jsonb_build_object('id', o.id, 'status', o.status, 'fulfillment', o.fulfillment, 'estimated_at', case when o.fulfillment = 'delivery' then
+                         coalesce((select min(e.created_at) from public.order_events e where e.order_id = o.id and e.to_status = 'approved'), o.created_at)
+                         + make_interval(hours => private.delivery_lead_hours(o.address ->> 'city', o.shop_id)) end,
+                       'shop', s.name, 'thumb', (select private.product_thumb(i.product_id) from public.order_items i where i.order_id = o.id order by i.position limit 1))
+              from public.orders o left join public.shops s on s.id = o.shop_id
+              where o.owner_id = auth.uid() and o.status not in ('delivered', 'collected', 'closed', 'cancelled', 'returned')
+              order by (o.status in ('out_for_delivery', 'ready_for_pickup')) desc, o.created_at desc limit 1),
+    'again', (select coalesce(jsonb_agg(x.product_id order by x.at desc), '[]') from (
+                select i.product_id, max(o.created_at) as at from public.orders o join public.order_items i on i.order_id = o.id
+                where o.owner_id = auth.uid() and o.status in ('delivered', 'collected', 'closed') and i.product_id is not null and private.product_is_public(i.product_id)
+                group by i.product_id order by at desc limit 12) x))
+$$;
+revoke all on function public.app_home() from public, anon;
+grant execute on function public.app_home() to authenticated;
+
 revoke all on function private.return_reason_label(text), private.return_stage(public.return_requests), private.return_holds(public.return_requests),
   private.return_bucket(public.return_requests), private.return_refund(public.return_requests), private.return_json(public.return_requests, text),
   private.return_to_team(uuid, text), private.watch_returns(), private.loyalty_return_undone(), private.return_to_ledger() from public, anon, authenticated;

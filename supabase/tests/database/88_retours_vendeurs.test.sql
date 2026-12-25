@@ -1,7 +1,7 @@
 -- Retours : réponse du vendeur, contestation, décision de BurkiBuy, article rendu, remboursement (B11, B45, B57).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(66);
+select plan(68);
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
@@ -167,6 +167,12 @@ select throws_ok(format($$select public.contest_return('%s', 'Non')$$, (select r
 select pg_temp.as_user('a1');
 select lives_ok($$select public.admin_update_settings('{"returns.contest_days": 5, "returns.client_pays": false}')$$, 'réglable');
 select is(public.admin_returns('all') #>> '{items,0,client_pays}', 'false', 'transport : réglage pris en compte');
+
+-- 6. Accueil de l'application.
+select pg_temp.as_user('c3');
+select is(jsonb_array_length(public.app_home() -> 'again') || '/' || coalesce(public.app_home() ->> 'order', 'aucune'), '2/aucune', 'déjà achetés : deux articles, rien en cours');
+select pg_temp.as_user('c4');
+select is(public.app_home(), '{"order": null, "again": []}'::jsonb, 'un autre client : rien');
 
 select * from finish();
 rollback;

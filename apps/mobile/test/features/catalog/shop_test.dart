@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'package:burkibuy/features/catalog/data/shop_repository.dart';
 import 'package:burkibuy/features/catalog/domain/shop_models.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/home_tab.dart';
 import 'package:burkibuy/features/catalog/domain/shop_display.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/market_pages.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/product_page.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/product_share.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
@@ -182,7 +184,7 @@ void main() {
     });
     tearDown(MmToast.hide);
 
-    Future<void> pump(WidgetTester tester, Widget home, {String? location}) async {
+    Future<void> pump(WidgetTester tester, Widget home, {String? location, List<Override> extra = const []}) async {
       await tester.binding.setSurfaceSize(const Size(360, 900));
       final router = GoRouter(
         initialLocation: location ?? '/',
@@ -207,6 +209,7 @@ void main() {
             productSharerProvider.overrideWithValue(({required text, required subject, imageUrl}) async {
               shared = (text: text, subject: subject, imageUrl: imageUrl);
             }),
+            ...extra,
             shopRepositoryProvider.overrideWithValue(repo),
             cartRepositoryProvider.overrideWithValue(cart),
             personalizationEnabledProvider.overrideWith((ref) async => false),
@@ -275,7 +278,7 @@ void main() {
       expect(category, 'mode-accessoires');
     });
 
-    testWidgets('Accueil design A : recherche, raccourcis, ventes flash, nouveautés, meilleures ventes, recommandés', (
+    testWidgets('Accueil : bandeau, commande en cours, raccourcis, ventes flash, déjà achetés, boutiques, marques', (
       tester,
     ) async {
       ShopFilter? opened;
@@ -283,23 +286,54 @@ void main() {
       await pump(
         tester,
         HomeTab(onOpenShop: (c) => category = c, onCreate: () {}, onOpenShopFilter: (f) => opened = f),
+        extra: [
+          homeInfoProvider.overrideWith(
+            (_) async => (
+              order: (
+                id: 'o1',
+                status: 'out_for_delivery',
+                pickup: false,
+                shop: 'Kadi Sport',
+                thumb: null,
+                estimatedAt: null,
+              ),
+              again: ['p-mug', 'inconnu'],
+            ),
+          ),
+          shopsListProvider.overrideWith(
+            (_) async => const [
+              ShopCardInfo(id: 's1', name: 'Karité du Nord', city: 'Ouahigouya', products: 2),
+              ShopCardInfo(id: 's2', name: 'Faso Électro', city: 'Ouagadougou', products: 5, verified: true),
+            ],
+          ),
+          deliveryCityProvider.overrideWithValue('Ouagadougou'),
+          deliveryLeadProvider.overrideWith((_) async => (byCity: {'Ouagadougou': 6}, fallback: 24)),
+        ],
       );
       await tester.pumpAndSettle();
       expect(find.text('Créer'), findsNothing, reason: 'personnalisation en pause (D20)');
+      expect(find.text('Ouagadougou'), findsWidgets);
+      expect(find.text('En route vers vous'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Étape 3 sur 4')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('home-search')));
       expect(opened, isNotNull);
       expect(opened!.promoOnly, isFalse);
-      await tester.tap(find.text('Promos'));
+      final shortcuts = find.byKey(const ValueKey('home-shortcuts'));
+      Future<void> shortcut(String label) => tester.tap(
+        find.descendant(of: shortcuts, matching: find.byWidgetPredicate((w) => w is Text && _shown(w) == label)),
+      );
+      expect(find.descendant(of: shortcuts, matching: find.byType(InkWell)), findsNWidgets(8));
+      await shortcut('Ventes flash');
       expect(opened!.promoOnly, isTrue);
-      await tester.tap(find.text('Nouveautés').first);
+      await shortcut('Livré en 6 h');
+      expect(opened!.city, 'Ouagadougou');
+      await shortcut('Moins de 5 000 F');
+      expect(opened!.maxPrice, 5000);
+      await shortcut('Nouveautés');
       expect(opened!.sort, ShopSort.newest);
-      await tester.tap(find.text('Mugs'));
-      expect(category, 'c-mug');
-      expect(find.text('VENTES FLASH'), findsOneWidget);
-      expect(nameText('Jusqu’à −1 000 F sur une sélection'), findsOneWidget, reason: 'remise en montant (réglage)');
-      expect(find.text('Fin dans'), findsNothing, reason: 'aucune date de fin : pas de compte à rebours');
+      final list = find.byType(Scrollable).first;
       final promos = find.byKey(const ValueKey('strip-promos'));
-      await tester.scrollUntilVisible(promos, 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(promos, 200, scrollable: list);
       expect(find.descendant(of: promos, matching: nameText('T-shirt unisexe')), findsOneWidget);
       expect(find.descendant(of: promos, matching: nameText('Mug blanc')), findsNothing);
       expect(
@@ -310,35 +344,109 @@ void main() {
           ),
         ),
         findsOneWidget,
-        reason: 'remise en montant avant le nom',
       );
-      final newestStrip = find.byKey(const ValueKey('strip-newest'));
-      await tester.scrollUntilVisible(newestStrip, 200, scrollable: find.byType(Scrollable).first);
-      final names = [
-        for (final t in tester.widgetList<Text>(find.descendant(of: newestStrip, matching: find.byType(Text))))
-          _shown(t),
-      ].where((n) => n == 'Mug blanc' || n == 'T-shirt unisexe').toList();
-      expect(names, ['Mug blanc', 'T-shirt unisexe'], reason: 'le plus récent d’abord');
-      final best = find.byKey(const ValueKey('strip-best'));
-      await tester.scrollUntilVisible(best, 200, scrollable: find.byType(Scrollable).first);
-      expect(find.descendant(of: best, matching: nameText('Mug blanc')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Recommandé pour vous'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Recommandé pour vous'), findsOneWidget);
+      expect(find.byType(FavoriteButton), findsNothing, reason: 'ni cœur ni panier sur les articles (B59)');
       opened = null;
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('flash-banner')),
-        -300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      final seeAll = find.byKey(const ValueKey('see-all-Ventes flash'));
-      await tester.ensureVisible(seeAll);
-      await tester.pumpAndSettle();
-      await tester.tap(seeAll);
+      await tester.tap(find.byKey(const ValueKey('see-all-Ventes flash')));
       expect(opened?.promoOnly, isTrue);
+      await tester.scrollUntilVisible(find.text('Mugs'), 200, scrollable: list);
+      await tester.tap(find.text('Mugs'));
+      expect(category, 'c-mug');
+      final again = find.byKey(const ValueKey('strip-again'));
+      await tester.scrollUntilVisible(again, 200, scrollable: list);
+      expect(find.descendant(of: again, matching: nameText('Mug blanc')), findsOneWidget);
+      final shops = find.byKey(const ValueKey('strip-shops'));
+      await tester.scrollUntilVisible(shops, 200, scrollable: list);
+      expect(
+        tester.getTopLeft(find.text('Faso Électro')).dx < tester.getTopLeft(find.text('Karité du Nord')).dx,
+        isTrue,
+        reason: 'la ville du client d’abord',
+      );
+      await tester.scrollUntilVisible(find.text('Pour vous'), 200, scrollable: list);
+      expect(find.text('Pour vous'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Accueil : sections et ordre réglés dans la console', (tester) async {
+      when(repo.display).thenAnswer(
+        (_) async => ShopDisplay.fromSettings(const {
+          'app.home_sections': ['best', 'reco'],
+        }),
+      );
+      await pump(tester, HomeTab(onOpenShop: (_) {}, onCreate: () {}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('home-shortcuts')), findsNothing);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('strip-best')), matching: nameText('Mug blanc')),
+        findsOneWidget,
+      );
+      expect(find.text('Pour vous'), findsOneWidget);
+    });
+
+    testWidgets('Catégories : choisir à gauche, ouvrir un type ou toute la catégorie', (tester) async {
+      ShopFilter? opened;
+      await pump(tester, CategoriesView(onOpen: (f) => opened = f, onSearch: () {}));
+      await tester.pumpAndSettle();
+      expect(find.text('1 article'), findsOneWidget);
+      await tester.tap(find.text('T-shirts'));
+      expect(opened?.categoryId, isNotNull);
+      final type = opened!.categoryId;
+      await tester.tap(find.byKey(const ValueKey('open-root')));
+      expect(opened?.categoryId, 'c-vet');
+      expect(type, isNot('c-vet'));
+      await tester.tap(find.text('Mugs'));
+      await tester.pumpAndSettle();
+      expect(find.text('T-shirts'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('open-root')));
+      expect(opened?.categoryId, 'c-mug');
+    });
+
+    testWidgets('Boutiques : recherche, ville et badge', (tester) async {
+      await pump(
+        tester,
+        const ShopsPage(),
+        extra: [
+          shopsListProvider.overrideWith(
+            (_) async => const [
+              ShopCardInfo(id: 's1', name: 'Karité du Nord', city: 'Ouahigouya', products: 1),
+              ShopCardInfo(id: 's2', name: 'Faso Électro', city: 'Ouagadougou', products: 5, verified: true),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ouahigouya, 1 article'), findsOneWidget);
+      await tester.ensureVisible(find.text('Vérifiées'));
+      await tester.tap(find.text('Vérifiées'));
+      await tester.pumpAndSettle();
+      expect(find.text('Karité du Nord'), findsNothing);
+      await tester.ensureVisible(find.text('Toutes'));
+      await tester.tap(find.text('Toutes'));
+      await tester.enterText(find.byKey(const ValueKey('shops-search')), 'karite');
+      await tester.pumpAndSettle();
+      expect(find.text('Karité du Nord'), findsOneWidget);
+      expect(find.text('Faso Électro'), findsNothing);
+    });
+
+    test('filtres marque et ville ; marques du catalogue ; jour d’arrivée', () {
+      final json = Map<String, dynamic>.from(shopCatalogJson);
+      json['products'] = [
+        for (final p in json['products'] as List)
+          {
+            ...p as Map<String, dynamic>,
+            if (p['id'] == 'p-mug') 'brands': {'name': 'Faabo', 'logo_path': 'b.png', 'status': 'published'},
+            if (p['id'] == 'p-mug') 'shops': {'id': 's', 'name': 'X', 'city': 'Ouagadougou'},
+          },
+      ];
+      final c = ShopCatalog.fromJson(json);
+      expect(ShopCatalog.fromJson(c.toJson()).brands().single, (name: 'Faabo', logo: 'b.png', count: 1));
+      expect(const ShopFilter(brand: 'Faabo').apply(c).map((p) => p.id), ['p-mug']);
+      expect(const ShopFilter(city: 'ouagadougou').apply(c).map((p) => p.id), ['p-mug']);
+      const lead = (byCity: {'Ouagadougou': 6}, fallback: 24);
+      expect(leadHoursFor(lead, 'Ouagadougou', 'Ouagadougou'), 6);
+      expect(leadHoursFor(lead, 'Ouagadougou', 'Koudougou'), 24);
+      expect(arrivalDay(6, DateTime(2026, 12, 25, 10)), 'Aujourd’hui');
+      expect(arrivalDay(6, DateTime(2026, 12, 25, 22)), 'Demain');
     });
 
     testWidgets('Ventes flash : compte à rebours jusqu’à la fin de la promotion', (tester) async {
@@ -355,11 +463,10 @@ void main() {
         MaterialApp(
           theme: MmTheme.light(),
           home: Scaffold(
-            body: FlashBanner(promos: promos, now: DateTime.now(), onTap: () {}),
+            body: FlashStrip(promos: promos, now: DateTime.now(), onSeeAll: () {}, child: const SizedBox()),
           ),
         ),
       );
-      expect(find.text('Fin dans'), findsOneWidget);
       expect(find.text('02'), findsOneWidget);
       expect(find.text('04'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());

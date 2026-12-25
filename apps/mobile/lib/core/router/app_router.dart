@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/catalog/presentation/shop/market_pages.dart';
+import '../../features/returns/return_pages.dart';
+import '../../features/returns/seller_returns_pages.dart';
+import '../../features/returns/team_returns_pages.dart';
 import '../../features/shops/admin/admin_badges_pages.dart';
 import '../../features/shops/admin/admin_market_settings_page.dart';
 import '../../features/shops/admin/admin_payouts_pages.dart';
@@ -67,7 +71,7 @@ import '../../features/catalog/presentation/admin/admin_home_banners_page.dart';
 import '../../features/catalog/presentation/admin/admin_size_guides_page.dart';
 import '../../features/payments/admin_mobile_money_settings_page.dart';
 import '../../features/payments/admin_payment_proofs_page.dart';
-import '../../features/returns/admin_returns_page.dart';
+import '../../features/returns/admin_faq_page.dart';
 import '../../features/returns/returns_widgets.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
@@ -296,6 +300,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           seller: true,
         ),
       ),
+      GoRoute(path: ShopsPage.route, builder: (_, _) => const ShopsPage()),
+      GoRoute(path: BrandsPage.route, builder: (_, _) => const BrandsPage()),
       GoRoute(
         path: PublicShopPage.route,
         builder: (_, state) => PublicShopPage(shopId: state.pathParameters['id']!),
@@ -324,6 +330,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AccountSettingsPage.route, builder: (_, _) => const AccountSettingsPage()),
       GoRoute(path: FeedbackSettingsPage.route, builder: (_, _) => const FeedbackSettingsPage()),
       GoRoute(path: MyReturnsPage.route, builder: (_, _) => const MyReturnsPage()),
+      GoRoute(
+        path: ReturnPage.route,
+        builder: (_, state) => ReturnPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: SellerReturnsPage.route, builder: (_, _) => const SellerReturnsPage()),
+      GoRoute(
+        path: SellerReturnPage.route,
+        builder: (_, state) => SellerReturnPage(id: state.pathParameters['id']!),
+      ),
       GoRoute(path: AdminLegalPage.route, builder: (_, _) => const AdminLegalPage()),
       GoRoute(
         path: AdminLegalEditPage.route,

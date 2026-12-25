@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../../design_system/tokens.g.dart';
-import '../../../profile/presentation/profile_providers.dart';
 import '../../domain/shop_models.dart';
 import 'product_page.dart';
 import 'shop_providers.dart';
@@ -21,34 +20,36 @@ class DeliveryAddressChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final addresses = ref.watch(addressesProvider).value ?? const [];
-    final city = addresses.isEmpty ? null : (addresses.where((a) => a.isDefault).firstOrNull ?? addresses.first).city;
+    final city = ref.watch(deliveryCityProvider);
     return InkWell(
       key: const ValueKey('home-address'),
       onTap: () => context.push(Routes.addresses),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
-        child: Row(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.location_on_outlined, size: 18, color: MmColors.ink),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    if (city != null) const TextSpan(text: 'Livrer à '),
-                    TextSpan(
-                      text: city ?? 'Ajouter une adresse',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+            const Text('Livrer à', style: TextStyle(fontSize: 12, height: 1.2, color: MmColors.onPrimary)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    city ?? 'Ajouter une adresse',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: MmColors.highlight,
                     ),
-                  ],
+                  ),
                 ),
-                style: const TextStyle(fontSize: 13, color: MmColors.ink),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                const Icon(Icons.expand_more, size: 18, color: MmColors.highlight),
+              ],
             ),
-            const Icon(Icons.expand_more, size: 18, color: MmColors.ink),
           ],
         ),
       ),
@@ -236,7 +237,7 @@ class GuaranteesStrip extends ConsumerWidget {
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+      margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
       decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
       child: Row(
@@ -274,22 +275,18 @@ class IllustratedCategories extends StatelessWidget {
     final used = catalog.usedRoots;
     final cats = used.isNotEmpty ? used : catalog.categories.where((c) => c.parentId == null).toList();
     if (cats.isEmpty) return const SizedBox.shrink();
-    String? photoOf(ShopCategory c) => catalog.products
-        .where((p) => p.thumbPath != null && catalog.rootOf(p.categoryId)?.id == c.id)
-        .firstOrNull
-        ?.thumbPath;
     return SizedBox(
-      height: 104 + MediaQuery.textScalerOf(context).scale(12) * 2.6,
+      height: 82 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.05).scale(11.5) * 2.7,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         itemCount: cats.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 2),
         itemBuilder: (_, i) {
           final c = cats[i];
-          final photo = photoOf(c);
+          final photo = catalog.photoOf(c.id);
           return SizedBox(
-            width: 76,
+            width: 92,
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () => onOpen(c.id),
@@ -297,14 +294,14 @@ class IllustratedCategories extends StatelessWidget {
                 children: [
                   ClipOval(
                     child: SizedBox.square(
-                      dimension: 68,
+                      dimension: 72,
                       child: photo == null
                           ? ColoredBox(
-                              color: MmColors.iconTint,
-                              child: Icon(categoryIcon(c), color: MmColors.ink),
+                              color: MmColors.tile,
+                              child: Icon(categoryIcon(c), color: MmColors.primary, size: 28),
                             )
                           : ColoredBox(
-                              color: MmColors.surfaceMuted,
+                              color: MmColors.tile,
                               child: CatalogImage(path: photo, decodeWidth: 200),
                             ),
                     ),
@@ -315,7 +312,8 @@ class IllustratedCategories extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.05),
+                    style: const TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),

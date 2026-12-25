@@ -227,6 +227,19 @@ class _FormState extends ConsumerState<_Form> {
             ],
           ),
           MmTile(
+            title: 'Retours',
+            icon: Icons.assignment_return_outlined,
+            children: [
+              _number('returns.seller_hours', 'Le vendeur répond en', hint: 'Ensuite, BurkiBuy décide', unit: 'h'),
+              const MmSettingDivider(),
+              _number('returns.remind_hours', 'Rappel au vendeur', hint: 'Avant la fin du délai', unit: 'h'),
+              const MmSettingDivider(),
+              _number('returns.contest_days', 'Contester un refus', hint: '0 : jamais', unit: 'jours'),
+              const MmSettingDivider(),
+              _switch('returns.client_pays', 'Transport payé par le client', 'Affiché au client et au vendeur'),
+            ],
+          ),
+          MmTile(
             title: 'Articles des vendeurs',
             icon: Icons.checkroom_outlined,
             children: [

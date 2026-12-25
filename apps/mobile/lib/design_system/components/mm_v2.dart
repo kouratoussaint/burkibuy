@@ -51,9 +51,13 @@ class MmPrice extends StatelessWidget {
     this.reserveSecondLine = true,
     this.inline = false,
     this.discount,
+    this.short = false,
   });
 
   final int current;
+
+  /// Carte d'article : « 6 000 F », en rouge pendant une promotion.
+  final bool short;
 
   /// Remise affichée après l'ancien prix (pastille orange sur la fiche) ; null : pas de remise affichée.
   final String? discount;
@@ -78,6 +82,8 @@ class MmPrice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final promoColor = onPromo ? MmColors.discount : MmColors.ink;
+    final color = short || size == MmPriceSize.hero ? promoColor : MmColors.ink;
+    final unit = short ? 'F' : 'FCFA';
     final main = SizedBox(
       height: mmLineHeight(context, size.amount, height: 1.2),
       child: FittedBox(
@@ -98,13 +104,17 @@ class MmPrice extends StatelessWidget {
                   fontFamily: size == MmPriceSize.hero ? MmFonts.heading : null,
                   fontSize: size.amount,
                   fontWeight: FontWeight.w700,
-                  color: size == MmPriceSize.hero ? promoColor : MmColors.ink,
+                  color: color,
                   height: 1.2,
                 ),
               ),
               TextSpan(
-                text: ' FCFA',
-                style: TextStyle(fontSize: size.currency, fontWeight: FontWeight.w700, color: MmColors.ink),
+                text: short ? '\u00A0F' : '\u00A0FCFA',
+                style: TextStyle(
+                  fontSize: short ? size.amount : size.currency,
+                  fontWeight: FontWeight.w700,
+                  color: short ? color : MmColors.ink,
+                ),
               ),
             ],
           ),
@@ -118,7 +128,7 @@ class MmPrice extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: '${mmAmount(regular!)} FCFA',
+                  text: '${mmAmount(regular!)}\u00A0$unit',
                   style: const TextStyle(color: MmColors.inkMuted, decoration: TextDecoration.lineThrough),
                 ),
                 if (discount != null && !inline)
@@ -128,7 +138,7 @@ class MmPrice extends StatelessWidget {
                   ),
               ],
             ),
-            style: TextStyle(fontSize: inline ? 14 : 12, height: 1.3),
+            style: TextStyle(fontSize: short ? 12.5 : (inline ? 14 : 12), height: 1.3),
             maxLines: 1,
             overflow: TextOverflow.fade,
             softWrap: false,
@@ -160,7 +170,9 @@ class MmPrice extends StatelessWidget {
 
 /// Pastille orange de remise (« −1 000 F » ou « −20 % »), texte #111827 sur orange (D2).
 class MmDiscountChip extends StatelessWidget {
-  const MmDiscountChip({super.key, required this.label, this.large = false});
+  const MmDiscountChip({super.key, required this.label, this.large = false, this.color = MmColors.primary});
+
+  final Color color;
 
   final String label;
   final bool large;
@@ -168,7 +180,7 @@ class MmDiscountChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(horizontal: large ? 7 : 5, vertical: large ? 2 : 1),
-    decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(large ? 6 : 5)),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(large ? 6 : 5)),
     child: Text(
       label,
       maxLines: 1,
@@ -180,9 +192,12 @@ class MmDiscountChip extends StatelessWidget {
 
 /// « ★ 4,6 · 120 vendus » ; vide (mais de même hauteur) quand il n'y a ni note ni ventes affichables.
 class MmRatingLine extends StatelessWidget {
-  const MmRatingLine({super.key, this.average, this.sold, this.reserve = true});
+  const MmRatingLine({super.key, this.average, this.count, this.sold, this.reserve = true});
 
   final double? average;
+
+  /// Nombre d'avis, entre parenthèses.
+  final int? count;
 
   /// Ventes déjà filtrées par le réglage de la boutique (seuil, cartes ou fiche) ; null : non affichées.
   final int? sold;
@@ -207,6 +222,7 @@ class MmRatingLine extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
           ),
         );
+      if (count != null) parts.add(TextSpan(text: ' ($count)'));
     }
     if (sold != null) {
       parts.add(TextSpan(text: '${parts.isEmpty ? '' : ' · '}${mmAmount(sold!)} vendus'));
@@ -466,18 +482,21 @@ class MmBottomNav extends StatelessWidget {
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: MmColors.border)),
       ),
-      child: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: onSelected,
-        destinations: [
-          for (final d in items)
-            NavigationDestination(
-              icon: _icon(d, Icon(d.icon, color: MmColors.inkMuted)),
-              selectedIcon: _icon(d, Icon(d.selected, color: MmColors.primary)),
-              label: d.label,
-              tooltip: d.badge > 0 ? '${d.label}, ${d.badge}' : d.label,
-            ),
-        ],
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.05,
+        child: NavigationBar(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onSelected,
+          destinations: [
+            for (final d in items)
+              NavigationDestination(
+                icon: _icon(d, Icon(d.icon, color: MmColors.inkMuted)),
+                selectedIcon: _icon(d, Icon(d.selected, color: MmColors.primary)),
+                label: d.label,
+                tooltip: d.badge > 0 ? '${d.label}, ${d.badge}' : d.label,
+              ),
+          ],
+        ),
       ),
     ),
   );

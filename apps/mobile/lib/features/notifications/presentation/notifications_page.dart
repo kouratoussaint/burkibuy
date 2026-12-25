@@ -28,7 +28,9 @@ final unreadNotificationsProvider = Provider.autoDispose<int>(
 
 /// Cloche de l'accueil, avec le nombre de notifications non lues.
 class NotificationBell extends ConsumerWidget {
-  const NotificationBell({super.key});
+  const NotificationBell({super.key, this.color = MmColors.ink});
+
+  final Color color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +42,7 @@ class NotificationBell extends ConsumerWidget {
         backgroundColor: MmColors.brandYellow,
         textColor: MmColors.ink,
         label: Text(unread > 99 ? '99+' : '$unread'),
-        child: const Icon(Icons.notifications_none, color: MmColors.ink),
+        child: Icon(Icons.notifications_none, color: color),
       ),
       onPressed: () => context.push(NotificationsPage.route),
     );

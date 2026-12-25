@@ -74,10 +74,13 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B50 | Mot « rayon » | Remplacé par « produits » sur le site et dans ses réglages : « Tous les produits », adresses `/produits` et `/produits/…` (les anciennes `/rayon…` y renvoient). Demande du 25/12/2026 à 18:54 | Non |
 | B51 | « Ma boutique » sur le Web | Dix-sept maquettes « WEB-V-… » et « WEB-M-V-… » validées le 25/12/2026 à 19:29 | Non |
 | B52 | Marques et types de produits | Intégrés sans maquette à la demande du porteur de projet (25/12/2026 à 20:51). Le vendeur choisit une marque dans la liste ou en propose une ; l'équipe accepte, corrige, réunit ou refuse avec un motif. L'article se vend sans attendre : seule la marque reste cachée. 73 types de produits de départ, modifiables dans la console | Non |
-| B53 | Accueil de l'application | L'application garde un accueil qui lui est propre, différent de celui du site (25/12/2026 à 21:48). Maquettes APP-M-Accueil, APP-M-Categories et APP-M-Boutiques à valider | Non |
+| B53 | Accueil de l'application | L'application garde un accueil qui lui est propre, différent de celui du site (25/12/2026 à 21:48). Maquettes APP-Accueil, APP-Categories et APP-Boutiques validées le 25/12/2026 à 22:45 | Non |
 | B54 | Conditions des vendeurs, article 6 | Phrase ajoutée : « Si le client vous a payé en espèces, vous lui rendez vous-même l'argent d'un retour accepté. » (25/12/2026 à 21:48) | Non |
 | B55 | APK | Un lien APK est donné seulement quand l'application a changé (25/12/2026 à 21:48) | Non |
 | B56 | Hauteur des cartes articles | Carte peu haute sur le site et dans l'application (25/12/2026 à 22:19) : photo en largeur, visible en entier ; cœur, panier et remise sur la photo ; marque et nom ensemble ; prix et ancien prix sur une ligne ; avis et livraison sur la même ligne. Les maquettes de cartes plus hautes sont remplacées | Non |
+| B57 | Contester un refus | Après le refus d'un retour par le vendeur, le client a 3 jours pour demander l'avis de BurkiBuy ; l'argent de la vente reste bloqué pendant ce temps (25/12/2026 à 22:45) | Oui (`returns.contest_days`) |
+| B58 | Transport d'un article rendu | À la charge du client, affiché au client et au vendeur (25/12/2026 à 22:45) | Oui (`returns.client_pays`) |
+| B59 | Articles de l'accueil | Ni cœur ni panier sur les cartes de l'accueil, site et application ; ils restent dans les listes et la recherche du site (25/12/2026 à 22:45) | Non |
 
 ### Points ouverts
 
@@ -194,7 +197,22 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
 - Une icône propre à chaque catégorie et à chaque type ; la recherche trouve aussi par nom de boutique.
 - Avant les premiers articles, l'accueil montre les catégories et l'invitation à ouvrir une boutique.
 
-Reste : réponse du vendeur à un retour sous 48 h (B11), maquettes V4-… et WEB-V-Retours à valider.
+**Retours des vendeurs et accueil de l'application livrés le 25/12/2026** (B11, B53, B57 à B59, `20261226000000_retours_vendeurs.sql`,
+test `88`). Maquettes V-Retour…, C-Retour…, A-Retour…, B-Retours, B-M-Retour, W-Retours et APP-… validées à 22:45.
+
+- Le vendeur répond dans les 48 h (application et « Ma boutique » Web) : il accepte et dit comment rendre l'article, ou refuse avec un
+  motif. Rappel 12 h avant la fin ; sans réponse, BurkiBuy décide (`private.watch_returns`, toutes les 10 minutes).
+- Refus : le client peut contester avec un texte et une photo. BurkiBuy tranche avec un motif envoyé aux deux.
+- Accord : article reçu (remis en stock ou non), puis argent rendu par celui qui l'a encaissé : le vendeur payé en espèces (B45),
+  sinon BurkiBuy, avec la référence de la transaction. « Article abîmé » renvoie la décision à BurkiBuy.
+- Le numéro du client n'est montré au vendeur qu'après l'accord. Les photos sont privées : client, vendeur de la commande, équipe.
+- Demandes ouvertes avant ce lot : 48 h à partir de la mise en ligne. Les anciennes versions de l'application marchent toujours.
+- Application : accueil, page des catégories, page des boutiques et liste des marques. Sections de l'accueil et leur ordre réglables
+  dans la console Web (`app.home_sections`) ; « Meilleures ventes », « Nouveautés », « Vus récemment » et « Points » sont prêtes, coupées.
+- Réglages des retours (Place de marché, Web et Android) : `returns.seller_hours`, `returns.remind_hours`, `returns.contest_days`,
+  `returns.client_pays`.
+
+Reste : phrase des conditions d'utilisation sur le transport d'un article rendu (B58), à valider avant de l'écrire.
 
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 

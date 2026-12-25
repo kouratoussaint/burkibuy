@@ -19,7 +19,26 @@ class ShopDisplay {
     this.proofsEnabled = true,
     this.guarantees = defaultGuarantees,
     this.reassurance = defaultReassurance,
+    this.homeSections = defaultHomeSections,
+    this.budgetPrice = 5000,
+    this.emptyTypes = true,
+    this.sellerReturnHours = 48,
+    this.clientPaysReturn = true,
   });
+
+  /// Accueil de l'application, dans l'ordre (maquette APP-Accueil) ; réglable dans la console.
+  static const defaultHomeSections = [
+    'order',
+    'shortcuts',
+    'banners',
+    'flash',
+    'categories',
+    'again',
+    'shops',
+    'brands',
+    'guarantees',
+    'reco',
+  ];
 
   static const defaultReturnConditions = 'Article non porté, non lavé, avec ses étiquettes.';
   static const defaultGuarantees = [
@@ -58,6 +77,11 @@ class ShopDisplay {
     'payments.proofs_enabled',
     'home.guarantees',
     'product.reassurance',
+    'app.home_sections',
+    'site.budget_price',
+    'site.empty_types',
+    'returns.seller_hours',
+    'returns.client_pays',
   ];
 
   factory ShopDisplay.fromSettings(Map<String, Object?> v) {
@@ -91,6 +115,13 @@ class ShopDisplay {
                 (title: '${r['title'] ?? ''}', subtitle: '${r['subtitle'] ?? ''}'),
             ]
           : defaultReassurance,
+      homeSections: v['app.home_sections'] is List
+          ? [for (final s in v['app.home_sections']! as List) '$s']
+          : defaultHomeSections,
+      budgetPrice: count('site.budget_price', 5000),
+      emptyTypes: flag('site.empty_types', true),
+      sellerReturnHours: count('returns.seller_hours', 48),
+      clientPaysReturn: flag('returns.client_pays', true),
     );
   }
 
@@ -117,6 +148,15 @@ class ShopDisplay {
   /// Garanties de l'accueil et textes rassurants de la fiche (lot F2) ; {jours_retour} = délai de retour.
   final List<({String icon, String text, bool enabled})> guarantees;
   final List<({String title, String subtitle})> reassurance;
+
+  /// Sections de l'accueil, dans l'ordre ; prix du raccourci « Moins de » ; types sans article montrés ou non.
+  final List<String> homeSections;
+  final int budgetPrice;
+  final bool emptyTypes;
+
+  /// Heures laissées au vendeur pour répondre à un retour ; transport de l'article rendu à la charge du client.
+  final int sellerReturnHours;
+  final bool clientPaysReturn;
 
   /// Texte réglé avec ses repères remplacés.
   String fill(String text) => text.replaceAll('{jours_retour}', '$returnDays');
@@ -176,6 +216,11 @@ class ShopDisplay {
     proofsEnabled: proofsEnabled ?? this.proofsEnabled,
     guarantees: guarantees ?? this.guarantees,
     reassurance: reassurance ?? this.reassurance,
+    homeSections: homeSections,
+    budgetPrice: budgetPrice,
+    emptyTypes: emptyTypes,
+    sellerReturnHours: sellerReturnHours,
+    clientPaysReturn: clientPaysReturn,
   );
 
   /// « −1 000 F » ou « −20 % » ; null hors promotion.
