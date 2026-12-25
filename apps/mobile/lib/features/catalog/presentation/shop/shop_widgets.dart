@@ -146,26 +146,25 @@ class _FavoriteButtonState extends ConsumerState<FavoriteButton> {
   }
 }
 
-/// Ratio hauteur/largeur de la photo des cartes v2 (maquette V2-Accueil).
-const productCardImageRatio = 0.86;
+/// Ratio hauteur/largeur de la photo des cartes : carte peu haute (demande du 25/12/2026 à 22:19).
+const productCardImageRatio = 0.7;
 
-/// Hauteur d'une carte v2 pour une largeur donnée, à la taille de texte du téléphone : toutes les cartes d'une
+/// Hauteur d'une carte pour une largeur donnée, à la taille de texte du téléphone : toutes les cartes d'une
 /// grille ont la même hauteur, et rien n'est coupé même en caractères agrandis (audit UX du 15/12).
 double productCardExtent(TextScaler scaler, double width) {
   double line(double size, [double h = 1.3]) => scaler.scale(size) * h;
   return width * productCardImageRatio +
-      8 + // marge haute
-      line(13) * 2 + // nom, deux lignes réservées
-      4 +
-      line(16, 1.2) +
-      line(12) + // prix et ancien prix
-      4 +
+      6 + // marge haute
+      line(13, 1.25) * 2 + // nom, deux lignes réservées
+      2 +
+      line(16, 1.2) + // prix et ancien prix, sur une ligne
+      2 +
       line(12) + // note et ventes
-      12; // marge basse (et arrondis des polices)
+      8; // marge basse (et arrondis des polices)
 }
 
-/// Carte article (D27, maquette FP-M-Accueil) : photo, remise avant le nom (« −1 000 F » ou « −20 % », réglage
-/// de la boutique), nom sur deux lignes, prix jamais tronqué, ancien prix, note et ventes (seuil réglable).
+/// Carte article, peu haute : photo entière avec la remise dessus (« −1 000 F » ou « −20 % », réglage de la
+/// boutique), nom sur deux lignes, prix et ancien prix sur une ligne, note et ventes (seuil réglable).
 /// Le cœur n'est plus sur les cartes (16/12/2026) ; il reste sur la page Favoris pour retirer un article.
 class ProductCard extends ConsumerWidget {
   const ProductCard({
@@ -227,9 +226,11 @@ class ProductCard extends ConsumerWidget {
                       fit: StackFit.expand,
                       children: [
                         ColoredBox(
-                          color: MmColors.surfaceMuted,
-                          child: CatalogImage(path: product.thumbPath, decodeWidth: 400),
+                          color: flat ? MmColors.surfaceMuted : MmColors.tile,
+                          // Photo entière : une robe ou un pagne en hauteur n'est pas coupé.
+                          child: CatalogImage(path: product.thumbPath, decodeWidth: 400, fit: BoxFit.contain),
                         ),
+                        if (discount != null) Positioned(top: 6, left: 6, child: MmDiscountChip(label: discount)),
                         if (showFavorite) Positioned(top: 2, right: 2, child: FavoriteButton(product: product)),
                         if (!product.hasAvailableVariant && product.variants.isNotEmpty)
                           const Positioned(
@@ -242,30 +243,41 @@ class ProductCard extends ConsumerWidget {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(
-                            height: scaler.scale(13) * 1.3 * 2,
-                            child: DiscountedName(name: product.name, discount: discount, fontSize: 13, maxLines: 2),
+                            height: scaler.scale(13) * 1.25 * 2,
+                            child: Text(
+                              product.name,
+                              style: const TextStyle(fontSize: 13, height: 1.25, color: MmColors.ink),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              semanticsLabel: discount == null ? null : '${product.name}, remise $discount',
+                            ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           if (showPrice)
-                            price == null
-                                ? SizedBox(
-                                    height: MmPrice.extent(context),
-                                    child: const Text(
+                            SizedBox(
+                              height: scaler.scale(16) * 1.2,
+                              child: price == null
+                                  ? const Text(
                                       'Prix bientôt disponible',
                                       style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                                    )
+                                  : FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: MmPrice(
+                                        current: price.current,
+                                        regular: price.regular,
+                                        fromPrefix: product.hasVariablePrice,
+                                        inline: true,
+                                      ),
                                     ),
-                                  )
-                                : MmPrice(
-                                    current: price.current,
-                                    regular: price.regular,
-                                    fromPrefix: product.hasVariablePrice,
-                                  ),
-                          const SizedBox(height: 4),
+                            ),
+                          const SizedBox(height: 2),
                           MmRatingLine(average: rating?.average, sold: sold),
                         ],
                       ),
@@ -294,10 +306,10 @@ class ProductCardSkeleton extends StatelessWidget {
         children: [
           MmSkeleton(width: c.maxWidth, height: c.maxWidth * productCardImageRatio, radius: 12),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
+              spacing: 6,
               children: [
                 MmSkeleton(width: c.maxWidth * .8),
                 MmSkeleton(width: c.maxWidth * .5),
@@ -365,41 +377,11 @@ class ProductGridDelegate extends SliverGridDelegate {
       oldDelegate.scaler != scaler || oldDelegate.spacing != spacing || oldDelegate.columns != columns;
 }
 
-/// Nom d'article précédé de sa remise sur la même ligne (« −1 000 F T-shirt… », maquette FP-M-Accueil).
-class DiscountedName extends StatelessWidget {
-  const DiscountedName({super.key, required this.name, this.discount, this.fontSize = 13, this.maxLines = 2});
-
-  final String name;
-  final String? discount;
-  final double fontSize;
-  final int maxLines;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      children: [
-        if (discount != null) ...[
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: MmDiscountChip(label: discount!),
-          ),
-          const TextSpan(text: ' '),
-        ],
-        TextSpan(text: name),
-      ],
-    ),
-    style: TextStyle(fontSize: fontSize, height: 1.3, color: MmColors.ink),
-    maxLines: maxLines,
-    overflow: TextOverflow.ellipsis,
-    semanticsLabel: discount == null ? name : '$name, remise $discount',
-  );
-}
-
-/// Hauteur de la petite carte des ventes flash pour une largeur donnée (nom sur deux lignes avec la remise).
+/// Hauteur de la petite carte des ventes flash pour une largeur donnée.
 double flashCardExtent(TextScaler scaler, double width) =>
-    width + 6 + scaler.scale(12) * 1.3 * 2 + scaler.scale(14) * 1.2 + scaler.scale(12) * 1.3 + 2;
+    width * .8 + 4 + scaler.scale(12) * 1.3 + scaler.scale(14) * 1.2 + scaler.scale(12) * 1.3 + 2;
 
-/// Petite carte des ventes flash : photo carrée, remise et nom (deux lignes), prix sur sa ligne, ancien prix dessous.
+/// Petite carte des ventes flash : photo avec la remise dessus, nom sur une ligne, prix, ancien prix dessous.
 class FlashProductCard extends ConsumerWidget {
   const FlashProductCard({super.key, required this.product, required this.onTap});
 
@@ -424,19 +406,31 @@ class FlashProductCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
-              aspectRatio: 1,
+              aspectRatio: 1.25,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: ColoredBox(
-                  color: MmColors.surfaceMuted,
-                  child: CatalogImage(path: product.thumbPath, decodeWidth: 300),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(
+                      color: MmColors.surfaceMuted,
+                      child: CatalogImage(path: product.thumbPath, decodeWidth: 300, fit: BoxFit.contain),
+                    ),
+                    if (discount != null) Positioned(top: 4, left: 4, child: MmDiscountChip(label: discount)),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             SizedBox(
-              height: scaler.scale(12) * 1.3 * 2,
-              child: DiscountedName(name: product.name, discount: discount, fontSize: 12),
+              height: scaler.scale(12) * 1.3,
+              child: Text(
+                product.name,
+                style: const TextStyle(fontSize: 12, height: 1.3, color: MmColors.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                semanticsLabel: discount == null ? null : '${product.name}, remise $discount',
+              ),
             ),
             if (price != null)
               MmPrice(

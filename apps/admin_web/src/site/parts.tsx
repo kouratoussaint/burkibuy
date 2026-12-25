@@ -74,12 +74,16 @@ export function Rating({ value, count, big }: { value: number | null; count: num
   )
 }
 
-/** Carte d'un article. [rank] : place au classement. */
+/**
+ * Carte d'un article, peu haute (demande du 25/12/2026 à 22:19) : photo 4/3 avec le cœur et le panier dessus,
+ * marque et nom ensemble, prix sur une ligne, avis et livraison sur la même ligne. [rank] : place au classement.
+ */
 export function ProductCard({ card, rank }: { card: Card; rank?: number }) {
   const { favorites, toggleFavorite, quickAdd, adding } = useSite()
   const off = discountPercent(card.price, card.regular)
   const fav = favorites.has(card.id)
   const day = arrivalDay(card.lead_hours)
+  const sold = card.ends_at ? card.sold_percent : null
   return (
     <article className="s-card">
       <div className="s-card__pic">
@@ -93,49 +97,45 @@ export function ProductCard({ card, rank }: { card: Card; rank?: number }) {
           onClick={() => toggleFavorite(card)}
         >
           <span className={fav ? 'is-on' : undefined}>
-            <SiteIcon name="heart" size={19} />
+            <SiteIcon name="heart" size={18} />
           </span>
         </button>
+        {card.in_stock && (
+          <button
+            type="button"
+            className="s-round s-card__add"
+            disabled={adding === card.id}
+            aria-label={card.variant_id ? `Ajouter ${card.name} au panier` : `Choisir les options de ${card.name}`}
+            onClick={() => quickAdd(card)}
+          >
+            <span>
+              <SiteIcon name="cart" size={18} />
+            </span>
+          </button>
+        )}
+        {sold != null && <i className="s-soldbar" style={{ width: `${sold}%` }} />}
       </div>
-      <span className="s-card__brand">{card.brand ?? card.shop}</span>
       <Link to={`/article/${card.slug}`} className="s-card__name">
+        {card.brand && <b>{card.brand} </b>}
         {card.name}
       </Link>
-      <Rating value={card.rating} count={card.reviews} />
       <div className="s-card__price">
         {card.varies && <span className="s-muted">Dès </span>}
         <b className={off > 0 ? 'is-promo' : undefined}>{money(card.price)}</b>
         {off > 0 && <s>{money(card.regular)}</s>}
       </div>
-      {card.ends_at && card.sold_percent != null && (
-        <div className="s-sold">
-          <div role="img" aria-label={`${card.sold_percent} % déjà vendus`}>
-            <i style={{ width: `${card.sold_percent}%` }} />
-          </div>
-          <span>{card.sold_percent > 75 ? 'Bientôt épuisé' : `${card.sold_percent} % déjà vendus`}</span>
-        </div>
-      )}
-      {card.in_stock ? (
-        <span className={card.today ? 's-ship s-ship--today' : 's-ship'}>
-          <SiteIcon name="truck" size={14} />
-          Livré {day}
-        </span>
-      ) : (
-        <span className="s-ship s-ship--out">Épuisé</span>
-      )}
-      {card.in_stock && (
-        <button
-          type="button"
-          className="s-round s-card__add"
-          disabled={adding === card.id}
-          aria-label={card.variant_id ? `Ajouter ${card.name} au panier` : `Choisir les options de ${card.name}`}
-          onClick={() => quickAdd(card)}
-        >
-          <span>
-            <SiteIcon name="cart" size={19} />
+      <div className="s-card__meta">
+        {sold != null ? <span className="s-soldtext">{sold > 75 ? 'Bientôt épuisé' : `${sold} % vendus`}</span> : card.reviews > 0 && <Rating value={card.rating} count={card.reviews} />}
+        {card.in_stock ? (
+          <span className={card.today ? 's-ship s-ship--today' : 's-ship'}>
+            <span className="s-hidden">Livré </span>
+            <SiteIcon name="truck" size={14} />
+            {day.charAt(0).toUpperCase() + day.slice(1)}
           </span>
-        </button>
-      )}
+        ) : (
+          <span className="s-ship s-ship--out">Épuisé</span>
+        )}
+      </div>
     </article>
   )
 }
