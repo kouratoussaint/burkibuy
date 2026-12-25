@@ -557,7 +557,7 @@ export function CatalogClientSettings({ form, set }: Props) {
 export function IdentitySettings({ form, set }: Props) {
   const id = form.identity
   const put = (patch: Partial<typeof id>) => set({ identity: { ...id, ...patch } })
-  const field = (key: 'name' | 'phone' | 'address' | 'city' | 'rccm' | 'ifu', label: string) => (
+  const field = (key: 'name' | 'phone' | 'email' | 'address' | 'city' | 'rccm' | 'ifu', label: string) => (
     <label className="mm-field">
       <span>{label}</span>
       <input
@@ -569,21 +569,22 @@ export function IdentitySettings({ form, set }: Props) {
       />
     </label>
   )
-  const line2 = [id.city, id.phone].filter((x) => x.trim()).join(' · ')
+  const line2 = [id.city, id.phone, id.email].filter((x) => x.trim()).join(' · ')
   const legal = [id.rccm && `RCCM ${id.rccm}`, id.ifu && `IFU ${id.ifu}`].filter(Boolean).join(' · ')
   return (
     <div className="st-settings-grid">
       <div className="mm-tile mm-stack">
         <h2>Identité de la boutique</h2>
-        <p className="mm-muted">Reçus PDF et exports. Un champ vide est absent du reçu (rien n’est inventé).</p>
+        <p className="mm-muted">Reçus, page « Aide et contact » de l’application et pages publiques. Un champ vide n’y paraît pas.</p>
         <div className="mm-row">
           {field('name', 'Nom')}
           {field('phone', 'Téléphone')}
         </div>
         <div className="mm-row">
-          {field('address', 'Adresse')}
+          {field('email', 'E-mail')}
           {field('city', 'Ville')}
         </div>
+        <div className="mm-row">{field('address', 'Adresse')}</div>
         <div className="mm-row">
           {field('rccm', 'RCCM')}
           {field('ifu', 'IFU')}

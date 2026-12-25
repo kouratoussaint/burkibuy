@@ -26,9 +26,9 @@ select throws_ok($$select public.admin_email_settings()$$, '42501', 'Permission 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select throws_ok($$select public.admin_email_save('{"recipients":["pas-une-adresse"]}')$$, '22023',
   'Adresse e-mail invalide : pas-une-adresse.', 'adresse invalide');
-select lives_ok($$select public.admin_email_save('{"recipients":["Patron@FasoSoft.com"," "],"sender":"notifications@fasosoft.com","events":{"order.status":false}}')$$,
+select lives_ok($$select public.admin_email_save('{"recipients":["Patron@BurkiBuy.com"," "],"sender":"notifications@burkibuy.com","events":{"order.status":false}}')$$,
   'réglages enregistrés');
-select is(public.admin_email_settings() -> 'recipients', '["patron@fasosoft.com"]'::jsonb, 'adresse nettoyée');
+select is(public.admin_email_settings() -> 'recipients', '["patron@burkibuy.com"]'::jsonb, 'adresse nettoyée');
 select is((select (e ->> 'enabled')::boolean from jsonb_array_elements(public.admin_email_settings() -> 'events') e
            where e ->> 'code' = 'order.status'), false, 'action décochée');
 
@@ -60,7 +60,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","r
 select public.admin_email_test();
 reset role;
 select is((select count(*)::int from private.admin_email_outbox where event = 'test'), 1, 'e-mail de test');
-select is((public.admin_email_claim(10) ->> 'sender'), 'notifications@fasosoft.com', 'file : expéditeur et e-mails');
+select is((public.admin_email_claim(10) ->> 'sender'), 'notifications@burkibuy.com', 'file : expéditeur et e-mails');
 
 select * from finish();
 rollback;

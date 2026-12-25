@@ -254,7 +254,11 @@ class ConsoleMorePage extends ConsumerWidget {
                                   child: Text(
                                     r,
                                     key: ValueKey('role-$r'),
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: MmColors.onPrimary,
+                                    ),
                                   ),
                                 ),
                             ],

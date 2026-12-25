@@ -356,7 +356,7 @@ class MyOrderCard extends ConsumerWidget {
                                         onPressed: onTap,
                                         style: FilledButton.styleFrom(
                                           backgroundColor: MmColors.primary,
-                                          foregroundColor: MmColors.ink,
+                                          foregroundColor: MmColors.onPrimary,
                                           minimumSize: const Size.fromHeight(40),
                                         ),
                                         icon: Icon(icon, size: 16),

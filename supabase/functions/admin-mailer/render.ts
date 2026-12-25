@@ -171,7 +171,7 @@ export function emailHtml(e: EmailContent): string {
     ? `<img src="${escape(e.logo)}" width="72" height="48" alt="" style="display:inline-block;vertical-align:middle;border:0">`
     : ''
   const button = e.link
-    ? `<p style="margin:20px 0 0"><a href="${escape(e.link)}" style="background:${ORANGE};color:${INK};text-decoration:none;font-weight:700;padding:10px 18px;border-radius:999px;display:inline-block">${escape(e.button || 'Ouvrir dans la console')}</a></p>`
+    ? `<p style="margin:20px 0 0"><a href="${escape(e.link)}" style="background:${ORANGE};color:#FFFFFF;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:999px;display:inline-block">${escape(e.button || 'Ouvrir dans la console')}</a></p>`
     : ''
   const lines = [
     e.footer?.trim() ? escape(unmark(e.footer.trim())).replace(/\n/g, '<br>') : '',

@@ -277,7 +277,7 @@ class CourierCard extends ConsumerWidget {
             IconButton.filled(
               tooltip: 'Écrire à $firstName sur WhatsApp',
               style: IconButton.styleFrom(backgroundColor: MmColors.success),
-              icon: const Icon(Icons.chat, color: MmColors.ink),
+              icon: const Icon(Icons.chat, color: MmColors.onPrimary),
               onPressed: () => _open(context, ref, Uri.parse('https://wa.me/$digits')),
             ),
           ],

@@ -297,6 +297,7 @@ List<String> receiptShopLines(Map<String, dynamic> shop) {
   String? tag(String label, Object? v) => v is String && v.trim().isNotEmpty ? '$label $v' : null;
   return [
     join([shop['name'] as String? ?? 'BurkiBuy', tag('Tél.', shop['phone']), tag('WhatsApp', shop['whatsapp'])]),
+    join([shop['email'] as String?]),
     join([shop['address'] as String?, shop['city'] as String?]),
     join([tag('RCCM', shop['rccm']), tag('IFU', shop['ifu'])]),
   ].where((l) => l.isNotEmpty).toList();

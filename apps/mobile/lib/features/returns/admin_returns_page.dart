@@ -182,7 +182,7 @@ class AdminReturnsPage extends ConsumerWidget {
                                 key: ValueKey('return-accept-${r.id}'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: MmColors.success,
-                                  foregroundColor: MmColors.ink,
+                                  foregroundColor: MmColors.onPrimary,
                                 ),
                                 onPressed: () => _decide(context, ref, r, 'accepted'),
                                 child: const Text('Accepter'),

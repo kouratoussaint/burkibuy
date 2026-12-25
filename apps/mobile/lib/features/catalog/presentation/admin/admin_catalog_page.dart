@@ -157,7 +157,10 @@ class _Segment extends StatelessWidget {
       selectedColor: MmColors.primary,
       backgroundColor: MmColors.tile,
       side: BorderSide(color: selected ? MmColors.primary : MmColors.border),
-      labelStyle: TextStyle(color: MmColors.ink, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+      labelStyle: TextStyle(
+        color: selected ? MmColors.onPrimary : MmColors.ink,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
     );
   }
 }

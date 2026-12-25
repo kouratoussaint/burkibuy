@@ -186,14 +186,14 @@ Uint8List buildWorkbook(List<ExportSpec<dynamic>> specs) {
     'xl/styles.xml':
         '$_head<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
-        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
         '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
-        '<fill><patternFill patternType="solid"><fgColor rgb="FFFF7A00"/><bgColor indexed="64"/></patternFill></fill></fills>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF306E35"/><bgColor indexed="64"/></patternFill></fill></fills>'
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
         '<cellXfs count="5">'
         '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+        '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
         '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
         '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
         '<xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>'
@@ -307,7 +307,7 @@ Future<Uint8List> buildTablePdf<T>(ExportSpec<T> spec, {DateTime? now}) async {
                       : (spec.columns[i].money && row[i] is num ? pdfMoney(row[i]! as num) : row[i].toString()),
               ],
           ],
-          headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: pdfInk),
+          headerStyle: pw.TextStyle(font: kit.semi, fontSize: 8.5, color: PdfColors.white),
           headerDecoration: const pw.BoxDecoration(color: pdfOrange),
           cellStyle: const pw.TextStyle(fontSize: 8.5, color: pdfInk),
           cellAlignments: {

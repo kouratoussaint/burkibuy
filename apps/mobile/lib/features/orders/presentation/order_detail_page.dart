@@ -139,7 +139,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: MmColors.success,
-                      foregroundColor: MmColors.onSuccess,
+                      foregroundColor: MmColors.onPrimary,
                       minimumSize: const Size.fromHeight(48),
                       shape: const StadiumBorder(),
                       textStyle: const TextStyle(

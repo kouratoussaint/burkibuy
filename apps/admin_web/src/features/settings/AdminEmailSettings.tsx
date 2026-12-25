@@ -108,7 +108,7 @@ function AddressesPanel() {
             <input
               className="mm-input"
               value={form.sender}
-              placeholder="notifications@fasosoft.com"
+              placeholder="notifications@burkibuy.com"
               onChange={(e) => set({ sender: e.target.value })}
             />
           </label>

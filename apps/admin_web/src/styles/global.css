@@ -404,7 +404,7 @@ h2 {
   font: 500 14px var(--mm-font-body);
   cursor: pointer;
 }
-.mm-tab--active { background: var(--mm-color-primary); border-color: var(--mm-color-primary); font-weight: 600; }
+.mm-tab--active { background: var(--mm-color-primary); border-color: var(--mm-color-primary); color: var(--mm-color-on-primary); font-weight: 600; }
 .mm-tab:focus-visible { outline: 2px solid var(--mm-color-ink); outline-offset: 2px; }
 .mm-toolbar--plain { padding: 0; box-shadow: none; background: none; align-items: flex-end; }
 .mm-product-cell { display: flex; align-items: center; gap: var(--mm-space-3); color: inherit; text-decoration: none; }

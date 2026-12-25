@@ -224,6 +224,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late final _idAddress = TextEditingController(text: widget.initial.identity.address);
   late final _idCity = TextEditingController(text: widget.initial.identity.city);
   late final _idPhone = TextEditingController(text: widget.initial.identity.phone);
+  late final _idEmail = TextEditingController(text: widget.initial.identity.email);
   late final _idRccm = TextEditingController(text: widget.initial.identity.rccm);
   late final _idIfu = TextEditingController(text: widget.initial.identity.ifu);
   late final _idFooter = TextEditingController(text: widget.initial.identity.receiptFooter);
@@ -256,6 +257,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       _idAddress,
       _idCity,
       _idPhone,
+      _idEmail,
       _idRccm,
       _idIfu,
       _idFooter,
@@ -369,6 +371,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 address: _idAddress.text,
                 city: _idCity.text,
                 phone: _idPhone.text,
+                email: _idEmail.text,
                 rccm: _idRccm.text,
                 ifu: _idIfu.text,
                 receiptFooter: _idFooter.text,
@@ -680,9 +683,15 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       title: 'Identité de la boutique',
       icon: Icons.badge_outlined,
       children: [
-        Text('Reçus PDF et exports. Un champ vide est absent du reçu.', style: muted),
+        Text('Reçus, page « Aide et contact » et pages publiques. Un champ vide n’y paraît pas.', style: muted),
         MmTextField(label: 'Nom', controller: _idName, showLabelAbove: true),
         MmTextField(label: 'Téléphone', controller: _idPhone, keyboardType: TextInputType.phone, showLabelAbove: true),
+        MmTextField(
+          label: 'E-mail',
+          controller: _idEmail,
+          keyboardType: TextInputType.emailAddress,
+          showLabelAbove: true,
+        ),
         MmTextField(label: 'Adresse', controller: _idAddress, showLabelAbove: true),
         MmTextField(label: 'Ville', controller: _idCity, showLabelAbove: true),
         MmTextField(key: const ValueKey('rccm'), label: 'RCCM', controller: _idRccm, showLabelAbove: true),

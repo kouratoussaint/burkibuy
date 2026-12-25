@@ -86,7 +86,7 @@ function sheetOf<T>(spec: ExportSpec<T>) {
     value: c.header,
     fontWeight: 'bold' as const,
     backgroundColor: '#306E35',
-    color: '#111827',
+    color: '#FFFFFF',
   }))
   const data = tableData(spec)
   const last = spec.totals && spec.rows.length > 0 ? data.length - 1 : -1
@@ -193,7 +193,7 @@ export async function exportPdf<T>(spec: ExportSpec<T>): Promise<void> {
       lineColor: [229, 231, 235],
       lineWidth: 0.1,
     },
-    headStyles: { fillColor: ORANGE, textColor: INK, fontStyle: 'bold' },
+    headStyles: { fillColor: ORANGE, textColor: [255, 255, 255], fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [249, 250, 251] },
     columnStyles: Object.fromEntries(spec.columns.map((c, i) => [i, c.money ? { halign: 'right' as const } : {}])),
     didParseCell: (h) => {

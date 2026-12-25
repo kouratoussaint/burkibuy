@@ -70,6 +70,7 @@ export interface ShopIdentity {
   address: string
   city: string
   phone: string
+  email: string
   rccm: string
   ifu: string
   receiptFooter: string
@@ -170,6 +171,7 @@ function identity(i: Record<string, unknown>): ShopIdentity {
     address: str(i['address']),
     city: str(i['city']),
     phone: str(i['phone']),
+    email: str(i['email']),
     rccm: str(i['rccm']),
     ifu: str(i['ifu']),
     receiptFooter: str(i['receipt_footer']),
@@ -289,6 +291,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
         address: clean(s.identity.address),
         city: clean(s.identity.city),
         phone: clean(s.identity.phone),
+        email: clean(s.identity.email),
         rccm: clean(s.identity.rccm),
         ifu: clean(s.identity.ifu),
         receipt_footer: clean(s.identity.receiptFooter),

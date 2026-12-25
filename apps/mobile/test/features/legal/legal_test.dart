@@ -18,15 +18,16 @@ void main() {
       expect(doc.id, id);
       expect(doc.blocks, isNotEmpty);
     }
-    // Repli de l'APK : la version la plus récente des textes à accepter (confidentialité du 17/12/2026, D104).
+    // Repli de l'APK : la version la plus récente des textes à accepter (textes du 25/12/2026, B26).
     expect(_load(LegalIds.privacy).version, Env.termsVersion);
     expect(_load(LegalIds.terms).version.compareTo(Env.termsVersion), lessThanOrEqualTo(0));
   });
 
   test('coordonnées et cadre légal présents', () {
     final all = [for (final id in LegalIds.all) File('assets/legal/$id.json').readAsStringSync()].join();
-    expect(all, contains('contact@fasosoft.com'));
-    expect(all, contains('+226 67 40 20 44'));
+    expect(all, contains('contact@burkibuy.com'));
+    expect(all, contains('+226 65 25 82 01'));
+    expect(RegExp('fasosoft', caseSensitive: false).allMatches(all).length, 1, reason: 'développeur seulement (B26)');
     expect(all, contains('037-2026/ALP'));
     expect(all, contains('ARCOD'));
   });
@@ -92,7 +93,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Politique de confidentialité'), findsWidgets);
-    expect(find.text('Version du 17/12/2026'), findsOneWidget);
+    expect(find.text('Version du 25/12/2026'), findsOneWidget);
     expect(find.text('7. Vos droits'), findsOneWidget);
     expect(find.textContaining('Exécution du contrat'), findsWidgets);
   });

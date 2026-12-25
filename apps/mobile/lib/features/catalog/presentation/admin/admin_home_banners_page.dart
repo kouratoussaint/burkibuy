@@ -252,10 +252,10 @@ class AdminHomeBannersPage extends ConsumerWidget {
 }
 
 const bannerBackgrounds = <(String, String)>[
-  ('#306E35', 'Orange'),
+  ('#306E35', 'Vert BurkiBuy'),
   ('#111827', 'Noir'),
-  ('#047857', 'Vert'),
-  ('#E2EFE3', 'Crème'),
+  ('#047857', 'Émeraude'),
+  ('#E2EFE3', 'Vert clair'),
 ];
 
 class _BannerSheet extends ConsumerStatefulWidget {

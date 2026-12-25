@@ -604,7 +604,9 @@ class PillButton extends StatelessWidget {
       textStyle: const WidgetStatePropertyAll(
         TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 15),
       ),
-      foregroundColor: WidgetStatePropertyAll(enabled ? MmColors.ink : MmColors.disabled),
+      foregroundColor: WidgetStatePropertyAll(
+        enabled ? (outlined ? MmColors.ink : MmColors.onPrimary) : (outlined ? MmColors.disabled : MmColors.inkMuted),
+      ),
       backgroundColor: WidgetStatePropertyAll(
         outlined ? MmColors.tile : (enabled || loading ? MmColors.primary : MmColors.border),
       ),
@@ -614,7 +616,10 @@ class PillButton extends StatelessWidget {
       overlayColor: WidgetStatePropertyAll(MmColors.ink.withValues(alpha: 0.06)),
     );
     final child = loading
-        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: MmColors.ink))
+        ? SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: outlined ? MmColors.ink : MmColors.onPrimary),
+          )
         : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
     return outlined
         ? OutlinedButton(style: style, onPressed: enabled ? onPressed : null, child: child)
@@ -622,7 +627,7 @@ class PillButton extends StatelessWidget {
   }
 }
 
-/// Bandeau orange « Vente flash · Fin dans hh:mm:ss » de la fiche article (promotion datée).
+/// Bandeau vert « Vente flash · Fin dans hh:mm:ss » de la fiche article (promotion datée).
 class PromoCountdownStrip extends StatefulWidget {
   const PromoCountdownStrip({super.key, required this.endsAt});
 

@@ -84,8 +84,8 @@ describe('Modèles d’e-mails (ME2)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.getAdminEmail.mockResolvedValue({
-      recipients: ['patron@fasosoft.com'],
-      sender: 'n@fasosoft.com',
+      recipients: ['patron@burkibuy.com'],
+      sender: 'n@burkibuy.com',
       configured: true,
       events: [],
       sent_7d: 0,
