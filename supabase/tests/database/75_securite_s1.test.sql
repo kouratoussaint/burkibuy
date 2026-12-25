@@ -11,6 +11,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c2', 'issa@test.bf');
 insert into public.user_roles (user_id, role_id) select '00000000-0000-0000-0000-0000000000a1', id from public.roles where code = 'super_admin';
 insert into public.user_roles (user_id, role_id) select '00000000-0000-0000-0000-0000000000a2', id from public.roles where code = 'manager';
+-- Membre de l'équipe : une invitation acceptée (B20).
+insert into public.user_roles (user_id, role_id) select '00000000-0000-0000-0000-0000000000a3', id from public.roles where code = 'livraison';
 -- Le gérant reçoit la gestion des rôles et de l'équipe pour l'essai.
 insert into public.role_permissions (role_id, permission_code)
   select id, p from public.roles, unnest(array['roles.manage', 'users.manage']) p where code = 'manager';

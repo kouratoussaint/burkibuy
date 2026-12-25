@@ -135,6 +135,9 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 -- Super administrateur
 -- ---------------------------------------------------------------------------
+reset role;
+insert into public.user_roles (user_id, role_id) select '00000000-0000-0000-0000-00000000000b', id from public.roles where code = 'livraison';
+set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select is(
   (select array_agg(c) from public.set_user_roles('00000000-0000-0000-0000-00000000000b', array['vendeur','caissier']) c),

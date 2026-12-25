@@ -89,9 +89,14 @@ note de V1-W-Equipe la prévoit. **Aucun e-mail d'invitation ne part** tant que 
 
 Demande de fusion Dependabot n° 1 fusionnée le 25/12/2026 après contrôle complet sur le code à jour.
 
-Reste à faire dans V1 : place de marché dans la console Android, huit maquettes « V1-A-… » **à valider** (Plus, Vendeurs, fiche
-vendeur, Signalements, traiter, Demandes de badge, contrôler, réglages). La page Équipe de la console Android donne encore un
-rôle sans invitation : à aligner sur B20 dans le même lot. Au lot des commandes : commandes par
+**Console Android de la place de marché livrée le 25/12/2026** (maquettes V1-A validées à 12:37,
+`20261225160000_console_android.sql`, test `82`) : groupe « Place de marché » dans le menu Plus avec compteurs, vendeurs, fiche
+(commission, retrait d'un article, suspension), signalements regroupés par article et historique, demandes de badge, réglages
+(aussi dans Paramètres). Un premier rôle ne se donne plus directement, ni dans l'application ni par la base : il faut une
+invitation acceptée (B20). L'invitation s'envoie depuis la console Web ; l'écran Android correspondant demande une maquette.
+Le délai de livraison court jour et nuit : pas d'heures de livraison (réponse du 25/12/2026 à 12:37). RCCM et IFU plus tard (O9).
+
+**V1 est terminé.** Reste ensuite, dans l'ordre : commandes par vendeur, argent des vendeurs, site Web client. Au lot des commandes : commandes par
 vendeur, alertes de stock bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles). Le catalogue
 de l'application charge 500 articles au plus : à revoir avant cette limite.
 

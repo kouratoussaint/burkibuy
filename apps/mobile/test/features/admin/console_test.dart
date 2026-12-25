@@ -65,7 +65,7 @@ void main() {
         'Tableau de bord',
       ]);
       final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage'});
-      expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
+      expect(all.map((g) => g.$1), ['Place de marché', 'Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
       expect(all.expand((g) => g.$2).map((m) => m.label), isNot(contains('Personnalisation')));
       expect(consoleMenuFor({'zones.manage'}, personalization: true).single.$2.single.label, 'Personnalisation');
       // Tuile « Stock » : ouvre la section Stocks du catalogue pour qui lit le stock.
@@ -103,7 +103,13 @@ void main() {
             currentUserEmailProvider.overrideWithValue('equipe@burkibuy.bf'),
             profileProvider.overrideWith((ref) => Future.error('hors ligne')),
             consoleHeaderProvider.overrideWith(
-              (ref) async => (name: 'Awa Ouédraogo', roles: ['Administrateur'], returnsOpen: 2),
+              (ref) async => (
+                name: 'Awa Ouédraogo',
+                roles: ['Administrateur'],
+                returnsOpen: 2,
+                reportsOpen: 3,
+                badgesPending: null,
+              ),
             ),
             consoleOverviewProvider.overrideWith((ref) async => ConsoleOverview.fromJson(const {'proofs': 3})),
           ],

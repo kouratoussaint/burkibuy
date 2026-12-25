@@ -1,0 +1,431 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/supabase/providers.dart';
+import '../../catalog/data/catalog_repository.dart';
+import '../shops.dart';
+
+/// Place de marché dans la console Android (maquettes V1-A validées le 25/12/2026) : vendeurs, signalements, badges,
+/// réglages. Mêmes fonctions que la console Web ; chaque droit est contrôlé par la base.
+
+const shopFilters = [
+  ('all', 'Toutes'),
+  ('open', 'Ouvertes'),
+  ('badge_pending', 'Badge demandé'),
+  ('suspended', 'Suspendues'),
+  ('closed', 'Fermées'),
+];
+
+class AdminShop {
+  const AdminShop({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.city,
+    required this.status,
+    required this.createdAt,
+    this.district,
+    this.logoPath,
+    this.isPlatform = false,
+    this.pickup = false,
+    this.verified = false,
+    this.badgePending = false,
+    this.ownerName,
+    this.whatsapp,
+    this.ownRate,
+    this.suspendedReason,
+    this.productsOnline = 0,
+    this.openReports = 0,
+  });
+
+  factory AdminShop.fromJson(Map<String, dynamic> j) => AdminShop(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    type: SellerType.parse(j['seller_type']),
+    city: j['city'] as String,
+    status: j['status'] as String,
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    district: j['district'] as String?,
+    logoPath: j['logo_path'] as String?,
+    isPlatform: j['is_platform'] == true,
+    pickup: j['pickup_enabled'] == true,
+    verified: j['verified'] == true,
+    badgePending: j['badge_pending'] == true,
+    ownerName: j['owner_name'] as String?,
+    whatsapp: j['whatsapp'] as String?,
+    ownRate: j['own_rate'] as num?,
+    suspendedReason: j['suspended_reason'] as String?,
+    productsOnline: (j['products_online'] as num?)?.toInt() ?? 0,
+    openReports: (j['open_reports'] as num?)?.toInt() ?? 0,
+  );
+
+  final String id;
+  final String name;
+  final SellerType type;
+  final String city;
+
+  /// open, suspended ou closed.
+  final String status;
+  final DateTime createdAt;
+  final String? district;
+  final String? logoPath;
+  final bool isPlatform;
+  final bool pickup;
+  final bool verified;
+  final bool badgePending;
+  final String? ownerName;
+  final String? whatsapp;
+  final num? ownRate;
+  final String? suspendedReason;
+  final int productsOnline;
+  final int openReports;
+
+  String get place => [?district, city].join(', ');
+}
+
+class AdminShops {
+  const AdminShops({this.counts = const {}, this.items = const [], this.generalRate});
+
+  factory AdminShops.fromJson(Map<String, dynamic> j) => AdminShops(
+    counts: {for (final e in (j['counts'] as Map<String, dynamic>).entries) e.key: (e.value as num).toInt()},
+    items: [for (final i in (j['items'] as List).cast<Map<String, dynamic>>()) AdminShop.fromJson(i)],
+    generalRate: j['general_rate'] as num?,
+  );
+
+  final Map<String, int> counts;
+  final List<AdminShop> items;
+  final num? generalRate;
+}
+
+typedef AdminShopProduct = ({String id, String name, int? priceFcfa, String? thumbPath});
+
+class ShopReport {
+  const ShopReport({
+    required this.id,
+    required this.reason,
+    required this.status,
+    required this.createdAt,
+    required this.shopId,
+    required this.shopName,
+    this.details,
+    this.handledAt,
+    this.shopVerified = false,
+    this.shopIsPlatform = false,
+    this.productId,
+    this.productName,
+    this.productPrice,
+    this.productOnline = false,
+    this.productThumb,
+  });
+
+  factory ShopReport.fromJson(Map<String, dynamic> j) => ShopReport(
+    id: j['id'] as String,
+    reason: ReportReason.values.asNameMap()[j['reason']] ?? ReportReason.other,
+    status: j['status'] as String,
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    shopId: j['shop_id'] as String,
+    shopName: j['shop_name'] as String,
+    details: j['details'] as String?,
+    handledAt: DateTime.tryParse(j['handled_at'] as String? ?? '')?.toLocal(),
+    shopVerified: j['shop_verified'] == true,
+    shopIsPlatform: j['shop_is_platform'] == true,
+    productId: j['product_id'] as String?,
+    productName: j['product_name'] as String?,
+    productPrice: (j['product_price'] as num?)?.toInt(),
+    productOnline: j['product_status'] == 'published',
+    productThumb: j['product_thumb'] as String?,
+  );
+
+  final String id;
+  final ReportReason reason;
+
+  /// open, dismissed, product_removed ou shop_suspended.
+  final String status;
+  final DateTime createdAt;
+  final String shopId;
+  final String shopName;
+  final String? details;
+  final DateTime? handledAt;
+  final bool shopVerified;
+  final bool shopIsPlatform;
+  final String? productId;
+  final String? productName;
+  final int? productPrice;
+  final bool productOnline;
+  final String? productThumb;
+
+  bool get isOpen => status == 'open';
+  String get title => productName ?? 'Boutique $shopName';
+  String get outcome => switch (status) {
+    'product_removed' => 'Article retiré',
+    'shop_suspended' => 'Boutique suspendue',
+    'dismissed' => 'Classé sans suite',
+    _ => 'À traiter',
+  };
+}
+
+/// Un même article (ou une même boutique) signalé plusieurs fois : une seule ligne à traiter.
+List<List<ShopReport>> groupReports(List<ShopReport> open) {
+  final groups = <String, List<ShopReport>>{};
+  for (final r in open) {
+    groups.putIfAbsent(r.productId ?? 'shop:${r.shopId}', () => []).add(r);
+  }
+  return groups.values.toList();
+}
+
+enum ReportAction {
+  removeProduct('remove_product', 'Retirer l’article', 'Le vendeur ne peut pas le remettre en ligne'),
+  suspendShop('suspend_shop', 'Suspendre la boutique', 'Tous ses articles sont hors ligne'),
+  dismiss('dismiss', 'Classer sans suite', null);
+
+  const ReportAction(this.db, this.label, this.hint);
+  final String db;
+  final String label;
+  final String? hint;
+}
+
+class BadgeRequest {
+  const BadgeRequest({
+    required this.id,
+    required this.shopId,
+    required this.shopName,
+    required this.city,
+    required this.type,
+    required this.createdAt,
+    this.ownerName,
+    this.whatsapp,
+    this.legalName,
+    this.rccm,
+    this.ifu,
+    this.documents = const [],
+    this.documentMinutes = 10,
+  });
+
+  factory BadgeRequest.fromJson(Map<String, dynamic> j) => BadgeRequest(
+    id: j['id'] as String,
+    shopId: j['shop_id'] as String,
+    shopName: j['shop_name'] as String,
+    city: j['city'] as String,
+    type: SellerType.parse(j['seller_type']),
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    ownerName: j['owner_name'] as String?,
+    whatsapp: j['whatsapp'] as String?,
+    legalName: j['legal_name'] as String?,
+    rccm: j['rccm'] as String?,
+    ifu: j['ifu'] as String?,
+    documents: [
+      for (final d in (j['documents'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (id: d['id'] as String, kind: ShopDocument.values.firstWhere((k) => k.db == d['kind'])),
+    ],
+    documentMinutes: (j['document_minutes'] as num?)?.toInt() ?? 10,
+  );
+
+  final String id;
+  final String shopId;
+  final String shopName;
+  final String city;
+  final SellerType type;
+  final DateTime createdAt;
+  final String? ownerName;
+  final String? whatsapp;
+  final String? legalName;
+  final String? rccm;
+  final String? ifu;
+  final List<({String id, ShopDocument kind})> documents;
+
+  /// Durée de lecture d'une pièce après son ouverture (réglable).
+  final int documentMinutes;
+}
+
+/// Réglages de la place de marché : clé, valeur. Les nombres gardent leurs bornes, les mêmes que sur le Web.
+class MarketSettings {
+  const MarketSettings(this.values, {this.rate});
+
+  static const switches = {
+    'marketplace.open_enabled': true,
+    'marketplace.badge_enabled': true,
+    'marketplace.pickup_enabled': true,
+    'marketplace.reports_enabled': true,
+    'marketplace.staff_edits_products': false,
+  };
+
+  /// (libellé, valeur de départ, minimum, maximum)
+  static const numbers = {
+    'marketplace.return_days_max': ('Délai de retour le plus long', 90, 1, 365),
+    'marketplace.max_products': ('Articles par boutique', 0, 0, 100000),
+    'marketplace.max_photos': ('Photos par article', 10, 1, 50),
+    'marketplace.reports_daily_max': ('Signalements par jour', 10, 1, 100),
+    'marketplace.document_minutes': ('Lecture d’une pièce', 10, 1, 60),
+    'team.invitation_days': ('Durée d’une invitation', 7, 1, 90),
+  };
+  static const blockedWords = 'marketplace.blocked_words';
+
+  final Map<String, dynamic> values;
+
+  /// Commission générale ; null tant qu'elle n'est pas réglée.
+  final num? rate;
+
+  bool isOn(String key) => values[key] is bool ? values[key] as bool : switches[key]!;
+  int number(String key) => (values[key] as num?)?.toInt() ?? numbers[key]!.$2;
+  List<String> get words => [
+    for (final w in (values[blockedWords] as List? ?? const []))
+      if (w is String) w,
+  ];
+}
+
+/// « 7,5 » → 7.5 ; null si ce n'est pas un taux entre 0 et 100 avec deux décimales au plus.
+num? parseRate(String input) {
+  final t = input.replaceAll(RegExp(r'[\s%]'), '').replaceAll(',', '.');
+  if (!RegExp(r'^\d{1,3}(\.\d{1,2})?$').hasMatch(t)) return null;
+  final v = num.parse(t);
+  return v <= 100 ? v : null;
+}
+
+class MarketAdminRepository {
+  MarketAdminRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on PostgrestException catch (e) {
+      // Refus de nos fonctions : le message français dit pourquoi (« votre propre boutique », etc.).
+      if (e.code == '42501' && !e.message.startsWith('permission denied')) throw CatalogFailure(e.message);
+      throw mapCatalogError(e);
+    } catch (e) {
+      throw mapCatalogError(e);
+    }
+  }
+
+  Future<void> _run(String name, Map<String, dynamic> params) =>
+      _guard(() => _client.rpc<dynamic>(name, params: params));
+
+  static const pageSize = 50;
+
+  Future<AdminShops> shops({String filter = 'all', String search = '', int page = 0}) => _guard(
+    () async => AdminShops.fromJson(
+      await _client.rpc<Map<String, dynamic>>(
+        'admin_shops',
+        params: {
+          'p_search': search.isEmpty ? null : search,
+          'p_filter': filter,
+          'p_limit': pageSize,
+          'p_offset': page * pageSize,
+        },
+      ),
+    ),
+  );
+
+  /// Une boutique (même fermée) et le taux général ; null si elle n'existe plus.
+  Future<({AdminShop shop, num? generalRate})?> shop(String id) async {
+    for (final filter in const ['all', 'closed']) {
+      final r = await shops(filter: filter, search: id);
+      final s = r.items.where((s) => s.id == id).firstOrNull;
+      if (s != null) return (shop: s, generalRate: r.generalRate);
+    }
+    return null;
+  }
+
+  /// Articles en ligne d'une boutique (200 au plus).
+  Future<List<AdminShopProduct>> products(String shopId) => _guard(() async {
+    final rows = await _client
+        .from('products')
+        .select('id, name, price_fcfa, product_media(kind, path, position)')
+        .eq('shop_id', shopId)
+        .eq('status', 'published')
+        .order('name')
+        .limit(200);
+    return [
+      for (final r in rows)
+        (
+          id: r['id'] as String,
+          name: r['name'] as String,
+          priceFcfa: (r['price_fcfa'] as num?)?.toInt(),
+          thumbPath:
+              ((r['product_media'] as List? ?? const [])
+                          .cast<Map<String, dynamic>>()
+                          .where((m) => m['kind'] == 'photo')
+                          .toList()
+                        ..sort((a, b) => (a['position'] as num).compareTo(b['position'] as num)))
+                      .firstOrNull?['path']
+                  as String?,
+        ),
+    ];
+  });
+
+  Future<void> setSuspended(String shopId, {required bool suspended, String? reason}) =>
+      _run('admin_set_shop_suspended', {'p_shop_id': shopId, 'p_suspended': suspended, 'p_reason': reason});
+
+  /// [shopId] vide : taux général. [rate] vide pour une boutique : retour au taux général.
+  Future<void> setCommission(num? rate, {String? shopId}) =>
+      _run('admin_set_commission', {'p_rate': rate, 'p_shop_id': shopId});
+
+  Future<void> withdrawProduct(String productId, String reason) =>
+      _run('admin_set_product_withdrawn', {'p_product_id': productId, 'p_reason': reason});
+
+  Future<List<ShopReport>> reports({required bool openOnly}) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('admin_shop_reports', params: {'p_open_only': openOnly});
+    return [for (final r in rows.cast<Map<String, dynamic>>()) ShopReport.fromJson(r)];
+  });
+
+  /// Retirer ou suspendre règle tous les signalements du groupe en une fois ; classer se fait un par un.
+  Future<void> handleReports(List<ShopReport> group, ReportAction action, String? reason) async {
+    for (final r in action == ReportAction.dismiss ? group : [group.first]) {
+      await _run('admin_handle_report', {'p_report_id': r.id, 'p_action': action.db, 'p_reason': reason});
+    }
+  }
+
+  Future<List<BadgeRequest>> badges() => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('admin_badge_requests');
+    return [for (final r in rows.cast<Map<String, dynamic>>()) BadgeRequest.fromJson(r)];
+  });
+
+  Future<void> decideBadge(String id, {required bool approve, String? reason}) =>
+      _run('admin_decide_badge', {'p_request_id': id, 'p_approve': approve, 'p_reason': reason});
+
+  /// Inscrit l'ouverture au journal, puis donne un lien temporaire vers la pièce.
+  Future<String> openDocument(String documentId) => _guard(() async {
+    final path = await _client.rpc<String>('admin_open_shop_document', params: {'p_document_id': documentId});
+    return _client.storage.from(ShopsRepository.documentsBucket).createSignedUrl(path, 300);
+  });
+
+  Future<MarketSettings> settings() => _guard(() async {
+    final v = await _client.rpc<Map<String, dynamic>>('admin_get_settings');
+    return MarketSettings(v, rate: v['marketplace.commission_rate'] as num?);
+  });
+
+  Future<void> saveSettings(Map<String, dynamic> values) => _run('admin_update_settings', {'p_values': values});
+}
+
+Duration? _noRetry(int count, Object error) => null;
+
+final marketAdminRepositoryProvider = Provider<MarketAdminRepository>(
+  (ref) => MarketAdminRepository(ref.watch(supabaseClientProvider)),
+);
+
+final adminShopProvider = FutureProvider.autoDispose.family<({AdminShop shop, num? generalRate})?, String>(
+  (ref, id) => ref.watch(marketAdminRepositoryProvider).shop(id),
+  retry: _noRetry,
+);
+
+final adminShopProductsProvider = FutureProvider.autoDispose.family<List<AdminShopProduct>, String>(
+  (ref, id) => ref.watch(marketAdminRepositoryProvider).products(id),
+  retry: _noRetry,
+);
+
+/// À traiter (vrai) ou tous (faux).
+final shopReportsProvider = FutureProvider.autoDispose.family<List<ShopReport>, bool>(
+  (ref, openOnly) => ref.watch(marketAdminRepositoryProvider).reports(openOnly: openOnly),
+  retry: _noRetry,
+);
+
+final badgeRequestsProvider = FutureProvider.autoDispose<List<BadgeRequest>>(
+  (ref) => ref.watch(marketAdminRepositoryProvider).badges(),
+  retry: _noRetry,
+);
+
+final marketSettingsProvider = FutureProvider.autoDispose<MarketSettings>(
+  (ref) => ref.watch(marketAdminRepositoryProvider).settings(),
+  retry: _noRetry,
+);

@@ -17,6 +17,10 @@ class AdminModule {
 const adminModules = <AdminModule>[
   AdminModule('/admin/tableau-de-bord', 'Tableau de bord', ['stats.read', 'orders.read']),
   AdminModule('/admin/commandes', 'Commandes', ['orders.read']),
+  AdminModule('/admin/vendeurs', 'Vendeurs', ['shops.read']),
+  AdminModule('/admin/signalements', 'Signalements', ['shops.read']),
+  AdminModule('/admin/badges', 'Demandes de badge', ['shops.verify']),
+  AdminModule('/admin/place-de-marche', 'Place de marché', ['settings.manage']),
   AdminModule('/admin/production', 'Production', ['production.read'], milestone: 'J8'),
   AdminModule('/admin/catalogue', 'Catalogue', ['catalog.manage', 'stock.read']),
   AdminModule('/admin/avis', 'Avis clients', ['catalog.manage']),
