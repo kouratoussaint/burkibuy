@@ -34,10 +34,10 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
 select is((select array_agg(distinct schemaname || '.' || tablename order by schemaname || '.' || tablename)
            from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]),
   array['public.app_settings', 'public.categories', 'public.home_banners', 'public.legal_documents', 'public.personalization_zones', 'public.product_3d_models',
-        'public.product_media', 'public.product_variants', 'public.products', 'public.size_guides', 'public.techniques',
+        'public.product_media', 'public.product_variants', 'public.products', 'public.shops', 'public.size_guides', 'public.techniques',
         'public.template_collections', 'public.template_versions', 'public.templates', 'public.zone_techniques',
         'storage.objects'],
-  'Visiteur : lecture limitée au catalogue, aux réglages publics, aux textes juridiques publiés et aux fichiers publics');
+  'Visiteur : lecture limitée au catalogue, aux boutiques ouvertes (V1-A), aux réglages publics, aux textes juridiques publiés et aux fichiers publics');
 select is((select count(*)::int from pg_policies
            where schemaname in ('public', 'storage') and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
              and roles && array['anon', 'public']::name[]), 0,
@@ -49,7 +49,7 @@ select is((select array_agg(id::text order by id) from storage.buckets where pub
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('authenticated', p.oid, 'execute')
-             and p.prosrc !~ '(has_permission|auth\.uid\(\)|is_staff)'),
+             and p.prosrc !~ '(has_permission|auth\.uid\(\)|is_staff|private\.require_(shop|permission)\()'),
   array['delivery_quote', 'email_unsubscribe', 'log_search', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
   'Fonctions sans contrôle : seulement des lectures publiques (frais de livraison, notes, avis, meilleures ventes) et le désabonnement par jeton');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
