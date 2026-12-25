@@ -103,7 +103,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               : MmEmptyState(
                   icon: Icons.inventory_2_outlined,
                   title: 'Article indisponible',
-                  message: 'Cet article n\'est plus proposé par la boutique.',
+                  message: 'Cet article n\'est plus en vente.',
                   actionLabel: 'Retour',
                   onAction: () => Navigator.of(context).maybePop(),
                 ),
@@ -554,7 +554,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                     if (!opened && context.mounted) {
                       MmToast.show(
                         context,
-                        'WhatsApp n’a pas pu s’ouvrir. Numéro de la boutique : $whatsapp',
+                        'WhatsApp n’a pas pu s’ouvrir. Numéro de BurkiBuy : $whatsapp',
                         kind: MmBannerKind.warning,
                       );
                     }
@@ -562,7 +562,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   child: const _InfoRow(
                     icon: Icons.chat_outlined,
                     title: 'Une question ?',
-                    subtitle: 'Écrivez à la boutique sur WhatsApp',
+                    subtitle: 'Écrivez à BurkiBuy sur WhatsApp',
                     trailing: Icon(Icons.chevron_right, color: MmColors.inkMuted),
                   ),
                 ),

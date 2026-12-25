@@ -1,7 +1,7 @@
 {
   "id": "vendeurs",
   "title": "Conditions des vendeurs",
-  "version": "2026-12-25.2",
+  "version": "2026-12-25.3",
   "blocks": [
     {
       "type": "p",
@@ -111,6 +111,9 @@
         },
         {
           "text": "Vous répondez à une demande de retour dans les 48 heures. Sans réponse, BurkiBuy décide."
+        },
+        {
+          "text": "Si le client vous a payé en espèces, vous lui rendez vous-même l'argent d'un retour accepté."
         }
       ]
     },

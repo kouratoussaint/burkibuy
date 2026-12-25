@@ -510,19 +510,60 @@ class OfflineBanner extends StatelessWidget {
   }
 }
 
-/// Icône d'une catégorie d'après son nom (aucune image de catégorie fournie pour l'instant).
+/// Icône d'une catégorie ou d'un type de produits, d'après son adresse. Le premier mot trouvé l'emporte.
 IconData categoryIcon(ShopCategory c) {
-  final s = c.slug;
-  bool has(List<String> words) => words.any(s.contains);
-  if (has(['t-shirt', 'tshirt', 'tee', 'polo', 'sweat', 'vetement', 'textile', 'pull'])) return Icons.checkroom;
-  if (has(['casquette', 'chapeau', 'bob'])) return Icons.face_retouching_natural_outlined;
-  if (has(['mug', 'tasse'])) return Icons.local_cafe_outlined;
-  if (has(['gourde', 'bouteille'])) return Icons.water_drop_outlined;
-  if (has(['coque', 'telephone', 'phone'])) return Icons.phone_android;
-  if (has(['sac', 'tote'])) return Icons.shopping_bag_outlined;
-  if (has(['gadget', 'objet', 'promo'])) return Icons.devices_other_outlined;
+  for (final (words, icon) in _categoryIcons) {
+    if (words.any(c.slug.contains)) return icon;
+  }
   return Icons.category_outlined;
 }
+
+const _categoryIcons = <(List<String>, IconData)>[
+  // Catégories principales.
+  (['telephone-electronique'], Icons.phone_android),
+  (['mode-accessoires'], Icons.checkroom),
+  (['beaute-sante'], Icons.spa_outlined),
+  (['maison-electromenager'], Icons.chair_outlined),
+  (['alimentation-boisson'], Icons.local_grocery_store_outlined),
+  (['solaire', 'onduleur'], Icons.solar_power_outlined),
+  (['bebe', 'couche', 'poussette'], Icons.child_friendly_outlined),
+  (['auto-moto', 'moto'], Icons.two_wheeler_outlined),
+  (['ecole-bureau', 'ecole'], Icons.backpack_outlined),
+  // Types de produits.
+  (['smartphone', 'telephone', 'coque'], Icons.phone_android),
+  (['tablette'], Icons.tablet_android),
+  (['ordinateur'], Icons.laptop),
+  (['television'], Icons.tv),
+  (['casques-ecouteurs', 'casques', 'enceinte'], Icons.headphones_outlined),
+  (['montre'], Icons.watch_outlined),
+  (['chargeur', 'batterie'], Icons.battery_charging_full),
+  (['photo', 'camera'], Icons.photo_camera_outlined),
+  (['chaussure'], Icons.directions_walk),
+  (['sac', 'tote'], Icons.shopping_bag_outlined),
+  (['vetement', 'pagne', 'shirt', 'polo', 'robe', 'textile', 'casquette', 'chapeau'], Icons.checkroom),
+  (['cheveux', 'rasage'], Icons.content_cut),
+  (['soin', 'maquillage', 'parfum', 'hygiene', 'karite'], Icons.spa_outlined),
+  (['cuisine', 'vaisselle', 'mug'], Icons.restaurant_outlined),
+  (['electromenager', 'refrigerateur'], Icons.kitchen_outlined),
+  (['ventilateur', 'climatiseur'], Icons.air),
+  (['literie'], Icons.bed_outlined),
+  (['meuble', 'decoration'], Icons.chair_outlined),
+  (['nettoyage'], Icons.cleaning_services_outlined),
+  (['bricolage', 'piece'], Icons.handyman_outlined),
+  (['pneu', 'accessoires-auto', 'entretien'], Icons.directions_car_outlined),
+  (['riz', 'condiment', 'fruit', 'viande', 'miel', 'epicerie', 'biscuit'], Icons.local_grocery_store_outlined),
+  (['boisson', 'gourde'], Icons.local_drink_outlined),
+  (['velo'], Icons.pedal_bike),
+  (['fitness'], Icons.fitness_center),
+  (['camping'], Icons.park_outlined),
+  (['musique'], Icons.music_note_outlined),
+  (['sport', 'football'], Icons.sports_soccer),
+  (['jeux', 'jouet'], Icons.toys_outlined),
+  (['cahier', 'livre'], Icons.menu_book_outlined),
+  (['calculatrice'], Icons.calculate_outlined),
+  (['imprimante'], Icons.print_outlined),
+  (['fourniture', 'bureau'], Icons.edit_outlined),
+];
 
 /// Prix affiché (lot 7.1) : prix actuel, ancien prix barré et réduction pendant une promotion.
 class ShopPriceText extends StatelessWidget {

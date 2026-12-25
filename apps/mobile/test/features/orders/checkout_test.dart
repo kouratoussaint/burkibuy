@@ -183,7 +183,7 @@ void main() {
     when(() => carts.get()).thenAnswer((_) async => Cart.empty);
     await pump(tester, const CheckoutPage());
     expect(find.text('Votre commande est vide'), findsOneWidget);
-    expect(find.text('Retour à la boutique'), findsOneWidget);
+    expect(find.text('Continuer mes achats'), findsOneWidget);
     expect(tester.widget<PillButton>(find.widgetWithText(PillButton, 'Confirmer la commande')).onPressed, isNull);
   });
 

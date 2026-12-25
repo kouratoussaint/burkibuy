@@ -251,6 +251,30 @@ void main() {
       expect(nameText('T-shirt unisexe'), findsNothing);
     });
 
+    testWidgets('Accueil avant les premiers articles : catégories et invitation à vendre', (tester) async {
+      const roots = [
+        ('telephone-electronique', 'Téléphone et électronique'),
+        ('mode-accessoires', 'Mode et accessoires'),
+      ];
+      when(repo.fetchCatalog).thenAnswer(
+        (_) async => ShopCatalog(
+          categories: [
+            for (final (slug, name) in roots) ShopCategory(id: slug, slug: slug, name: name),
+            const ShopCategory(id: 'sacs', slug: 'sacs', name: 'Sacs', parentId: 'mode-accessoires'),
+          ],
+          products: const [],
+          fetchedAt: DateTime(2026, 12, 25),
+        ),
+      );
+      String? category;
+      await pump(tester, HomeTab(onOpenShop: (c) => category = c, onCreate: () {}));
+      expect(find.text('Les premiers articles arrivent'), findsOneWidget);
+      expect(find.text('Sacs'), findsNothing, reason: 'catégories principales seulement');
+      expect(find.byIcon(Icons.phone_android), findsOneWidget);
+      await tester.tap(find.text('Mode et accessoires'));
+      expect(category, 'mode-accessoires');
+    });
+
     testWidgets('Accueil design A : recherche, raccourcis, ventes flash, nouveautés, meilleures ventes, recommandés', (
       tester,
     ) async {

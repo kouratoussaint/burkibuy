@@ -109,7 +109,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
   Future<void> _contact(String e164, String number) async {
     final opened = await ref.read(externalLinkLauncherProvider)(whatsappLink(e164, number));
     if (!opened && mounted) {
-      MmToast.show(context, 'WhatsApp n’a pas pu s’ouvrir. Numéro de la boutique : $e164', kind: MmBannerKind.warning);
+      MmToast.show(context, 'WhatsApp n’a pas pu s’ouvrir. Numéro de BurkiBuy : $e164', kind: MmBannerKind.warning);
     }
   }
 
@@ -156,7 +156,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       ),
                     ),
                     icon: const Icon(Icons.chat_outlined),
-                    label: Text(o.shop.isPlatform ? 'Contacter la boutique' : 'Écrire à BurkiBuy'),
+                    label: const Text('Écrire à BurkiBuy'),
                     onPressed: () => _contact(whatsapp, o.number),
                   ),
                   if (o.canRequestChange) const SizedBox(height: MmSpace.s2),
@@ -353,7 +353,7 @@ class _OrderView extends ConsumerWidget {
                 ),
                 if (review.comment != null) Text('« ${review.comment} »', style: muted),
                 if (review.hiddenReason != null)
-                  MmBanner(kind: MmBannerKind.info, message: 'Avis masqué par la boutique : ${review.hiddenReason}'),
+                  MmBanner(kind: MmBannerKind.info, message: 'Avis masqué par BurkiBuy : ${review.hiddenReason}'),
               ] else if (i.canReview)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -892,7 +892,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
           },
         ),
         for (final r in hiddenReasons)
-          Text('Photo masquée par la boutique : $r', style: text.bodySmall?.copyWith(color: MmColors.discount)),
+          Text('Photo masquée par BurkiBuy : $r', style: text.bodySmall?.copyWith(color: MmColors.discount)),
         Text(
           'Jusqu’à $maxReviewPhotos photos, prises ou choisies dans la galerie. Montrez l’article reçu ; évitez les '
           'visages et les informations personnelles.',

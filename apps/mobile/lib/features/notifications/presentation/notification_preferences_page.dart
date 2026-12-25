@@ -77,7 +77,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                 _Toggle(
                   keyName: 'account',
                   title: 'Mon compte',
-                  subtitle: 'Sécurité, conditions, messages de la boutique',
+                  subtitle: 'Sécurité, conditions, messages de BurkiBuy',
                   value: p.account,
                   onChanged: _set,
                 ),
@@ -126,7 +126,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                 _Toggle(
                   keyName: 'whatsapp',
                   title: 'Messages WhatsApp',
-                  subtitle: 'Choix mémorisé ; envoi dès que la boutique active ce canal',
+                  subtitle: 'Choix mémorisé ; envoi dès que BurkiBuy active ce canal',
                   value: p.whatsapp,
                   onChanged: _set,
                 ),

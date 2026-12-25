@@ -354,7 +354,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 icon: Icons.shopping_bag_outlined,
                 title: 'Votre commande est vide',
                 message: 'Ajoutez des articles pour pouvoir commander.',
-                actionLabel: 'Retour à la boutique',
+                actionLabel: 'Continuer mes achats',
                 onAction: openShop,
               )
             else if (!c.complete) ...[

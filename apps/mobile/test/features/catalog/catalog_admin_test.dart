@@ -225,7 +225,7 @@ void main() {
       await tester.tap(find.byTooltip('Ajouter un produit'));
       await tester.pumpAndSettle();
       expect(find.text('Nouveau produit'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextFormField, 'Ex. T-shirt unisexe'), 'Casquette Faso');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Ex. Robe longue brodée'), 'Casquette Faso');
       await tester.enterText(
         find.descendant(of: find.byKey(const ValueKey('start-stock')), matching: find.byType(TextField)),
         '20',

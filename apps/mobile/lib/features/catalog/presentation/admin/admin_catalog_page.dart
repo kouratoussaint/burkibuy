@@ -539,7 +539,7 @@ class _CategoriesList extends ConsumerWidget {
               const MmTile(
                 title: 'Aucune catégorie',
                 icon: Icons.category_outlined,
-                children: [Text('Appuyez sur « Catégorie » pour créer une catégorie (ex. T-shirts, Casquettes).')],
+                children: [Text('Appuyez sur « Catégorie » pour créer une catégorie (ex. Mode, Maison).')],
               ),
             ],
             AsyncData(:final value) => [
@@ -793,7 +793,7 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
               ],
               MmTextField(
                 label: 'Nom',
-                hint: 'Ex. T-shirts',
+                hint: 'Ex. Beauté et santé',
                 controller: _name,
                 showLabelAbove: true,
                 onChanged: (v) {

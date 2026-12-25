@@ -569,6 +569,7 @@ class ShopFilter {
         words,
         name: p.name,
         brand: p.brand ?? '',
+        shop: p.seller?.name ?? '',
         category: catalog.categoryById(p.categoryId)?.name ?? '',
         description: richTextPlain(p.description ?? ''),
       );
@@ -637,17 +638,19 @@ double _wordMatch(String word, String token) {
 }
 
 /// Pertinence d'un article pour les mots recherchés (déjà repliés) ; 0 si un mot ne correspond nulle part.
-/// Le nom pèse plus que la marque, puis la catégorie, qui pèse plus que la description.
+/// Le nom pèse plus que la marque, puis la boutique et la catégorie, qui pèsent plus que la description.
 double searchScore(
   List<String> words, {
   required String name,
   String brand = '',
+  String shop = '',
   String category = '',
   String description = '',
 }) {
   final fields = [
     (tokens: foldText(name).split(' '), weight: 3.0),
     (tokens: foldText(brand).split(' '), weight: 2.5),
+    (tokens: foldText(shop).split(' '), weight: 2.0),
     (tokens: foldText(category).split(' '), weight: 2.0),
     (tokens: foldText(description).split(' '), weight: 1.0),
   ];

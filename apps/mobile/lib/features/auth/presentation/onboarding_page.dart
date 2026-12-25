@@ -25,15 +25,19 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  // Textes adaptés à la boutique (D20 ; demandé le 15/12/2026).
+  // Place de marché : toutes les catégories, plusieurs vendeurs.
   static const _slides = [
-    _Slide('Découvrez\nnos créations', 'T-shirts et accessoires BurkiBuy, en photos réelles.', Icons.checkroom),
+    _Slide(
+      'Tout le marché\ndans votre téléphone',
+      'Mode, téléphones, maison, beauté, alimentation : des boutiques du Burkina.',
+      Icons.storefront_outlined,
+    ),
     _Slide(
       'Commandez en\ntoute simplicité',
-      'Ajoutez au panier, choisissez la livraison ou le retrait, payez à la réception.',
+      'Ajoutez au panier, faites-vous livrer, payez par mobile money ou en espèces.',
       Icons.shopping_cart_outlined,
     ),
-    _Slide('Exprimez\nvotre style', 'Nouveautés, meilleures ventes et promotions de la boutique.', Icons.auto_awesome),
+    _Slide('Vendez,\nvous aussi', 'Ouvrez votre boutique gratuitement et suivez vos ventes ici.', Icons.sell_outlined),
   ];
 
   final _controller = PageController();
