@@ -2664,6 +2664,54 @@
 .s-track .is-now {
   font-weight: 700;
 }
+/* Retour d'un article */
+.s-return {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.s-return__head {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.s-return__head h1 {
+  font-size: 22px;
+  color: var(--yt);
+}
+.s-contest {
+  border: 1.5px solid var(--y);
+}
+.s-contest h2 {
+  font-size: 18px;
+}
+.s-contest__until {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.s-contest__until svg {
+  color: #92400e;
+}
+.site .s-row--link {
+  color: var(--ink);
+  justify-content: flex-start;
+  padding: 10px 0;
+}
+.s-row--link .s-line__pic {
+  width: 52px;
+  height: 52px;
+}
+.s-row--link > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .s-status {
   border-radius: 999px;
   padding: 3px 10px;

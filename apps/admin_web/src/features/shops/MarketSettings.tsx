@@ -232,6 +232,22 @@ export function MarketSettingsTab() {
         </div>
 
         <div className="mm-tile">
+          <h2>Retours</h2>
+          <SettingRow label="Le vendeur répond en" hint="Sans réponse, BurkiBuy décide">
+            <UnitInput label="Le vendeur répond en" unit="h" value={form.returnHours} onChange={(v) => set({ returnHours: v })} />
+          </SettingRow>
+          <SettingRow label="Rappel au vendeur" hint="Avant la fin du délai">
+            <UnitInput label="Rappel au vendeur" unit="h" value={form.returnRemind} onChange={(v) => set({ returnRemind: v })} />
+          </SettingRow>
+          <SettingRow label="Contester un refus" hint="L’argent de la vente reste bloqué pendant ce temps ; 0 = jamais">
+            <UnitInput label="Contester un refus" unit="jours" value={form.contestDays} onChange={(v) => set({ contestDays: v })} />
+          </SettingRow>
+          <SettingRow label="Transport payé par le client" hint="Affiché au client et au vendeur">
+            <Toggle label="Transport payé par le client" checked={form.returnClientPays} onChange={(v) => set({ returnClientPays: v })} />
+          </SettingRow>
+        </div>
+
+        <div className="mm-tile">
           <h2>Articles des vendeurs</h2>
           <SettingRow label="Articles par boutique" hint="0 = sans limite ; les articles archivés ne comptent pas">
             <UnitInput label="Articles par boutique" value={form.maxProducts} onChange={(v) => set({ maxProducts: v })} />

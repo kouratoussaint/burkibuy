@@ -58,11 +58,3 @@ export function regularOf(item: CartItem, card: Card | undefined): number | null
 }
 
 // ------------------------------------------------------------------------------------------------ Retours
-
-export const RETURN_REASONS: Record<string, string> = {
-  defective: 'Article défectueux',
-  not_conforming: 'Article non conforme (modèle, couleur, taille)',
-  size: 'La taille ne convient pas',
-}
-export const RETURN_WISHES: Record<string, string> = { exchange: 'Échange', refund: 'Remboursement' }
-export const RETURN_STATUS: Record<string, string> = { pending: 'en attente de réponse', accepted: 'accepté', rejected: 'refusé', closed: 'terminé' }

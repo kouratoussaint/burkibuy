@@ -6568,6 +6568,13 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   line-height: 1.3;
   color: #ffe15a;
 }
+.rt-hero {
+  gap: 4px;
+  background: var(--mm-color-ink);
+}
+.po-hero.rt-hero h2 {
+  color: #ffe15a;
+}
 .po-docs {
   margin-top: 8px;
 }

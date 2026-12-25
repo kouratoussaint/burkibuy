@@ -78,7 +78,8 @@ export function Rating({ value, count, big }: { value: number | null; count: num
  * Carte d'un article, peu haute (demande du 25/12/2026 à 22:19) : photo 4/3 avec le cœur et le panier dessus,
  * marque et nom ensemble, prix sur une ligne, avis et livraison sur la même ligne. [rank] : place au classement.
  */
-export function ProductCard({ card, rank }: { card: Card; rank?: number }) {
+/** [plain] : sans cœur ni panier sur la photo (accueil, B59). */
+export function ProductCard({ card, rank, plain }: { card: Card; rank?: number; plain?: boolean }) {
   const { favorites, toggleFavorite, quickAdd, adding } = useSite()
   const off = discountPercent(card.price, card.regular)
   const fav = favorites.has(card.id)
@@ -89,6 +90,7 @@ export function ProductCard({ card, rank }: { card: Card; rank?: number }) {
       <div className="s-card__pic">
         <Photo path={card.thumb} />
         {rank ? <span className="s-rank">{rank}</span> : off > 0 && <span className="s-off">−{off} %</span>}
+        {!plain && (
         <button
           type="button"
           className="s-round s-card__fav"
@@ -100,7 +102,8 @@ export function ProductCard({ card, rank }: { card: Card; rank?: number }) {
             <SiteIcon name="heart" size={18} />
           </span>
         </button>
-        {card.in_stock && (
+        )}
+        {!plain && card.in_stock && (
           <button
             type="button"
             className="s-round s-card__add"
@@ -141,11 +144,11 @@ export function ProductCard({ card, rank }: { card: Card; rank?: number }) {
 }
 
 /** Grille d'articles ; sur téléphone, [row] la fait défiler sur le côté. */
-export function Cards({ items, ranked, row, small }: { items: Card[]; ranked?: boolean; row?: boolean; small?: boolean }) {
+export function Cards({ items, ranked, row, small, plain }: { items: Card[]; ranked?: boolean; row?: boolean; small?: boolean; plain?: boolean }) {
   return (
     <div className={`s-grid${row ? ' s-grid--row' : ''}${small ? ' s-grid--small' : ''}`}>
       {items.map((c, i) => (
-        <ProductCard key={c.id} card={c} rank={ranked ? i + 1 : undefined} />
+        <ProductCard key={c.id} card={c} rank={ranked ? i + 1 : undefined} plain={plain} />
       ))}
     </div>
   )

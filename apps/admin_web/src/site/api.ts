@@ -407,7 +407,7 @@ export interface Notice {
   body: string
   created_at: string
   read_at: string | null
-  data: { order_id?: string; route?: string }
+  data: { order_id?: string; return_id?: string; route?: string }
 }
 export async function getNotices(userId: string): Promise<Notice[]> {
   const { data, error } = await supabase
@@ -467,34 +467,4 @@ export async function sendProof(orderId: string, method: string, amount: number,
     await bucket.remove([path])
     throw e
   }
-}
-export async function askReturn(orderId: string, itemId: string, reason: string, wish: string, text: string, file: File | null): Promise<void> {
-  let path: string | null = null
-  if (file) {
-    path = `${orderId}/${hex()}.${file.type === 'image/png' ? 'png' : 'jpg'}`
-    const { error } = await supabase.storage.from('return-photos').upload(path, file, { contentType: file.type })
-    if (error) throw new SiteError('Envoi de la photo impossible (JPEG ou PNG, 10 Mo au plus).')
-  }
-  await rpc('create_return_request', { p_order_item_id: itemId, p_reason: reason, p_wish: wish, p_description: text.trim() || null, p_photo_path: path })
-}
-export interface ReturnRow {
-  id: string
-  order_id: string
-  order_item_id: string
-  reason: string
-  wish: string
-  status: string
-  staff_note: string | null
-  created_at: string
-}
-/** Demandes de retour du client (la base ne renvoie que les siennes). */
-export async function getReturns(orderIds: string[]): Promise<ReturnRow[]> {
-  if (!orderIds.length) return []
-  const { data, error } = await supabase
-    .from('return_requests')
-    .select('id, order_id, order_item_id, reason, wish, status, staff_note, created_at')
-    .in('order_id', orderIds)
-    .order('created_at', { ascending: false })
-  if (error) throw siteError(error)
-  return (data ?? []) as ReturnRow[]
 }

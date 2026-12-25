@@ -311,7 +311,7 @@ begin
     perform private.notify((select owner_id from public.shops where id = v_order.shop_id), 'shop.return_new',
       jsonb_build_object('numero', v_order.number, 'motif', private.return_reason_label(p_reason),
                          'heures', greatest(private.setting_int('returns.seller_hours', 48), 1)),
-      jsonb_build_object('route', '/ma-boutique/retours', 'order_id', v_order.id, 'return_id', v_id));
+      jsonb_build_object('route', '/ma-boutique/retours/' || v_id, 'order_id', v_order.id, 'return_id', v_id));
     return v_id;
   end if;
   for u in select private.users_with_permission('orders.manage') loop
@@ -338,7 +338,7 @@ begin
   if p_why <> 'problem' then
     perform private.notify(v.owner_id, 'shop.return_escalated', jsonb_build_object('numero', v.number,
       'motif', case p_why when 'no_answer' then 'le délai de réponse est passé' else 'le client n''est pas d''accord avec votre refus' end),
-      jsonb_build_object('route', '/ma-boutique/retours', 'order_id', v.id, 'return_id', p_id));
+      jsonb_build_object('route', '/ma-boutique/retours/' || p_id, 'order_id', v.id, 'return_id', p_id));
   end if;
 end;
 $$;
@@ -434,7 +434,7 @@ begin
   if not private.is_platform_shop(o.shop_id) then
     perform private.notify((select owner_id from public.shops where id = o.shop_id), 'shop.return_decided',
       jsonb_build_object('numero', o.number, 'decision', v_word, 'note', coalesce(v_note, '')),
-      jsonb_build_object('route', '/ma-boutique/retours', 'order_id', o.id, 'return_id', p_id));
+      jsonb_build_object('route', '/ma-boutique/retours/' || p_id, 'order_id', o.id, 'return_id', p_id));
   end if;
 end;
 $$;
@@ -471,7 +471,7 @@ begin
       jsonb_build_object('route', '/commandes/' || o.id, 'order_id', o.id, 'return_id', p_id));
     if r.wish = 'refund' and r.refund_by = 'shop' then
       perform private.notify((select owner_id from public.shops where id = o.shop_id), 'shop.return_cash', jsonb_build_object('numero', o.number, 'montant', v_money),
-        jsonb_build_object('route', '/ma-boutique/retours', 'order_id', o.id, 'return_id', p_id));
+        jsonb_build_object('route', '/ma-boutique/retours/' || p_id, 'order_id', o.id, 'return_id', p_id));
     elsif r.wish = 'refund' and not private.is_platform_shop(o.shop_id) then
       for u in select private.users_with_permission('orders.manage') loop
         perform private.notify(u, 'team.return_refund', jsonb_build_object('numero', o.number, 'montant', v_money, 'boutique', (select name from public.shops where id = o.shop_id)),
@@ -582,7 +582,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not private.has_permission('orders.manage') then raise exception 'Permission insuffisante.' using errcode = '42501'; end if;
   return (with x as (select r, private.return_bucket(r) as tab from public.return_requests r)
-    select jsonb_build_object(
+    select jsonb_build_object('seller_hours', greatest(private.setting_int('returns.seller_hours', 48), 1),
       'counts', jsonb_build_object('to_decide', count(*) filter (where tab = 'to_decide'), 'at_shops', count(*) filter (where tab = 'at_shops'),
                                    'to_finish', count(*) filter (where tab = 'to_finish'), 'done', count(*) filter (where tab = 'done')),
       'items', (select coalesce(jsonb_agg(private.return_json(y.r, 'team') order by y.k, y.at), '[]') from (
@@ -611,7 +611,7 @@ begin
       v_left := greatest(ceil(extract(epoch from r.due_at - now()) / 3600)::integer, 1);
       update public.return_requests set reminded_at = now() where id = r.id;
       perform private.notify(s.owner_id, 'shop.return_reminder', jsonb_build_object('numero', o.number, 'heures', v_left),
-        jsonb_build_object('route', '/ma-boutique/retours', 'order_id', o.id, 'return_id', r.id))
+        jsonb_build_object('route', '/ma-boutique/retours/' || r.id, 'order_id', o.id, 'return_id', r.id))
       from public.orders o join public.shops s on s.id = o.shop_id where o.id = r.order_id;
     end if;
     v_n := v_n + 1;

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
+import type { ReturnInfo } from '../../returns/api'
 
 /** Console Web v2 (lot 10.8) : mêmes fonctions serveur que la console Android (lots 10.3 à 10.7). */
 
@@ -80,29 +81,20 @@ export const fetchProofList = (status: ProofStatus | null) =>
 export const METHOD_NAMES = { orange_money: 'Orange Money', moov_money: 'Moov Money' } as const
 
 // --- Retours ---------------------------------------------------------------------------------------------
-const returnSchema = z.object({
-  id: z.string(),
-  order_id: z.string(),
-  reason: z.enum(['defective', 'not_conforming', 'size']),
-  wish: z.enum(['exchange', 'refund']),
-  description: z.string().nullable(),
-  status: z.enum(['pending', 'accepted', 'rejected', 'closed']),
-  staff_note: z.string().nullable(),
-  created_at: z.string(),
-  orders: z.object({ number: z.string() }).nullable(),
-  customer_id: z.string().nullable().optional(),
-  customer_name: z.string().nullable().optional(),
+export type ReturnBucket = 'to_decide' | 'at_shops' | 'to_finish' | 'done'
+const returnListSchema = z.object({
+  seller_hours: z.number(),
+  counts: z.object({ to_decide: z.number(), at_shops: z.number(), to_finish: z.number(), done: z.number() }),
+  items: z.array(z.custom<ReturnInfo>((v) => typeof v === 'object' && v !== null && 'stage' in v)),
 })
-export type ReturnRequest = z.infer<typeof returnSchema>
-export const RETURN_REASONS = {
-  defective: 'Article défectueux',
-  not_conforming: 'Non conforme',
-  size: 'Taille qui ne convient pas',
-} as const
-/** Retours à traiter, avec la commande et le client (`admin_open_returns`, lot R1). */
-export const fetchOpenReturns = () => rpc('admin_open_returns', undefined, z.array(returnSchema))
-export const decideReturn = (id: string, status: 'accepted' | 'rejected' | 'closed', note?: string) =>
-  rpc('decide_return_request', { p_id: id, p_status: status, p_note: note ?? null }, z.unknown())
+export type ReturnList = z.infer<typeof returnListSchema>
+/** File des retours de l'équipe (`admin_returns`, B11). */
+export const fetchReturns = (filter: ReturnBucket) =>
+  rpc('admin_returns', { p_filter: filter, p_limit: 200, p_offset: 0 }, returnListSchema)
+export const decideReturn = (id: string, status: 'accepted' | 'rejected', note?: string) =>
+  rpc('decide_return_request', { p_id: id, p_status: status, p_note: note?.trim() || null }, z.unknown())
+export const finishReturn = (id: string, step: 'received' | 'refunded' | 'exchanged', note?: string, restock = false) =>
+  rpc('return_step', { p_id: id, p_step: step, p_note: note?.trim() || null, p_restock: restock }, z.unknown())
 
 // --- Bannières de l'accueil ------------------------------------------------------------------------------
 const bannerSchema = z.object({
