@@ -1,7 +1,7 @@
 -- Lot V3 : grand livre, versements, règlements et blocage par la dette (B7 à B9, B18, B19, B41 à B44).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(103);
+select plan(105);
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
@@ -204,6 +204,11 @@ set local role authenticated;
 select pg_temp.as_user('a1');
 select lives_ok($$select public.decide_return_request('80000000-0000-4000-8000-000000000002', 'accepted')$$, 'retour d''une vente en espèces');
 select is(pg_temp.bal('c2'), '625/0/0', 'le vendeur rend les espèces lui-même : sa commission lui revient');
+reset role;
+select matches((select body from public.notifications where template_code = 'shop.return_cash' and user_id = '00000000-0000-0000-0000-0000000000c2'),
+  'BB-.* : rendez 12.500.FCFA au client', 'vendeur : somme à rendre, sans la livraison');
+select is(pg_temp.notes('c1', 'shop.return_cash'), 0, 'payé par mobile money : rien à rendre par le vendeur');
+set local role authenticated;
 reset role;
 create temp table v on commit drop as select p.id from public.payments p join public.orders o on o.id = p.order_id
   where o.shop_id = pg_temp.shop('c1') and o.items_total_fcfa = 36000;

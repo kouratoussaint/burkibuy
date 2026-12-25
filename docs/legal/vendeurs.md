@@ -1,7 +1,7 @@
 ---
 id: vendeurs
 title: Conditions des vendeurs
-version: 2026-12-25
+version: 2026-12-25.2
 ---
 
 # Conditions des vendeurs
@@ -57,6 +57,7 @@ Le coût des remises et des codes promo que vous créez est à votre charge. Bur
 
 - BurkiBuy peut suspendre une boutique qui ne respecte pas ces conditions. Vous recevez le motif.
 - Vous pouvez fermer votre boutique à tout moment, une fois vos commandes en cours terminées. Vos documents et votre numéro sont alors effacés.
+- Votre boutique se ferme après votre dernier versement et le règlement de toute somme due à BurkiBuy.
 
 ## 10. Nous contacter
 
