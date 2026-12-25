@@ -62,17 +62,17 @@ function SearchForm({ compact }: { compact?: boolean }) {
   const navigate = useNavigate()
   const here = pathname === '/recherche'
   const [q, setQ] = useState(here ? (params.get('q') ?? '') : '')
-  const [cat, setCat] = useState(here ? (params.get('rayon') ?? '') : '')
+  const [cat, setCat] = useState(here ? (params.get('produits') ?? '') : '')
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (q.trim() || cat) void navigate(searchPath({ q: q.trim(), rayon: cat }))
+    if (q.trim() || cat) void navigate(searchPath({ q: q.trim(), produits: cat }))
   }
   const id = compact ? 's-q-m' : 's-q'
   return (
     <form role="search" className="s-search" onSubmit={submit}>
       {!compact && (
-        <select aria-label="Rayon" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">Tous les rayons</option>
+        <select aria-label="Produits" value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="">Tous les produits</option>
           {rootCategories(menu).map((c) => (
             <option key={c.id} value={c.slug}>
               {c.name}
@@ -161,11 +161,11 @@ function MegaMenu() {
   const brands = menu.brands.filter((b) => b.categories.includes(current.id)).slice(0, 6)
   return (
     <div className="s-mega" id="s-mega">
-      <nav aria-label="Rayons" className="s-mega__list">
+      <nav aria-label="Produits" className="s-mega__list">
         {roots.map((c) => (
           <Link
             key={c.id}
-            to={`/rayon/${c.slug}`}
+            to={`/produits/${c.slug}`}
             className={c.id === current.id ? 'is-on' : undefined}
             onMouseEnter={() => setOn(c.id)}
             onFocus={() => setOn(c.id)}
@@ -180,28 +180,28 @@ function MegaMenu() {
         {subs.length > 0 ? (
           subs.map((s) => (
             <div key={s.id}>
-              <Link to={`/rayon/${s.slug}`} className="s-mega__title">
+              <Link to={`/produits/${s.slug}`} className="s-mega__title">
                 {s.name}
               </Link>
               {childrenOf(menu, s.id).map((x) => (
-                <Link key={x.id} to={`/rayon/${x.slug}`}>
+                <Link key={x.id} to={`/produits/${x.slug}`}>
                   {x.name}
                 </Link>
               ))}
             </div>
           ))
         ) : (
-          <Link to={`/rayon/${current.slug}`} className="s-mega__empty">
+          <Link to={`/produits/${current.slug}`} className="s-mega__empty">
             <RayonImage rayon={current} size={120} />
             <b>{current.name}</b>
-            <span>Voir le rayon</span>
+            <span>Voir les produits</span>
           </Link>
         )}
       </div>
       <div className="s-mega__side">
         {brands.length > 0 && (
           <>
-            <b className="s-mega__title">Marques du rayon</b>
+            <b className="s-mega__title">Marques</b>
             <div className="s-mega__brands">
               {brands.map((b) => (
                 <BrandTile key={b.slug} brand={b} count={false} />
@@ -209,7 +209,7 @@ function MegaMenu() {
             </div>
           </>
         )}
-        <Link to={searchPath({ rayon: current.slug, promo: true })} className="s-mega__promo">
+        <Link to={searchPath({ produits: current.slug, promo: true })} className="s-mega__promo">
           <span>
             <b>Promotions</b>
             {current.name}
@@ -415,7 +415,7 @@ function Header() {
         <div className="s-wrap" ref={megaRef}>
           <button type="button" className="s-allbtn" aria-expanded={mega} aria-controls="s-mega" onClick={() => setMega((m) => !m)}>
             <SiteIcon name="menu" stroke={2.2} />
-            <span>Tous les rayons</span>
+            <span>Tous les produits</span>
             <SiteIcon name="down" size={16} />
           </button>
           <nav aria-label="Raccourcis" className="s-links">
@@ -479,7 +479,7 @@ function Footer() {
             </span>
           </div>
           {col('Acheter', [
-            ['Tous les rayons', '/rayons'],
+            ['Tous les produits', '/produits'],
             ['Ventes flash', searchPath({ flash: true })],
             ...(menu.brands.length ? ([['Marques', '/marques']] as [string, string][]) : []),
             ['Boutiques', '/boutiques'],
@@ -525,7 +525,7 @@ function BottomNav() {
   const { cartCount } = useSite()
   const items: [SiteIconName, string, string][] = [
     ['home', 'Accueil', '/'],
-    ['grid', 'Rayons', '/rayons'],
+    ['grid', 'Produits', '/produits'],
     ['cart', 'Panier', '/panier'],
     ['heart', 'Favoris', '/compte/favoris'],
     ['user', 'Compte', '/compte'],

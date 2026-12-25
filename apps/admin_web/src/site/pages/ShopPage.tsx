@@ -19,7 +19,7 @@ export function ShopPage() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('onglet') ?? ''
   const tab: Tab = raw in TABS ? (raw as Tab) : 'accueil'
-  const rayon = params.get('rayon') ?? ''
+  const rayon = params.get('produits') ?? ''
   const text = params.get('q') ?? ''
   const page = Number(params.get('page')) || 1
   const [report, setReport] = useState(false)
@@ -150,9 +150,9 @@ export function ShopPage() {
         <aside className="s-stack">
           {s.rayons.length > 0 && (
             <div className="s-box">
-              <h2 className="s-h3">Rayons de la boutique</h2>
+              <h2 className="s-h3">Produits de la boutique</h2>
               {s.rayons.map((r) => (
-                <button key={r.id} type="button" className="s-flink" aria-pressed={r.slug === rayon} onClick={() => setParams(r.slug === rayon ? {} : { onglet: 'articles', rayon: r.slug })}>
+                <button key={r.id} type="button" className="s-flink" aria-pressed={r.slug === rayon} onClick={() => setParams(r.slug === rayon ? {} : { onglet: 'articles', produits: r.slug })}>
                   <span>{r.name}</span>
                   <small>{r.count}</small>
                 </button>

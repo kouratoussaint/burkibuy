@@ -32,7 +32,7 @@ export function readFilters(p: URLSearchParams): Filters {
   const tri = s('tri')
   return {
     q: s('q').slice(0, 100),
-    rayon: s('rayon'),
+    rayon: s('produits'),
     marques: p.getAll('marque').filter(Boolean),
     min: digits('min'),
     max: digits('max'),

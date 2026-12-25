@@ -320,8 +320,8 @@ export function MarketSettingsTab() {
           <SettingRow label="Raccourci « Moins de »">
             <UnitInput label="Raccourci « Moins de »" unit="F" value={form.siteBudget} onChange={(v) => set({ siteBudget: v })} />
           </SettingRow>
-          <SettingRow label="Rayons détaillés" hint="Ceux qui ont le plus d’articles">
-            <UnitInput label="Rayons détaillés" value={form.siteBlocks} onChange={(v) => set({ siteBlocks: v })} />
+          <SettingRow label="Produits détaillés" hint="Ceux qui ont le plus d’articles">
+            <UnitInput label="Produits détaillés" value={form.siteBlocks} onChange={(v) => set({ siteBlocks: v })} />
           </SettingRow>
           <SettingRow label="Articles par page">
             <UnitInput label="Articles par page" value={form.sitePage} onChange={(v) => set({ sitePage: v })} />
