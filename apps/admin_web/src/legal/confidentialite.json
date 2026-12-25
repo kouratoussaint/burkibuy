@@ -1,7 +1,7 @@
 {
   "id": "confidentialite",
   "title": "Politique de confidentialité",
-  "version": "2026-12-25",
+  "version": "2026-12-25.2",
   "blocks": [
     {
       "type": "p",
@@ -13,11 +13,14 @@
     },
     {
       "type": "p",
-      "text": "BurkiBuy, qui édite et exploite l'application :"
+      "text": "BURKIBUY, qui édite et exploite l'application :"
     },
     {
       "type": "ul",
       "items": [
+        {
+          "text": "Nom légal : BURKIBUY"
+        },
         {
           "text": "Adresse : Ouagadougou, Burkina Faso"
         },

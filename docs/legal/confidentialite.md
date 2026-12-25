@@ -1,7 +1,7 @@
 ---
 id: confidentialite
 title: Politique de confidentialité
-version: 2026-12-25
+version: 2026-12-25.2
 ---
 
 # Politique de confidentialité
@@ -10,8 +10,9 @@ Cette politique explique quelles données personnelles BurkiBuy collecte, pourqu
 
 ## 1. Responsable du traitement
 
-BurkiBuy, qui édite et exploite l'application :
+BURKIBUY, qui édite et exploite l'application :
 
+- Nom légal : BURKIBUY
 - Adresse : Ouagadougou, Burkina Faso
 - E-mail : contact@burkibuy.com
 - Téléphone et WhatsApp : +226 65 25 82 01

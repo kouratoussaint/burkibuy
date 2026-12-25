@@ -1,7 +1,7 @@
 ---
 id: cgu
 title: Conditions générales d'utilisation et de vente
-version: 2026-12-25.2
+version: 2026-12-25.3
 ---
 
 # Conditions générales d'utilisation et de vente
@@ -10,8 +10,9 @@ Bienvenue sur BurkiBuy. Ces conditions encadrent l'utilisation de l'application 
 
 ## 1. Qui sommes-nous
 
-L'application et la boutique BurkiBuy sont éditées et exploitées par BurkiBuy. Elles ont été développées par FasoSoft.
+L'application et la boutique BurkiBuy sont éditées et exploitées par BURKIBUY. Elles ont été développées par FasoSoft.
 
+- Nom légal : BURKIBUY
 - Adresse : Ouagadougou, Burkina Faso
 - E-mail : contact@burkibuy.com
 - Téléphone et WhatsApp : +226 65 25 82 01
@@ -56,7 +57,7 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 
 ## 7. Livraison et retrait
 
-- **Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 24 heures à Bobo-Dioulasso, 48 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi.
+- **Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 6 heures à Ouagadougou, 24 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi.
 - **Retrait** : au lieu indiqué dans l'application, quand la commande est « Prête au retrait ».
 - Les délais sont indicatifs. En cas d'absence ou si vous êtes injoignable, la livraison peut être reprogrammée. Après plusieurs tentatives sans succès, la commande peut être annulée.
 - Vérifiez vos articles à la réception et signalez immédiatement tout problème visible au livreur ou à la boutique.

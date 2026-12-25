@@ -1,7 +1,7 @@
 {
   "id": "cgu",
   "title": "Conditions générales d'utilisation et de vente",
-  "version": "2026-12-25.2",
+  "version": "2026-12-25.3",
   "blocks": [
     {
       "type": "p",
@@ -13,11 +13,14 @@
     },
     {
       "type": "p",
-      "text": "L'application et la boutique BurkiBuy sont éditées et exploitées par BurkiBuy. Elles ont été développées par FasoSoft."
+      "text": "L'application et la boutique BurkiBuy sont éditées et exploitées par BURKIBUY. Elles ont été développées par FasoSoft."
     },
     {
       "type": "ul",
       "items": [
+        {
+          "text": "Nom légal : BURKIBUY"
+        },
         {
           "text": "Adresse : Ouagadougou, Burkina Faso"
         },
@@ -137,7 +140,7 @@
       "type": "ul",
       "items": [
         {
-          "text": "**Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 24 heures à Bobo-Dioulasso, 48 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi."
+          "text": "**Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 6 heures à Ouagadougou, 24 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi."
         },
         {
           "text": "**Retrait** : au lieu indiqué dans l'application, quand la commande est « Prête au retrait »."

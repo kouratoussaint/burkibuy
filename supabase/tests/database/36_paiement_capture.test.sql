@@ -17,7 +17,7 @@ insert into public.product_variants (id, product_id, sku, size) values
 
 set local role anon;
 select is((select value -> 'orange_money' ->> 'number' from public.app_settings where key = 'payments.mobile_money'),
-  '+22667402044', 'Numéro Orange Money public');
+  '+22665258201', 'Numéro Orange Money public');
 reset role;
 
 set local role authenticated;
