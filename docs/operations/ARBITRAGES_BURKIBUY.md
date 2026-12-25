@@ -161,6 +161,7 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
   La table `brands` existe ; sans marque, le site n'en parle pas.
 
 Reste : réponse du vendeur à un retour sous 48 h (B11), « Ma boutique » sur le Web, gestion des marques.
+« Ma boutique » sur le Web : dix-sept maquettes « WEB-V-… » et « WEB-M-V-… » préparées le 25/12/2026, **à valider**.
 
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 
