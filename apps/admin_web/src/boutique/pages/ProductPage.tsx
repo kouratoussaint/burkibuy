@@ -326,8 +326,10 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
                   {photos[0] ? <img src={photos[0].url} alt="" /> : <span className="s-nopic" />}
                   {shown.old && shown.price != null && <span className="s-off">−{discountPercent(shown.price, shown.old)} %</span>}
                 </div>
-                <span className="s-card__brand">{brand && !brand.pending ? brand.name : shop.name}</span>
-                <span className="s-card__name">{name.trim() || 'Nom de l’article'}</span>
+                <span className="s-card__name">
+                  {brand && !brand.pending && <b>{brand.name} </b>}
+                  {name.trim() || 'Nom de l’article'}
+                </span>
                 <div className="s-card__price">
                   <b className={shown.old ? 'is-promo' : undefined}>{shown.price == null ? 'Prix' : money(shown.price)}</b>
                   {shown.old && <s>{money(shown.old)}</s>}

@@ -77,6 +77,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B53 | Accueil de l'application | L'application garde un accueil qui lui est propre, différent de celui du site (25/12/2026 à 21:48). Maquettes APP-M-Accueil, APP-M-Categories et APP-M-Boutiques à valider | Non |
 | B54 | Conditions des vendeurs, article 6 | Phrase ajoutée : « Si le client vous a payé en espèces, vous lui rendez vous-même l'argent d'un retour accepté. » (25/12/2026 à 21:48) | Non |
 | B55 | APK | Un lien APK est donné seulement quand l'application a changé (25/12/2026 à 21:48) | Non |
+| B56 | Hauteur des cartes articles | Carte peu haute sur le site et dans l'application (25/12/2026 à 22:19) : photo en largeur, visible en entier ; cœur, panier et remise sur la photo ; marque et nom ensemble ; prix et ancien prix sur une ligne ; avis et livraison sur la même ligne. Les maquettes de cartes plus hautes sont remplacées | Non |
 
 ### Points ouverts
 

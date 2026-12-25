@@ -222,14 +222,14 @@ export function HomePage() {
                 {c &&
                   childrenOf(menu, c.id)
                     .filter((s) => s.count > 0)
-                    .slice(0, 5)
+                    .slice(0, 3)
                     .map((s) => (
                       <Link key={s.id} to={`/produits/${s.slug}`}>
                         {s.name}
                       </Link>
                     ))}
                 <span className="s-block__art">
-                  <RayonImage rayon={c ?? { slug: b.slug }} size={92} />
+                  <RayonImage rayon={c ?? { slug: b.slug }} size={60} />
                 </span>
                 <Link to={`/produits/${b.slug}`} className="s-btn s-btn--ghost">
                   Tout voir
