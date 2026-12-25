@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/shops/admin/admin_badges_pages.dart';
+import '../../features/shops/admin/admin_market_settings_page.dart';
+import '../../features/shops/admin/admin_reports_pages.dart';
+import '../../features/shops/admin/admin_shops_pages.dart';
 import '../../features/shops/presentation/badge_page.dart';
 import '../../features/shops/presentation/my_products_page.dart';
 import '../../features/shops/presentation/my_shop_page.dart';
@@ -207,6 +211,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminConsolePage()),
+      GoRoute(path: AdminShopsPage.route, builder: (_, _) => const AdminShopsPage()),
+      GoRoute(
+        path: AdminShopPage.route,
+        builder: (_, state) => AdminShopPage(shopId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: AdminReportsPage.route, builder: (_, _) => const AdminReportsPage()),
+      GoRoute(
+        path: AdminReportPage.route,
+        builder: (_, state) => AdminReportPage(reportId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: AdminBadgesPage.route, builder: (_, _) => const AdminBadgesPage()),
+      GoRoute(
+        path: AdminBadgePage.route,
+        builder: (_, state) => AdminBadgePage(requestId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
       GoRoute(
         path: AdminCatalogPage.route,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../loyalty/presentation/admin_loyalty.dart';
+import '../../shops/admin/admin_market_settings_page.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -97,6 +98,13 @@ class AdminSettingsPage extends ConsumerWidget {
                               Navigator.of(context)
                                   .push(MaterialPageRoute<void>(builder: (_) => AdminSettingsSectionPage(section: s))),
                         ),
+                      entry(
+                        Icons.storefront_outlined,
+                        'Place de marché',
+                        'Vendeurs, articles, signalements, commission',
+                        key: const ValueKey('settings-market'),
+                        () => context.push(AdminMarketSettingsPage.route),
+                      ),
                       if (perms.contains('catalog.manage'))
                         entry(
                           Icons.table_chart_outlined,

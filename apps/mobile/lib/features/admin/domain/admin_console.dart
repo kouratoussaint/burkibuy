@@ -57,6 +57,7 @@ const consoleStockRoute = '/admin/catalogue?section=stock';
 
 /// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026).
 const consoleMenuGroups = <(String, List<String>)>[
+  ('Place de marché', ['/admin/vendeurs', '/admin/signalements', '/admin/badges', '/admin/place-de-marche']),
   (
     'Ventes',
     [
@@ -96,6 +97,7 @@ const consoleMenuGroups = <(String, List<String>)>[
 
 /// Libellé court de chaque tuile du menu « Plus ».
 const consoleTileLabels = <String, String>{
+  '/admin/place-de-marche': 'Réglages',
   '/admin/captures': 'Captures',
   '/admin/paiements': 'Paiements',
   '/admin/caisse': 'Caisse',
@@ -123,6 +125,10 @@ const consoleTileLabels = <String, String>{
 
 /// Description courte de chaque entrée du menu « Plus ».
 const consoleMenuHints = <String, String>{
+  '/admin/vendeurs': 'Boutiques, commission, suspension',
+  '/admin/signalements': 'Articles et boutiques signalés',
+  '/admin/badges': 'Documents à contrôler',
+  '/admin/place-de-marche': 'Options des vendeurs, commission',
   '/admin/captures': 'Paiements mobiles à vérifier',
   '/admin/retours': 'Demandes de retour et d\'échange',
   '/admin/faq': 'Centre d\'aide des clients',

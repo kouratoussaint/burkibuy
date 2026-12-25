@@ -158,6 +158,10 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
 
 /// Icône et couleur de chaque tuile du menu « Plus » (maquette ADM3-Plus).
 const _menuIcons = <String, (IconData, Color)>{
+  '/admin/vendeurs': (Icons.storefront_outlined, Color(0xFF306E35)),
+  '/admin/signalements': (Icons.outlined_flag, Color(0xFFB91C1C)),
+  '/admin/badges': (Icons.verified_outlined, Color(0xFFB45309)),
+  '/admin/place-de-marche': (Icons.tune, Color(0xFF1D4ED8)),
   '/admin/captures': (Icons.receipt_long_outlined, Color(0xFF1D4ED8)),
   '/admin/paiements': (Icons.account_balance_wallet_outlined, Color(0xFF047857)),
   '/admin/caisse': (Icons.savings_outlined, Color(0xFFB45309)),
@@ -203,6 +207,8 @@ class ConsoleMorePage extends ConsumerWidget {
     final badges = <String, int?>{
       '/admin/captures': overview?.count('proofs'),
       '/admin/retours': header?.returnsOpen,
+      '/admin/signalements': header?.reportsOpen,
+      '/admin/badges': header?.badgesPending,
       consoleStockRoute: overview?.count('low_stock'),
     };
     return Scaffold(
@@ -248,7 +254,7 @@ class ConsoleMorePage extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: MmColors.primary,
+                                    color: MmColors.brandYellow,
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
@@ -257,7 +263,7 @@ class ConsoleMorePage extends ConsumerWidget {
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: MmColors.onPrimary,
+                                      color: MmColors.ink,
                                     ),
                                   ),
                                 ),

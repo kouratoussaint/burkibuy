@@ -1,0 +1,340 @@
+import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/design_system/components/mm_toast.dart';
+import 'package:burkibuy/features/admin/domain/admin_console.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show CatalogFailure;
+import 'package:burkibuy/features/shops/admin/admin_badges_pages.dart';
+import 'package:burkibuy/features/shops/admin/admin_market_settings_page.dart';
+import 'package:burkibuy/features/shops/admin/admin_reports_pages.dart';
+import 'package:burkibuy/features/shops/admin/admin_shops_pages.dart';
+import 'package:burkibuy/features/shops/admin/market_admin.dart';
+import 'package:burkibuy/features/shops/shops.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _Repo extends Mock implements MarketAdminRepository {}
+
+final _at = DateTime(2026, 12, 25, 10, 15);
+
+AdminShop _shop({num? ownRate, String status = 'open', bool platform = false}) => AdminShop(
+  id: 's1',
+  name: 'Awa Mode',
+  type: SellerType.individual,
+  city: 'Bobo-Dioulasso',
+  district: 'Belleville',
+  status: status,
+  createdAt: _at,
+  ownerName: 'Ouédraogo Awa',
+  whatsapp: '+22670000001',
+  badgePending: true,
+  openReports: 2,
+  ownRate: ownRate,
+  isPlatform: platform,
+  pickup: true,
+);
+
+ShopReport _report(String id, {String status = 'open', String? product = 'p1', int minute = 40}) => ShopReport(
+  id: id,
+  reason: ReportReason.forbidden,
+  status: status,
+  createdAt: DateTime(2026, 12, 25, 10, minute),
+  handledAt: status == 'open' ? null : DateTime(2026, 12, 25, 12),
+  shopId: 's1',
+  shopName: 'Shop Tech',
+  productId: product,
+  productName: product == null ? null : 'Cigarette électronique',
+  productPrice: 9000,
+  productOnline: true,
+  details: 'Produit à la nicotine',
+);
+
+final _badge = BadgeRequest(
+  id: 'b1',
+  shopId: 's1',
+  shopName: 'Awa Mode',
+  city: 'Bobo-Dioulasso',
+  type: SellerType.individual,
+  createdAt: _at,
+  ownerName: 'Ouédraogo Awa',
+  whatsapp: '+22670000001',
+  documents: const [(id: 'd1', kind: ShopDocument.idFront), (id: 'd2', kind: ShopDocument.idBack)],
+);
+
+const _settings = MarketSettings({
+  'marketplace.blocked_words': ['arme'],
+}, rate: 5);
+
+void main() {
+  late _Repo repo;
+  setUpAll(() {
+    registerFallbackValue(ReportAction.dismiss);
+    registerFallbackValue(<ShopReport>[]);
+    registerFallbackValue(<String, dynamic>{});
+  });
+  setUp(() {
+    repo = _Repo();
+    when(
+      () => repo.shops(
+        filter: any(named: 'filter'),
+        search: any(named: 'search'),
+        page: any(named: 'page'),
+      ),
+    ).thenAnswer((_) async => AdminShops(counts: const {'all': 1, 'open': 1}, items: [_shop()], generalRate: 5));
+    when(() => repo.shop('s1')).thenAnswer((_) async => (shop: _shop(), generalRate: 5));
+    when(() => repo.products('s1'))
+        .thenAnswer((_) async => [(id: 'p1', name: 'Robe longue brodée', priceFcfa: 18000, thumbPath: null)]);
+    when(() => repo.reports(openOnly: true))
+        .thenAnswer((_) async => [_report('r1'), _report('r2', minute: 58), _report('r3', product: null)]);
+    when(() => repo.reports(openOnly: false)).thenAnswer(
+      (_) async => [
+        _report('r2', minute: 58),
+        _report('r3', product: null),
+        _report('r1'),
+        _report('r0', status: 'dismissed', minute: 5),
+      ],
+    );
+    when(() => repo.handleReports(any(), any(), any())).thenAnswer((_) async {});
+    when(repo.badges).thenAnswer((_) async => [_badge]);
+    when(
+      () => repo.decideBadge(
+        any(),
+        approve: any(named: 'approve'),
+        reason: any(named: 'reason'),
+      ),
+    ).thenAnswer((_) async {});
+    when(repo.settings).thenAnswer((_) async => _settings);
+    when(() => repo.saveSettings(any())).thenAnswer((_) async {});
+    when(() => repo.setCommission(any(), shopId: any(named: 'shopId'))).thenAnswer((_) async {});
+    when(() => repo.withdrawProduct(any(), any())).thenAnswer((_) async {});
+    when(
+      () => repo.setSuspended(
+        any(),
+        suspended: any(named: 'suspended'),
+        reason: any(named: 'reason'),
+      ),
+    ).thenAnswer((_) async {});
+  });
+  tearDown(MmToast.hide);
+
+  Future<void> pump(
+    WidgetTester tester,
+    String location, {
+    Set<String> perms = const {'shops.read', 'shops.manage', 'shops.verify', 'shops.commission', 'settings.manage'},
+    Size size = const Size(390, 1900),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('accueil')),
+        ),
+        GoRoute(path: AdminShopsPage.route, builder: (_, _) => const AdminShopsPage()),
+        GoRoute(
+          path: AdminShopPage.route,
+          builder: (_, s) => AdminShopPage(shopId: s.pathParameters['id']!),
+        ),
+        GoRoute(path: AdminReportsPage.route, builder: (_, _) => const AdminReportsPage()),
+        GoRoute(
+          path: AdminReportPage.route,
+          builder: (_, s) => AdminReportPage(reportId: s.pathParameters['id']!),
+        ),
+        GoRoute(path: AdminBadgesPage.route, builder: (_, _) => const AdminBadgesPage()),
+        GoRoute(
+          path: AdminBadgePage.route,
+          builder: (_, s) => AdminBadgePage(requestId: s.pathParameters['id']!),
+        ),
+        GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          marketAdminRepositoryProvider.overrideWithValue(repo),
+          myPermissionsProvider.overrideWith((ref) async => perms),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    router.push(location).ignore();
+    await tester.pumpAndSettle();
+  }
+
+  test('menu : chaque droit ouvre sa tuile', () {
+    List<String> routes(Set<String> perms) => [
+      for (final (title, modules) in consoleMenuFor(perms))
+        if (title == 'Place de marché') ...[for (final m in modules) m.route],
+    ];
+    expect(routes({'orders.read'}), isEmpty);
+    expect(routes({'shops.read'}), ['/admin/vendeurs', '/admin/signalements']);
+    expect(routes({'shops.verify'}), ['/admin/badges']);
+    expect(routes({'settings.manage'}), ['/admin/place-de-marche']);
+  });
+
+  test('taux saisi et regroupement des signalements', () {
+    expect(parseRate('7,5 %'), 7.5);
+    expect([parseRate(''), parseRate('101'), parseRate('1,234'), parseRate('abc')], everyElement(isNull));
+    expect(groupReports([_report('a'), _report('b'), _report('c', product: null)]).map((g) => g.length), [2, 1]);
+  });
+
+  testWidgets('sans droit : page fermée, rien n’est demandé au serveur', (tester) async {
+    await pump(tester, AdminReportsPage.route, perms: {'orders.read'});
+    expect(find.textContaining('Cette page demande le droit'), findsOneWidget);
+    verifyNever(() => repo.reports(openOnly: any(named: 'openOnly')));
+  });
+
+  testWidgets('vendeurs : recherche, filtre, fiche', (tester) async {
+    await pump(tester, AdminShopsPage.route);
+    expect(find.text('Awa Mode'), findsOneWidget);
+    expect(find.text('2 signalements'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('shops-search')), 'awa');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    verify(() => repo.shops(filter: 'all', search: 'awa', page: 0)).called(1);
+    await tester.tap(find.byKey(const ValueKey('shops-open')));
+    await tester.pumpAndSettle();
+    verify(() => repo.shops(filter: 'open', search: 'awa', page: 0)).called(1);
+    await tester.tap(find.byKey(const ValueKey('shop-s1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Taux général, 5 %'), findsOneWidget);
+    expect(find.text('Belleville, Bobo-Dioulasso'), findsOneWidget);
+  });
+
+  testWidgets('fiche : taux propre, retrait et suspension avec motif obligatoire', (tester) async {
+    await pump(tester, AdminShopPage.routeFor('s1'));
+    await tester.enterText(find.byKey(const ValueKey('own-rate-value')), '120');
+    await tester.tap(find.byKey(const ValueKey('save-rate')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('entre 0 et 100'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('own-rate-value')), '7,5');
+    await tester.tap(find.byKey(const ValueKey('save-rate')));
+    await tester.pumpAndSettle();
+    verify(() => repo.setCommission(7.5, shopId: 's1')).called(1);
+
+    await tester.tap(find.byKey(const ValueKey('withdraw-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reason-confirm')));
+    await tester.pumpAndSettle();
+    verifyNever(() => repo.withdrawProduct(any(), any()));
+    await tester.enterText(find.byKey(const ValueKey('reason')), ' Contrefaçon ');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('reason-confirm')));
+    await tester.pumpAndSettle();
+    verify(() => repo.withdrawProduct('p1', 'Contrefaçon')).called(1);
+
+    await tester.tap(find.byKey(const ValueKey('shop-suspend')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('reason')), 'Arnaque');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('reason-confirm')));
+    await tester.pumpAndSettle();
+    verify(() => repo.setSuspended('s1', suspended: true, reason: 'Arnaque')).called(1);
+  });
+
+  testWidgets('fiche : la boutique de BurkiBuy ne se suspend pas et n’a pas de commission', (tester) async {
+    when(() => repo.shop('s1')).thenAnswer((_) async => (shop: _shop(platform: true), generalRate: 5));
+    await pump(tester, AdminShopPage.routeFor('s1'));
+    expect(find.byKey(const ValueKey('shop-suspend')), findsNothing);
+    expect(find.text('Commission'), findsNothing);
+    expect(find.byKey(const ValueKey('withdraw-p1')), findsNothing);
+  });
+
+  testWidgets('signalements : un article signalé deux fois se traite en une fois', (tester) async {
+    await pump(tester, AdminReportsPage.route);
+    expect(find.text('À traiter 2'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reports-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Classé sans suite'), findsOneWidget);
+    await tester.tap(find.text('À traiter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('report-r1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Produit à la nicotine'), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey('report-apply')));
+    await tester.pumpAndSettle();
+    expect(find.text('Indiquez le motif envoyé au vendeur.'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(of: find.byKey(const ValueKey('report-reason')), matching: find.byType(TextField)),
+      'Produit interdit',
+    );
+    await tester.tap(find.byKey(const ValueKey('report-apply')));
+    await tester.pumpAndSettle();
+    final args = verify(() => repo.handleReports(captureAny(), captureAny(), captureAny())).captured;
+    expect((args[0] as List<ShopReport>).map((r) => r.id), ['r1', 'r2']);
+    expect(args.sublist(1), [ReportAction.removeProduct, 'Produit interdit']);
+    expect(find.text('Signalements'), findsOneWidget, reason: 'retour à la liste');
+  });
+
+  testWidgets('signalement traité ou droit de lecture seul : pas de décision', (tester) async {
+    await pump(tester, AdminReportPage.routeFor('r0'));
+    expect(find.textContaining('Classé sans suite, le 25/12/2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('report-apply')), findsNothing);
+    await pump(tester, AdminReportPage.routeFor('r1'), perms: {'shops.read'});
+    expect(find.textContaining('pas de décider'), findsOneWidget);
+  });
+
+  testWidgets('badge : donné seulement après les trois contrôles, refus avec motif', (tester) async {
+    await pump(tester, AdminBadgesPage.route);
+    await tester.tap(find.byKey(const ValueKey('badge-b1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('badge-approve')));
+    await tester.pumpAndSettle();
+    verifyNever(() => repo.decideBadge(any(), approve: true, reason: any(named: 'reason')));
+    await tester.tap(find.byKey(const ValueKey('badge-refuse')));
+    await tester.pumpAndSettle();
+    expect(find.text('Indiquez le motif du refus.'), findsOneWidget);
+    for (final c in ['Le nom est celui du compte', 'Le document est lisible', 'Il est en cours de validité']) {
+      await tester.tap(find.text(c));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const ValueKey('badge-approve')));
+    await tester.pumpAndSettle();
+    verify(() => repo.decideBadge('b1', approve: true)).called(1);
+    expect(find.text('Demandes de badge'), findsOneWidget);
+  });
+
+  testWidgets('badge : pièce refusée par le serveur, message montré', (tester) async {
+    when(() => repo.openDocument('d1')).thenThrow(const CatalogFailure('Document introuvable.'));
+    await pump(tester, AdminBadgePage.routeFor('b1'));
+    expect(find.textContaining('lisible 10 minutes'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('document-id_front')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Document introuvable.'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+  });
+
+  testWidgets('réglages : valeurs contrôlées, mot en attente compris, commission changée', (tester) async {
+    await pump(tester, AdminMarketSettingsPage.route);
+    Finder number(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField));
+    await tester.enterText(number('marketplace.max_photos'), '80');
+    await tester.tap(find.byKey(const ValueKey('market-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Photos par article : un nombre entre 1 et 50.'), findsOneWidget);
+    await tester.enterText(number('marketplace.max_photos'), '8');
+    await tester.tap(find.byKey(const ValueKey('marketplace.open_enabled')));
+    await tester.enterText(find.byKey(const ValueKey('blocked-word')), 'cigarette');
+    await tester.enterText(find.byKey(const ValueKey('general-rate')), '6,5');
+    await tester.tap(find.byKey(const ValueKey('market-save')));
+    await tester.pumpAndSettle();
+    final saved = verify(() => repo.saveSettings(captureAny())).captured.single as Map<String, dynamic>;
+    expect(saved['marketplace.max_photos'], 8);
+    expect(saved['marketplace.open_enabled'], isFalse);
+    expect(saved['marketplace.return_days_max'], 90);
+    expect(saved['marketplace.blocked_words'], ['arme', 'cigarette']);
+    verify(() => repo.setCommission(6.5)).called(1);
+  });
+
+  testWidgets('réglages : sans le droit commission, le taux ne change pas', (tester) async {
+    await pump(tester, AdminMarketSettingsPage.route, perms: {'settings.manage'});
+    await tester.tap(find.byKey(const ValueKey('market-save')));
+    await tester.pumpAndSettle();
+    verify(() => repo.saveSettings(any())).called(1);
+    verifyNever(() => repo.setCommission(any(), shopId: any(named: 'shopId')));
+  });
+}

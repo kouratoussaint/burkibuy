@@ -259,8 +259,8 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                             ),
                             TextSpan(
                               text:
-                                  'La personne crée son compte dans l’application. Cherchez-la dans « Clients », '
-                                  'touchez sa fiche et donnez-lui un rôle.',
+                                  'Invitez-la depuis la console Web, page « Équipe et rôles ». Elle accepte dans '
+                                  'l’application, avec un compte à cette adresse.',
                               style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
                             ),
                           ],
@@ -427,6 +427,9 @@ class _EditUserSheet extends ConsumerStatefulWidget {
 
 class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
   late final Set<String> _selected = {...widget.user.roles};
+
+  /// On entre dans l'équipe par une invitation acceptée (B20) : pas de premier rôle donné ici.
+  bool get _member => widget.user.roles.isNotEmpty;
   bool _saving = false;
   String? _error;
 
@@ -459,8 +462,14 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
             Text(widget.user.displayName, style: text.titleLarge),
             if (widget.user.email != null) Text(widget.user.email!, style: text.bodySmall),
             const SizedBox(height: MmSpace.s4),
-            Text('Rôles (cumulables)', style: text.titleMedium),
-            for (final r in widget.roles)
+            if (!_member)
+              const MmBanner(
+                kind: MmBannerKind.info,
+                message: 'Pour lui donner un rôle, envoyez-lui une invitation depuis la console Web.',
+              )
+            else
+              Text('Rôles (cumulables)', style: text.titleMedium),
+            for (final r in _member ? widget.roles : const <AdminRole>[])
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _selected.contains(r.code),
@@ -475,11 +484,12 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
               MmBanner(kind: MmBannerKind.error, message: _error!),
             ],
             const SizedBox(height: MmSpace.s4),
-            MmButton(
-              label: 'Enregistrer',
-              loading: _saving,
-              onPressed: () => _run(() => widget.repo.setUserRoles(widget.user.id, _selected.toList()..sort())),
-            ),
+            if (_member)
+              MmButton(
+                label: 'Enregistrer',
+                loading: _saving,
+                onPressed: () => _run(() => widget.repo.setUserRoles(widget.user.id, _selected.toList()..sort())),
+              ),
             if (!isSelf) ...[
               const SizedBox(height: MmSpace.s3),
               MmButton(
