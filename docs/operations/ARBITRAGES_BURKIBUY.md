@@ -63,7 +63,9 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B39 | Frais de livraison de départ | 1 000 F dans toutes les villes ; un montant plus élevé se règle ville par ville (ferme O12) | Console |
 | B40 | Numéros de commande | « BB-000123 » ; « -1 », « -2 » par vendeur seulement quand il y en a plusieurs (ferme O13) | Console (préfixe) |
 | B41 | Versements aux vendeurs | Montant minimum 5 000 F ; BurkiBuy verse en 24 h au plus après la demande, moins si possible (réponses du 25/12/2026 à 15:09) | Console |
-| B42 | Commission due sur les espèces | Limite de dette avant blocage de la boutique (même réponse, précise B9). Montant de la limite : voir O14 | Console |
+| B42 | Commission due sur les espèces | Limite de dette avant blocage de la boutique (même réponse, précise B9). Montant : B43 | Console |
+| B43 | Limite de dette et blocage | 10 000 F. Le vendeur est prévenu à 80 %. À la limite : articles cachés, plus de nouvelles commandes, commandes en cours terminées normalement ; la boutique rouvre seule dès que BurkiBuy a vérifié le règlement (maquettes V3 validées le 25/12/2026 à 15:29, ferme O14) | Console |
+| B44 | Ordre des lots | L'argent des vendeurs d'abord, le site Web client ensuite (même réponse) | Non |
 
 ### Points ouverts
 
@@ -72,9 +74,10 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
 | O9 | RCCM et IFU de BURKIBUY, à ajouter aux textes juridiques et dans Paramètres › Identité quand ils sont fournis | Ouverture au public |
 | O11 | Relecture du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
-| O14 | Montant de la limite de dette d'un vendeur : 10 000 F proposés dans les maquettes V3 | Lot « Argent des vendeurs » |
+| O15 | Retour remboursé d'une vente payée en espèces au vendeur : règle codée au départ, le vendeur rend lui-même l'argent au client et sa commission est annulée. À confirmer | Premier retour chez un vendeur |
+| O16 | Conditions des vendeurs, article 9 : ajouter qu'une boutique se ferme après le dernier versement et le règlement de la somme due (déjà appliqué par le serveur) | Ouverture au public |
 
-O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39 et O13 par B40.
+O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39, O13 par B40 et O14 par B43.
 
 ## Lots livrés
 
@@ -121,10 +124,23 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
 - Une demande de modification reste réservée aux ventes de BurkiBuy ; pour un vendeur, le client écrit à BurkiBuy.
 - Taux de commission et livreur sont figés à la commande : un réglage changé ne touche pas les commandes passées.
 
-Lot « Argent des vendeurs » : onze maquettes « V3-… » préparées le 25/12/2026, **à valider**.
+**Argent des vendeurs livré le 25/12/2026** (onze maquettes V3 validées à 15:29, `20261225180000_argent_vendeurs.sql`, test `84`).
+- Un grand livre par boutique, en ajout seul : ventes terminées, commissions, retours, versements, règlements. Le solde se recalcule
+  à partir de ses lignes ; une commande rouverte ou un retour remboursé s'y corrige seul. Un retour en cours garde l'argent en attente.
+- Vendeur : Mon argent (disponible, en attente, mois, mouvements), demande de versement, pièce d'identité au premier versement (celle
+  du badge suffit), Mes versements avec annulation, somme due et capture du règlement, boutique bloquée.
+- Équipe (Android et Web) : Versements (à verser, versés, refusés, « Ils vous doivent »), fiche avec l'origine de l'argent, référence
+  obligatoire et unique, refus motivé ; réglages « Argent des vendeurs ». Web seulement : Chiffres par boutique, avec export.
+- Droit `shops.payouts`, au départ chez l'Administrateur seul. Personne ne traite le versement ou le règlement de sa propre boutique.
+- Alerte à l'équipe quand un versement dépasse son délai : `private.watch_payouts()`, toutes les dix minutes (pg_cron).
+- Écarts avec les maquettes : « Règlements à vérifier » ajouté dans Versements (il fallait un endroit pour contrôler les captures) ;
+  « Même nom que la pièce d'identité » est devenu un rappel avec les boutons Recto et Verso, car seule une personne peut comparer.
+- Ouvrir une demande dans la console la réserve une heure : le vendeur ne peut plus l'annuler pendant l'envoi.
+- Un vendeur sans article en ligne peut retirer tout son reste, même sous le minimum, pour pouvoir fermer sa boutique.
+- Une boutique ne se ferme pas avec de l'argent à recevoir ou une somme due (O16).
+- **BurkiBuy n'envoie pas l'argent automatiquement** : l'équipe fait le transfert avec son téléphone et note la référence.
 
-Reste pour l'argent des vendeurs : solde, demandes de versement, commission due sur les espèces, statistiques par boutique (elles
-comptent encore toutes les ventes ensemble). Reste aussi : réponse du vendeur à un retour sous 48 h (B11), site Web client.
+Reste : réponse du vendeur à un retour sous 48 h (B11), site Web client.
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 
 ## Corrections

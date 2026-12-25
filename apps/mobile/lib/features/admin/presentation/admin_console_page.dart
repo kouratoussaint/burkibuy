@@ -161,6 +161,8 @@ const _menuIcons = <String, (IconData, Color)>{
   '/admin/vendeurs': (Icons.storefront_outlined, Color(0xFF306E35)),
   '/admin/signalements': (Icons.outlined_flag, Color(0xFFB91C1C)),
   '/admin/badges': (Icons.verified_outlined, Color(0xFFB45309)),
+  '/admin/versements': (Icons.payments_outlined, Color(0xFF047857)),
+  '/admin/argent-vendeurs': (Icons.account_balance_wallet_outlined, Color(0xFF1D4ED8)),
   '/admin/livraison-vendeurs': (Icons.local_shipping_outlined, Color(0xFF306E35)),
   '/admin/place-de-marche': (Icons.tune, Color(0xFF1D4ED8)),
   '/admin/captures': (Icons.receipt_long_outlined, Color(0xFF1D4ED8)),
@@ -210,6 +212,7 @@ class ConsoleMorePage extends ConsumerWidget {
       '/admin/retours': header?.returnsOpen,
       '/admin/signalements': header?.reportsOpen,
       '/admin/badges': header?.badgesPending,
+      '/admin/versements': header?.payoutsPending,
       consoleStockRoute: overview?.count('low_stock'),
     };
     return Scaffold(

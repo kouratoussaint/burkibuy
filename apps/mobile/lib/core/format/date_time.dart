@@ -16,3 +16,21 @@ String mmTime(DateTime d) {
 
 /// « 19/12/2026 à 13:20 »
 String mmDateTime(DateTime d) => '${mmDate(d)} à ${mmTime(d)}';
+
+const _monthNames = [
+  'Janvier',
+  'Février',
+  'Mars',
+  'Avril',
+  'Mai',
+  'Juin',
+  'Juillet',
+  'Août',
+  'Septembre',
+  'Octobre',
+  'Novembre',
+  'Décembre',
+];
+
+/// « Décembre 2026 »
+String mmMonth(DateTime d) => '${_monthNames[d.month - 1]} ${d.year}';

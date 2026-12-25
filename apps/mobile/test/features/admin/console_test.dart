@@ -108,6 +108,7 @@ void main() {
                 roles: ['Administrateur'],
                 returnsOpen: 2,
                 reportsOpen: 3,
+                payoutsPending: 2,
                 badgesPending: null,
               ),
             ),

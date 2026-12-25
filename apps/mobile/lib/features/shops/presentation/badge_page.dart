@@ -139,7 +139,7 @@ class _BadgeFormState extends ConsumerState<_BadgeForm> {
     final text = Theme.of(context).textTheme;
     const gap = SizedBox(height: MmSpace.s4);
     Widget doc(ShopDocument d, String title) =>
-        _DocumentRow(document: d, title: title, photo: _docs[d], onTap: _busy ? null : () => _pick(d, title));
+        DocumentRow(document: d, title: title, photo: _docs[d], onTap: _busy ? null : () => _pick(d, title));
     return Scaffold(
       appBar: AppBar(title: const Text('Boutique vérifiée')),
       body: ListView(
@@ -264,8 +264,9 @@ class _BadgeFormState extends ConsumerState<_BadgeForm> {
   }
 }
 
-class _DocumentRow extends StatelessWidget {
-  const _DocumentRow({required this.document, required this.title, required this.photo, required this.onTap});
+/// Photo à ajouter ou à refaire (badge, premier versement).
+class DocumentRow extends StatelessWidget {
+  const DocumentRow({super.key, required this.document, required this.title, required this.photo, required this.onTap});
 
   final ShopDocument document;
   final String title;

@@ -50,6 +50,8 @@ import { ReturnsPage } from './features/v2/ReturnsPage'
 import { ShopsPage } from './features/shops/ShopsPage'
 import { ReportsPage } from './features/shops/ReportsPage'
 import { BadgesPage } from './features/shops/BadgesPage'
+import { PayoutsPage } from './features/shops/PayoutsPage'
+import { ShopFiguresPage } from './features/shops/ShopFiguresPage'
 import { isConfigured } from './lib/supabase'
 
 const queryClient = new QueryClient({
@@ -75,6 +77,8 @@ const router = createBrowserRouter(
         { path: 'vendeurs', element: <ShopsPage /> },
         { path: 'signalements', element: <ReportsPage /> },
         { path: 'badges', element: <BadgesPage /> },
+        { path: 'versements', element: <PayoutsPage /> },
+        { path: 'chiffres-boutiques', element: <ShopFiguresPage /> },
         { path: 'catalogue', element: <CatalogPage /> },
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
         { path: 'personnalisation', element: <PersonalizationPage /> },

@@ -211,9 +211,13 @@ class ProofSheet extends ConsumerStatefulWidget {
     required this.methods,
     required this.amountFcfa,
     this.wholeOrder = false,
+    this.onSend,
   });
 
   final String orderId;
+
+  /// Autre envoi que celui d'une commande (somme due par un vendeur, lot V3).
+  final Future<void> Function(String method, int amountFcfa, PickedProof image)? onSend;
   final List<MobileMoneyMethod> methods;
   final int amountFcfa;
   final bool wholeOrder;
@@ -256,17 +260,21 @@ class _ProofSheetState extends ConsumerState<ProofSheet> {
       _error = null;
     });
     try {
-      await ref
-          .read(mobileMoneyRepositoryProvider)
-          .submit(
-            orderId: widget.orderId,
-            method: _method,
-            amountFcfa: amount,
-            bytes: _image!.bytes,
-            extension: _image!.extension,
-            wholeOrder: widget.wholeOrder,
-          );
-      ref.invalidate(paymentProofsProvider(widget.orderId));
+      if (widget.onSend case final send?) {
+        await send(_method, amount, _image!);
+      } else {
+        await ref
+            .read(mobileMoneyRepositoryProvider)
+            .submit(
+              orderId: widget.orderId,
+              method: _method,
+              amountFcfa: amount,
+              bytes: _image!.bytes,
+              extension: _image!.extension,
+              wholeOrder: widget.wholeOrder,
+            );
+        ref.invalidate(paymentProofsProvider(widget.orderId));
+      }
       if (!mounted) return;
       Navigator.pop(context);
       MmToast.show(context, 'Capture envoyée. BurkiBuy la vérifie.', kind: MmBannerKind.success);

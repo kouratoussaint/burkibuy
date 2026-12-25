@@ -27,7 +27,8 @@ const FILTERS: { id: ShopFilter; label: string }[] = [
   { id: 'closed', label: 'Fermées' },
 ]
 
-export function ShopState({ shop }: { shop: Pick<Shop, 'status' | 'open_reports'> }) {
+export function ShopState({ shop }: { shop: Pick<Shop, 'status' | 'open_reports' | 'debt_blocked'> }) {
+  if (shop.status === 'suspended' && shop.debt_blocked) return <Pill tone="bad">Bloquée</Pill>
   if (shop.status === 'suspended') return <Pill tone="bad">Suspendue</Pill>
   if (shop.status === 'closed') return <Pill tone="mute">Fermée</Pill>
   if (shop.open_reports > 0) return <Pill tone="warn">Signalée</Pill>
@@ -218,6 +219,7 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
         {shop.whatsapp && <Line label="WhatsApp">{shop.whatsapp}</Line>}
         <Line label="Adresse">{[shop.district, shop.city].filter(Boolean).join(', ')}</Line>
         <Line label="Retrait sur place">{shop.pickup_enabled ? 'Oui' : 'Non'}</Line>
+        {(shop.debt_fcfa ?? 0) > 0 && <Line label="Doit à BurkiBuy">{money(shop.debt_fcfa)}</Line>}
         {shop.suspended_reason && <Line label="Motif de la suspension">{shop.suspended_reason}</Line>}
       </dl>
       {shop.badge_pending && permissions.has('shops.verify') && (

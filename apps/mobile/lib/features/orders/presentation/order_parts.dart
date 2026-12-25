@@ -107,7 +107,24 @@ class PartSteps extends StatelessWidget {
             'out_for_delivery' || 'delivery_failed' => 2,
             _ => 0,
           };
-    bool done(int i) => i < current || partIsDone(status);
+    return MmSteps(steps: steps, current: current, finished: partIsDone(status), now: now);
+  }
+}
+
+/// Frise d'étapes : faites en vert, celle en cours en jaune, les suivantes en gris.
+class MmSteps extends StatelessWidget {
+  const MmSteps({super.key, required this.steps, required this.current, this.finished = false, this.now});
+
+  /// Libellé et date de chaque étape.
+  final List<(String, DateTime?)> steps;
+  final int current;
+  final bool finished;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = steps.length - 1;
+    bool done(int i) => i < current || finished;
     Widget line(bool visible, bool on) => Expanded(
       child: Container(height: 2, color: !visible ? Colors.transparent : (on ? MmColors.primary : MmColors.border)),
     );

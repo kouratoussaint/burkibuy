@@ -13,6 +13,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../admin/data/console_repository.dart' show consoleHeaderProvider;
+import '../../orders/presentation/order_parts.dart' show mmF;
 import '../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
 import '../presentation/shop_widgets.dart';
 import '../shops.dart';
@@ -21,7 +22,8 @@ import 'admin_reports_pages.dart';
 import 'market_admin.dart';
 import 'market_widgets.dart';
 
-MmStatusPill shopStatusPill(String status) => switch (status) {
+MmStatusPill shopStatusPill(String status, {bool debtBlocked = false}) => switch (status) {
+  'suspended' when debtBlocked => const MmStatusPill(label: 'Bloquée', kind: MmPillKind.bad),
   'suspended' => const MmStatusPill(label: 'Suspendue', kind: MmPillKind.bad),
   'closed' => const MmStatusPill(label: 'Fermée'),
   _ => const MmStatusPill(label: 'Ouverte', kind: MmPillKind.ok),
@@ -188,7 +190,7 @@ class _ShopCard extends StatelessWidget {
           spacing: 6,
           runSpacing: 4,
           children: [
-            shopStatusPill(shop.status),
+            shopStatusPill(shop.status, debtBlocked: shop.debtBlocked),
             if (shop.verified) const MmStatusPill(label: 'Vérifiée', kind: MmPillKind.ok),
             if (shop.badgePending) const MmStatusPill(label: 'Badge demandé', kind: MmPillKind.warn),
             if (shop.openReports > 0)
@@ -294,7 +296,7 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                     leading: ShopLogo(name: s.name, path: s.logoPath),
                     title: s.name,
                     subtitle: 'Ouverte le ${mmDateTime(s.createdAt)}',
-                    trailing: shopStatusPill(s.status),
+                    trailing: shopStatusPill(s.status, debtBlocked: s.debtBlocked),
                   ),
                   const SizedBox(height: 12),
                   if (s.badgePending && perms.contains('shops.verify')) ...[
@@ -321,6 +323,7 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                       if (s.whatsapp != null) MarketLine('WhatsApp', marketPhone(s.whatsapp!)),
                       MarketLine('Adresse', s.place),
                       MarketLine('Retrait sur place', s.pickup ? 'Oui' : 'Non'),
+                      if (s.debtFcfa > 0) MarketLine('Doit à BurkiBuy', mmF(s.debtFcfa)),
                       if (s.suspendedReason != null) MarketLine('Motif de la suspension', s.suspendedReason!),
                       if (s.whatsapp != null && !s.isPlatform)
                         MmButton(

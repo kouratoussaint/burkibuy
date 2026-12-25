@@ -22,6 +22,7 @@ const headerSchema = z.object({
   name: z.string().nullable(),
   roles: z.array(z.string()),
   returns_open: z.number().nullable().optional(),
+  payouts_pending: z.number().nullable().optional(),
   reports_open: z.number().nullable().optional(),
   badges_pending: z.number().nullable().optional(),
 })

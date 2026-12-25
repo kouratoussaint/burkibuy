@@ -6286,6 +6286,7 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
 }
 .mm-table .sh-num {
   text-align: right;
+  white-space: nowrap;
 }
 .sh-pick {
   display: flex;
@@ -6318,6 +6319,7 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   flex-direction: column;
   gap: 14px;
 }
+.sh-list a.v3-link,
 .sh-panel .v3-link {
   color: var(--mm-color-primary);
 }
@@ -6620,4 +6622,123 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   .tm-grid--rights {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------------------------------------------------------------- Argent des vendeurs (lot V3) */
+.po-due {
+  font-family: var(--mm-font-heading);
+  font-size: 18px;
+}
+.po-empty,
+.po-title {
+  margin: 0;
+  padding: 14px 16px;
+}
+.po-title {
+  font-size: 16px;
+}
+.po-hero {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
+  font-size: 13px;
+}
+.po-hero h2 {
+  color: inherit;
+  font-size: 16px;
+}
+.po-hero b {
+  font-family: var(--mm-font-heading);
+  font-size: 28px;
+  line-height: 1.3;
+  color: #ffe15a;
+}
+.po-docs {
+  margin-top: 8px;
+}
+.po-lines {
+  padding-top: 12px;
+  border-top: 1px solid var(--v3-line);
+}
+.po-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--v3-line);
+  font-size: 16px;
+}
+.po-total dt {
+  color: inherit;
+  font-weight: 700;
+}
+.po-date {
+  width: 160px;
+}
+.po-kpi {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--v3-line);
+  border-radius: 14px;
+  background: var(--mm-color-surface);
+  font-size: 13.5px;
+}
+.po-kpi b {
+  font-family: var(--mm-font-heading);
+  font-size: 24px;
+  line-height: 1.35;
+}
+.po-kpi small {
+  font-size: 12.5px;
+  color: var(--mm-color-ink-muted);
+}
+.po-kpi--on {
+  background: var(--mm-color-primary);
+  border-color: var(--mm-color-primary);
+  color: var(--mm-color-on-primary);
+}
+.po-kpi--on b {
+  color: #ffe15a;
+}
+.po-kpi--on small {
+  color: inherit;
+}
+.po-figures td {
+  font-variant-numeric: tabular-nums;
+}
+.mm-table.po-figures th[scope='row'] {
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+.mm-table.po-figures th[scope='row'] small {
+  font-weight: 400;
+}
+.po-file {
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.po-file:focus-within {
+  outline: 2px solid var(--mm-color-primary);
+  outline-offset: 2px;
+}
+.mm-table.po-figures tfoot th[scope='row'],
+.po-figures tfoot td {
+  font-weight: 700;
+  text-align: right;
+  background: var(--v3-bg);
+}
+.mm-table.po-figures tfoot th[scope='row'] {
+  text-align: left;
+}
+.po-bad {
+  font-weight: 700;
+  color: #991b1b;
+}
+.po-warn {
+  font-weight: 700;
+  color: #92400e;
 }

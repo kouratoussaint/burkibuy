@@ -28,7 +28,14 @@ class ConsoleOverview {
   ];
 }
 
-typedef ConsoleHeader = ({String? name, List<String> roles, int? returnsOpen, int? reportsOpen, int? badgesPending});
+typedef ConsoleHeader = ({
+  String? name,
+  List<String> roles,
+  int? returnsOpen,
+  int? reportsOpen,
+  int? badgesPending,
+  int? payoutsPending,
+});
 
 class ConsoleRepository {
   ConsoleRepository(this._client);
@@ -55,6 +62,7 @@ class ConsoleRepository {
         returnsOpen: (j['returns_open'] as num?)?.toInt(),
         reportsOpen: (j['reports_open'] as num?)?.toInt(),
         badgesPending: (j['badges_pending'] as num?)?.toInt(),
+        payoutsPending: (j['payouts_pending'] as num?)?.toInt(),
       );
     } catch (e) {
       throw mapCatalogError(e);

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../shops/admin/admin_market_settings_page.dart';
 import '../../shops/admin/admin_seller_delivery_page.dart';
+import '../../shops/admin/admin_seller_money_page.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -112,6 +113,13 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Qui livre, délais, commandes sans réponse',
                         key: const ValueKey('settings-seller-delivery'),
                         () => context.push(AdminSellerDeliveryPage.route),
+                      ),
+                      entry(
+                        Icons.account_balance_wallet_outlined,
+                        'Argent des vendeurs',
+                        'Versements, sommes dues, blocage',
+                        key: const ValueKey('settings-seller-money'),
+                        () => context.push(AdminSellerMoneyPage.route),
                       ),
                       if (perms.contains('catalog.manage'))
                         entry(

@@ -192,6 +192,39 @@ export function MarketSettingsTab() {
         </div>
 
         <div className="mm-tile">
+          <h2>Argent des vendeurs</h2>
+          <SettingRow label="Montant minimum d’un versement">
+            <UnitInput label="Montant minimum d’un versement" unit="F" value={form.payoutMin} onChange={(v) => set({ payoutMin: v })} />
+          </SettingRow>
+          <SettingRow label="Versé en" hint="Au plus, après la demande">
+            <UnitInput label="Versé en" unit="h" value={form.payoutHours} onChange={(v) => set({ payoutHours: v })} />
+          </SettingRow>
+          <SettingRow label="Pièce d’identité au premier versement">
+            <Toggle
+              label="Pièce d’identité au premier versement"
+              checked={form.payoutIdentity}
+              onChange={(v) => set({ payoutIdentity: v })}
+            />
+          </SettingRow>
+          <SettingRow label="Argent disponible">
+            <b>Après le délai de retour</b>
+          </SettingRow>
+          <h3>Sommes dues à BurkiBuy</h3>
+          <SettingRow label="Limite avant blocage">
+            <UnitInput label="Limite avant blocage" unit="F" value={form.debtLimit} onChange={(v) => set({ debtLimit: v })} />
+          </SettingRow>
+          <SettingRow label="Prévenir le vendeur à" hint="De la limite">
+            <UnitInput label="Prévenir le vendeur à" unit="%" value={form.debtWarn} onChange={(v) => set({ debtWarn: v })} />
+          </SettingRow>
+          <SettingRow label="Bloquer automatiquement" hint="Articles cachés, plus de nouvelles commandes ; celles en cours continuent">
+            <Toggle label="Bloquer automatiquement" checked={form.debtBlock} onChange={(v) => set({ debtBlock: v })} />
+          </SettingRow>
+          <SettingRow label="Rouvrir dès le paiement vérifié">
+            <Toggle label="Rouvrir dès le paiement vérifié" checked={form.debtReopen} onChange={(v) => set({ debtReopen: v })} />
+          </SettingRow>
+        </div>
+
+        <div className="mm-tile">
           <h2>Articles des vendeurs</h2>
           <SettingRow label="Articles par boutique" hint="0 = sans limite ; les articles archivés ne comptent pas">
             <UnitInput label="Articles par boutique" value={form.maxProducts} onChange={(v) => set({ maxProducts: v })} />

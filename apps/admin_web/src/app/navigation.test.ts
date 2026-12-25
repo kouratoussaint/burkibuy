@@ -15,7 +15,14 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
     const labels = visibleNavItems(
       new Set(['orders.read', 'pricing.read', 'payments.record', 'customers.read', 'stats.read', 'stats.finance']),
     ).map((i) => i.label)
-    expect(labels).toEqual(['Tableau de bord', 'Statistiques', 'Commandes', 'Paiements', 'Clients'])
+    expect(labels).toEqual([
+      'Tableau de bord',
+      'Statistiques',
+      'Chiffres par boutique',
+      'Commandes',
+      'Paiements',
+      'Clients',
+    ])
     expect(visibleNavItems(new Set(['deliveries.manage'])).map((i) => i.label)).toEqual(['Livraisons'])
   })
 
@@ -40,6 +47,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
   it('place de marché : chaque droit ouvre sa page (B20)', () => {
     expect(visibleNavItems(new Set(['shops.read'])).map((i) => i.label)).toEqual(['Vendeurs', 'Signalements'])
     expect(visibleNavItems(new Set(['shops.verify'])).map((i) => i.label)).toEqual(['Demandes de badge'])
+    expect(visibleNavItems(new Set(['shops.payouts'])).map((i) => i.label)).toEqual(['Versements', 'Chiffres par boutique'])
   })
 
   it('groupe le menu par métier, dans l’ordre de la maquette', () => {

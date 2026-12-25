@@ -57,6 +57,8 @@ const shop: Shop = {
   own_rate: null,
   carrier: null,
   suspended_reason: null,
+  debt_blocked: false,
+  debt_fcfa: 0,
   products_online: 1,
   open_reports: 0,
 }
@@ -229,6 +231,13 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       remindHours: '2',
       alertHours: '6',
       autoCancel: false,
+      payoutMin: '5000',
+      payoutHours: '24',
+      payoutIdentity: true,
+      debtLimit: '10000',
+      debtWarn: '80',
+      debtBlock: true,
+      debtReopen: true,
       blockedWords: [],
       rate: '',
     })
@@ -239,6 +248,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.change(screen.getByLabelText('Commission générale'), { target: { value: '7,5' } })
     fireEvent.change(screen.getByLabelText('Ajouter une ville'), { target: { value: 'Koudougou' } })
     fireEvent.click(screen.getByLabelText('Annuler automatiquement'))
+    fireEvent.change(screen.getByLabelText('Limite avant blocage'), { target: { value: '15000' } })
+    fireEvent.click(screen.getByLabelText('Bloquer automatiquement'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
     await waitFor(() =>
       expect(api.saveMarketSettings).toHaveBeenCalledWith(
@@ -247,6 +258,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
           blockedWords: ['tabac'],
           cityCarriers: [{ city: 'Koudougou', carrier: 'platform' }],
           autoCancel: true,
+          debtLimit: '15000',
+          debtBlock: false,
         }),
       ),
     )

@@ -7,7 +7,7 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
-import '../../orders/presentation/order_parts.dart' show waitingFor;
+import '../../orders/presentation/order_parts.dart' show AmountLine, mmF, waitingFor;
 import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
 import '../shops.dart';
 import 'badge_page.dart';
@@ -15,7 +15,10 @@ import 'my_products_page.dart';
 import 'public_shop_page.dart';
 import 'shop_form_page.dart';
 import '../admin/market_widgets.dart' show MarketCount;
+import '../seller_money.dart';
 import '../seller_orders.dart';
+import 'money_widgets.dart';
+import 'seller_money_page.dart';
 import 'seller_orders_page.dart';
 import 'shop_widgets.dart';
 
@@ -38,7 +41,8 @@ class MyShopPage extends ConsumerWidget {
           onRefresh: () async {
             ref
               ..invalidate(myShopProductsProvider)
-              ..invalidate(sellerOrdersProvider);
+              ..invalidate(sellerOrdersProvider)
+              ..invalidate(sellerMoneyProvider);
             await ref.refresh(myShopProvider.future).then((_) {}, onError: (_) {});
           },
           child: _Body(shop: s),
@@ -73,6 +77,7 @@ class _Body extends ConsumerWidget {
     final low = products?.count('low_stock') ?? 0;
     final published = (products?.count('published') ?? 0) > 0;
     final orders = ref.watch(sellerOrdersProvider).value ?? const SellerOrders();
+    final money = ref.watch(sellerMoneyProvider).value;
     final toConfirm = orders.count(SellerTab.toConfirm);
     final toPrepare = orders.count(SellerTab.toPrepare);
     final toDeliver = orders.count(SellerTab.toDeliver);
@@ -146,7 +151,7 @@ class _Body extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   MmStatusPill(
-                    label: shop.suspended ? 'Suspendue' : 'Ouverte',
+                    label: shop.debtBlocked ? 'Bloquée' : (shop.suspended ? 'Suspendue' : 'Ouverte'),
                     kind: shop.suspended ? MmPillKind.bad : MmPillKind.ok,
                   ),
                 ],
@@ -173,7 +178,8 @@ class _Body extends ConsumerWidget {
           gap,
           _ToConfirm(count: toConfirm, oldest: orders.oldestAt, onTap: () => openOrders(SellerTab.toConfirm)),
         ],
-        if (shop.suspended) ...[
+        if (shop.debtBlocked) ...[gap, _Blocked(shop: shop, money: money)],
+        if (shop.suspended && !shop.debtBlocked) ...[
           gap,
           MmBanner(
             kind: MmBannerKind.error,
@@ -242,6 +248,17 @@ class _Body extends ConsumerWidget {
                   label: 'Commandes',
                   badge: toConfirm,
                   onTap: () => openOrders(SellerTab.toConfirm),
+                ),
+                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
+                _Link(
+                  key: const ValueKey('my-money'),
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'Mon argent',
+                  value: money == null ? null : mmF(money.debtFcfa > 0 ? -money.debtFcfa : money.availableFcfa),
+                  onTap: () async {
+                    await context.push(SellerMoneyPage.route);
+                    ref.invalidate(sellerMoneyProvider);
+                  },
                 ),
                 const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
                 _Link(
@@ -445,4 +462,63 @@ class _ToConfirm extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Boutique bloquée par la somme due (maquette V3-M-BoutiqueBloquee).
+class _Blocked extends StatelessWidget {
+  const _Blocked({required this.shop, required this.money});
+
+  final MyShop shop;
+  final SellerMoney? money;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = money;
+    return Column(
+      key: const ValueKey('debt-blocked'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: MmColors.tile,
+            borderRadius: BorderRadius.circular(MmRadius.tile),
+            border: Border.all(color: const Color(0xFFFCA5A5), width: 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Text(
+                m == null || m.debtFcfa == 0 ? 'Boutique bloquée' : 'Réglez ${mmF(m.debtFcfa)} pour rouvrir',
+                style: TextStyle(
+                  fontFamily: MmFonts.heading,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: MmPillKind.bad.foreground,
+                ),
+              ),
+              const Text(
+                'Vos articles sont cachés et vous ne recevez plus de commandes. Terminez celles en cours normalement.',
+              ),
+              if (m != null) ...[
+                AmountLine('Somme due', m.debtFcfa),
+                if (m.debtLimitFcfa > 0) AmountLine('Limite', m.debtLimitFcfa),
+              ],
+            ],
+          ),
+        ),
+        if (m != null && m.debtFcfa > 0) ...[
+          SettleTile(money: m, shopId: shop.id),
+          ShopNote(
+            icon: Icons.check,
+            text: m.autoReopen
+                ? 'Votre boutique rouvre toute seule dès que BurkiBuy a vérifié le paiement.'
+                : 'BurkiBuy rouvre votre boutique après avoir vérifié le paiement.',
+          ),
+        ],
+      ],
+    );
+  }
 }
