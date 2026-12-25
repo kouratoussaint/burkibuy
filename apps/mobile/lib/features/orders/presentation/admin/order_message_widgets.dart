@@ -146,7 +146,7 @@ class _StepMessageSheetState extends State<StepMessageSheet> {
                   Text(
                     widget.statusLabel.toUpperCase(),
                     style: const TextStyle(
-                      color: MmColors.primary,
+                      color: MmColors.iconTint,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: .6,
@@ -179,7 +179,7 @@ class _StepMessageSheetState extends State<StepMessageSheet> {
                     key: const ValueKey('step-confirm'),
                     style: FilledButton.styleFrom(
                       backgroundColor: MmColors.primary,
-                      foregroundColor: MmColors.ink,
+                      foregroundColor: MmColors.onPrimary,
                       minimumSize: const Size.fromHeight(48),
                       shape: const StadiumBorder(),
                     ),
@@ -334,7 +334,7 @@ class OrderProofsCard extends ConsumerWidget {
                       key: ValueKey('order-validate-${p.id}'),
                       style: FilledButton.styleFrom(
                         backgroundColor: MmColors.success,
-                        foregroundColor: MmColors.ink,
+                        foregroundColor: MmColors.onPrimary,
                         minimumSize: const Size.fromHeight(46),
                         shape: const StadiumBorder(),
                       ),

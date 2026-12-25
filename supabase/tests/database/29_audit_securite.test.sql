@@ -50,8 +50,8 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
            where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('authenticated', p.oid, 'execute')
              and p.prosrc !~ '(has_permission|auth\.uid\(\)|is_staff|private\.(require_(shop|permission)|can_edit_product|can_manage_stock)\()'),
-  array['delivery_quote', 'email_unsubscribe', 'log_search', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
-  'Fonctions sans contrôle : seulement des lectures publiques (frais de livraison, notes, avis, meilleures ventes) et le désabonnement par jeton');
+  array['delivery_quote', 'email_unsubscribe', 'log_search', 'marketplace_info', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
+  'Fonctions sans contrôle : seulement des lectures publiques (frais de livraison, notes, avis, meilleures ventes, options de la place de marché) et le désabonnement par jeton');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname ~ '^(admin_|set_|record_|void_|transition_|seed_)'
              and has_function_privilege('anon', p.oid, 'execute')), 0,

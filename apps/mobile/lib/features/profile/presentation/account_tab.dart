@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/contact.dart' show developedBy;
 import '../../../core/format/date_time.dart';
 import '../../../core/feedback/feedback.dart';
 import '../../../core/features.dart';
@@ -28,6 +29,7 @@ import '../../orders/presentation/order_detail_page.dart'
 import '../../personalization/presentation/my_creations_page.dart';
 import '../../returns/returns.dart';
 import '../../returns/returns_widgets.dart' show HelpCenterPage;
+import '../../shops/presentation/sell_card.dart';
 import 'credits_page.dart';
 import 'delete_account_page.dart';
 import 'profile_providers.dart';
@@ -107,9 +109,9 @@ class AccountTab extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // En-tête orange : identité, statut, réglages, compteurs.
+          // En-tête vert : identité, statut, réglages, compteurs.
           Container(
-            decoration: const BoxDecoration(gradient: LinearGradient(colors: [MmColors.primary, Color(0xFFFF9A3D)])),
+            color: MmColors.primary,
             padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(context).top + 12, 14, 18),
             child: Column(
               children: [
@@ -201,13 +203,14 @@ class AccountTab extends ConsumerWidget {
                               fontFamily: MmFonts.heading,
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
+                              color: MmColors.onPrimary,
                             ),
                           ),
                           Text(
                             profile?.whatsapp == null ? email : _phone(profile!.whatsapp!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
                           ),
                           if (kept >= loyalMin)
                             Container(
@@ -236,7 +239,7 @@ class AccountTab extends ConsumerWidget {
                     IconButton(
                       key: const ValueKey('account-settings'),
                       tooltip: 'Réglages',
-                      style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .6)),
+                      style: IconButton.styleFrom(backgroundColor: Colors.white),
                       icon: const Icon(Icons.settings_outlined, color: MmColors.ink),
                       onPressed: () => context.push(AccountSettingsPage.route),
                     ),
@@ -285,17 +288,18 @@ class AccountTab extends ConsumerWidget {
                 child: ListTile(
                   key: const ValueKey('account-staff'),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.primary),
+                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.iconTint),
                   title: const Text(
                     'Espace équipe',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
-                  subtitle: const Text('Console de la boutique', style: TextStyle(color: Color(0xFFD1D5DB))),
+                  subtitle: const Text('Console BurkiBuy', style: TextStyle(color: Color(0xFFD1D5DB))),
                   trailing: const Icon(Icons.chevron_right, color: Colors.white),
                   onTap: () => context.push(Routes.admin),
                 ),
               ),
             ),
+          const SellCard(),
           // Mes commandes par étape.
           _Card(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
@@ -667,6 +671,15 @@ class AccountSettingsPage extends ConsumerWidget {
                   onTap: () => context.push(DeleteAccountPage.route),
                 ),
               ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: Text(
+              developedBy,
+              key: ValueKey('developed-by'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
           ),
         ],

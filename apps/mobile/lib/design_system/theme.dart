@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.g.dart';
 
 /// Thème B « Dynamique & Moderne » (Design System V1 validé).
-/// Décision D2 : texte #111827 sur orange et sur vert, pour le contraste.
+/// Texte blanc sur les fonds verts pleins (demande du 25/12/2026), texte foncé sur les verts clairs.
 abstract final class MmTheme {
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -53,7 +53,7 @@ abstract final class MmTheme {
         activeTrackColor: MmColors.primary,
         inactiveTrackColor: MmColors.border,
         thumbColor: MmColors.primary,
-        overlayColor: Color(0x29FF7A00),
+        overlayColor: Color(0x29306E35),
         valueIndicatorColor: MmColors.ink,
       ),
       appBarTheme: const AppBarTheme(

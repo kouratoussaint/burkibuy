@@ -75,7 +75,7 @@ void main() {
     expect(sheet, contains('A &amp; &lt;B&gt;'));
     expect(sheet, contains('<c r="B2" s="2"><v>9000</v></c>'));
     expect(sheet, contains('<c r="B3" s="4"><v>9000</v></c>'), reason: 'total en gras, format monétaire');
-    expect(file('xl/styles.xml'), contains('FFFF7A00'));
+    expect(file('xl/styles.xml'), contains('FF306E35'));
   });
 
   test('reçu : lecture et reste à la date du reçu', () {

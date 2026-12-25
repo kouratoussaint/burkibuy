@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(36);
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
-update public.app_settings set value = '"https://fasosoft.com/projets/burkibuy/admin/"' where key = 'admin_email.console_url';
+update public.app_settings set value = '"https://burkibuy.com/app/"' where key = 'admin_email.console_url';
 update public.app_settings set value = '["equipe@test.bf"]' where key = 'admin_email.recipients';
 
 alter sequence public.order_number_seq restart with 1;
@@ -37,7 +37,7 @@ select throws_ok($$select public.client_email_settings()$$, '42501', 'Permission
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select throws_ok($$select public.client_email_save('{"enabled":true,"reply_to":"pas-une-adresse"}')$$, '22023',
   'Adresse « Répondre à » invalide.', 'adresse de réponse contrôlée');
-select lives_ok($$select public.client_email_save('{"enabled":true,"reply_to":"contact@fasosoft.com","attach_receipt":true,"daily_limit":300,"events":{"promo.announcement":false}}')$$,
+select lives_ok($$select public.client_email_save('{"enabled":true,"reply_to":"contact@burkibuy.com","attach_receipt":true,"daily_limit":300,"events":{"promo.announcement":false}}')$$,
   'envoi activé');
 select is((select string_agg(e ->> 'code', ',') from jsonb_array_elements(public.client_email_settings() -> 'events') e
            where not (e ->> 'enabled')::boolean), 'promo.announcement', 'annonces coupées par défaut, le reste activé');
@@ -56,7 +56,7 @@ select is((select jsonb_array_length(j -> 'items' -> 0 -> 'articles') from c), 1
 select is((select j -> 'items' -> 0 ->> 'link' from c), 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
   'bouton « Ouvrir l''application » : lien du Play Store');
 select is((select j -> 'items' -> 0 -> 'unsubscribe' from c), 'null'::jsonb, 'e-mail de commande : pas de lien de désabonnement');
-select is((select j ->> 'reply_to' from c), 'contact@fasosoft.com', 'adresse de réponse transmise');
+select is((select j ->> 'reply_to' from c), 'contact@burkibuy.com', 'adresse de réponse transmise');
 select lives_ok($$select public.client_email_done(jsonb_build_array(jsonb_build_object('id', (select (j -> 'items' -> 0 ->> 'id')::bigint from c), 'status', 'sent')))$$,
   'envoi enregistré');
 select is((public.mail_quota() ->> 'orders')::int || '/' || (public.mail_quota() ->> 'left'), '1/299', 'quota du jour : 1 envoyé, 299 restants');
@@ -91,7 +91,7 @@ select is((select string_agg(reason, ' | ' order by id) from private.client_emai
 update public.notification_preferences set email_promotions = true, email_orders = true where user_id = '00000000-0000-0000-0000-0000000000c1';
 select private.notify('00000000-0000-0000-0000-0000000000c1', 'alert.back_in_stock', '{"article":"T-shirt Burkina Fière"}', '{}');
 create temp table p as select public.client_email_claim('promotions') as j;
-select ok((select j -> 'items' -> 0 ->> 'unsubscribe' from p) ~ '^https://fasosoft.com/projets/burkibuy/admin/desabonnement\?t=[0-9a-f]{64}$',
+select ok((select j -> 'items' -> 0 ->> 'unsubscribe' from p) ~ '^https://burkibuy.com/app/desabonnement\?t=[0-9a-f]{64}$',
   'lien « Ne plus recevoir ces e-mails »');
 create temp table t as select (select token from private.email_tokens where user_id = '00000000-0000-0000-0000-0000000000c1') as token;
 grant select on t to anon;
@@ -112,7 +112,7 @@ create temp table r as select public.client_email_claim('orders') as j;
 select is((select i -> 'receipt' ->> 'amount_fcfa' from r, jsonb_array_elements(j -> 'items') i where i ->> 'event' = 'payment.received'),
   '3000', 'reçu PDF : données du reçu jointes');
 select is((select i ->> 'footer' from r, jsonb_array_elements(j -> 'items') i where i ->> 'event' = 'payment.received'),
-  'BurkiBuy · WhatsApp +22667402044', 'pied de page : ville absente retirée');
+  'BurkiBuy · WhatsApp +22665258201 · Ouagadougou', 'pied de page : coordonnées de BurkiBuy (B26)');
 
 -- 8. Modèles : balises contrôlées, aperçu, programme de fidélité en pause.
 set local role authenticated;

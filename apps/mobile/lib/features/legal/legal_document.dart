@@ -62,7 +62,8 @@ abstract final class LegalIds {
   static const terms = 'cgu';
   static const privacy = 'confidentialite';
   static const deletion = 'suppression-compte';
-  static const all = [terms, privacy, deletion];
+  static const sellers = 'vendeurs';
+  static const all = [terms, privacy, deletion, sellers];
 }
 
 typedef LegalLoader = Future<String> Function(String id);

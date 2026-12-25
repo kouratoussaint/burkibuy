@@ -1,7 +1,7 @@
 ---
 id: confidentialite
 title: Politique de confidentialité
-version: 2026-12-17
+version: 2026-12-25.2
 ---
 
 # Politique de confidentialité
@@ -10,14 +10,13 @@ Cette politique explique quelles données personnelles BurkiBuy collecte, pourqu
 
 ## 1. Responsable du traitement
 
-FasoSoft, qui édite et exploite BurkiBuy :
+BURKIBUY, qui édite et exploite l'application :
 
-- RCCM : BFBBD2018A1313 · IFU : 00110118X
-- Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
-- Adresse postale : 01 BP 1462 Bobo-Dioulasso 01
-- E-mail : contact@fasosoft.com
-- Téléphone et WhatsApp : +226 67 40 20 44
-- Site web : www.fasosoft.com
+- Nom légal : BURKIBUY
+- Adresse : Ouagadougou, Burkina Faso
+- E-mail : contact@burkibuy.com
+- Téléphone et WhatsApp : +226 65 25 82 01
+- Site web : burkibuy.com
 
 Le traitement est soumis à la loi n° 037-2026/ALP portant protection des personnes à l'égard du traitement des données à caractère personnel. Le contrôle en est assuré par l'Autorité de régulation de la communication et du traitement des données à caractère personnel (ARCOD).
 
@@ -98,7 +97,7 @@ Conformément à la loi n° 037-2026/ALP, vous disposez des droits suivants sur 
 Vous pouvez aussi retirer votre consentement lorsqu'un traitement repose sur lui.
 
 - Vous pouvez consulter et corriger la plupart de vos données directement dans l'application : Compte → Mes informations, Mes adresses.
-- Pour toute autre demande, écrivez à contact@fasosoft.com ou sur WhatsApp au +226 67 40 20 44. Nous pourrons vous demander de justifier de votre identité. Nous répondons au plus tard dans un délai d'un mois.
+- Pour toute autre demande, écrivez à contact@burkibuy.com ou sur WhatsApp au +226 65 25 82 01. Nous pourrons vous demander de justifier de votre identité. Nous répondons au plus tard dans un délai d'un mois.
 - Vous pouvez introduire une réclamation auprès de l'ARCOD.
 
 ## 8. Sécurité

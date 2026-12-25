@@ -23,15 +23,19 @@ const wrap = (node: ReactNode) => (
 )
 
 describe('Pages publiques des textes juridiques (lot 9.3, P2-D)', () => {
-  it('copies intégrées : confidentialité au 17/12/2026, CGU et suppression au 16/12/2026', () => {
-    expect(LEGAL_DOCS.confidentialite!.version).toBe('2026-12-17')
-    expect(LEGAL_DOCS.cgu!.version).toBe('2026-12-16')
+  it('copies intégrées au 25/12/2026, FasoSoft seulement comme développeur (B26)', () => {
+    expect(LEGAL_DOCS.confidentialite!.version).toBe('2026-12-25.2')
+    expect(LEGAL_DOCS.cgu!.version).toBe('2026-12-25.3')
+    const all = JSON.stringify(LEGAL_DOCS)
+    expect(all.match(/fasosoft/gi)).toEqual(['FasoSoft'])
+    expect(all).toContain('contact@burkibuy.com')
   })
 
   it('montre la copie intégrée puis le texte publié en base', async () => {
     render(wrap(<LegalPage id="confidentialite" />))
     expect(screen.getByRole('heading', { level: 1, name: 'Politique de confidentialité' })).toBeTruthy()
     expect(screen.getByText(/ARCOD\)/)).toBeTruthy()
+    expect(screen.getByText(/Développé par FasoSoft/).textContent).toContain('Ouagadougou · +226 65 25 82 01')
     expect(await screen.findByText('Version du 17/12/2026 (2)')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Nouveau' })).toBeTruthy()
     expect(screen.getAllByRole('table').length).toBe(1)

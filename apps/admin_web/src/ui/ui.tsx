@@ -44,7 +44,14 @@ export function Avatar({ name, size = 36, tint }: { name: string | null | undefi
   return (
     <span
       className="v3-avatar"
-      style={{ width: size, height: size, background: bg, fontSize: Math.round(size * 0.38) }}
+      style={{
+        width: size,
+        height: size,
+        background: bg,
+        fontSize: Math.round(size * 0.38),
+        // Teinte imposée : le vert BurkiBuy, texte blanc.
+        ...(tint ? { color: 'var(--mm-color-on-primary)' } : null),
+      }}
       aria-hidden="true"
     >
       {initialsOf(name)}

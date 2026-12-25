@@ -161,107 +161,117 @@ class OrderHeroV3 extends StatelessWidget {
     return Container(
       color: MmColors.primary,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              chip(staffStatusLabel(o.status), Icons.inventory_2_outlined, MmColors.ink, Colors.white),
-              chip(
-                o.fulfillment.label,
-                o.fulfillment == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.storefront_outlined,
-                Colors.white,
-                MmColors.ink,
-              ),
-              Text(createdLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Total', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        '${mmAmount(o.totalFcfa)} F',
-                        style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 30, fontWeight: FontWeight.w700),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: MmColors.onPrimary),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                chip(staffStatusLabel(o.status), Icons.inventory_2_outlined, MmColors.ink, Colors.white),
+                chip(
+                  o.fulfillment.label,
+                  o.fulfillment == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.storefront_outlined,
+                  Colors.white,
+                  MmColors.ink,
+                ),
+                Text(createdLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Total', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${mmAmount(o.totalFcfa)} F',
+                          style: const TextStyle(
+                            fontFamily: MmFonts.heading,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('Payé ${mmAmount(paid)} F', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(
+                      rest <= 0 ? 'Soldée' : 'Reste ${mmAmount(rest)} F',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 8,
+                color: MmColors.onPrimary,
+                backgroundColor: const Color(0x4DFFFFFF),
+                semanticsLabel: 'Montant payé',
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+            ),
+            if (current != null) ...[
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Payé ${mmAmount(paid)} F', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  Text(
-                    rest <= 0 ? 'Soldée' : 'Reste ${mmAmount(rest)} F',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
+                  for (var i = 0; i < steps.length; i++) ...[
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i < current ? Colors.white : (i == current ? MmColors.ink : Colors.transparent),
+                              border: Border.all(
+                                color: i <= current ? Colors.white : const Color(0x80FFFFFF),
+                                width: 2,
+                              ),
+                            ),
+                            child: i < current ? const Icon(Icons.check, size: 13, color: MmColors.ink) : null,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            steps[i],
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
+                              color: i <= current ? MmColors.onPrimary : const Color(0xCCFFFFFF),
+                            ),
+                          ),
+                          if (i <= current && timeOf(i) != null)
+                            Text(timeOf(i)!, style: const TextStyle(fontSize: 10, color: MmColors.onPrimary)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 8,
-              color: MmColors.ink,
-              backgroundColor: const Color(0x26111827),
-              semanticsLabel: 'Montant payé',
-            ),
-          ),
-          if (current != null) ...[
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < steps.length; i++) ...[
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i < current ? Colors.white : (i == current ? MmColors.ink : Colors.transparent),
-                            border: Border.all(color: i <= current ? Colors.white : const Color(0x80FFFFFF), width: 2),
-                          ),
-                          child: i < current ? const Icon(Icons.check, size: 13, color: MmColors.ink) : null,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          steps[i],
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
-                            color: i <= current ? MmColors.ink : const Color(0x99111827),
-                          ),
-                        ),
-                        if (i <= current && timeOf(i) != null)
-                          Text(timeOf(i)!, style: const TextStyle(fontSize: 10, color: MmColors.ink)),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
           ],
-        ],
+        ),
       ),
     );
   }

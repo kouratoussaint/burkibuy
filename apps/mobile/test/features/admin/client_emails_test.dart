@@ -16,7 +16,7 @@ class _Templates extends Mock implements EmailTemplateRepository {}
 
 ClientEmailSettings _settings() => ClientEmailSettings.fromJson({
   'enabled': false,
-  'sender': 'notifications@fasosoft.com',
+  'sender': 'notifications@burkibuy.com',
   'reply_to': null,
   'attach_receipt': true,
   'daily_limit': 300,
@@ -81,13 +81,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('cmail-event-promo.announcement')));
     await tester.pump();
-    await tester.enterText(find.byKey(const ValueKey('cmail-reply')), 'contact@fasosoft.com');
+    await tester.enterText(find.byKey(const ValueKey('cmail-reply')), 'contact@burkibuy.com');
     await tester.tap(find.byKey(const ValueKey('cmail-save')));
     await tester.pumpAndSettle();
     verify(
       () => repo.save(
         enabled: true,
-        replyTo: 'contact@fasosoft.com',
+        replyTo: 'contact@burkibuy.com',
         attachReceipt: true,
         dailyLimit: 300,
         events: {'order.received': true, 'payment.received': true, 'promo.announcement': true},

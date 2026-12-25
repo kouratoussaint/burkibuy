@@ -539,7 +539,7 @@ export async function statsReportPdf(
       head: [headers.map(t)],
       body: body.map((row) => row.map((v) => t(String(v)))),
       styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.8, textColor: INK },
-      headStyles: { fillColor: ORANGE, textColor: INK, fontStyle: 'bold' },
+      headStyles: { fillColor: ORANGE, textColor: [255, 255, 255], fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [249, 250, 251] },
       columnStyles: Object.fromEntries(right.map((i) => [i, { halign: 'right' as const }])),
       margin: { left: M, right: M, bottom: 16 },

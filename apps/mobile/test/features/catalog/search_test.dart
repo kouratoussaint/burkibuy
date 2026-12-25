@@ -107,7 +107,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Retour sous 7 jours'), findsOneWidget);
-    expect(find.text('Livré en 24 à 48 h'), findsOneWidget);
+    expect(find.text('Livré en 6 à 24 h'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel(RegExp('Soldes')));
     expect(opened.single.linkKind, 'promo');
     expect(const HomeBanner(id: 'x', title: 'x', active: false).isLive(DateTime.now()), isFalse);

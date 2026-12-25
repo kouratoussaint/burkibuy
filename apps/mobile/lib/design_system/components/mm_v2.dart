@@ -230,7 +230,7 @@ enum MmPillKind {
   bad(Color(0xFFFEE2E2), Color(0xFF991B1B)),
   info(Color(0xFFDBEAFE), Color(0xFF1E40AF)),
   mute(Color(0xFFF3F4F6), Color(0xFF374151)),
-  orange(MmColors.iconTint, Color(0xFF9A3412));
+  orange(MmColors.iconTint, Color(0xFF1F4D25));
 
   const MmPillKind(this.background, this.foreground);
   final Color background;

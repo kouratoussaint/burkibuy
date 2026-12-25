@@ -49,7 +49,7 @@ class OrderEtaBanner extends StatelessWidget {
         ? 'Le livreur vous appelle à l\'approche. Gardez votre téléphone à portée de main.'
         : order.deliveryDate != null
         ? 'Date fixée par la boutique, avant 18:00.'
-        : 'Délai habituel pour votre ville : ${order.leadHours ?? 48} h après la confirmation.';
+        : 'Délai habituel pour votre ville : ${order.leadHours ?? 24} h après la confirmation.';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(14)),
@@ -277,7 +277,7 @@ class CourierCard extends ConsumerWidget {
             IconButton.filled(
               tooltip: 'Écrire à $firstName sur WhatsApp',
               style: IconButton.styleFrom(backgroundColor: MmColors.success),
-              icon: const Icon(Icons.chat, color: MmColors.ink),
+              icon: const Icon(Icons.chat, color: MmColors.onPrimary),
               onPressed: () => _open(context, ref, Uri.parse('https://wa.me/$digits')),
             ),
           ],

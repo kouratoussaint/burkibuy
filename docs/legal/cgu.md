@@ -1,7 +1,7 @@
 ---
 id: cgu
 title: Conditions générales d'utilisation et de vente
-version: 2026-12-16
+version: 2026-12-25.3
 ---
 
 # Conditions générales d'utilisation et de vente
@@ -10,20 +10,19 @@ Bienvenue sur BurkiBuy. Ces conditions encadrent l'utilisation de l'application 
 
 ## 1. Qui sommes-nous
 
-L'application et la boutique BurkiBuy sont éditées et exploitées par FasoSoft.
+L'application et la boutique BurkiBuy sont éditées et exploitées par BURKIBUY. Elles ont été développées par FasoSoft.
 
-- RCCM : BFBBD2018A1313 · IFU : 00110118X
-- Siège : Belle-ville, Bobo-Dioulasso, Burkina Faso
-- Adresse postale : 01 BP 1462 Bobo-Dioulasso 01
-- E-mail : contact@fasosoft.com
-- Téléphone et WhatsApp : +226 67 40 20 44
-- Site web : www.fasosoft.com
+- Nom légal : BURKIBUY
+- Adresse : Ouagadougou, Burkina Faso
+- E-mail : contact@burkibuy.com
+- Téléphone et WhatsApp : +226 65 25 82 01
+- Site web : burkibuy.com
 
-Dans ces conditions, « nous », « la boutique » ou « BurkiBuy » désignent FasoSoft ; « vous » désigne la personne qui utilise l'application.
+Dans ces conditions, « nous » ou « la boutique » désignent BurkiBuy ; « vous » désigne la personne qui utilise l'application.
 
 ## 2. Ce que propose BurkiBuy
 
-BurkiBuy est une boutique en ligne de vêtements et d'accessoires. BurkiBuy est le seul vendeur des articles proposés. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
+BurkiBuy est une place de marché en ligne. Les articles sont vendus par BurkiBuy ou par des vendeurs, particuliers ou entreprises, qui y ont ouvert leur boutique ; la boutique qui vend est indiquée sur la fiche de l'article. BurkiBuy encaisse les paiements par mobile money et reste votre interlocuteur pour toute question. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
 
 Les fonctions de création personnalisée, lorsqu'elles seront proposées, feront l'objet de conditions complémentaires.
 
@@ -58,7 +57,7 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 
 ## 7. Livraison et retrait
 
-- **Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 24 heures à Bobo-Dioulasso, 48 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi.
+- **Livraison** : dans les villes proposées par l'application, à l'adresse que vous indiquez. Délais indicatifs à compter de la confirmation de la commande : 6 heures à Ouagadougou, 24 heures dans les autres villes. La date estimée s'affiche sur la fiche de l'article et dans le suivi. Pendant la livraison, le prénom du livreur et un bouton pour l'appeler ou lui écrire sur WhatsApp s'affichent dans le suivi.
 - **Retrait** : au lieu indiqué dans l'application, quand la commande est « Prête au retrait ».
 - Les délais sont indicatifs. En cas d'absence ou si vous êtes injoignable, la livraison peut être reprogrammée. Après plusieurs tentatives sans succès, la commande peut être annulée.
 - Vérifiez vos articles à la réception et signalez immédiatement tout problème visible au livreur ou à la boutique.
@@ -79,7 +78,7 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 - **Article défectueux ou non conforme** : échange ou remboursement au choix, frais de retour et de nouvel envoi à la charge de la boutique.
 - **Échange de taille** : gratuit si l'article est rapporté à la boutique ; en cas de livraison, les frais du nouvel envoi sont à votre charge.
 - **Remboursement** : par le moyen de paiement utilisé (espèces, Orange Money ou Moov Money), dans les 7 jours suivant la réception et le contrôle de l'article retourné.
-- **Réclamation** : la boutique répond à toute demande dans les 48 heures ouvrées. Contact : WhatsApp au +226 67 40 20 44 ou contact@fasosoft.com, avec votre numéro de commande.
+- **Réclamation** : la boutique répond à toute demande dans les 48 heures ouvrées. Contact : WhatsApp au +226 65 25 82 01 ou contact@burkibuy.com, avec votre numéro de commande.
 
 ## 10. Avis clients
 

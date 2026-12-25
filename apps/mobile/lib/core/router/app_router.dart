@@ -5,6 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/shops/presentation/badge_page.dart';
+import '../../features/shops/presentation/my_products_page.dart';
+import '../../features/shops/presentation/my_shop_page.dart';
+import '../../features/shops/presentation/public_shop_page.dart';
+import '../../features/shops/presentation/report_page.dart';
+import '../../features/shops/presentation/shop_form_page.dart';
 import '../../features/legal/legal_page.dart';
 import '../feedback/feedback.dart';
 import '../../design_system/components/mm_motion.dart';
@@ -93,7 +99,7 @@ abstract final class Routes {
   static const public = {splash, onboarding, signUp, verifyEmail, signIn, forgotPassword};
 
   /// Écrans fermés à un visiteur sans session.
-  static const needsSession = ['/admin', '/profil', '/commande', '/notifications'];
+  static const needsSession = ['/admin', '/profil', '/commande', '/notifications', '/ma-boutique', '/signaler'];
 
   /// Retrouver une commande passée sans compte (numéro + WhatsApp).
   static const findOrder = '/retrouver-commande';
@@ -224,6 +230,30 @@ final routerProvider = Provider<GoRouter>((ref) {
           animate: ProviderScope.containerOf(context, listen: false).read(feedbackPrefsProvider).animations,
           child: ProductPage(productId: state.pathParameters['id']!, templateId: state.uri.queryParameters['modele']),
         ),
+      ),
+      GoRoute(path: ShopFormPage.route, builder: (_, _) => const ShopFormPage()),
+      GoRoute(path: MyShopPage.route, builder: (_, _) => const MyShopPage()),
+      GoRoute(path: ShopSettingsPage.route, builder: (_, _) => const ShopSettingsPage()),
+      GoRoute(path: BadgePage.route, builder: (_, _) => const BadgePage()),
+      GoRoute(
+        path: MyProductsPage.route,
+        builder: (_, state) => MyProductsPage(filter: state.uri.queryParameters['filtre'] ?? 'all'),
+      ),
+      GoRoute(
+        path: AdminProductEditorPage.sellerRoute,
+        builder: (_, state) => AdminProductEditorPage(
+          productId: state.pathParameters['id'] == 'nouveau' ? null : state.pathParameters['id'],
+          seller: true,
+        ),
+      ),
+      GoRoute(
+        path: PublicShopPage.route,
+        builder: (_, state) => PublicShopPage(shopId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: ReportPage.route,
+        builder: (_, state) =>
+            ReportPage(shopId: state.pathParameters['id']!, productId: state.uri.queryParameters['article']),
       ),
       GoRoute(path: FavoritesPage.route, builder: (_, _) => const FavoritesPage()),
       GoRoute(path: CreditsPage.route, builder: (_, _) => const CreditsPage()),

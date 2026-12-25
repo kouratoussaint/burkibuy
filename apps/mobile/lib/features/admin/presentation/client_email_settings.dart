@@ -136,7 +136,7 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
               key: const ValueKey('cmail-reply'),
               controller: _replyTo,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Répondre à (facultatif)', hintText: 'contact@fasosoft.com'),
+              decoration: const InputDecoration(labelText: 'Répondre à (facultatif)', hintText: 'contact@burkibuy.com'),
             ),
           ],
         ),

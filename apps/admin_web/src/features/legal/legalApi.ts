@@ -5,7 +5,7 @@ import { LEGAL_DOCS, type LegalDoc } from './legalDocs'
 import { parseLegal } from './legalMarkdown'
 
 /** Textes juridiques modifiables (P2-D, D104). Lecture publique du texte publié ; console : « Paramètres ». */
-export const LEGAL_IDS = ['cgu', 'confidentialite', 'suppression-compte'] as const
+export const LEGAL_IDS = ['cgu', 'confidentialite', 'suppression-compte', 'vendeurs'] as const
 export type LegalId = (typeof LEGAL_IDS)[number]
 
 const publishedSchema = z.object({ id: z.string(), title: z.string(), version: z.string(), body: z.string() })

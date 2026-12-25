@@ -194,6 +194,7 @@ export function receiptShopLines(shop: {
   name: string
   whatsapp?: string | null
   phone?: string | null
+  email?: string | null
   address?: string | null
   city?: string | null
   rccm?: string | null
@@ -202,6 +203,7 @@ export function receiptShopLines(shop: {
   const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ')
   return [
     join(shop.name, shop.phone && `Tél. ${shop.phone}`, shop.whatsapp && `WhatsApp ${shop.whatsapp}`),
+    join(shop.email),
     join(shop.address, shop.city),
     join(shop.rccm && `RCCM ${shop.rccm}`, shop.ifu && `IFU ${shop.ifu}`),
   ].filter((l) => l !== '')

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import logoUrl from '../../assets/brand/logo.png'
+import { useShopContact } from '../../lib/shopContact'
 import { getPublishedLegal } from './legalApi'
 import { LEGAL_DOCS, LEGAL_PATHS } from './legalDocs'
 import { legalDate, type LegalBlock } from './legalMarkdown'
@@ -17,6 +18,7 @@ function rich(text: string): ReactNode {
 export function LegalPage({ id }: { id: keyof typeof LEGAL_PATHS }) {
   const q = useQuery({ queryKey: ['legal_public', id], queryFn: () => getPublishedLegal(id), staleTime: 300_000 })
   const doc = q.data ?? LEGAL_DOCS[id]!
+  const contact = useShopContact()
   return (
     <div className="mm-legal">
       <header className="mm-legal__header">
@@ -25,6 +27,7 @@ export function LegalPage({ id }: { id: keyof typeof LEGAL_PATHS }) {
           <Link to={LEGAL_PATHS.cgu}>Conditions</Link>
           <Link to={LEGAL_PATHS.confidentialite}>Confidentialité</Link>
           <Link to={LEGAL_PATHS['suppression-compte']}>Suppression de compte</Link>
+          <Link to={LEGAL_PATHS.vendeurs}>Vendeurs</Link>
         </nav>
       </header>
       <main className="mm-tile mm-legal__body">
@@ -32,7 +35,11 @@ export function LegalPage({ id }: { id: keyof typeof LEGAL_PATHS }) {
         <p className="mm-muted">Version du {legalDate(doc.version)}</p>
         <LegalBlocks blocks={doc.blocks} />
       </main>
-      <footer className="mm-legal__footer mm-muted">FasoSoft · contact@fasosoft.com · WhatsApp +226 67 40 20 44</footer>
+      <footer className="mm-legal__footer mm-muted">
+        {[contact.name, contact.place, contact.phone, contact.email].filter(Boolean).join(' · ')}
+        <br />
+        Développé par FasoSoft
+      </footer>
     </div>
   )
 }

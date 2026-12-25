@@ -1,7 +1,7 @@
 ---
 id: suppression-compte
 title: Suppression de compte
-version: 2026-12-16
+version: 2026-12-25
 ---
 
 # Suppression de votre compte BurkiBuy
@@ -20,8 +20,8 @@ La suppression est immédiate et définitive.
 
 Écrivez-nous depuis l'adresse e-mail ou le numéro WhatsApp de votre compte, avec pour objet « Suppression de compte » :
 
-- E-mail : contact@fasosoft.com
-- WhatsApp : +226 67 40 20 44
+- E-mail : contact@burkibuy.com
+- WhatsApp : +226 65 25 82 01
 
 Nous pourrons vous demander de confirmer votre identité. La suppression est faite au plus tard dans un délai d'un mois, et nous vous le confirmons.
 

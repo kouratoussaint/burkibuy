@@ -184,7 +184,7 @@ final deliveryLeadProvider = FutureProvider<({Map<String, int> byCity, int fallb
   try {
     return await ref.watch(shopRepositoryProvider).deliveryLeadHours();
   } catch (_) {
-    return (byCity: const <String, int>{'Bobo-Dioulasso': 24}, fallback: 48);
+    return (byCity: const <String, int>{'Ouagadougou': 6}, fallback: 24);
   }
 });
 

@@ -25,7 +25,7 @@ class ShopDisplay {
   static const defaultGuarantees = [
     (icon: 'cash', text: 'Paiement à la livraison', enabled: true),
     (icon: 'return', text: 'Retour sous {jours_retour} jours', enabled: true),
-    (icon: 'truck', text: 'Livré en 24 à 48 h', enabled: true),
+    (icon: 'truck', text: 'Livré en 6 à 24 h', enabled: true),
   ];
   static const defaultReassurance = [
     (

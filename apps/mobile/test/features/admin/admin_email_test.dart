@@ -46,15 +46,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Envoi pas encore activé'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('mail-recipients')), 'patron@fasosoft.com');
-    await tester.enterText(find.byKey(const ValueKey('mail-sender')), 'notifications@fasosoft.com');
+    await tester.enterText(find.byKey(const ValueKey('mail-recipients')), 'patron@burkibuy.com');
+    await tester.enterText(find.byKey(const ValueKey('mail-sender')), 'notifications@burkibuy.com');
     await tester.tap(find.byKey(const ValueKey('mail-event-order.status')));
     await tester.tap(find.byKey(const ValueKey('mail-save')));
     await tester.pumpAndSettle();
     verify(
       () => repo.save(
-        recipients: ['patron@fasosoft.com'],
-        sender: 'notifications@fasosoft.com',
+        recipients: ['patron@burkibuy.com'],
+        sender: 'notifications@burkibuy.com',
         events: {'order.new': true, 'order.status': false},
       ),
     ).called(1);

@@ -27,8 +27,8 @@ class ShopSettings {
     required this.digits,
     required this.cities,
     this.display = const ShopDisplay(),
-    this.leadHours = const {'Bobo-Dioulasso': 24},
-    this.defaultLeadHours = 48,
+    this.leadHours = const {'Ouagadougou': 6},
+    this.defaultLeadHours = 24,
     this.quickMessages = const [],
     this.sizes = const ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'],
     this.palette = const [],
@@ -64,7 +64,7 @@ class ShopSettings {
         for (final e in (v['delivery.lead_hours'] as Map? ?? const {}).entries)
           e.key as String: (e.value as num).toInt(),
       },
-      defaultLeadHours: (v['delivery.default_lead_hours'] as num? ?? 48).toInt(),
+      defaultLeadHours: (v['delivery.default_lead_hours'] as num? ?? 24).toInt(),
       quickMessages: (v['orders.quick_messages'] as List?)?.whereType<String>().toList() ?? const [],
       sizes:
           (v['catalog.sizes'] as List?)?.whereType<String>().toList() ??
@@ -153,6 +153,7 @@ class ShopIdentity {
     this.address = '',
     this.city = '',
     this.phone = '',
+    this.email = '',
     this.rccm = '',
     this.ifu = '',
     this.receiptFooter = '',
@@ -164,6 +165,7 @@ class ShopIdentity {
     address: j['address'] as String? ?? '',
     city: j['city'] as String? ?? '',
     phone: j['phone'] as String? ?? '',
+    email: j['email'] as String? ?? '',
     rccm: j['rccm'] as String? ?? '',
     ifu: j['ifu'] as String? ?? '',
     receiptFooter: j['receipt_footer'] as String? ?? '',
@@ -174,6 +176,7 @@ class ShopIdentity {
   final String address;
   final String city;
   final String phone;
+  final String email;
   final String rccm;
   final String ifu;
   final String receiptFooter;
@@ -186,6 +189,7 @@ class ShopIdentity {
       'address': v(address),
       'city': v(city),
       'phone': v(phone),
+      'email': v(email),
       'rccm': v(rccm),
       'ifu': v(ifu),
       'receipt_footer': v(receiptFooter),

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -20,15 +21,26 @@ void main() {
     expect(MmColors.ink, const Color(0xFF111827));
     expect(MmColors.background, const Color(0xFFF9FAFB));
     expect(MmColors.border, const Color(0xFFE5E7EB));
-    expect(MmColors.success, const Color(0xFF10B981));
+    expect(MmColors.success, const Color(0xFF047857));
   });
 
-  test('D2 : texte sur orange au niveau WCAG AA (≥ 4,5:1)', () {
+  test('Texte blanc sur le vert de la marque, niveau WCAG AA (≥ 4,5:1)', () {
+    expect(MmColors.onPrimary, const Color(0xFFFFFFFF));
     expect(contrast(MmColors.onPrimary, MmColors.primary), greaterThanOrEqualTo(4.5));
   });
 
-  test('D2 : texte sur vert au niveau WCAG AA (≥ 4,5:1)', () {
+  test('Texte blanc sur le vert de validation, niveau WCAG AA (≥ 4,5:1)', () {
+    expect(MmColors.onSuccess, const Color(0xFFFFFFFF));
     expect(contrast(MmColors.onSuccess, MmColors.success), greaterThanOrEqualTo(4.5));
+  });
+
+  test('Aucun bouton vert plein avec un texte noir (25/12/2026)', () {
+    final dark = RegExp(r'backgroundColor: MmColors\.(primary|success),\s*foregroundColor: MmColors\.ink\b');
+    final bad = [
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart') && dark.hasMatch(f.readAsStringSync())) f.path,
+    ];
+    expect(bad, isEmpty);
   });
 
   test('Texte principal sur fond au niveau WCAG AAA (≥ 7:1)', () {

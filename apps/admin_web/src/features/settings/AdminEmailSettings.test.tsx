@@ -43,14 +43,14 @@ describe('E-mails à l’administrateur', () => {
   it('réglages enregistrés : adresses, expéditeur, action décochée', async () => {
     renderTab()
     expect(await screen.findByText(/Envoi pas encore activé/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText(/Destinataires/), { target: { value: 'patron@fasosoft.com' } })
-    fireEvent.change(screen.getByLabelText(/Adresse d’expédition/), { target: { value: 'notifications@fasosoft.com' } })
+    fireEvent.change(screen.getByLabelText(/Destinataires/), { target: { value: 'patron@burkibuy.com' } })
+    fireEvent.change(screen.getByLabelText(/Adresse d’expédition/), { target: { value: 'notifications@burkibuy.com' } })
     fireEvent.click(screen.getByLabelText('Changement d’étape d’une commande'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les e-mails' }))
     await waitFor(() =>
       expect(api.saveAdminEmail).toHaveBeenCalledWith({
-        recipients: 'patron@fasosoft.com',
-        sender: 'notifications@fasosoft.com',
+        recipients: 'patron@burkibuy.com',
+        sender: 'notifications@burkibuy.com',
         events: { 'order.new': true, 'order.status': false },
       }),
     )

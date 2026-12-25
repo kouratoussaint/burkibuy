@@ -70,6 +70,7 @@ export interface ShopIdentity {
   address: string
   city: string
   phone: string
+  email: string
   rccm: string
   ifu: string
   receiptFooter: string
@@ -128,8 +129,8 @@ export async function getSettings(): Promise<ShopSettings> {
     limitToStock: v['orders.limit_qty_to_stock'] !== false,
     maxQty: typeof v['orders.max_qty_per_item'] === 'number' ? String(v['orders.max_qty_per_item']) : '0',
     lowStockNote: v['product.low_stock_note'] !== false,
-    leadHours: Object.entries(rec(v['delivery.lead_hours'])).map(([city, h]) => ({ city, hours: num(h, 48) })),
-    defaultLeadHours: num(v['delivery.default_lead_hours'], 48),
+    leadHours: Object.entries(rec(v['delivery.lead_hours'])).map(([city, h]) => ({ city, hours: num(h, 24) })),
+    defaultLeadHours: num(v['delivery.default_lead_hours'], 24),
     returnsEnabled: v['returns.enabled'] !== false,
     returnDays: num(v['returns.window_days'], 7),
     returnConditions: str(v['returns.conditions']),
@@ -170,6 +171,7 @@ function identity(i: Record<string, unknown>): ShopIdentity {
     address: str(i['address']),
     city: str(i['city']),
     phone: str(i['phone']),
+    email: str(i['email']),
     rccm: str(i['rccm']),
     ifu: str(i['ifu']),
     receiptFooter: str(i['receipt_footer']),
@@ -289,6 +291,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
         address: clean(s.identity.address),
         city: clean(s.identity.city),
         phone: clean(s.identity.phone),
+        email: clean(s.identity.email),
         rccm: clean(s.identity.rccm),
         ifu: clean(s.identity.ifu),
         receipt_footer: clean(s.identity.receiptFooter),

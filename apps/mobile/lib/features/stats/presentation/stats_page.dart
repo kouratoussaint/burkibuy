@@ -858,33 +858,36 @@ class _SalesView extends ConsumerWidget {
             margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(16)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Montant encaissé', style: TextStyle(fontWeight: FontWeight.w600)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    fcfaOr(c.cashedFcfa),
-                    style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 30, fontWeight: FontWeight.w700),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: MmColors.onPrimary),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Montant encaissé', style: TextStyle(fontWeight: FontWeight.w600)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      fcfaOr(c.cashedFcfa),
+                      style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 30, fontWeight: FontWeight.w700),
+                    ),
                   ),
-                ),
-                Text(
-                  '${trend(c.cashedFcfa, p.cashedFcfa)?.text ?? '—'} · ${pct(c.cashedFcfa, c.orderedFcfa)} % des ${fcfaOr(c.orderedFcfa)} commandés',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: c.orderedFcfa > 0 ? (c.cashedFcfa / c.orderedFcfa).clamp(0, 1).toDouble() : 0,
-                    minHeight: 6,
-                    color: MmColors.ink,
-                    backgroundColor: Colors.white.withValues(alpha: .45),
+                  Text(
+                    '${trend(c.cashedFcfa, p.cashedFcfa)?.text ?? '—'} · ${pct(c.cashedFcfa, c.orderedFcfa)} % des ${fcfaOr(c.orderedFcfa)} commandés',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: c.orderedFcfa > 0 ? (c.cashedFcfa / c.orderedFcfa).clamp(0, 1).toDouble() : 0,
+                      minHeight: 6,
+                      color: MmColors.onPrimary,
+                      backgroundColor: Colors.white.withValues(alpha: .3),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         _KpiGrid([

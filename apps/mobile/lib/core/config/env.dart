@@ -15,7 +15,7 @@ abstract final class Env {
 
   /// Version des CGU et de la politique de confidentialité de l'APK (la plus récente de docs/legal, vérifié par un
   /// test) : repli si la version publiée en base (legal.terms_version, P2-D) ne peut pas être lue.
-  static const termsVersion = '2026-12-17';
+  static const termsVersion = '2026-12-25.3';
 
   /// APK de test uniquement (`--dart-define=SHOW_ERROR_DETAILS=true`) : ajoute le code
   /// technique sous les messages d'erreur pour le diagnostic. Jamais en production.

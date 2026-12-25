@@ -24,9 +24,10 @@ const _icons = {
   LegalIds.terms: Icons.gavel_outlined,
   LegalIds.privacy: Icons.privacy_tip_outlined,
   LegalIds.deletion: Icons.person_remove_outlined,
+  LegalIds.sellers: Icons.storefront_outlined,
 };
 
-/// Console › Textes juridiques (P2-D, C12, D104) : les trois textes, leur version et un brouillon éventuel.
+/// Console › Textes juridiques (P2-D, C12, D104) : les textes, leur version et un brouillon éventuel.
 class AdminLegalPage extends ConsumerWidget {
   const AdminLegalPage({super.key});
 

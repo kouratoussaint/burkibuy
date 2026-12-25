@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
-update public.app_settings set value = '["patron@fasosoft.com"]' where key = 'admin_email.recipients';
+update public.app_settings set value = '["patron@burkibuy.com"]' where key = 'admin_email.recipients';
 
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'gerant@test.bf'),

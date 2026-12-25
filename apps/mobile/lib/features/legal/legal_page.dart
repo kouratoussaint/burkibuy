@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/config/contact.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/components/mm_tile.dart';
 import '../../design_system/tokens.g.dart';
@@ -76,6 +77,7 @@ class LegalDocumentView extends StatelessWidget {
               child: Icon(switch (doc.id) {
                 LegalIds.privacy => Icons.privacy_tip_outlined,
                 LegalIds.deletion => Icons.person_remove_outlined,
+                LegalIds.sellers => Icons.storefront_outlined,
                 _ => Icons.gavel_outlined,
               }, color: MmColors.ink),
             ),
@@ -129,17 +131,19 @@ class LegalDocumentView extends StatelessWidget {
 }
 
 /// Compte → « Conditions et confidentialité ».
-class LegalIndexPage extends StatelessWidget {
+class LegalIndexPage extends ConsumerWidget {
   const LegalIndexPage({super.key});
 
   static const route = '/legal';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contact = ref.watch(shopContactProvider).value ?? const ShopContact();
     const docs = [
       (LegalIds.terms, 'Conditions générales d’utilisation et de vente', Icons.gavel_outlined),
       (LegalIds.privacy, 'Politique de confidentialité', Icons.privacy_tip_outlined),
       (LegalIds.deletion, 'Suppression de compte', Icons.person_remove_outlined),
+      (LegalIds.sellers, 'Conditions des vendeurs', Icons.storefront_outlined),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Conditions et confidentialité')),
@@ -159,8 +163,11 @@ class LegalIndexPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: MmSpace.s3),
-          const Text(
-            'Une question sur vos données ? contact@fasosoft.com · WhatsApp +226 67 40 20 44',
+          Text(
+            [
+              'Une question sur vos données ?',
+              [contact.email, contact.phone].where((s) => s.isNotEmpty).join(' · '),
+            ].join('\n'),
             textAlign: TextAlign.center,
           ),
         ],

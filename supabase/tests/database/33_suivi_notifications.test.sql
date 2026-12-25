@@ -29,14 +29,14 @@ update public.app_settings set value = '{"Bobo-Dioulasso": 1000}' where key = 'd
 -- Réglages génériques
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
-select is((public.admin_get_settings() -> 'delivery.lead_hours'), '{"Bobo-Dioulasso": 24}'::jsonb, 'Délai Bobo : 24 h');
-select is((public.admin_get_settings() -> 'delivery.default_lead_hours'), '48'::jsonb, 'Autres villes : 48 h');
+select is((public.admin_get_settings() -> 'delivery.lead_hours'), '{"Ouagadougou": 6}'::jsonb, 'Délai Ouagadougou : 6 h');
+select is((public.admin_get_settings() -> 'delivery.default_lead_hours'), '24'::jsonb, 'Autres villes : 24 h');
 select lives_ok($$select public.admin_update_settings('{"delivery.lead_hours": {"Bobo-Dioulasso": 24, "Banfora": 36}, "orders.pickup_place": "Boutique Belle-ville"}')$$,
   'Réglage générique et réglage historique dans le même envoi');
 select throws_ok($$select public.admin_update_settings('{"delivery.default_lead_hours": -2}')$$, '22023', NULL, 'Délai négatif refusé');
 reset role;
 select is(private.delivery_lead_hours('banfora'), 36, 'Délai par ville, sans tenir compte des majuscules');
-select is(private.delivery_lead_hours('Koudougou'), 48, 'Ville sans réglage : délai par défaut');
+select is(private.delivery_lead_hours('Koudougou'), 24, 'Ville sans réglage : délai par défaut');
 
 -- Commande du client
 set local role authenticated;
