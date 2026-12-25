@@ -25,6 +25,10 @@ import '../../../personalization/presentation/creation_thumbnail.dart';
 import '../../../personalization/presentation/editor/design_editor_page.dart';
 import '../../../personalization/presentation/templates_providers.dart';
 import '../../domain/shop_models.dart';
+import '../../../shops/presentation/public_shop_page.dart';
+import '../../../shops/presentation/report_page.dart';
+import '../../../shops/presentation/shop_widgets.dart';
+import '../../../shops/shops.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_rich_text.dart';
@@ -381,6 +385,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ],
               ),
           ]),
+          if (template == null && product.seller != null) _SellerRow(product: product),
           if (widget.templateId != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 12, 0),
@@ -634,6 +639,53 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           else
             MmButton(label: 'Commander', icon: Icons.arrow_forward, onPressed: canAct ? order : null),
         ],
+      ),
+    );
+  }
+}
+
+/// « Vendu par Awa Mode » : ouvre la boutique ; un article de vendeur peut être signalé.
+class _SellerRow extends ConsumerWidget {
+  const _SellerRow({required this.product});
+
+  final ShopProduct product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = product.seller!;
+    final mine = ref.watch(myShopProvider).value?.id == s.id;
+    final reports = ref.watch(marketplaceInfoProvider).value?.reportsEnabled ?? true;
+    return Padding(
+      padding: const EdgeInsets.only(top: MmSpace.s2),
+      child: Material(
+        color: MmColors.tile,
+        child: ListTile(
+          key: const ValueKey('product-seller'),
+          leading: ShopLogo(name: s.name, path: s.logoPath, size: 40),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  'Vendu par ${s.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
+                ),
+              ),
+              if (s.verified) ...[const SizedBox(width: 6), const VerifiedMark(label: false)],
+            ],
+          ),
+          subtitle: Text(s.city, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+          trailing: s.isPlatform || mine || !reports
+              ? const Icon(Icons.chevron_right, color: MmColors.inkMuted)
+              : TextButton(
+                  key: const ValueKey('report-product'),
+                  style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
+                  onPressed: () => openReport(context, ref, s.id, productId: product.id),
+                  child: const Text('Signaler'),
+                ),
+          onTap: () => context.push(PublicShopPage.routeFor(s.id)),
+        ),
       ),
     );
   }

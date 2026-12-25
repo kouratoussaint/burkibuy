@@ -1,7 +1,7 @@
 ---
 id: cgu
 title: Conditions générales d'utilisation et de vente
-version: 2026-12-25
+version: 2026-12-25.2
 ---
 
 # Conditions générales d'utilisation et de vente
@@ -21,7 +21,7 @@ Dans ces conditions, « nous » ou « la boutique » désignent BurkiBuy ; « vo
 
 ## 2. Ce que propose BurkiBuy
 
-BurkiBuy est une boutique en ligne de vêtements et d'accessoires. BurkiBuy est le seul vendeur des articles proposés. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
+BurkiBuy est une place de marché en ligne. Les articles sont vendus par BurkiBuy ou par des vendeurs, particuliers ou entreprises, qui y ont ouvert leur boutique ; la boutique qui vend est indiquée sur la fiche de l'article. BurkiBuy encaisse les paiements par mobile money et reste votre interlocuteur pour toute question. L'application permet de consulter le catalogue, de commander, de choisir la livraison ou le retrait, de suivre ses commandes, de payer à la réception et de donner son avis sur les articles reçus.
 
 Les fonctions de création personnalisée, lorsqu'elles seront proposées, feront l'objet de conditions complémentaires.
 

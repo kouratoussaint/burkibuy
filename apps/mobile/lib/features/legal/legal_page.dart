@@ -77,6 +77,7 @@ class LegalDocumentView extends StatelessWidget {
               child: Icon(switch (doc.id) {
                 LegalIds.privacy => Icons.privacy_tip_outlined,
                 LegalIds.deletion => Icons.person_remove_outlined,
+                LegalIds.sellers => Icons.storefront_outlined,
                 _ => Icons.gavel_outlined,
               }, color: MmColors.ink),
             ),
@@ -142,6 +143,7 @@ class LegalIndexPage extends ConsumerWidget {
       (LegalIds.terms, 'Conditions générales d’utilisation et de vente', Icons.gavel_outlined),
       (LegalIds.privacy, 'Politique de confidentialité', Icons.privacy_tip_outlined),
       (LegalIds.deletion, 'Suppression de compte', Icons.person_remove_outlined),
+      (LegalIds.sellers, 'Conditions des vendeurs', Icons.storefront_outlined),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Conditions et confidentialité')),

@@ -7,6 +7,9 @@ import '../domain/catalog_helpers.dart';
 
 const catalogBucket = 'catalog-public';
 
+/// Boutique de BurkiBuy (identifiant fixe, migration 20261225090000).
+const platformShopId = '00000000-0000-4000-8000-000000000001';
+
 class CatalogFailure implements Exception {
   const CatalogFailure(this.message);
   final String message;
@@ -20,6 +23,8 @@ CatalogFailure mapCatalogError(Object e) {
   if (e is PostgrestException) {
     // Compte suspendu (lot 8.4) : le message du serveur s'adresse directement au client.
     if (e.code == '42501' && e.message.startsWith('Votre compte est suspendu')) return CatalogFailure(e.message);
+    // Règles métier de nos fonctions : message en français écrit pour la personne.
+    if (e.code == '22023' || e.code == 'P0002') return CatalogFailure(e.message);
     return CatalogFailure(switch (e.code) {
       '42501' => 'Vous n\'avez pas la permission d\'effectuer cette action.',
       '23505' => 'Cette valeur existe déjà (adresse web, SKU ou combinaison taille et couleur).',
@@ -383,7 +388,9 @@ class CatalogRepository {
           'id, slug, name, status, category_id, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, '
           'categories(name), product_media(path, position), product_variants(size, color_name, archived_at), '
           'product_stock(on_hand, reserved)',
-        );
+        )
+        // Articles de BurkiBuy ; ceux des vendeurs se voient depuis leur boutique.
+        .eq('shop_id', platformShopId);
     if (status != null) query = query.eq('status', status.name);
     if (search.trim().isNotEmpty) {
       query = query.textSearch('search', search.trim(), type: TextSearchType.websearch, config: 'french');
@@ -447,11 +454,13 @@ class CatalogRepository {
     required Map<String, int> sizePrices,
     int stock = 0,
     int threshold = 0,
+    String? shopId,
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'create_product_full',
       params: {
-        'p_product': p.toRow(),
+        // Vendeur : sa boutique ; l'adresse web est alors choisie par le serveur.
+        'p_product': shopId == null ? p.toRow() : ({...p.toRow(), 'shop_id': shopId}..remove('slug')),
         'p_colors': [for (final c in colors) c.toJson()],
         'p_sizes': sizes,
         'p_size_prices': sizePrices,
@@ -469,6 +478,17 @@ class CatalogRepository {
   Future<void> updateProduct(String id, Map<String, dynamic> patch) => _guard(() async {
     await _client.from('products').update(patch).eq('id', id);
   });
+
+  /// Article d'un vendeur : passe par la fonction qui contrôle sa boutique (nom, description, catégorie, prix, état).
+  Future<void> saveShopProduct(String id, ProductDetail p, {PublicationStatus? status}) => _guard(() async {
+    final changes = p.toRow()
+      ..removeWhere((k, _) => const {'slug', 'product_kind', 'position'}.contains(k))
+      ..addAll({'status': ?status?.name});
+    await _client.rpc<dynamic>('save_shop_product', params: {'p_product_id': id, 'p_changes': changes});
+  });
+
+  Future<void> deleteShopProduct(String id) =>
+      _guard(() => _client.rpc<dynamic>('delete_shop_product', params: {'p_product_id': id}));
 
   Future<void> setProductStatus(String id, PublicationStatus status) => updateProduct(id, {'status': status.name});
 
