@@ -37,8 +37,8 @@ class NotificationBell extends ConsumerWidget {
       tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread non lue${unread > 1 ? 's' : ''}',
       icon: Badge(
         isLabelVisible: unread > 0,
-        backgroundColor: MmColors.primary,
-        textColor: MmColors.onPrimary,
+        backgroundColor: MmColors.brandYellow,
+        textColor: MmColors.ink,
         label: Text(unread > 99 ? '99+' : '$unread'),
         child: const Icon(Icons.notifications_none, color: MmColors.ink),
       ),

@@ -42,6 +42,8 @@ abstract final class MmColors {
   static const Color disabled = Color(0xFF9CA3AF);
   /// Barre latérale de l'admin Web
   static const Color navDark = Color(0xFF111827);
+  /// Jaune de mise en valeur : texte et icônes sur le vert BurkiBuy ou sur fond foncé (contraste AA), jamais sur blanc (B31)
+  static const Color highlight = Color(0xFFFFE15A);
   /// Rouge du logo : prix promotionnel et remise (contraste AA sur blanc)
   static const Color discount = Color(0xFFCA0B0B);
   /// Texte vert lisible : livraison, encaissé (v2, contraste AA sur blanc)

@@ -1,7 +1,7 @@
 -- Équipe de BurkiBuy : invitation par e-mail et droits par rôle (B20).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
   ('00000000-0000-0000-0000-0000000000a2', 'gerant@test.bf', now()),
@@ -24,6 +24,7 @@ select throws_ok($$select * from public.team_invitations$$, '42501', NULL, 'Invi
 select pg_temp.as_user('a2');
 select throws_ok($$select public.admin_save_role(null, 'Modérateur')$$, '42501', NULL, 'Sans « rôles » : pas de création');
 select ok(not (public.admin_roles() ->> 'can_edit')::boolean, 'Gérant(e) : lecture des rôles');
+select is((public.admin_roles() ->> 'invitation_days')::int, 7, 'Durée d''une invitation montrée');
 select pg_temp.as_user('a1');
 select is(public.admin_save_role(null, 'Modérateur', 'Signalements'), 'moderateur', 'Nouveau rôle');
 select throws_ok($$select public.admin_save_role(null, 'modérateur')$$, '22023', NULL, 'Nom de rôle unique');

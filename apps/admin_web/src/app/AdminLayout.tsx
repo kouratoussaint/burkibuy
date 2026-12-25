@@ -154,7 +154,7 @@ export function AdminLayout() {
           <span className="v3-brand__name">
             Console
             <br />
-            <b>Boutique</b>
+            <b>BurkiBuy</b>
           </span>
         </div>
         <nav className="v3-nav">

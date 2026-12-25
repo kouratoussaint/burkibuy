@@ -369,8 +369,8 @@ class _ModuleTile extends StatelessWidget {
                 Badge(
                   isLabelVisible: (badge ?? 0) > 0,
                   label: Text('${badge ?? 0}'),
-                  backgroundColor: MmColors.primary,
-                  textColor: MmColors.onPrimary,
+                  backgroundColor: MmColors.brandYellow,
+                  textColor: MmColors.ink,
                   child: Container(
                     width: 48,
                     height: 48,

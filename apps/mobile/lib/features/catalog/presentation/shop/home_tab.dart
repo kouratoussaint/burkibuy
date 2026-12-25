@@ -417,7 +417,7 @@ class _FlashBannerState extends State<FlashBanner> {
                       Text(
                         'VENTES FLASH',
                         style: text.labelMedium?.copyWith(
-                          color: MmColors.onPrimary,
+                          color: MmColors.highlight,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1,
                         ),
@@ -460,7 +460,7 @@ class _FlashBannerState extends State<FlashBanner> {
                     ],
                   ),
                 ),
-                const Icon(Icons.local_fire_department_outlined, size: 56, color: MmColors.onPrimary),
+                const Icon(Icons.local_fire_department_outlined, size: 56, color: MmColors.highlight),
               ],
             ),
           ),

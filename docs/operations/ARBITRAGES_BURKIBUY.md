@@ -52,6 +52,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B28 | Conditions des vendeurs | Texte public « Conditions des vendeurs », écrit à partir des décisions B5 à B19, accepté à l'ouverture d'une boutique et modifiable dans Textes juridiques. Les CGU disent maintenant que BurkiBuy réunit plusieurs vendeurs | Oui (texte approuvé le 25/12/2026 à 11:15) |
 | B29 | Commission visible | Le taux général est montré avant l'ouverture d'une boutique, et le taux appliqué dans Réglages de la boutique. Tant qu'il n'est pas réglé, aucun chiffre n'est affiché | Oui |
 | B30 | Réglages de départ | Commission générale 5 % ; livraison 6 h à Ouagadougou et 24 h ailleurs (remplace D34) ; Orange Money 65 25 82 01 et Moov Money 53 82 61 61 au nom de BurkiBuy ; nom légal BURKIBUY ; le 65 25 82 01 est aussi le WhatsApp ; conditions des vendeurs approuvées (réponses du 25/12/2026 à 11:15). Tout reste réglable dans Paramètres | Oui (avec accord) |
+| B31 | Jaune de mise en valeur | Demande du 25/12/2026 à 11:49. Texte et icônes à mettre en valeur en jaune `#FFE15A` (jeton `highlight`) sur le vert BurkiBuy ou sur fond foncé, jamais sur blanc ; le jaune du logo `#EDC307` sert de fond aux compteurs et aux étiquettes, avec un texte noir. Le reste du texte sur vert reste blanc (B27). Contrastes gardés par un test | Oui (avec accord) |
 
 ### Points ouverts
 
@@ -72,7 +73,7 @@ place. À partir de là, une migration ne se modifie plus : on en ajoute une nou
 | Lot | Contenu |
 | --- | --- |
 | V1-A Base des boutiques (25/12/2026) | `20261225090000_boutiques.sql`, test `76`. Ouverture libre, une boutique par compte, nom unique (« BurkiBuy » réservé) ; la boutique de BurkiBuy reçoit les articles existants. Badge : photos dans un stockage privé, lisibles quelques minutes après une ouverture inscrite au journal. Signalements, article retiré non republiable, boutique suspendue (articles hors ligne, remis en ligne à la réouverture). Commission : taux général non réglé au départ, taux propre par boutique, BurkiBuy sans commission. Fermeture (ou suppression du compte) : refusée s'il reste une commande en cours, pièces effacées. Droits `shops.read`, `shops.manage`, `shops.verify`, `shops.commission`, au départ chez l'Administrateur seul |
-| Équipe BurkiBuy, base (25/12/2026) | `20261225100000_equipe_burkibuy.sql`, test `77`. Invitation par e-mail (valable 7 jours, réglable), acceptée avec une adresse confirmée ; rôles créés, renommés, désactivés ; règle S1 gardée (on ne donne que des droits que l'on a). Écrans V1-W-Equipe et V1-W-Droits validés le 25/12/2026 à 03:12, à coder |
+| Équipe BurkiBuy, base (25/12/2026) | `20261225100000_equipe_burkibuy.sql`, test `77`. Invitation par e-mail (valable 7 jours, réglable), acceptée avec une adresse confirmée ; rôles créés, renommés, désactivés ; règle S1 gardée (on ne donne que des droits que l'on a). Écrans V1-W-Equipe et V1-W-Droits validés le 25/12/2026 à 03:12 |
 | V1-B Articles des vendeurs, base (25/12/2026) | `20261225110000_articles_vendeurs.sql`, test `78`. Le vendeur crée, publie, modifie, duplique, archive ses articles, tient son stock et ses photos, et rien d'autre. L'équipe ne modifie pas les articles des vendeurs (réglage pour l'autoriser), mais peut les retirer ; une promotion de BurkiBuy ne touche pas leurs prix |
 | V1-D Console Web (25/12/2026) | Menu « Place de marché » : Vendeurs, Signalements, Demandes de badge (maquettes validées le 25/12/2026 à 02:01). La fiche vendeur séparée de la maquette n'existe pas : l'aperçu contient tout et montre les articles en ligne. Paramètres › Place de marché (onglet ajouté sans maquette, composants existants) : ouverture des boutiques, badge, retrait, délai de retour le plus long, commission générale, articles par boutique, photos par article, mots refusés, intervention de l'équipe, signalements, lecture des pièces, durée d'une invitation. La liste Articles ne montre que ceux de BurkiBuy |
 
@@ -80,8 +81,17 @@ place. À partir de là, une migration ne se modifie plus : on en ajoute une nou
 boutique, Mes articles (même fiche que la console, limitée aux articles du vendeur), badge, boutique publique, signalement,
 « Vendu par… » sur la fiche article. La liste Articles de la console Android se limite à BurkiBuy.
 
-Reste à faire dans V1 : pages Vendeurs, Signalements, Badges et réglages de la place de marché dans la console Android
-(**maquettes à faire valider**, la console Web les a déjà), puis « Équipe et rôles ». Au lot des commandes : commandes par
+**Équipe et rôles livré le 25/12/2026** (Web, `20261225150000_equipe_ecrans.sql`) : membres et invitations, inviter, annuler,
+renvoyer, changer les rôles, sortir de l'équipe ; rôles créés, renommés, désactivés, et leurs droits. Les droits absents de la
+maquette (tarifs, notifications, exports, fabrication) sont montrés à part. La page ne liste plus les clients (page Clients).
+Dans l'application, une carte dans Mon compte permet d'accepter ou de refuser une invitation : ajoutée sans maquette, car la
+note de V1-W-Equipe la prévoit. **Aucun e-mail d'invitation ne part** tant que l'envoi d'e-mails n'est pas branché.
+
+Demande de fusion Dependabot n° 1 fusionnée le 25/12/2026 après contrôle complet sur le code à jour.
+
+Reste à faire dans V1 : place de marché dans la console Android, huit maquettes « V1-A-… » **à valider** (Plus, Vendeurs, fiche
+vendeur, Signalements, traiter, Demandes de badge, contrôler, réglages). La page Équipe de la console Android donne encore un
+rôle sans invitation : à aligner sur B20 dans le même lot. Au lot des commandes : commandes par
 vendeur, alertes de stock bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles). Le catalogue
 de l'application charge 500 articles au plus : à revoir avant cette limite.
 

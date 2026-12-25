@@ -34,6 +34,12 @@ void main() {
     expect(contrast(MmColors.onSuccess, MmColors.success), greaterThanOrEqualTo(4.5));
   });
 
+  test('Jaune de mise en valeur (B31) : lisible sur le vert et sur fond foncé, texte noir sur le jaune du logo', () {
+    expect(contrast(MmColors.highlight, MmColors.primary), greaterThanOrEqualTo(4.5));
+    expect(contrast(MmColors.highlight, MmColors.navDark), greaterThanOrEqualTo(4.5));
+    expect(contrast(MmColors.ink, MmColors.brandYellow), greaterThanOrEqualTo(4.5));
+  });
+
   test('Aucun bouton vert plein avec un texte noir (25/12/2026)', () {
     final dark = RegExp(r'backgroundColor: MmColors\.(primary|success),\s*foregroundColor: MmColors\.ink\b');
     final bad = [
