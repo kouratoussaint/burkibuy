@@ -89,7 +89,10 @@ export function AdminLayout() {
     const n = count(overview.data, k)
     if (n != null) counts[k] = n
   }
-  if (header.data?.returns_open != null) counts.returns_open = header.data.returns_open
+  for (const k of ['returns_open', 'reports_open', 'badges_pending'] as const) {
+    const n = header.data?.[k]
+    if (n != null) counts[k] = n
+  }
   const countsKey = JSON.stringify(counts)
   const [lastCounts, setLastCounts] = useState<{ key: string; values: typeof counts; up: ReadonlySet<string> }>({
     key: countsKey,
@@ -135,7 +138,7 @@ export function AdminLayout() {
   const current = navItemFor(location.pathname)
   const badgeValue = (badge: NavBadge | undefined): number | null => {
     if (!badge) return null
-    const n = badge === 'returns_open' ? (header.data?.returns_open ?? null) : count(overview.data, badge)
+    const n = counts[badge]
     return n && n > 0 ? n : null
   }
   const name = header.data?.name ?? session.user.email ?? ''

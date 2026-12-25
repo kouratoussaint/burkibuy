@@ -37,10 +37,15 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
     expect(allowedNavItems(perms).map((i) => i.path)).toContain('/donnees-test')
   })
 
+  it('place de marché : chaque droit ouvre sa page (B20)', () => {
+    expect(visibleNavItems(new Set(['shops.read'])).map((i) => i.label)).toEqual(['Vendeurs', 'Signalements'])
+    expect(visibleNavItems(new Set(['shops.verify'])).map((i) => i.label)).toEqual(['Demandes de badge'])
+  })
+
   it('groupe le menu par métier, dans l’ordre de la maquette', () => {
     const all = new Set(NAV_ITEMS.flatMap((i) => [...i.anyOf]))
     const groups = groupedNavItems(visibleNavItems(all)).map((g) => g.group)
-    expect(groups).toEqual(['Pilotage', 'Ventes', 'Catalogue', 'Boutique', 'Administration'])
+    expect(groups).toEqual(['Pilotage', 'Place de marché', 'Ventes', 'Catalogue', 'Boutique', 'Administration'])
   })
 
   it('retrouve l’entrée d’une page, y compris une sous-page', () => {

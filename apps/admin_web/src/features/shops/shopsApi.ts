@@ -1,0 +1,238 @@
+import { z } from 'zod'
+import { toFrench } from '../../lib/errors'
+import { supabase } from '../../lib/supabase'
+
+/** Place de marché (lot V1) : boutiques, signalements, badges et réglages. Droits contrôlés par la base. */
+async function rpc<T>(name: string, args: Record<string, unknown> | undefined, schema: z.ZodType<T>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, args)
+  if (error) throw new Error(toFrench(error))
+  return schema.parse(data)
+}
+async function run(name: string, args: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.rpc(name, args)
+  if (error) throw new Error(toFrench(error))
+}
+
+// --- Boutiques ----------------------------------------------------------------
+export const SHOP_FILTERS = ['all', 'open', 'badge_pending', 'suspended', 'closed'] as const
+export type ShopFilter = (typeof SHOP_FILTERS)[number]
+
+const shopSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  seller_type: z.enum(['individual', 'company']),
+  city: z.string(),
+  district: z.string().nullable(),
+  status: z.enum(['open', 'suspended', 'closed']),
+  is_platform: z.boolean(),
+  pickup_enabled: z.boolean(),
+  created_at: z.string(),
+  verified: z.boolean(),
+  badge_pending: z.boolean(),
+  owner_name: z.string().nullable(),
+  whatsapp: z.string().nullable(),
+  own_rate: z.number().nullable(),
+  suspended_reason: z.string().nullable(),
+  products_online: z.number(),
+  open_reports: z.number(),
+})
+export type Shop = z.infer<typeof shopSchema>
+const shopsSchema = z.object({
+  counts: z.record(z.enum(SHOP_FILTERS), z.number()),
+  general_rate: z.number().nullable(),
+  items: z.array(shopSchema),
+})
+export type ShopList = z.infer<typeof shopsSchema>
+
+export const SHOPS_PAGE_SIZE = 50
+export const fetchShops = (search: string, filter: ShopFilter, page: number) =>
+  rpc(
+    'admin_shops',
+    { p_search: search || null, p_filter: filter, p_limit: SHOPS_PAGE_SIZE, p_offset: page * SHOPS_PAGE_SIZE },
+    shopsSchema,
+  )
+export const setShopSuspended = (shopId: string, suspended: boolean, reason?: string) =>
+  run('admin_set_shop_suspended', { p_shop_id: shopId, p_suspended: suspended, p_reason: reason ?? null })
+export const setCommission = (rate: number | null, shopId: string | null) =>
+  run('admin_set_commission', { p_rate: rate, p_shop_id: shopId })
+
+/** « 7,5 » → 7.5 ; null si vide ; NaN si ce n'est pas un taux entre 0 et 100 avec deux décimales au plus. */
+export function parseRate(input: string): number | null {
+  const t = input.replace(/[\s%]/g, '').replace(',', '.')
+  if (t === '') return null
+  return /^\d{1,3}(\.\d{1,2})?$/.test(t) && Number(t) <= 100 ? Number(t) : Number.NaN
+}
+export const rateLabel = (rate: number) => `${String(rate).replace('.', ',')} %`
+
+/** Colonne « Commission » : taux propre, taux général (ou « à régler »), aucune pour BurkiBuy. */
+export function commissionLabel(shop: Pick<Shop, 'is_platform' | 'own_rate'>, general: number | null): string {
+  if (shop.is_platform) return 'Sans commission'
+  if (shop.own_rate != null) return `Taux propre, ${rateLabel(shop.own_rate)}`
+  return general == null ? 'Taux général, à régler' : `Taux général, ${rateLabel(general)}`
+}
+
+// --- Articles d'une boutique (en ligne) ---------------------------------------
+const shopProductSchema = z.object({ id: z.string(), name: z.string(), price_fcfa: z.number().nullable() })
+export type ShopProduct = z.infer<typeof shopProductSchema>
+export async function fetchShopProducts(shopId: string): Promise<ShopProduct[]> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, name, price_fcfa')
+    .eq('shop_id', shopId)
+    .eq('status', 'published')
+    .order('name')
+    .limit(200)
+  if (error) throw new Error(toFrench(error))
+  return z.array(shopProductSchema).parse(data ?? [])
+}
+export const withdrawProduct = (productId: string, reason: string) =>
+  run('admin_set_product_withdrawn', { p_product_id: productId, p_reason: reason })
+
+// --- Signalements -------------------------------------------------------------
+export const REPORT_REASONS = {
+  forbidden: 'Produit interdit',
+  counterfeit: 'Contrefaçon',
+  fraud: 'Arnaque',
+  offensive: 'Contenu choquant',
+  other: 'Autre',
+} as const
+const reportSchema = z.object({
+  id: z.string(),
+  reason: z.enum(['forbidden', 'counterfeit', 'fraud', 'offensive', 'other']),
+  details: z.string().nullable(),
+  status: z.enum(['open', 'dismissed', 'product_removed', 'shop_suspended']),
+  created_at: z.string(),
+  handled_at: z.string().nullable(),
+  shop_id: z.string(),
+  shop_name: z.string(),
+  shop_status: z.string(),
+  shop_verified: z.boolean(),
+  shop_is_platform: z.boolean(),
+  product_id: z.string().nullable(),
+  product_name: z.string().nullable(),
+  product_price: z.number().nullable(),
+  product_status: z.string().nullable(),
+  product_thumb: z.string().nullable(),
+})
+export type Report = z.infer<typeof reportSchema>
+export const fetchReports = (openOnly = true) =>
+  rpc('admin_shop_reports', { p_open_only: openOnly }, z.array(reportSchema))
+export type ReportAction = 'dismiss' | 'remove_product' | 'suspend_shop'
+export const handleReport = (id: string, action: ReportAction, reason: string | null) =>
+  run('admin_handle_report', { p_report_id: id, p_action: action, p_reason: reason })
+
+/** Un même article (ou une même boutique) signalé plusieurs fois : une seule ligne dans la file. */
+export interface ReportGroup {
+  key: string
+  first: Report
+  reports: Report[]
+}
+export function groupReports(reports: Report[]): ReportGroup[] {
+  const groups = new Map<string, ReportGroup>()
+  for (const r of reports) {
+    const key = r.product_id ?? `shop:${r.shop_id}`
+    const g = groups.get(key)
+    if (g) g.reports.push(r)
+    else groups.set(key, { key, first: r, reports: [r] })
+  }
+  return [...groups.values()]
+}
+
+// --- Demandes de badge --------------------------------------------------------
+export const DOCUMENT_LABELS = {
+  id_front: 'Pièce d’identité, recto',
+  id_back: 'Pièce d’identité, verso',
+  rccm: 'RCCM',
+  ifu: 'IFU',
+} as const
+const badgeSchema = z.object({
+  id: z.string(),
+  shop_id: z.string(),
+  shop_name: z.string(),
+  city: z.string(),
+  seller_type: z.enum(['individual', 'company']),
+  legal_name: z.string().nullable(),
+  rccm: z.string().nullable(),
+  ifu: z.string().nullable(),
+  created_at: z.string(),
+  owner_name: z.string().nullable(),
+  whatsapp: z.string().nullable(),
+  documents: z.array(z.object({ id: z.string(), kind: z.enum(['id_front', 'id_back', 'rccm', 'ifu']) })).nullable(),
+})
+export type BadgeRequest = z.infer<typeof badgeSchema>
+export const fetchBadgeRequests = () => rpc('admin_badge_requests', undefined, z.array(badgeSchema))
+export const decideBadge = (id: string, approve: boolean, reason?: string) =>
+  run('admin_decide_badge', { p_request_id: id, p_approve: approve, p_reason: reason ?? null })
+
+/** Inscrit l'ouverture au journal, puis donne un lien temporaire vers la pièce. */
+export async function openShopDocument(documentId: string): Promise<string> {
+  const path = await rpc('admin_open_shop_document', { p_document_id: documentId }, z.string())
+  const { data, error } = await supabase.storage.from('shop-documents').createSignedUrl(path, 300)
+  if (error || !data) throw new Error('Document indisponible. Réessayez.')
+  return data.signedUrl
+}
+
+// --- Réglages -----------------------------------------------------------------
+export interface MarketSettings {
+  openEnabled: boolean
+  badgeEnabled: boolean
+  pickupEnabled: boolean
+  reportsEnabled: boolean
+  staffEdits: boolean
+  returnDaysMax: string
+  reportsDailyMax: string
+  documentMinutes: string
+  maxProducts: string
+  maxPhotos: string
+  invitationDays: string
+  blockedWords: string[]
+  /** Taux général affiché ; vide tant qu'il n'est pas réglé. */
+  rate: string
+}
+const n = (v: unknown, d: number) => String(typeof v === 'number' ? v : d)
+
+export async function getMarketSettings(): Promise<MarketSettings> {
+  const v = await rpc('admin_get_settings', undefined, z.record(z.string(), z.unknown()))
+  const words = v['marketplace.blocked_words']
+  const rate = v['marketplace.commission_rate']
+  return {
+    openEnabled: v['marketplace.open_enabled'] !== false,
+    badgeEnabled: v['marketplace.badge_enabled'] !== false,
+    pickupEnabled: v['marketplace.pickup_enabled'] !== false,
+    reportsEnabled: v['marketplace.reports_enabled'] !== false,
+    staffEdits: v['marketplace.staff_edits_products'] === true,
+    returnDaysMax: n(v['marketplace.return_days_max'], 90),
+    reportsDailyMax: n(v['marketplace.reports_daily_max'], 10),
+    documentMinutes: n(v['marketplace.document_minutes'], 10),
+    maxProducts: n(v['marketplace.max_products'], 0),
+    maxPhotos: n(v['marketplace.max_photos'], 10),
+    invitationDays: n(v['team.invitation_days'], 7),
+    blockedWords: Array.isArray(words) ? words.filter((w): w is string => typeof w === 'string') : [],
+    rate: typeof rate === 'number' ? String(rate).replace('.', ',') : '',
+  }
+}
+
+function int(label: string, value: string, min: number, max: number): number {
+  const x = /^\d+$/.test(value.trim()) ? Number(value.trim()) : Number.NaN
+  if (!(x >= min && x <= max)) throw new Error(`${label} : un nombre entre ${min} et ${max}.`)
+  return x
+}
+
+export async function saveMarketSettings(s: MarketSettings): Promise<void> {
+  await run('admin_update_settings', {
+    p_values: {
+      'marketplace.open_enabled': s.openEnabled,
+      'marketplace.badge_enabled': s.badgeEnabled,
+      'marketplace.pickup_enabled': s.pickupEnabled,
+      'marketplace.reports_enabled': s.reportsEnabled,
+      'marketplace.staff_edits_products': s.staffEdits,
+      'marketplace.return_days_max': int('Délai de retour le plus long', s.returnDaysMax, 1, 365),
+      'marketplace.reports_daily_max': int('Signalements par jour', s.reportsDailyMax, 1, 100),
+      'marketplace.document_minutes': int('Lecture d’une pièce', s.documentMinutes, 1, 60),
+      'marketplace.max_products': int('Articles par boutique', s.maxProducts, 0, 100000),
+      'marketplace.max_photos': int('Photos par article', s.maxPhotos, 1, 50),
+      'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
+      'marketplace.blocked_words': [...new Set(s.blockedWords.map((w) => w.trim()).filter(Boolean))],
+    },
+  })
+}

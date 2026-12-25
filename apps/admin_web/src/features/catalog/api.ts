@@ -8,6 +8,8 @@ import type { MediaKind, PublicationStatus } from './helpers'
  * permission catalog.manage) : l'interface ne fait que refléter ce que le serveur autorise.
  */
 const BUCKET = 'catalog-public'
+/** Boutique de BurkiBuy (base, migration des boutiques). */
+export const PLATFORM_SHOP_ID = '00000000-0000-4000-8000-000000000001'
 const status = z.enum(['draft', 'published', 'archived'])
 
 function fail(error: { code?: string; message: string } | null): asserts error is null {
@@ -96,6 +98,8 @@ export async function listProducts(params: {
     .order('name')
     .order('position', { referencedTable: 'product_media' })
     .limit(1, { referencedTable: 'product_media' })
+    // Les articles des vendeurs ne se mêlent pas à ceux de BurkiBuy (V1-B).
+    .eq('shop_id', PLATFORM_SHOP_ID)
     .range(params.page * PRODUCTS_PAGE_SIZE, params.page * PRODUCTS_PAGE_SIZE + PRODUCTS_PAGE_SIZE - 1)
   if (params.status !== 'all') query = query.eq('status', params.status)
   if (params.search) query = query.textSearch('search', params.search, { type: 'websearch', config: 'french' })
@@ -159,7 +163,7 @@ export async function deleteDraftProduct(id: string): Promise<boolean> {
 
 /** Liste légère de tous les produits (sélecteurs), sans pagination. */
 export async function listProductOptions(): Promise<{ id: string; name: string; status: PublicationStatus }[]> {
-  const { data, error } = await supabase.from('products').select('id, name, status').order('name').limit(1000)
+  const { data, error } = await supabase.from('products').select('id, name, status').eq('shop_id', PLATFORM_SHOP_ID).order('name').limit(1000)
   fail(error)
   return z.array(z.object({ id: z.uuid(), name: z.string(), status })).parse(data ?? [])
 }
@@ -206,6 +210,7 @@ export async function listAllVariants(search: string): Promise<VariantWithProduc
   let query = supabase
     .from('product_variants')
     .select(`${VARIANT_COLUMNS}, products!inner(name, status)`)
+    .eq('products.shop_id', PLATFORM_SHOP_ID)
     .is('archived_at', null)
     .order('sku')
     .limit(200)

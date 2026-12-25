@@ -1,0 +1,184 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useSession } from '../../app/session-context'
+import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
+import { getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission } from './shopsApi'
+
+/** Paramètres › Place de marché (B21) : toutes les options des vendeurs, en un seul endroit. */
+export function MarketSettingsTab() {
+  const { permissions } = useSession()
+  const queryClient = useQueryClient()
+  const q = useQuery({ queryKey: ['market-settings'], queryFn: getMarketSettings })
+  const [draft, setDraft] = useState<MarketSettings | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [word, setWord] = useState('')
+  const form = draft ?? q.data ?? null
+  const canRate = permissions.has('shops.commission')
+  const save = useMutation({
+    mutationFn: async () => {
+      const f = form!
+      const rate = parseRate(f.rate)
+      const rateChanged = canRate && f.rate.trim() !== q.data?.rate
+      if (rateChanged && (rate === null || Number.isNaN(rate))) {
+        throw new Error('Commission générale : un taux entre 0 et 100, avec deux décimales au plus.')
+      }
+      await saveMarketSettings(f)
+      if (rateChanged) await setCommission(rate, null)
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['market-settings'] })
+      await queryClient.invalidateQueries({ queryKey: ['shops'] })
+      setDraft(null)
+      setSaved(true)
+    },
+  })
+  if (q.isError) {
+    return (
+      <p className="mm-banner mm-banner--error" role="alert">
+        {q.error.message}
+      </p>
+    )
+  }
+  if (!form) return <p>Chargement…</p>
+  const set = (patch: Partial<MarketSettings>) => {
+    setSaved(false)
+    setDraft({ ...form, ...patch })
+  }
+  const addWord = () => {
+    const w = word.trim()
+    if (w && !form.blockedWords.some((x) => x.toLowerCase() === w.toLowerCase())) set({ blockedWords: [...form.blockedWords, w] })
+    setWord('')
+  }
+  return (
+    <div className="mm-stack">
+      {saved && (
+        <p className="mm-banner mm-banner--success" role="status">
+          Réglages de la place de marché enregistrés.
+        </p>
+      )}
+      {save.isError && (
+        <p className="mm-banner mm-banner--error" role="alert">
+          {save.error.message}
+        </p>
+      )}
+      <div className="st-settings-grid">
+        <div className="mm-tile">
+          <h2>Vendeurs</h2>
+          <SettingRow label="Ouverture de nouvelles boutiques" hint="Coupée : les boutiques déjà ouvertes continuent">
+            <Toggle label="Ouverture de nouvelles boutiques" checked={form.openEnabled} onChange={(v) => set({ openEnabled: v })} />
+          </SettingRow>
+          <SettingRow label="Demandes de badge">
+            <Toggle label="Demandes de badge" checked={form.badgeEnabled} onChange={(v) => set({ badgeEnabled: v })} />
+          </SettingRow>
+          <SettingRow label="Retrait chez le vendeur" hint="Le vendeur choisit de le proposer ou non">
+            <Toggle label="Retrait chez le vendeur" checked={form.pickupEnabled} onChange={(v) => set({ pickupEnabled: v })} />
+          </SettingRow>
+          <SettingRow label="Délai de retour le plus long" hint="Le plus court se règle dans Commandes et livraison">
+            <UnitInput label="Délai de retour le plus long" unit="jours" value={form.returnDaysMax} onChange={(v) => set({ returnDaysMax: v })} />
+          </SettingRow>
+          <SettingRow
+            label="Commission générale"
+            hint={canRate ? 'Un taux propre se règle dans Vendeurs' : 'Demande le droit « Régler la commission »'}
+          >
+            <span className="set-num" style={{ width: 120 }}>
+              <input
+                inputMode="decimal"
+                aria-label="Commission générale"
+                placeholder="À régler"
+                value={form.rate}
+                disabled={!canRate}
+                onChange={(e) => set({ rate: e.target.value })}
+              />
+              <span className="set-num__unit">%</span>
+            </span>
+          </SettingRow>
+        </div>
+
+        <div className="mm-tile">
+          <h2>Articles des vendeurs</h2>
+          <SettingRow label="Articles par boutique" hint="0 = sans limite ; les articles archivés ne comptent pas">
+            <UnitInput label="Articles par boutique" value={form.maxProducts} onChange={(v) => set({ maxProducts: v })} />
+          </SettingRow>
+          <SettingRow label="Photos par article">
+            <UnitInput label="Photos par article" unit="photos" value={form.maxPhotos} onChange={(v) => set({ maxPhotos: v })} />
+          </SettingRow>
+          <SettingRow
+            label="L’équipe peut modifier les articles des vendeurs"
+            hint="Coupé : elle peut seulement les retirer"
+          >
+            <Toggle
+              label="L’équipe peut modifier les articles des vendeurs"
+              checked={form.staffEdits}
+              onChange={(v) => set({ staffEdits: v })}
+            />
+          </SettingRow>
+          <div>
+            <h3>Mots refusés</h3>
+            <p className="mm-muted">
+              Un article dont le nom ou la description contient un de ces mots ne peut pas être mis en vente. Majuscules et
+              accents ne comptent pas.
+            </p>
+            <ul className="sh-words">
+              {form.blockedWords.map((w) => (
+                <li key={w}>
+                  {w}
+                  <button
+                    type="button"
+                    aria-label={`Retirer « ${w} »`}
+                    onClick={() => set({ blockedWords: form.blockedWords.filter((x) => x !== w) })}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="v3-row">
+              <input
+                className="mm-input v3-grow"
+                aria-label="Nouveau mot refusé"
+                maxLength={100}
+                value={word}
+                onChange={(e) => setWord(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    addWord()
+                  }
+                }}
+              />
+              <button type="button" className="mm-button mm-button--secondary" onClick={addWord}>
+                Ajouter
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mm-tile">
+          <h2>Signalements, pièces et équipe</h2>
+          <SettingRow label="Signalements par les clients">
+            <Toggle label="Signalements par les clients" checked={form.reportsEnabled} onChange={(v) => set({ reportsEnabled: v })} />
+          </SettingRow>
+          <SettingRow label="Signalements par client et par jour" disabled={!form.reportsEnabled}>
+            <UnitInput
+              label="Signalements par client et par jour"
+              value={form.reportsDailyMax}
+              disabled={!form.reportsEnabled}
+              onChange={(v) => set({ reportsDailyMax: v })}
+            />
+          </SettingRow>
+          <SettingRow label="Lecture d’une pièce après ouverture" hint="Ensuite, il faut la rouvrir (inscrit au journal)">
+            <UnitInput label="Lecture d’une pièce après ouverture" unit="min" value={form.documentMinutes} onChange={(v) => set({ documentMinutes: v })} />
+          </SettingRow>
+          <SettingRow label="Durée d’une invitation dans l’équipe">
+            <UnitInput label="Durée d’une invitation dans l’équipe" unit="jours" value={form.invitationDays} onChange={(v) => set({ invitationDays: v })} />
+          </SettingRow>
+        </div>
+      </div>
+      <div>
+        <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? 'Enregistrement…' : 'Enregistrer les réglages'}
+        </button>
+      </div>
+    </div>
+  )
+}
