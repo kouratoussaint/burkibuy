@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(26);
+-- Frais de départ (1 000 F, V2) retirés : l'essai règle les siens.
+update public.app_settings set value = 'null' where key = 'delivery.default_fee';
 -- Stock non testé ici : la limite de quantité au stock (lot F1) est vérifiée dans 51_fiche_v6.
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 
@@ -54,8 +56,9 @@ create temp table o on commit drop as
 select (public.place_order(gen_random_uuid(), 'pickup') ->> 'id')::uuid as id;
 
 -- Suivi ------------------------------------------------------------------------------------------
-select is((select public.get_order(id) - 'items' - 'events' - 'change_requests' - 'created_at' - 'id' - 'payments' - 'paid_fcfa' - 'balance_fcfa' - 'thumbs' - 'courier' - 'lead_hours' - 'estimated_delivery_at' - 'step_messages' - 'discount_fcfa' - 'promo_code' - 'loyalty_earned' - 'loyalty_pending' - 'loyalty_points_used' - 'loyalty_discount_fcfa' - 'loyalty_reward' from o),
-  '{"number":"MM-000001","status":"received","fulfillment":"pickup","address":null,"contact_phone":"+22670000001",
+select is((select public.get_order(id) - 'items' - 'events' - 'change_requests' - 'created_at' - 'id' - 'payments' - 'paid_fcfa' - 'balance_fcfa' - 'thumbs' - 'courier' - 'lead_hours' - 'estimated_delivery_at' - 'step_messages' - 'discount_fcfa' - 'promo_code' - 'loyalty_earned' - 'loyalty_pending' - 'loyalty_points_used' - 'loyalty_discount_fcfa' - 'loyalty_reward'
+    - 'shop' - 'handed_by' - 'group_id' - 'group_number' - 'part' - 'parts' - 'late' - 'reminded_at' from o),
+  '{"number":"BB-000001","status":"received","fulfillment":"pickup","address":null,"contact_phone":"+22670000001",
     "note":null,"items_total_fcfa":6312,"delivery_fee_fcfa":0,"total_fcfa":6312,"is_sample_pricing":true,
     "pickup_place":null,"delivery_date":null,"can_cancel":true,"can_request_change":true}'::jsonb,
   'Suivi : commande, totaux et actions permises (M6 provisoire)');

@@ -38,7 +38,7 @@ select is((select count(*)::int from public.shop_best_sellers(p_limit => 1)), 1,
 reset role;
 
 update public.orders set created_at = now() - interval '120 days'
-  where id = (select id from public.orders where number = 'MM-000002');
+  where id = (select id from public.orders where number = 'BB-000002');
 select is((select quantity from public.shop_best_sellers() where product_id = '20000000-0000-0000-0000-000000000001'), 2::bigint,
   'Commandes de plus de 90 jours exclues');
 select is((select quantity from public.shop_best_sellers(p_days => 365) where product_id = '20000000-0000-0000-0000-000000000001'),

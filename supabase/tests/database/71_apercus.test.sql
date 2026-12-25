@@ -12,7 +12,7 @@ update public.profiles set first_name = 'Awa', last_name = 'Zongo', whatsapp_e16
 insert into public.user_roles (user_id, role_id)
 select '00000000-0000-0000-0000-0000000000a1', id from public.roles where code = 'super_admin';
 insert into public.orders (id, number, owner_id, status, fulfillment, contact_phone, items_total_fcfa, total_fcfa, idempotency_key)
-values ('00000000-0000-0000-0000-00000000aa01', 'MM-TEST-1', '00000000-0000-0000-0000-0000000000c1', 'received', 'pickup',
+values ('00000000-0000-0000-0000-00000000aa01', 'BB-TEST-1', '00000000-0000-0000-0000-0000000000c1', 'received', 'pickup',
         '+22670000001', 9000, 9000, gen_random_uuid());
 
 set local role authenticated;
@@ -28,7 +28,7 @@ select is(public.admin_customer_peek(null, '00000000-0000-0000-0000-00000000aa01
   '00000000-0000-0000-0000-0000000000c1', 'Aperçu client par sa commande');
 select is(public.admin_customer_peek('00000000-0000-0000-0000-0000000000c1') ->> 'whatsapp', '+22670000001',
   'WhatsApp visible avec « Clients »');
-select is(public.admin_order_peek('00000000-0000-0000-0000-00000000aa01') ->> 'number', 'MM-TEST-1', 'Aperçu commande');
+select is(public.admin_order_peek('00000000-0000-0000-0000-00000000aa01') ->> 'number', 'BB-TEST-1', 'Aperçu commande');
 select is((public.admin_order_peek('00000000-0000-0000-0000-00000000aa01') ->> 'total_fcfa')::int, 9000, 'Montant');
 reset role;
 

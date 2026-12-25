@@ -49,7 +49,7 @@ reset role;
 select is((select string_agg(event, ',') from private.client_email_outbox), 'order.received', 'une notification → un e-mail en file');
 create temp table c as select public.client_email_claim('orders') as j;
 select is((select j -> 'items' -> 0 -> 'to' from c), '["awa@test.bf"]'::jsonb, 'adresse du compte');
-select is((select j -> 'items' -> 0 ->> 'subject' from c), 'Votre commande MM-000002 est bien reçue', 'objet rendu');
+select is((select j -> 'items' -> 0 ->> 'subject' from c), 'Votre commande BB-000002 est bien reçue', 'objet rendu');
 select ok((select j -> 'items' -> 0 ->> 'body' from c) like E'Bonjour \uE000Awa\uE001,%[[articles]]%',
   'texte : prénom (valeur protégée) et tableau des articles');
 select is((select jsonb_array_length(j -> 'items' -> 0 -> 'articles') from c), 1, 'articles joints');
@@ -79,8 +79,8 @@ select is((public.get_my_notification_preferences() ->> 'email') || '/' || (publ
   'awa@test.bf/false', 'préférences : adresse du compte, promotions coupées par défaut');
 select lives_ok($$select public.set_my_notification_preferences('{"email_orders":false}')$$, 'e-mails de commande coupés');
 reset role;
-select private.notify('00000000-0000-0000-0000-0000000000c1', 'order.approved', '{"numero":"MM-000002"}',
-                      jsonb_build_object('order_id', (select id from public.orders where number = 'MM-000002')));
+select private.notify('00000000-0000-0000-0000-0000000000c1', 'order.approved', '{"numero":"BB-000002"}',
+                      jsonb_build_object('order_id', (select id from public.orders where number = 'BB-000002')));
 select private.notify('00000000-0000-0000-0000-0000000000c1', 'alert.back_in_stock', '{"article":"T-shirt Burkina Fière"}', '{}');
 select public.client_email_claim('orders');
 select public.client_email_claim('promotions');
@@ -105,7 +105,7 @@ reset role;
 -- 7. Paiement reçu : reçu joint (comme le client le voit).
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select lives_ok($$select public.record_payment((select id from public.orders where number = 'MM-000002'), 3000, 'cash', gen_random_uuid())$$,
+select lives_ok($$select public.record_payment((select id from public.orders where number = 'BB-000002'), 3000, 'cash', gen_random_uuid())$$,
   'encaissement');
 reset role;
 create temp table r as select public.client_email_claim('orders') as j;

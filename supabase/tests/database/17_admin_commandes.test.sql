@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
+-- Frais de départ (1 000 F, V2) retirés : l'essai règle les siens.
+update public.app_settings set value = 'null' where key = 'delivery.default_fee';
 -- Stock non testé ici : la limite de quantité au stock (lot F1) est vérifiée dans 51_fiche_v6.
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 
@@ -74,7 +76,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select is((select public.admin_list_orders() -> 'items' -> 0 ->> 'customer_name'), 'Zongo Awa', 'Liste : nom du client');
-select is((select public.admin_list_orders(p_search => 'zongo') -> 'items' -> 0 ->> 'number'), 'MM-000001', 'Recherche par nom');
+select is((select public.admin_list_orders(p_search => 'zongo') -> 'items' -> 0 ->> 'number'), 'BB-000001', 'Recherche par nom');
 select is((select jsonb_array_length(public.admin_list_orders(p_status => 'cancelled') -> 'items')), 0, 'Filtre par statut');
 select is((select public.admin_list_orders() -> 'counts' ->> 'received'), '1', 'Compteurs par statut');
 select is((select public.admin_get_order(id) -> 'customer' ->> 'email' from o), 'awa@test.bf', 'Fiche : contact du client');
@@ -145,7 +147,7 @@ select throws_ok($$select public.decide_change_request(id, true) from public.cha
   'Demande déjà traitée');
 reset role;
 select is((select body from public.notifications where template_code = 'order.change_rejected'),
-  'Votre demande de modification sur la commande MM-000001 n''a pas pu être acceptée.', 'Client prévenu du refus');
+  'Votre demande de modification sur la commande BB-000001 n''a pas pu être acceptée.', 'Client prévenu du refus');
 
 insert into public.creation_versions (id, creation_id, version_no, document, schema_version)
 values ('61000000-0000-4000-8000-000000000002', '60000000-0000-4000-8000-000000000001', 2,
@@ -174,9 +176,9 @@ select is((select public.transition_order(id, 'received', 'cancelled', 'Rupture 
   'cancelled'::public.order_status, 'Annulée par l''atelier');
 reset role;
 select is((select body from public.notifications where template_code = 'order.cancelled'),
-  E'La commande MM-000001 a été annulée.\n« Annulée par la boutique : Rupture de tissu »', 'Client prévenu de l''annulation, avec le motif');
+  E'La commande BB-000001 a été annulée.\n« Annulée par la boutique : Rupture de tissu »', 'Client prévenu de l''annulation, avec le motif');
 select is((select push_body from public.notifications where template_code = 'order.cancelled'),
-  'MM-000001 : Annulée par la boutique : Rupture de tissu', 'Notification : le message de l''équipe');
+  'BB-000001 : Annulée par la boutique : Rupture de tissu', 'Notification : le message de l''équipe');
 select is((select comment from public.order_events order by id desc limit 1), 'Annulée par la boutique : Rupture de tissu',
   'Motif visible du client');
 

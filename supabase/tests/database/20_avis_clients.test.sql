@@ -65,7 +65,7 @@ reset role;
 -- Modération ---------------------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is((select public.admin_list_reviews() -> 0 ->> 'order_number'), 'MM-000001', 'Liste de modération avec la commande');
+select is((select public.admin_list_reviews() -> 0 ->> 'order_number'), 'BB-000001', 'Liste de modération avec la commande');
 select throws_ok($$select public.set_review_visibility(id, false) from public.product_reviews$$, '22023', null,
   'Masquage : motif obligatoire');
 select lives_ok($$select public.set_review_visibility(id, false, 'Propos hors sujet') from public.product_reviews$$, 'Avis masqué');

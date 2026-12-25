@@ -34,7 +34,7 @@ reset role;
 
 -- Une commande dont le compte a été supprimé (anonymisée, sans propriétaire), et deux encaissements.
 insert into public.orders (id, number, owner_id, status, fulfillment, contact_phone, items_total_fcfa, total_fcfa, idempotency_key)
-values ('00000000-0000-0000-0000-00000000aa02', 'MM-TEST-2', null, 'collected', 'pickup', null, 5000, 5000,
+values ('00000000-0000-0000-0000-00000000aa02', 'BB-TEST-2', null, 'collected', 'pickup', null, 5000, 5000,
         gen_random_uuid());
 insert into public.payments (order_id, receipt_number, amount_fcfa, method, idempotency_key)
 select id, 'REC-T1', 4000, 'cash', gen_random_uuid() from public.orders

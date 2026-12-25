@@ -45,7 +45,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 select public.set_route_order(array(select id from public.orders order by number desc));
 select is((select array_agg(d ->> 'number') from jsonb_array_elements(public.courier_deliveries()) d),
-  '{MM-000002,MM-000001}', 'Tournée dans l''ordre choisi par le livreur');
+  '{BB-000002,BB-000001}', 'Tournée dans l''ordre choisi par le livreur');
 select is((public.console_overview() ->> 'my_deliveries')::int, 2, 'Livreur : 2 livraisons en cours');
 reset role;
 

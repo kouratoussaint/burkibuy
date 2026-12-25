@@ -54,7 +54,7 @@ select ok(jsonb_array_length(public.delivery_couriers()) >= 2, 'Livreurs propos�
 reset role;
 
 select is((select body from public.notifications where template_code = 'team.delivery.assigned'),
-  'La commande MM-000001 vous est confiée pour livraison le ' || to_char(current_date + 1, 'DD/MM/YYYY') || '.',
+  'La commande BB-000001 vous est confiée pour livraison le ' || to_char(current_date + 1, 'DD/MM/YYYY') || '.',
   'Le livreur est prévenu');
 
 set local role authenticated;

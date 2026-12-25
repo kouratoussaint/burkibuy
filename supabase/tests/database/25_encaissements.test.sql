@@ -46,7 +46,7 @@ select throws_ok($$select public.void_payment(id, 'Erreur') from public.payments
 reset role;
 
 select is((select body from public.notifications where template_code = 'order.payment_received'),
-  'Nous avons reçu 4' || U&'\202F' || '000' || U&'\202F' || 'FCFA pour la commande MM-000001 (reçu REC-000001). Merci !',
+  'Nous avons reçu 4' || U&'\202F' || '000' || U&'\202F' || 'FCFA pour la commande BB-000001 (reçu REC-000001). Merci !',
   'Client prévenu avec son reçu');
 
 set local role authenticated;
