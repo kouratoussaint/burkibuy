@@ -82,7 +82,8 @@ bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les
 ## Suite
 
 1. Services (DEMARRAGE_SERVICES.md) : Supabase et clé Android branchés le 25/12/2026, premier APK staging publié le même
-   jour ; restent le FTP (console), puis Brevo et Firebase.
+   jour ; console en ligne sur https://burkibuy.com/app/ depuis le 25/12/2026 (2c302fa ; le compte FTP ouvre directement
+   sur `app`, donc dossier `/`) ; restent Brevo et Firebase.
 2. Lot V1, vendeurs : maquettes validées le 25/12/2026 à 02:01, V1-W-Equipe et V1-W-Droits à 03:12 :
    https://claude.ai/artifact/3mZ9P2c7hNuhszjgxJMvpM
 3. Site Web (B22, B23) : maquettes WEB-Connexion, WEB-Accueil, WEB-MenuSelonProfil, WEB-MaBoutique, WEB-Console,
