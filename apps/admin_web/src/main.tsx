@@ -58,6 +58,17 @@ const SuppliersPage = page(() => import('./features/purchases/SuppliersPage'), '
 const TeamPage = page(() => import('./features/users/TeamPage'), 'TeamPage')
 const TestDataPage = page(() => import('./features/testdata/TestDataPage'), 'TestDataPage')
 const UnsubscribePage = page(() => import('./features/emails/UnsubscribePage'), 'UnsubscribePage')
+const BoutiqueLayout = page(() => import('./boutique/BoutiqueLayout'), 'BoutiqueLayout')
+const OpenShopPage = page(() => import('./boutique/pages/OpenPage'), 'OpenShopPage')
+const OverviewPage = page(() => import('./boutique/pages/OverviewPage'), 'OverviewPage')
+const ShopProductsPage = page(() => import('./boutique/pages/ProductsPage'), 'ProductsPage')
+const SellerProductPage = page(() => import('./boutique/pages/ProductPage'), 'SellerProductPage')
+const ShopOrdersPage = page(() => import('./boutique/pages/OrdersPage'), 'OrdersPage')
+const SellerOrderPage = page(() => import('./boutique/pages/OrderPage'), 'SellerOrderPage')
+const MoneyPage = page(() => import('./boutique/pages/MoneyPage'), 'MoneyPage')
+const PayoutPage = page(() => import('./boutique/pages/PayoutPage'), 'PayoutPage')
+const BadgePage = page(() => import('./boutique/pages/BadgePage'), 'BadgePage')
+const ShopSettingsPage = page(() => import('./boutique/pages/SettingsPage'), 'ShopSettingsPage')
 const LegalPage = lazy(() => import('./features/legal/LegalPage').then((m) => ({ default: m.LegalPage })))
 const RayonsPage = page(() => import('./site/pages/ListPages'), 'RayonsPage')
 const RayonPage = page(() => import('./site/pages/ListPages'), 'RayonPage')
@@ -96,6 +107,25 @@ const router = createBrowserRouter(
     { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
     { path: '/conditions-vendeurs', element: <LegalPage id="vendeurs" /> },
     { path: '/desabonnement', element: <UnsubscribePage /> },
+    // « Ma boutique » (B22) : mêmes adresses que dans l'application, pour que les notifications ouvrent la bonne page.
+    {
+      path: '/ma-boutique',
+      element: <BoutiqueLayout />,
+      children: [
+        { index: true, element: <OverviewPage /> },
+        { path: 'articles', element: <ShopProductsPage /> },
+        { path: 'articles/nouveau', element: <SellerProductPage /> },
+        { path: 'articles/:id', element: <SellerProductPage /> },
+        { path: 'commandes', element: <ShopOrdersPage /> },
+        { path: 'commandes/:id', element: <SellerOrderPage /> },
+        { path: 'argent', element: <MoneyPage /> },
+        { path: 'versements', element: <Navigate to="/ma-boutique/argent" replace /> },
+        { path: 'versement', element: <PayoutPage /> },
+        { path: 'badge', element: <BadgePage /> },
+        { path: 'reglages', element: <ShopSettingsPage /> },
+        { path: '*', element: <Navigate to="/ma-boutique" replace /> },
+      ],
+    },
     // Site des clients (B22) : ouvert à tous.
     {
       element: <SiteLayout />,
@@ -110,6 +140,7 @@ const router = createBrowserRouter(
         { path: '/marques', element: <BrandsPage /> },
         { path: '/boutiques', element: <SiteShopsPage /> },
         { path: '/boutique/:id', element: <ShopPage /> },
+        { path: '/ma-boutique/ouvrir', element: <OpenShopPage /> },
         { path: '/panier', element: <CartPage /> },
         { path: '/valider', element: <CheckoutPage /> },
         { path: '/commande/:id', element: <OrderPage /> },

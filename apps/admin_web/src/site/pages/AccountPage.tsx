@@ -9,7 +9,7 @@ import { cities, setting, useAddresses, useOrders, useProfile, useSite } from '.
 import { dateOnly, dateTime, groupOrders, isDone, isToPay, localPhone, money, type OrderRow, overallStatus, plural, stepIndex, toE164 } from '../format'
 import { Cards, Dialog, Empty, Failed, Loading, Notice, Photo, Section } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
-import { SellButton } from '../SiteLayout'
+import { SellTile } from '../SiteLayout'
 import { usePageTitle } from '../usePageTitle'
 import { RETURN_REASONS, RETURN_STATUS, RETURN_WISHES } from '../logic'
 import { StatusBadge } from './OrderPage'
@@ -59,14 +59,7 @@ export function AccountPage() {
             Se déconnecter
           </button>
         </nav>
-        <SellButton className="s-side s-side--yellow">
-          <span>
-            <b>Vendez sur BurkiBuy</b>
-            Ouverture gratuite
-            <u>Ouvrir ma boutique</u>
-          </span>
-          <SiteIcon name="shop" size={50} stroke={1.4} />
-        </SellButton>
+        <SellTile />
       </aside>
       <div className="s-acc__main">
         {current && (
@@ -493,8 +486,8 @@ function Notices() {
             <span>{n.body}</span>
             <small>{dateTime(n.created_at)}</small>
           </span>
-          {n.data?.order_id && (
-            <Link to={`/commande/${n.data.order_id}`} className="s-textbtn">
+          {(n.data?.order_id || n.data?.route?.startsWith('/ma-boutique')) && (
+            <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route : `/commande/${n.data.order_id}`} className="s-textbtn">
               Voir
             </Link>
           )}

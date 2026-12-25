@@ -1,0 +1,289 @@
+import { useQuery } from '@tanstack/react-query'
+import { useSession } from '../app/session-context'
+import { supabase } from '../lib/supabase'
+import { prepareImage } from '../features/catalog/helpers'
+import { rpc, SiteError, siteError } from '../site/api'
+
+/** Accès de « Ma boutique ». Mêmes fonctions que l'application Android ; la base contrôle chaque droit et chaque règle. */
+
+export interface MarketInfo {
+  open_enabled: boolean
+  badge_enabled: boolean
+  pickup_enabled: boolean
+  commission_rate: number | null
+  payout_min_fcfa: number
+  payout_delay_hours: number
+  max_photos: number
+}
+export interface MyShop {
+  id: string
+  name: string
+  description: string | null
+  seller_type: 'individual' | 'company'
+  city: string
+  district: string | null
+  logo_path: string | null
+  pickup_enabled: boolean
+  return_days: number | null
+  return_days_common: number
+  return_days_max: number
+  status: 'open' | 'suspended'
+  verified: boolean
+  created_at: string
+  suspended_reason: string | null
+  whatsapp: string | null
+  debt_blocked: boolean
+  commission_rate: number | null
+  badge: { status: 'pending' | 'approved' | 'rejected'; reason: string | null; created_at: string } | null
+}
+export type ProductState = 'published' | 'draft' | 'archived' | 'withdrawn'
+export type ProductFilter = 'all' | ProductState | 'low_stock'
+export interface SellerProduct {
+  id: string
+  slug: string
+  name: string
+  price_fcfa: number | null
+  promo_price_fcfa: number | null
+  promo_starts_at: string | null
+  promo_ends_at: string | null
+  category: string | null
+  withdrawn_reason: string | null
+  was_published: boolean
+  thumb_path: string | null
+  state: ProductState
+  available: number
+  low_stock: boolean
+  sold: number
+  sizes: number
+  colors: number
+}
+export interface ProductList {
+  counts: Record<ProductFilter, number>
+  items: SellerProduct[]
+}
+export type OrderTab = 'to_confirm' | 'to_prepare' | 'to_deliver' | 'done'
+export interface SellerOrderRow {
+  id: string
+  number: string
+  status: string
+  tab: OrderTab
+  fulfillment: 'delivery' | 'pickup'
+  handed_by: 'seller' | 'platform'
+  total_fcfa: number
+  items_fcfa: number
+  created_at: string
+  city: string | null
+  customer: string
+  paid_fcfa: number
+  summary: string | null
+  thumbs: string[]
+}
+export interface OrderList {
+  counts: Partial<Record<OrderTab, number>>
+  oldest_at: string | null
+  alert_hours: number
+  items: SellerOrderRow[]
+}
+export type OrderAction = 'confirm' | 'refuse' | 'ready' | 'depart' | 'deliver' | 'absent'
+export interface SellerOrder {
+  id: string
+  number: string
+  status: string
+  fulfillment: 'delivery' | 'pickup'
+  handed_by: 'seller' | 'platform'
+  created_at: string
+  confirm_before: string | null
+  estimated_at: string | null
+  customer: string
+  phone: string | null
+  address: { city?: string; district?: string | null; sector?: string | null; landmark?: string | null } | null
+  note: string | null
+  total_fcfa: number
+  discount_fcfa: number
+  delivery_fee_fcfa: number
+  paid_fcfa: number
+  balance_fcfa: number
+  proof_pending: boolean
+  money: { items_fcfa: number; delivery_fcfa: number; commission_rate: number | null; commission_fcfa: number; earnings_fcfa: number }
+  actions: OrderAction[]
+  cancel_reason: string | null
+  steps: Record<string, string>
+  items: {
+    id: string
+    name: string
+    quantity: number
+    total_fcfa: number
+    thumb: string | null
+    available: number | null
+    lines: { size: string | null; color_name: string | null; quantity: number }[]
+  }[]
+}
+export interface Month {
+  from: string
+  sales_fcfa: number
+  delivery_fcfa: number
+  commission_fcfa: number
+  earnings_fcfa: number
+}
+export interface Movement {
+  id: number
+  kind: string
+  amount_fcfa: number
+  cash_fcfa: number
+  commission_fcfa: number
+  created_at: string
+  order_id: string | null
+  order_number: string | null
+  payout_number: string | null
+  available_at: string | null
+  held_by_return: boolean
+}
+export type Wallet = 'orange_money' | 'moov_money'
+export const WALLETS: Record<Wallet, string> = { orange_money: 'Orange Money', moov_money: 'Moov Money' }
+export interface Payout {
+  id: string
+  number: string
+  amount_fcfa: number
+  method: Wallet
+  phone: string
+  holder: string
+  status: 'requested' | 'paid' | 'refused' | 'cancelled'
+  requested_at: string
+  due_at: string
+  decided_at: string | null
+  reference: string | null
+  reason: string | null
+  can_cancel: boolean
+}
+export interface Money {
+  available_fcfa: number
+  pending_fcfa: number
+  debt_fcfa: number
+  debt_limit_fcfa: number
+  debt_warning: boolean
+  blocked: boolean
+  auto_reopen: boolean
+  min_amount_fcfa: number
+  delay_hours: number
+  return_days: number
+  commission_rate: number | null
+  identity_needed: boolean
+  accounts: { method: Wallet; phone: string; holder: string }[]
+  payout: Payout | null
+  settlement: { amount_fcfa: number; method: Wallet; status: 'pending' | 'accepted' | 'rejected'; reason: string | null; created_at: string } | null
+  debt_reason: { cash_fcfa: number; commission_fcfa: number; other_fcfa: number } | null
+  month: Month
+  movements: Movement[]
+}
+
+export const KEY = 'boutique'
+
+/** Ma boutique ; null : pas encore de boutique. */
+export function useMyShop() {
+  const { session } = useSession()
+  const id = session && !session.user.is_anonymous ? session.user.id : undefined
+  return useQuery({ queryKey: [KEY, 'shop', id], queryFn: () => rpc<MyShop | null>('my_shop'), enabled: Boolean(id), staleTime: 60_000 })
+}
+export const useMarketInfo = (enabled = true) =>
+  useQuery({ queryKey: [KEY, 'info'], queryFn: () => rpc<MarketInfo>('marketplace_info'), enabled, staleTime: 300_000 })
+
+export const getProducts = (filter: ProductFilter, search: string, sort: string, offset = 0, limit = 50) =>
+  rpc<ProductList>('my_shop_products', { p_filter: filter, p_search: search || null, p_sort: sort, p_limit: limit, p_offset: offset })
+export const getShopOrders = (filter: OrderTab | 'all', search = '', offset = 0, limit = 50) =>
+  rpc<OrderList>('my_shop_orders', { p_filter: filter, p_search: search || null, p_limit: limit, p_offset: offset })
+export const getShopOrder = (id: string) => rpc<SellerOrder>('my_shop_order', { p_order_id: id })
+export const orderStep = (id: string, action: OrderAction, more: { reason?: string; payment?: 'cash' | 'mobile' } = {}) =>
+  rpc<SellerOrder>('my_shop_order_step', { p_order_id: id, p_action: action, p_reason: more.reason ?? null, p_payment: more.payment ?? null })
+export const getMoney = () => rpc<Money>('my_shop_money')
+export const getMonth = (month: string) => rpc<{ month: Month; movements: Movement[] }>('my_shop_month', { p_month: month })
+export const getPayouts = () => rpc<Payout[]>('my_shop_payouts')
+
+/** Boutique, compteurs du menu et tuiles : rafraîchis toutes les deux minutes pendant que la page est ouverte. */
+export const useOrderCounts = () =>
+  useQuery({ queryKey: [KEY, 'orders', 'recent'], queryFn: () => getShopOrders('all', '', 0, 4), staleTime: 30_000, refetchInterval: 120_000 })
+
+// ------------------------------------------------------------------------------------------------ Fichiers
+
+const TYPES = ['image/jpeg', 'image/png', 'image/webp']
+/** Réduit l'image puis la dépose dans le dossier de la boutique. Rend son chemin. */
+export async function sendImage(bucket: 'catalog-public' | 'shop-documents' | 'shop-payments', folder: string, file: File, max = 1600): Promise<string> {
+  if (!TYPES.includes(file.type)) throw new SiteError('Choisissez une image JPEG, PNG ou WebP.')
+  let image: { blob: Blob; extension: string }
+  try {
+    image = await prepareImage(file, max)
+  } catch {
+    throw new SiteError('Cette image ne s’ouvre pas. Choisissez-en une autre.')
+  }
+  const path = `${folder}/${crypto.randomUUID()}.${image.extension}`
+  const { error } = await supabase.storage.from(bucket).upload(path, image.blob, {
+    contentType: image.blob.type,
+    ...(bucket === 'catalog-public' ? { cacheControl: '31536000' } : {}),
+  })
+  if (error) throw new SiteError('Envoi de l’image impossible. Vérifiez votre réseau et réessayez.')
+  return path
+}
+export const removeImages = (bucket: string, paths: string[]) => supabase.storage.from(bucket).remove(paths)
+
+// ------------------------------------------------------------------------------------------------ Fiche article
+
+export interface ProductPhoto {
+  id: string
+  path: string
+}
+export interface ProductDetail {
+  id: string
+  slug: string
+  name: string
+  description: string | null
+  category_id: string | null
+  price_fcfa: number | null
+  promo_price_fcfa: number | null
+  promo_starts_at: string | null
+  promo_ends_at: string | null
+  status: 'draft' | 'published' | 'archived'
+  published_at: string | null
+  withdrawn_reason: string | null
+  photos: ProductPhoto[]
+  colors: { name: string; hex: string | null }[]
+  sizes: string[]
+  size_prices: Record<string, number>
+  stock: { on_hand: number; reserved: number; available: number; reorder_threshold: number }
+}
+export async function getMyProduct(id: string): Promise<ProductDetail> {
+  const [row, media, options] = await Promise.all([
+    supabase
+      .from('products')
+      .select('id, slug, name, description, category_id, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, status, published_at, withdrawn_reason')
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.from('product_media').select('id, path').eq('product_id', id).eq('kind', 'photo').order('position').order('created_at'),
+    rpc<Pick<ProductDetail, 'colors' | 'sizes' | 'size_prices' | 'stock'>>('product_options', { p_product_id: id }),
+  ])
+  if (row.error) throw siteError(row.error)
+  if (media.error) throw siteError(media.error)
+  if (!row.data) throw new SiteError('Article introuvable.')
+  return { ...(row.data as Omit<ProductDetail, 'photos' | 'colors' | 'sizes' | 'size_prices' | 'stock'>), photos: (media.data ?? []) as ProductPhoto[], ...options }
+}
+export async function addPhoto(productId: string, file: File, position: number): Promise<string> {
+  const path = await sendImage('catalog-public', `products/${productId}`, file)
+  const { data, error } = await supabase
+    .from('product_media')
+    .insert({ product_id: productId, kind: 'photo', path, position })
+    .select('id')
+    .single()
+  if (error) {
+    await removeImages('catalog-public', [path])
+    throw siteError(error)
+  }
+  return data.id as string
+}
+export async function deletePhotos(productId: string, ids: string[]): Promise<void> {
+  const r = await rpc<{ paths: string[] }>('admin_delete_media', { p_product_id: productId, p_ids: ids })
+  if (r.paths.length) await removeImages('catalog-public', r.paths)
+}
+export const setProductStatus = (id: string, status: 'published' | 'draft' | 'archived') => rpc('save_shop_product', { p_product_id: id, p_changes: { status } })
+/** [available] est ce que voit le client : la base compte aussi ce qui est réservé par les commandes en cours. */
+export async function setStock(id: string, available: number): Promise<void> {
+  const o = await rpc<Pick<ProductDetail, 'stock'>>('product_options', { p_product_id: id })
+  if (o.stock.available !== available) await rpc('stock_count', { p_product_id: id, p_counted: available + o.stock.reserved })
+}

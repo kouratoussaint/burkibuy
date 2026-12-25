@@ -9,6 +9,7 @@ import { localPhone, money, quickLabel } from './format'
 import { BrandTile, Dialog, Loading, RayonImage } from './parts'
 import { RayonIcon, SiteIcon, type SiteIconName } from './SiteIcon'
 import { SiteProvider } from './SiteProvider'
+import { useMyShop } from '../boutique/api'
 import './site.css'
 
 export function SiteLayout() {
@@ -114,40 +115,41 @@ function CityPicker({ onClose }: { onClose: () => void }) {
   )
 }
 
-function SellDialog({ onClose }: { onClose: () => void }) {
+/** Lien « Vendre » : ouvrir sa boutique, ou y aller quand on en a déjà une ([mine] remplace alors le texte). */
+export function SellButton({ className, children, mine }: { className?: string; children: React.ReactNode; mine?: React.ReactNode }) {
   const { menu } = useSite()
-  const app = setting(menu, 'site.android_app', false) ? setting(menu, 'share.app_url', '') : ''
-  return (
-    <Dialog title="Vendez sur BurkiBuy" onClose={onClose}>
-      <p>L’ouverture est gratuite. Elle se fait dans l’application Android BurkiBuy, avec le même compte que sur ce site.</p>
-      <div className="s-actions">
-        {app && (
-          <a className="s-btn" href={app} target="_blank" rel="noreferrer">
-            Installer l’application
-          </a>
-        )}
-        <Link className="s-btn s-btn--line" to={LEGAL_PATHS.vendeurs}>
-          Conditions des vendeurs
-        </Link>
-        <a className="s-btn s-btn--line" href={whatsappUrl(menu, 'Bonjour, je veux ouvrir une boutique sur BurkiBuy.')} target="_blank" rel="noreferrer">
-          Écrire à BurkiBuy
-        </a>
-      </div>
-    </Dialog>
-  )
-}
-/** Bouton « Vendre » : ouvre l'explication, [className] selon l'endroit. */
-export function SellButton({ className, children }: { className?: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const { menu } = useSite()
+  const shop = useMyShop().data
+  if (shop) {
+    return (
+      <Link to="/ma-boutique" className={className}>
+        {mine ?? 'Ma boutique'}
+      </Link>
+    )
+  }
   if (!setting(menu, 'marketplace.open_enabled', true)) return null
   return (
+    <Link to="/ma-boutique/ouvrir" className={className}>
+      {children}
+    </Link>
+  )
+}
+/** Grande tuile jaune « Vendez sur BurkiBuy » ; pour un vendeur, le raccourci vers sa boutique. */
+export function SellTile({ size = 50 }: { size?: number }) {
+  const shop = useMyShop().data
+  const tile = (title: string, note: string, action: string) => (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
-        {children}
-      </button>
-      {open && <SellDialog onClose={() => setOpen(false)} />}
+      <span>
+        <b>{title}</b>
+        {note}
+        <u>{action}</u>
+      </span>
+      <SiteIcon name="shop" size={size} stroke={1.4} />
     </>
+  )
+  return (
+    <SellButton className="s-side s-side--yellow" mine={shop && tile('Ma boutique', shop.name, 'Gérer ma boutique')}>
+      {tile('Vendez sur BurkiBuy', 'Ouverture gratuite', 'Ouvrir ma boutique')}
+    </SellButton>
   )
 }
 
@@ -246,6 +248,7 @@ function AccountMenu() {
   const { session, member, staff } = useSite()
   const { signOut } = useSession()
   const profile = useProfile().data
+  const shop = useMyShop().data
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const ref = useCloseOutside(open, () => setOpen(false))
@@ -271,13 +274,24 @@ function AccountMenu() {
                   <small>{session?.user.email}</small>
                 </span>
               </div>
-              {staff && (
+              {(staff || shop) && (
                 <div className="s-menu__spaces">
                   <small>Changer d’espace</small>
-                  <Link to="/console" className="s-menu__space">
-                    <SiteIcon name="gear" />
-                    <b>Console BurkiBuy</b>
-                  </Link>
+                  {shop && (
+                    <Link to="/ma-boutique" className="s-menu__space">
+                      <SiteIcon name="shop" />
+                      <span>
+                        <b>Ma boutique</b>
+                        <small>{shop.name}</small>
+                      </span>
+                    </Link>
+                  )}
+                  {staff && (
+                    <Link to="/console" className="s-menu__space">
+                      <SiteIcon name="gear" />
+                      <b>Console BurkiBuy</b>
+                    </Link>
+                  )}
                 </div>
               )}
             </>
@@ -344,7 +358,14 @@ function Header() {
       <div className="s-top">
         <div className="s-wrap">
           {cityButton}
-          <SellButton>
+          <SellButton
+            mine={
+              <>
+                <SiteIcon name="shop" size={16} />
+                Ma boutique
+              </>
+            }
+          >
             <SiteIcon name="shop" size={16} />
             Vendre sur BurkiBuy
           </SellButton>

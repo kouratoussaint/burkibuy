@@ -336,6 +336,10 @@
   margin-bottom: 6px;
   border-bottom: 1px solid var(--bd);
 }
+.s-menu__space b,
+.s-menu__space small {
+  display: block;
+}
 .s-menu__space {
   display: flex;
   align-items: center;

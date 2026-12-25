@@ -1,0 +1,220 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
+import { vi } from 'vitest'
+import { SiteProvider } from '../site/SiteProvider'
+import type { Money, MyShop, SellerOrder } from './api'
+import { BoutiqueLayout } from './BoutiqueLayout'
+import { MoneyPage } from './pages/MoneyPage'
+import { OpenShopPage } from './pages/OpenPage'
+import { SellerOrderPage } from './pages/OrderPage'
+import { OverviewPage } from './pages/OverviewPage'
+import { SellerProductPage } from './pages/ProductPage'
+import { ProductsPage } from './pages/ProductsPage'
+
+const db = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), insert: vi.fn() }))
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    rpc: db.rpc,
+    auth: { getSession: vi.fn() },
+    storage: { from: (bucket: string) => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://img/${p}` } }), upload: (p: string) => db.upload(bucket, p), remove: vi.fn() }) },
+    from: () => {
+      const q = {
+        select: () => q, eq: () => q, is: () => q, order: () => q, limit: () => q, maybeSingle: async () => ({ data: null, error: null }),
+        insert: (row: unknown) => ({ select: () => ({ single: async () => db.insert(row) }) }),
+        then: (f: (r: unknown) => void) => f({ data: [], count: 0, error: null }),
+      }
+      return q
+    },
+  },
+}))
+vi.mock('../features/catalog/helpers', async (orig) => ({ ...(await orig<object>()), prepareImage: async (f: File) => ({ blob: f, extension: 'webp' }) }))
+const who = vi.hoisted(() => ({ session: null as null | { user: { id: string; email: string } } }))
+vi.mock('../app/session-context', () => ({ useSession: () => ({ ...who, permissions: new Set(), loading: false, permissionsLoading: false, signOut: vi.fn() }) }))
+
+const shop: MyShop = {
+  id: 's1', name: 'Awa Mode', description: null, seller_type: 'individual', city: 'Bobo-Dioulasso', district: null, logo_path: null, pickup_enabled: false, return_days: null, return_days_common: 7,
+  return_days_max: 90, status: 'open', verified: false, created_at: '2026-12-25T10:15:00Z', suspended_reason: null, whatsapp: '+22670000001', debt_blocked: false, commission_rate: 5, badge: null,
+}
+const info = { open_enabled: true, badge_enabled: true, pickup_enabled: true, commission_rate: 5, payout_min_fcfa: 5000, payout_delay_hours: 24, max_photos: 2 }
+const menu = {
+  categories: [
+    { id: 'c1', parent_id: null, slug: 'mode', name: 'Mode et accessoires', image_path: null, description: null, count: 0 },
+    { id: 'c2', parent_id: 'c1', slug: 'robes', name: 'Robes', image_path: null, description: null, count: 0 },
+  ],
+  brands: [], loyalty: false, delivery_from: 1000,
+  settings: { 'address.cities': ['Ouagadougou', 'Bobo-Dioulasso'], 'payments.mobile_money': { orange_money: { enabled: true, number: '+22653826161', holder: 'BurkiBuy' } } },
+}
+const month = { from: '2026-12-01', sales_fcfa: 0, delivery_fcfa: 0, commission_fcfa: 0, earnings_fcfa: 0 }
+const money: Money = {
+  available_fcfa: 48450, pending_fcfa: 0, debt_fcfa: 0, debt_limit_fcfa: 10000, debt_warning: false, blocked: false, auto_reopen: true, min_amount_fcfa: 5000, delay_hours: 24, return_days: 7,
+  commission_rate: 5, identity_needed: false, accounts: [], payout: null, settlement: null, debt_reason: null, month, movements: [],
+}
+const orders = { counts: {}, oldest_at: null, alert_hours: 6, items: [] }
+const products = { counts: { all: 0, published: 0, draft: 0, archived: 0, withdrawn: 0, low_stock: 0 }, items: [] }
+
+function open(path: string, replies: Record<string, unknown> = {}) {
+  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], ...replies }
+  db.rpc.mockImplementation(async (name: string) => (all[name] instanceof Error ? { data: null, error: { code: '22023', message: (all[name] as Error).message } } : { data: all[name] ?? null, error: null }))
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/ma-boutique',
+        element: <BoutiqueLayout />,
+        children: [
+          { index: true, element: <OverviewPage /> },
+          { path: 'articles', element: <ProductsPage /> },
+          { path: 'articles/nouveau', element: <SellerProductPage /> },
+          { path: 'articles/:id', element: <p>fiche</p> },
+          { path: 'commandes/:id', element: <SellerOrderPage /> },
+          { path: 'argent', element: <MoneyPage /> },
+        ],
+      },
+      {
+        element: (
+          <SiteProvider>
+            <Outlet />
+          </SiteProvider>
+        ),
+        children: [{ path: '/ma-boutique/ouvrir', element: <OpenShopPage /> }, { path: '*', element: <p>autre page</p> }],
+      },
+    ],
+    { initialEntries: [path] },
+  )
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+describe('Ma boutique', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    who.session = { user: { id: 'u1', email: 'awa@exemple.bf' } }
+    vi.stubGlobal('scrollTo', vi.fn())
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    db.upload.mockResolvedValue({ error: null })
+    let n = 0
+    db.insert.mockImplementation(async () => ({ data: { id: `m${++n}` }, error: null }))
+  })
+
+  it('sans compte : connexion demandée ; sans boutique : page d’ouverture', async () => {
+    who.session = null
+    const a = open('/ma-boutique/argent')
+    await waitFor(() => expect(a.state.location.pathname + a.state.location.search).toBe('/connexion?suite=%2Fma-boutique%2Fargent'))
+    who.session = { user: { id: 'u1', email: 'awa@exemple.bf' } }
+    const b = open('/ma-boutique', { my_shop: null })
+    await waitFor(() => expect(b.state.location.pathname).toBe('/ma-boutique/ouvrir'))
+  })
+
+  it('ouvre une boutique : saisies contrôlées, puis envoyées', async () => {
+    const router = open('/ma-boutique/ouvrir', { my_shop: null, open_shop: 's1' })
+    await screen.findByLabelText('Nom de la boutique')
+    expect(screen.getByText('5 % par vente')).toBeInTheDocument()
+    click('Ouvrir ma boutique')
+    expect(await screen.findByRole('alert')).toHaveTextContent('entre 2 et 60')
+    type('Nom de la boutique', ' Awa Mode ')
+    type('Ville', 'Bobo-Dioulasso')
+    type('WhatsApp', '70 00 00 01')
+    click('Ouvrir ma boutique')
+    expect(await screen.findByRole('alert')).toHaveTextContent('conditions des vendeurs')
+    fireEvent.click(screen.getByRole('checkbox', { name: /conditions/ }))
+    click('Ouvrir ma boutique')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ma-boutique'))
+    expect(db.rpc).toHaveBeenCalledWith('open_shop', expect.objectContaining({ p_name: 'Awa Mode', p_city: 'Bobo-Dioulasso', p_whatsapp: '+22670000001', p_accept_terms: true, p_pickup_enabled: false }))
+  })
+
+  it('publie un article : gain affiché, photos envoyées avant la mise en vente', async () => {
+    const router = open('/ma-boutique/articles/nouveau', { create_product_full: { id: 'p1' } })
+    await screen.findByLabelText('Nom de l’article')
+    await screen.findByText(/2 photos au plus/)
+    click('Publier')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Donnez un nom')
+    type('Nom de l’article', 'Robe')
+    click('Publier')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez un prix')
+    type('Prix de vente', '22 500')
+    type(/Prix promo/, '18000')
+    expect(screen.getByText('17 100 F')).toBeInTheDocument()
+    type('Produits', 'c1')
+    type('Type', 'c2')
+    type('Quantité disponible', '8')
+    const file = (n: string) => new File(['x'], n, { type: 'image/png' })
+    fireEvent.change(screen.getByTestId('Ajouter des photos'), { target: { files: [file('a.png'), file('b.png'), file('c.png')] } })
+    expect(screen.getAllByAltText(/^Photo/)).toHaveLength(2)
+    fireEvent.click(screen.getByLabelText('M'))
+    click('Publier')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ma-boutique/articles'))
+    const calls = db.rpc.mock.calls.map((c) => c[0] as string).filter((n) => ['create_product_full', 'save_shop_product'].includes(n))
+    expect(calls).toEqual(['create_product_full', 'save_shop_product'])
+    expect(db.rpc).toHaveBeenCalledWith('create_product_full', expect.objectContaining({ p_product: expect.objectContaining({ name: 'Robe', shop_id: 's1', category_id: 'c2', price_fcfa: 22500, promo_price_fcfa: 18000 }), p_sizes: ['M'], p_stock: 8 }))
+    expect(db.rpc).toHaveBeenCalledWith('save_shop_product', { p_product_id: 'p1', p_changes: { status: 'published' } })
+    expect(db.insert).toHaveBeenCalledTimes(2)
+  })
+
+  it('une photo qui ne part pas : l’article reste en brouillon, rien n’est perdu', async () => {
+    db.upload.mockResolvedValue({ error: { message: 'réseau' } })
+    const router = open('/ma-boutique/articles/nouveau', { create_product_full: { id: 'p1' } })
+    type(await screen.findByLabelText('Nom de l’article').then(() => 'Nom de l’article'), 'Robe')
+    type('Prix de vente', '5000')
+    fireEvent.change(screen.getByTestId('Ajouter des photos'), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+    click('Publier')
+    expect(await screen.findByText(/gardé en brouillon/)).toBeInTheDocument()
+    expect(db.rpc).not.toHaveBeenCalledWith('save_shop_product', expect.anything())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ma-boutique/articles/p1'))
+  })
+
+  const order: SellerOrder = {
+    id: 'o1', number: 'BB-000214', status: 'out_for_delivery', fulfillment: 'delivery', handed_by: 'seller', created_at: '2026-12-25T17:14:00Z', confirm_before: null, estimated_at: null, customer: 'Traoré Moussa',
+    phone: '+22670000009', address: { city: 'Bobo-Dioulasso', district: 'Belleville' }, note: null, total_fcfa: 28500, discount_fcfa: 0, delivery_fee_fcfa: 1000, paid_fcfa: 0, balance_fcfa: 28500, proof_pending: false,
+    money: { items_fcfa: 27500, delivery_fcfa: 1000, commission_rate: 5, commission_fcfa: 1375, earnings_fcfa: 27125 }, actions: ['deliver', 'absent'], cancel_reason: null, steps: {}, items: [],
+  }
+  it('livraison : le mode de paiement est obligatoire', async () => {
+    open('/ma-boutique/commandes/o1', { my_shop_order: order, my_shop_order_step: { ...order, status: 'closed', actions: [] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Livrée et payée' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('button', { name: 'Terminer la commande' }))
+    expect(db.rpc).not.toHaveBeenCalledWith('my_shop_order_step', expect.anything())
+    fireEvent.click(dialog.getByRole('radio', { name: /En espèces/ }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Terminer la commande' }))
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('my_shop_order_step', { p_order_id: 'o1', p_action: 'deliver', p_reason: null, p_payment: 'cash' }))
+    expect(await screen.findByText('Terminée')).toBeInTheDocument()
+  })
+
+  it('refuser demande un motif ; une erreur de la base s’affiche', async () => {
+    open('/ma-boutique/commandes/o1', { my_shop_order: { ...order, status: 'received', actions: ['confirm', 'refuse'] }, my_shop_order_step: new Error('Cette commande a changé entre-temps : rechargez-la.') })
+    fireEvent.click(await screen.findByRole('button', { name: 'Refuser' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('button', { name: 'Refuser' }))
+    expect(await screen.findByText('Indiquez un motif.')).toBeInTheDocument()
+    fireEvent.change(dialog.getByLabelText('Motif'), { target: { value: 'Plus en stock.' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Refuser' }))
+    expect(await screen.findByText(/a changé entre-temps/)).toBeInTheDocument()
+  })
+
+  it('argent : versement possible, ou somme due avec la capture à envoyer', async () => {
+    open('/ma-boutique/argent')
+    expect(await screen.findByRole('link', { name: 'Demander un versement' })).toHaveAttribute('href', '/ma-boutique/versement')
+    open('/ma-boutique/argent', { my_shop_money: { ...money, available_fcfa: 0, debt_fcfa: 8200, debt_warning: true, debt_reason: { cash_fcfa: 164000, commission_fcfa: 8200, other_fcfa: 0 } } })
+    expect(await screen.findByText('Bientôt bloquée')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '82 % de la limite' })).toBeInTheDocument()
+    click('Envoyer')
+    expect(await screen.findByText('Ajoutez la capture du paiement.')).toBeInTheDocument()
+    fireEvent.change(screen.getByTestId('Capture du paiement'), { target: { files: [new File(['x'], 'c.png', { type: 'image/png' })] } })
+    click('Envoyer')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('submit_shop_settlement', { p_amount_fcfa: 8200, p_method: 'orange_money', p_image_path: expect.stringMatching(/^s1\/.+\.webp$/) }))
+    expect(db.upload).toHaveBeenCalledWith('shop-payments', expect.stringMatching(/^s1\//))
+  })
+
+  it('aucun mot sur la console dans l’espace du vendeur', async () => {
+    open('/ma-boutique')
+    expect(await screen.findByText('Bien démarrer')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/console/i)
+  })
+})
