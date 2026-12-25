@@ -22,9 +22,4 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
   vendeurs: vendeurs as LegalDoc,
 }
 
-export const LEGAL_PATHS = {
-  cgu: '/cgu',
-  confidentialite: '/confidentialite',
-  'suppression-compte': '/suppression-compte',
-  vendeurs: '/conditions-vendeurs',
-}
+export { LEGAL_PATHS } from './legalPaths'

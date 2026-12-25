@@ -1,3 +1,4 @@
+import '../../styles/console.css'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'

@@ -1,9 +1,3 @@
-import { ExpensesPage } from './features/expenses/ExpensesPage'
-import { SuppliersPage } from './features/purchases/SuppliersPage'
-import { SizeGuidesPage } from './features/sizeGuides/SizeGuidesPage'
-import { NewOrderPage } from './features/orders/NewOrderPage'
-import { PromotionsPage } from './features/promotions/PromotionsPage'
-import { AuditPage } from './features/audit/AuditPage'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
@@ -12,52 +6,82 @@ import '@fontsource/poppins/600.css'
 import '@fontsource/poppins/700.css'
 import './styles/tokens.css'
 import './styles/global.css'
-import './styles/console.css'
 
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { playSound } from './lib/fx'
-import { StrictMode } from 'react'
+import { type ComponentType, lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
-import { AdminLayout } from './app/AdminLayout'
-import { HomeRedirect } from './app/HomeRedirect'
 import { NAV_ITEMS } from './app/navigation'
+import { SiteLayout } from './site/SiteLayout'
+import { HomePage } from './site/pages/HomePage'
 import { SessionProvider } from './app/session'
-import { CatalogPage } from './features/catalog/CatalogPage'
-import { ProductEditorPage } from './features/catalog/ProductEditorPage'
-import { LoginPage } from './features/auth/LoginPage'
-import { PersonalizationPage } from './features/personalization/PersonalizationPage'
-import { PendingPage } from './features/pending/PendingPage'
-import { ReviewsAdminPage } from './features/reviews/ReviewsAdminPage'
-import { TestDataPage } from './features/testdata/TestDataPage'
-import { SettingsPage } from './features/settings/SettingsPage'
-import { DeliveriesPage } from './features/deliveries/DeliveriesPage'
-import { PaymentsHub } from './features/payments/PaymentsHub'
-import { StockPage } from './features/catalog/StockPage'
-import { CustomersPage } from './features/customers/CustomersPage'
-import { DashboardPage } from './features/dashboard/DashboardPage'
-import { StatsPage } from './features/stats/StatsPage'
-import { LegalPage } from './features/legal/LegalPage'
-import { LegalAdminPage } from './features/legal/LegalAdminPage'
-import { UnsubscribePage } from './features/emails/UnsubscribePage'
-import { NotificationsAdminPage } from './features/notifications/NotificationsAdminPage'
-import { OrdersPage } from './features/orders/OrdersPage'
-import { OrderDetailPage } from './features/orders/OrderDetailPage'
-import { PricingPage } from './features/pricing/PricingPage'
-import { TeamPage } from './features/users/TeamPage'
-import { BannersPage } from './features/v2/BannersPage'
-import { ReturnsPage } from './features/v2/ReturnsPage'
-import { ShopsPage } from './features/shops/ShopsPage'
-import { ReportsPage } from './features/shops/ReportsPage'
-import { BadgesPage } from './features/shops/BadgesPage'
-import { PayoutsPage } from './features/shops/PayoutsPage'
-import { ShopFiguresPage } from './features/shops/ShopFiguresPage'
 import { isConfigured } from './lib/supabase'
+
+/** Page chargée à sa première ouverture : un client ne télécharge jamais la console, et inversement. */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => load().then((m) => ({ default: m[name] })))
+}
+const AdminLayout = page(() => import('./app/AdminLayout'), 'AdminLayout')
+const AuditPage = page(() => import('./features/audit/AuditPage'), 'AuditPage')
+const BadgesPage = page(() => import('./features/shops/BadgesPage'), 'BadgesPage')
+const BannersPage = page(() => import('./features/v2/BannersPage'), 'BannersPage')
+const CatalogPage = page(() => import('./features/catalog/CatalogPage'), 'CatalogPage')
+const CustomersPage = page(() => import('./features/customers/CustomersPage'), 'CustomersPage')
+const DashboardPage = page(() => import('./features/dashboard/DashboardPage'), 'DashboardPage')
+const DeliveriesPage = page(() => import('./features/deliveries/DeliveriesPage'), 'DeliveriesPage')
+const ExpensesPage = page(() => import('./features/expenses/ExpensesPage'), 'ExpensesPage')
+const HomeRedirect = page(() => import('./app/HomeRedirect'), 'HomeRedirect')
+const LegalAdminPage = page(() => import('./features/legal/LegalAdminPage'), 'LegalAdminPage')
+const LoginPage = page(() => import('./features/auth/LoginPage'), 'LoginPage')
+const NewOrderPage = page(() => import('./features/orders/NewOrderPage'), 'NewOrderPage')
+const NotificationsAdminPage = page(() => import('./features/notifications/NotificationsAdminPage'), 'NotificationsAdminPage')
+const OrderDetailPage = page(() => import('./features/orders/OrderDetailPage'), 'OrderDetailPage')
+const OrdersPage = page(() => import('./features/orders/OrdersPage'), 'OrdersPage')
+const PaymentsHub = page(() => import('./features/payments/PaymentsHub'), 'PaymentsHub')
+const PayoutsPage = page(() => import('./features/shops/PayoutsPage'), 'PayoutsPage')
+const PendingPage = page(() => import('./features/pending/PendingPage'), 'PendingPage')
+const PersonalizationPage = page(() => import('./features/personalization/PersonalizationPage'), 'PersonalizationPage')
+const PricingPage = page(() => import('./features/pricing/PricingPage'), 'PricingPage')
+const ProductEditorPage = page(() => import('./features/catalog/ProductEditorPage'), 'ProductEditorPage')
+const PromotionsPage = page(() => import('./features/promotions/PromotionsPage'), 'PromotionsPage')
+const ReportsPage = page(() => import('./features/shops/ReportsPage'), 'ReportsPage')
+const ReturnsPage = page(() => import('./features/v2/ReturnsPage'), 'ReturnsPage')
+const ReviewsAdminPage = page(() => import('./features/reviews/ReviewsAdminPage'), 'ReviewsAdminPage')
+const SettingsPage = page(() => import('./features/settings/SettingsPage'), 'SettingsPage')
+const ShopFiguresPage = page(() => import('./features/shops/ShopFiguresPage'), 'ShopFiguresPage')
+const ShopsPage = page(() => import('./features/shops/ShopsPage'), 'ShopsPage')
+const SizeGuidesPage = page(() => import('./features/sizeGuides/SizeGuidesPage'), 'SizeGuidesPage')
+const StatsPage = page(() => import('./features/stats/StatsPage'), 'StatsPage')
+const StockPage = page(() => import('./features/catalog/StockPage'), 'StockPage')
+const SuppliersPage = page(() => import('./features/purchases/SuppliersPage'), 'SuppliersPage')
+const TeamPage = page(() => import('./features/users/TeamPage'), 'TeamPage')
+const TestDataPage = page(() => import('./features/testdata/TestDataPage'), 'TestDataPage')
+const UnsubscribePage = page(() => import('./features/emails/UnsubscribePage'), 'UnsubscribePage')
+const LegalPage = lazy(() => import('./features/legal/LegalPage').then((m) => ({ default: m.LegalPage })))
+const RayonsPage = page(() => import('./site/pages/ListPages'), 'RayonsPage')
+const RayonPage = page(() => import('./site/pages/ListPages'), 'RayonPage')
+const BrandsPage = page(() => import('./site/pages/ListPages'), 'BrandsPage')
+const SiteShopsPage = page(() => import('./site/pages/ListPages'), 'ShopsPage')
+const SearchPage = page(() => import('./site/pages/SearchPage'), 'SearchPage')
+const ProductPage = page(() => import('./site/pages/ProductPage'), 'ProductPage')
+const ShopPage = page(() => import('./site/pages/ShopPage'), 'ShopPage')
+const CartPage = page(() => import('./site/pages/CartPage'), 'CartPage')
+const CheckoutPage = page(() => import('./site/pages/CheckoutPage'), 'CheckoutPage')
+const OrderPage = page(() => import('./site/pages/OrderPage'), 'OrderPage')
+const AccountPage = page(() => import('./site/pages/AccountPage'), 'AccountPage')
+const TrackPage = page(() => import('./site/pages/HelpPages'), 'TrackPage')
+const HelpPage = page(() => import('./site/pages/HelpPages'), 'HelpPage')
+const NotFoundPage = page(() => import('./site/pages/HelpPages'), 'NotFoundPage')
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
-  // Lot R3 : une action refusée joue le son d'erreur (le message reste affiché par la page).
-  mutationCache: new MutationCache({ onError: () => playSound('err') }),
+  // Lot R3 : dans la console, une action refusée joue le son d'erreur ; le site des clients reste silencieux.
+  mutationCache: new MutationCache({
+    onError: () => {
+      if (document.querySelector('.v3-shell')) playSound('err')
+    },
+  }),
 })
 
 const router = createBrowserRouter(
@@ -69,10 +93,33 @@ const router = createBrowserRouter(
     { path: '/suppression-compte', element: <LegalPage id="suppression-compte" /> },
     { path: '/conditions-vendeurs', element: <LegalPage id="vendeurs" /> },
     { path: '/desabonnement', element: <UnsubscribePage /> },
+    // Site des clients (B22) : ouvert à tous.
     {
-      path: '/',
+      element: <SiteLayout />,
+      children: [
+        { path: '/', element: <HomePage /> },
+        { path: '/rayons', element: <RayonsPage /> },
+        { path: '/rayon/:slug', element: <RayonPage /> },
+        { path: '/recherche', element: <SearchPage /> },
+        { path: '/article/:slug', element: <ProductPage /> },
+        { path: '/marques', element: <BrandsPage /> },
+        { path: '/boutiques', element: <SiteShopsPage /> },
+        { path: '/boutique/:id', element: <ShopPage /> },
+        { path: '/panier', element: <CartPage /> },
+        { path: '/valider', element: <CheckoutPage /> },
+        { path: '/commande/:id', element: <OrderPage /> },
+        { path: '/compte', element: <AccountPage /> },
+        { path: '/compte/:page', element: <AccountPage /> },
+        { path: '/suivi', element: <TrackPage /> },
+        { path: '/aide', element: <HelpPage /> },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+    // Console : mêmes adresses qu'avant, son accueil est /console.
+    {
       element: <AdminLayout />,
       children: [
+        { path: '/console', element: <HomeRedirect /> },
         { path: 'utilisateurs', element: <TeamPage /> },
         { path: 'vendeurs', element: <ShopsPage /> },
         { path: 'signalements', element: <ReportsPage /> },
@@ -106,7 +153,6 @@ const router = createBrowserRouter(
         { path: 'captures', element: <Navigate to="/paiements" replace /> },
         { path: 'retours', element: <ReturnsPage /> },
         { path: 'accueil-boutique', element: <BannersPage /> },
-        { index: true, element: <HomeRedirect /> },
         ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({
           path: i.path.slice(1),
           element: <PendingPage />,
@@ -125,7 +171,9 @@ createRoot(root).render(
     {isConfigured ? (
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
-          <RouterProvider router={router} />
+          <Suspense fallback={<p className="mm-center">Chargement…</p>}>
+            <RouterProvider router={router} />
+          </Suspense>
         </SessionProvider>
       </QueryClientProvider>
     ) : (
