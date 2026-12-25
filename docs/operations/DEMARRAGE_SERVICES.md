@@ -44,11 +44,11 @@ l'application sur Google Play.
 | Secret ou variable | Valeur |
 | --- | --- |
 | `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD` (secrets) | accès FTP de l'hébergement |
-| `FTP_TARGET_DIR` (secret) | dossier de destination, avec la barre finale, ex. `/public_html/projets/burkibuy/admin/` |
-| `ADMIN_WEB_URL` (variable) | adresse publique, ex. `https://fasosoft.com/projets/burkibuy/admin/` |
-| `ADMIN_WEB_BASE_PATH` (variable) | chemin, ex. `/projets/burkibuy/admin/` |
+| `FTP_TARGET_DIR` (secret) | dossier de destination, avec la barre finale, ex. `/public_html/app/`. Jamais la racine du site WordPress (le déploiement le refuse) |
+| `ADMIN_WEB_URL` (variable, facultative) | adresse publique, `https://burkibuy.com/app/` par défaut |
+| `ADMIN_WEB_BASE_PATH` (variable, facultative) | chemin, `/app/` par défaut |
 
-Sans ces variables, la console vise `https://fasosoft.com/projets/burkibuy/admin/`.
+Les accès FTP sont ceux de l’hébergement de burkibuy.com (B22).
 
 ## 4. Notifications push (facultatif au départ)
 
