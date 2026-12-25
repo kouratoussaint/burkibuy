@@ -16,6 +16,7 @@ import {
   getProduct,
   getProductOptions,
   instantToDay,
+  listBrands,
   listCategories,
   listMedia,
   reorderMedia,
@@ -33,6 +34,7 @@ import {
   type ProductOptions,
 } from './api'
 import { MEDIA_KIND_LABELS, normalizeHex, prepareImage, slugify, STATUS_LABELS, type MediaKind } from './helpers'
+import { CategoryOptions } from './CategoryOptions'
 import { HistoryDialog, StockDialog } from './StocksTab'
 import { ProductCostCard, ProductReceiptsCard } from '../purchases/ProductCostCard'
 
@@ -86,6 +88,8 @@ function Editor({ product, options }: { product: Product | null; options: Produc
   const { permissions } = useSession()
   const canStock = permissions.has('stock.manage')
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: listCategories })
+  const brands = useQuery({ queryKey: ['catalog', 'brands'], queryFn: listBrands })
+  const [brandId, setBrandId] = useState(product?.brand_id ?? '')
   const [name, setName] = useState(product?.name ?? '')
   const [slug, setSlug] = useState(product?.slug ?? '')
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
@@ -144,6 +148,7 @@ function Editor({ product, options }: { product: Product | null; options: Produc
     name: name.trim(),
     slug,
     category_id: categoryId || null,
+    brand_id: brandId || null,
     description: description.trim() || null,
     product_kind: kind.trim() || null,
     position,
@@ -287,12 +292,20 @@ function Editor({ product, options }: { product: Product | null; options: Produc
                 <span>Catégorie</span>
                 <select className="mm-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                   <option value="">Sans catégorie</option>
-                  {categories.data?.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                      {c.status !== 'published' ? ` (${STATUS_LABELS[c.status].toLowerCase()})` : ''}
-                    </option>
-                  ))}
+                  <CategoryOptions list={categories.data} />
+                </select>
+              </label>
+              <label className="mm-field">
+                <span>Marque (facultatif)</span>
+                <select className="mm-input" value={brandId} onChange={(e) => setBrandId(e.target.value)}>
+                  <option value="">Sans marque</option>
+                  {brands.data
+                    ?.filter((b) => b.status === 'published' || b.id === brandId)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label className="mm-field">

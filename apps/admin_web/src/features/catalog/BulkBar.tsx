@@ -1,3 +1,4 @@
+import { CategoryOptions } from './CategoryOptions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type BulkAction, bulkProducts, listCategories } from './api'
@@ -54,11 +55,7 @@ export function BulkBar({ ids, onDone }: { ids: string[]; onDone: () => void }) 
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">Sans catégorie</option>
-            {(categories.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            <CategoryOptions list={categories.data} />
           </select>
           <button type="button" className="mm-button mm-button--secondary" onClick={() => run.mutate('category')}>
             Changer de catégorie

@@ -16,6 +16,7 @@ import '../../domain/shop_models.dart';
 import '../shop/shop_providers.dart';
 import '../shop/shop_widgets.dart';
 import 'search_trends_card.dart';
+import 'category_items.dart';
 
 final bannersRepositoryProvider = Provider<BannersRepository>(
   (ref) => BannersRepository(ref.watch(supabaseClientProvider)),
@@ -412,7 +413,7 @@ class _BannerSheetState extends ConsumerState<_BannerSheet> {
               DropdownButtonFormField<String>(
                 initialValue: categories.any((c) => c.id == _linkValue) ? _linkValue : null,
                 decoration: const InputDecoration(labelText: 'Catégorie', border: OutlineInputBorder()),
-                items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
+                items: shopCategoryItems(categories),
                 onChanged: (v) => setState(() => _linkValue = v),
               ),
             if (_linkKind == 'product')

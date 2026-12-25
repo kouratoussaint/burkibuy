@@ -370,6 +370,12 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 large: true,
                 discount: discount,
               ),
+            if (product.brand case final brand?)
+              Text(
+                brand,
+                key: const ValueKey('product-brand'),
+                style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, fontWeight: FontWeight.w600),
+              ),
             Text(product.name, style: text.titleLarge?.copyWith(height: 1.3)),
             if (rating != null || sold != null)
               Wrap(

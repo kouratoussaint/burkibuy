@@ -196,6 +196,7 @@ class ShopProduct {
     required this.name,
     this.description,
     this.categoryId,
+    this.brand,
     this.position = 0,
     this.variants = const [],
     this.media = const [],
@@ -224,6 +225,10 @@ class ShopProduct {
       name: j['name'] as String,
       description: j['description'] as String?,
       categoryId: j['category_id'] as String?,
+      brand: switch (j['brands']) {
+        {'name': final String name, 'status': 'published'} => name,
+        _ => null,
+      },
       position: (j['position'] as num?)?.toInt() ?? 0,
       variants: variants,
       media: media,
@@ -241,6 +246,9 @@ class ShopProduct {
   final String name;
   final String? description;
   final String? categoryId;
+
+  /// Marque acceptée par BurkiBuy.
+  final String? brand;
   final int position;
   final List<ShopVariant> variants;
   final List<ShopMedia> media;
@@ -370,6 +378,7 @@ class ShopProduct {
     'name': name,
     'description': description,
     'category_id': categoryId,
+    'brands': brand == null ? null : {'name': brand, 'status': 'published'},
     'position': position,
     'product_variants': [for (final v in variants) v.toJson()],
     'product_media': [for (final m in media) m.toJson()],
@@ -412,9 +421,31 @@ class ShopCatalog {
   ShopCategory? categoryById(String? id) => id == null ? null : categories.where((c) => c.id == id).firstOrNull;
 
   /// Catégories qui contiennent au moins un produit (raccourcis de l'accueil, pastilles de la boutique).
+  /// Une catégorie dont seuls les types ont des articles en fait partie ; chacune est suivie de ses types.
   List<ShopCategory> get usedCategories {
-    final used = products.map((p) => p.categoryId).toSet();
-    return categories.where((c) => used.contains(c.id)).toList();
+    final used = <String>{};
+    for (final p in products) {
+      for (var c = categoryById(p.categoryId); c != null && used.add(c.id); c = categoryById(c.parentId)) {}
+    }
+    final list = categories.where((c) => used.contains(c.id));
+    return [for (final r in treeOrder(list, id: (c) => c.id, parent: (c) => c.parentId)) r.item];
+  }
+
+  /// Catégories principales qui contiennent un article, directement ou dans un de leurs types.
+  List<ShopCategory> get usedRoots => usedCategories.where((c) => categoryById(c.parentId) == null).toList();
+
+  /// Types d'une catégorie qui contiennent un article.
+  List<ShopCategory> usedTypes(String parentId) => usedCategories.where((c) => c.parentId == parentId).toList();
+
+  /// Catégorie principale de [id] (elle-même si elle n'a pas de parent).
+  ShopCategory? rootOf(String? id) {
+    var c = categoryById(id);
+    for (var i = 0; i < 6 && c != null; i++) {
+      final parent = categoryById(c.parentId);
+      if (parent == null) return c;
+      c = parent;
+    }
+    return c;
   }
 
   Map<String, dynamic> toJson() => {
@@ -537,6 +568,7 @@ class ShopFilter {
       final score = searchScore(
         words,
         name: p.name,
+        brand: p.brand ?? '',
         category: catalog.categoryById(p.categoryId)?.name ?? '',
         description: richTextPlain(p.description ?? ''),
       );
@@ -605,10 +637,17 @@ double _wordMatch(String word, String token) {
 }
 
 /// Pertinence d'un article pour les mots recherchés (déjà repliés) ; 0 si un mot ne correspond nulle part.
-/// Le nom pèse plus que la catégorie, qui pèse plus que la description.
-double searchScore(List<String> words, {required String name, String category = '', String description = ''}) {
+/// Le nom pèse plus que la marque, puis la catégorie, qui pèse plus que la description.
+double searchScore(
+  List<String> words, {
+  required String name,
+  String brand = '',
+  String category = '',
+  String description = '',
+}) {
   final fields = [
     (tokens: foldText(name).split(' '), weight: 3.0),
+    (tokens: foldText(brand).split(' '), weight: 2.5),
     (tokens: foldText(category).split(' '), weight: 2.0),
     (tokens: foldText(description).split(' '), weight: 1.0),
   ];

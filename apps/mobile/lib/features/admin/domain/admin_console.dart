@@ -85,6 +85,7 @@ const consoleMenuGroups = <(String, List<String>)>[
     'Catalogue',
     [
       consoleStockRoute,
+      '/admin/marques',
       '/admin/fournisseurs',
       '/admin/avis',
       '/admin/guides-tailles',
@@ -119,6 +120,7 @@ const consoleTileLabels = <String, String>{
   '/admin/clients': 'Clients',
   '/admin/tableau-de-bord': 'Statistiques',
   consoleStockRoute: 'Stock',
+  '/admin/marques': 'Marques',
   '/admin/avis': 'Avis',
   '/admin/guides-tailles': 'Guides des tailles',
   '/admin/tarification': 'Tarification',

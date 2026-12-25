@@ -20,6 +20,43 @@ export function slugify(input: string): string {
     .slice(0, 80)
 }
 
+/** Catégories dans l'ordre du site : chacune suivie de ses types ; [depth] sert au retrait dans les listes. */
+export function treeOrder<T extends { id: string; parent_id: string | null }>(list: readonly T[]): { item: T; depth: number }[] {
+  const ids = new Set(list.map((c) => c.id))
+  const out: { item: T; depth: number }[] = []
+  const add = (parent: string | null, depth: number) => {
+    for (const c of list) {
+      const root = c.parent_id === null || !ids.has(c.parent_id)
+      if (depth > 6 || (parent === null ? !root : c.parent_id !== parent)) continue
+      out.push({ item: c, depth })
+      add(c.id, depth + 1)
+    }
+  }
+  add(null, 0)
+  return out
+}
+
+/** Marques au nom proche de [name] : une lettre de trop, en moins ou changée, ou l'une contenue dans l'autre. */
+export function closeNames<T extends { name: string }>(name: string, list: readonly T[]): T[] {
+  const flat = (s: string) => slugify(s).replaceAll('-', '')
+  const a = flat(name)
+  if (a.length < 3) return []
+  return list.filter((x) => {
+    const b = flat(x.name)
+    if (b.length < 3) return false
+    return a === b || distance(a, b) <= (Math.min(a.length, b.length) > 6 ? 2 : 1) || a.includes(b) || b.includes(a)
+  })
+}
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]!
+}
+
 /** Proposition de SKU : « TSHIRT-COTON-BIO » + taille + couleur → « TSHIRT-COTON-BIO-M-BLANC ». */
 export function suggestSku(productSlug: string, size?: string | null, color?: string | null): string {
   return [productSlug, size, color]

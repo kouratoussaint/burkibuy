@@ -73,6 +73,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B49 | Rayons de départ | Les dix rayons des maquettes validées, créés par la migration ; noms, images, ordre et sous-rayons se changent dans la console | Oui |
 | B50 | Mot « rayon » | Remplacé par « produits » sur le site et dans ses réglages : « Tous les produits », adresses `/produits` et `/produits/…` (les anciennes `/rayon…` y renvoient). Demande du 25/12/2026 à 18:54 | Non |
 | B51 | « Ma boutique » sur le Web | Dix-sept maquettes « WEB-V-… » et « WEB-M-V-… » validées le 25/12/2026 à 19:29 | Non |
+| B52 | Marques et types de produits | Intégrés sans maquette à la demande du porteur de projet (25/12/2026 à 20:51). Le vendeur choisit une marque dans la liste ou en propose une ; l'équipe accepte, corrige, réunit ou refuse avec un motif. L'article se vend sans attendre : seule la marque reste cachée. 73 types de produits de départ, modifiables dans la console | Non |
 
 ### Points ouverts
 
@@ -170,7 +171,20 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
 - Pendant la saisie du prix, le vendeur voit la commission et son gain. Une photo qui ne part pas laisse l'article en brouillon.
 - Ajouts sans maquette propre, repris de l'application : prix par taille, menu « Autres actions », onglet « Toutes » les commandes.
 
-Reste : réponse du vendeur à un retour sous 48 h (B11), gestion des marques.
+**Marques et types de produits livrés le 25/12/2026** (B52, `20261225220000_marques_types.sql`, test `87`).
+
+- Console Web « Catalogue › Marques » et Android « Plus › Marques » (`catalog.manage`) : à vérifier d'abord, avec les noms proches ;
+  accepter, réunir, refuser, ajouter, cacher. Logo, ordre et suppression sur le Web. Compteur dans le menu.
+- Fiche article (vendeur et équipe, Web et Android) : champ « Marque (facultatif) ». Une marque proposée n'est créée que si l'article
+  est enregistré ; un nom déjà connu (accents et majuscules mis à part) rend la marque existante.
+- 73 types rangés sous les 10 catégories. Dans la console, chaque type est en retrait sous sa catégorie ; image facultative, sinon celle
+  de l'article le plus vendu. Sur le site, un type sans image s'affiche en texte.
+- Réglages (Place de marché, Web et Android) : `marketplace.brand_proposals`, `marketplace.brand_auto`, `marketplace.brand_pending_max` (10),
+  `site.empty_types`.
+- Application : l'accueil et la Boutique montrent les catégories principales, puis leurs types ; la recherche trouve aussi par marque.
+- Une promotion sur une catégorie s'applique aussi aux articles de ses types.
+
+Reste : réponse du vendeur à un retour sous 48 h (B11).
 
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 

@@ -215,6 +215,9 @@ h2 {
   align-items: center;
   flex-wrap: wrap;
 }
+.mm-tile.mm-toolbar {
+  flex-direction: row;
+}
 .mm-toolbar .mm-input {
   flex: 1;
   min-width: 240px;
@@ -381,7 +384,8 @@ h2 {
 /* --- Catalogue (lot 3.2) ------------------------------------------------------ */
 .mm-block { display: block; }
 .mm-row { display: flex; align-items: center; gap: var(--mm-space-3); }
-.mm-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--mm-space-3) var(--mm-space-4); }
+.mm-grid-2 > * { min-width: 0; }
+.mm-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--mm-space-3) var(--mm-space-4); }
 .mm-field--narrow { max-width: 200px; }
 .mm-field textarea,
 .mm-field select {

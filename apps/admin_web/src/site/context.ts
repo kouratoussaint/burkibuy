@@ -40,7 +40,11 @@ export function setting<T extends string | number | boolean>(menu: Menu, key: st
   return typeof v === typeof fallback ? (v as T) : fallback
 }
 export const rootCategories = (menu: Menu) => menu.categories.filter((c) => !c.parent_id)
-export const childrenOf = (menu: Menu, id: string): Category[] => menu.categories.filter((c) => c.parent_id === id)
+/** Types d'une catégorie ; ceux sans article disparaissent si la console le demande, sauf avec [all] (saisie d'un article). */
+export const childrenOf = (menu: Menu, id: string, all = false): Category[] => {
+  const empty = all || setting(menu, 'site.empty_types', true)
+  return menu.categories.filter((c) => c.parent_id === id && (empty || c.count > 0))
+}
 export const cities = (menu: Menu): string[] => {
   const v = menu.settings['address.cities']
   const list = Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : []

@@ -270,10 +270,12 @@ class IllustratedCategories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cats = catalog.usedCategories;
+    final cats = catalog.usedRoots;
     if (cats.isEmpty) return const SizedBox.shrink();
-    String? photoOf(ShopCategory c) =>
-        catalog.products.where((p) => p.categoryId == c.id && p.thumbPath != null).firstOrNull?.thumbPath;
+    String? photoOf(ShopCategory c) => catalog.products
+        .where((p) => p.thumbPath != null && catalog.rootOf(p.categoryId)?.id == c.id)
+        .firstOrNull
+        ?.thumbPath;
     return SizedBox(
       height: 104 + MediaQuery.textScalerOf(context).scale(12) * 2.6,
       child: ListView.separated(

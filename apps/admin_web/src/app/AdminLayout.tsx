@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from './session-context'
 import { usePersonalizationEnabled } from '../lib/features'
@@ -97,7 +97,7 @@ export function AdminLayout() {
   // Commandes : celles de BurkiBuy à confirmer, et celles que leur vendeur laisse sans réponse.
   const late = count(overview.data, 'late_sellers') ?? 0
   if (late > 0) counts.to_confirm = (counts.to_confirm ?? 0) + late
-  for (const k of ['returns_open', 'reports_open', 'badges_pending', 'payouts_pending'] as const) {
+  for (const k of ['returns_open', 'reports_open', 'badges_pending', 'brands_pending', 'payouts_pending'] as const) {
     const n = header.data?.[k]
     if (n != null) counts[k] = n
   }
@@ -165,7 +165,7 @@ export function AdminLayout() {
                   const n = badgeValue(item.badge)
                   return (
                     <li key={item.path}>
-                      <NavLink to={item.path} className="v3-nav__link">
+                      <Link to={item.path} className={`v3-nav__link${item.path === current?.path ? ' active' : ''}`} aria-current={item.path === current?.path ? 'page' : undefined}>
                         <Icon name={item.icon} />
                         <span className="v3-nav__label">{item.label}</span>
                         {n != null && (
@@ -177,7 +177,7 @@ export function AdminLayout() {
                             {n}
                           </span>
                         )}
-                      </NavLink>
+                      </Link>
                     </li>
                   )
                 })}

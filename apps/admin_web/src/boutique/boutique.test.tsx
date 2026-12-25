@@ -12,17 +12,17 @@ import { OverviewPage } from './pages/OverviewPage'
 import { SellerProductPage } from './pages/ProductPage'
 import { ProductsPage } from './pages/ProductsPage'
 
-const db = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), insert: vi.fn() }))
+const db = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), insert: vi.fn(), brands: [] as object[] }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: db.rpc,
     auth: { getSession: vi.fn() },
     storage: { from: (bucket: string) => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://img/${p}` } }), upload: (p: string) => db.upload(bucket, p), remove: vi.fn() }) },
-    from: () => {
+    from: (table: string) => {
       const q = {
-        select: () => q, eq: () => q, is: () => q, order: () => q, limit: () => q, maybeSingle: async () => ({ data: null, error: null }),
+        select: () => q, or: () => q, eq: () => q, is: () => q, order: () => q, limit: () => q, maybeSingle: async () => ({ data: null, error: null }),
         insert: (row: unknown) => ({ select: () => ({ single: async () => db.insert(row) }) }),
-        then: (f: (r: unknown) => void) => f({ data: [], count: 0, error: null }),
+        then: (f: (r: unknown) => void) => f({ data: table === 'brands' ? db.brands : [], count: 0, error: null }),
       }
       return q
     },
@@ -36,7 +36,7 @@ const shop: MyShop = {
   id: 's1', name: 'Awa Mode', description: null, seller_type: 'individual', city: 'Bobo-Dioulasso', district: null, logo_path: null, pickup_enabled: false, return_days: null, return_days_common: 7,
   return_days_max: 90, status: 'open', verified: false, created_at: '2026-12-25T10:15:00Z', suspended_reason: null, whatsapp: '+22670000001', debt_blocked: false, commission_rate: 5, badge: null,
 }
-const info = { open_enabled: true, badge_enabled: true, pickup_enabled: true, commission_rate: 5, payout_min_fcfa: 5000, payout_delay_hours: 24, max_photos: 2 }
+const info = { open_enabled: true, badge_enabled: true, pickup_enabled: true, commission_rate: 5, payout_min_fcfa: 5000, payout_delay_hours: 24, max_photos: 2, brand_proposals: true }
 const menu = {
   categories: [
     { id: 'c1', parent_id: null, slug: 'mode', name: 'Mode et accessoires', image_path: null, description: null, count: 0 },
@@ -96,6 +96,7 @@ describe('Ma boutique', () => {
     vi.clearAllMocks()
     localStorage.clear()
     who.session = { user: { id: 'u1', email: 'awa@exemple.bf' } }
+    db.brands = []
     vi.stubGlobal('scrollTo', vi.fn())
     URL.createObjectURL = vi.fn(() => 'blob:x')
     URL.revokeObjectURL = vi.fn()
@@ -128,6 +129,27 @@ describe('Ma boutique', () => {
     click('Ouvrir ma boutique')
     await waitFor(() => expect(router.state.location.pathname).toBe('/ma-boutique'))
     expect(db.rpc).toHaveBeenCalledWith('open_shop', expect.objectContaining({ p_name: 'Awa Mode', p_city: 'Bobo-Dioulasso', p_whatsapp: '+22670000001', p_accept_terms: true, p_pickup_enabled: false }))
+  })
+
+  it('marque : choisie dans la liste, ou proposée à l’enregistrement', async () => {
+    db.brands = [{ id: 'b1', name: 'Adidas', pending: false }, { id: 'b2', name: 'Faso Danfani', pending: false }]
+    open('/ma-boutique/articles/nouveau', { create_product_full: { id: 'p1' }, propose_brand: { id: 'b9', name: 'Zindo', pending: true } })
+    await screen.findByLabelText('Nom de l’article')
+    await screen.findByText(/2 photos au plus/)
+    type('Nom de l’article', 'Sac')
+    const field = screen.getByLabelText('Marque (facultatif)')
+    fireEvent.focus(field)
+    type('Marque (facultatif)', 'addidas')
+    fireEvent.click(await screen.findByRole('button', { name: 'Adidas' }))
+    expect(screen.queryByText(/BurkiBuy vérifie/)).toBeNull()
+    click('Retirer la marque Adidas')
+    type('Marque (facultatif)', '  Zindo ')
+    click('Proposer « Zindo »')
+    expect(screen.getByText(/BurkiBuy vérifie/)).toBeInTheDocument()
+    expect(db.rpc).not.toHaveBeenCalledWith('propose_brand', expect.anything())
+    click('Garder en brouillon')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('create_product_full', expect.objectContaining({ p_product: expect.objectContaining({ brand_id: 'b9' }) })))
+    expect(db.rpc).toHaveBeenCalledWith('propose_brand', { p_name: 'Zindo' })
   })
 
   it('publie un article : gain affiché, photos envoyées avant la mise en vente', async () => {

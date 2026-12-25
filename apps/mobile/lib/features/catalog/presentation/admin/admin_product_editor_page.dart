@@ -18,7 +18,9 @@ import '../../../../design_system/tokens.g.dart';
 import '../../data/catalog_repository.dart';
 import '../../domain/catalog_helpers.dart';
 import 'admin_catalog_page.dart';
+import 'brand_field.dart';
 import 'catalog_admin_providers.dart';
+import 'category_items.dart';
 import 'admin_stock_list.dart' show StockBoxes, StockSheet;
 import '../../../purchases/presentation/product_cost_tile.dart';
 import '../../../shops/shops.dart';
@@ -91,6 +93,7 @@ class _EditorState extends ConsumerState<_Editor> {
   late DateTime? _promoStart = widget.product?.promoStartsAt?.toLocal();
   late DateTime? _promoEnd = widget.product?.promoEndsAt?.toLocal();
   late String? _categoryId = widget.product?.categoryId;
+  late Brand? _brand = widget.product?.brand;
   late bool _slugTouched = widget.product != null;
   bool _saving = false;
   String? _error;
@@ -147,6 +150,7 @@ class _EditorState extends ConsumerState<_Editor> {
   ProductDetail _draft() => ProductDetail(
     id: _product?.id ?? '',
     categoryId: _categoryId,
+    brand: _brand,
     slug: _slug.text,
     name: _name.text,
     description: _description.text,
@@ -190,6 +194,15 @@ class _EditorState extends ConsumerState<_Editor> {
     }
   }
 
+  /// Marque proposée : créée seulement si l'article est enregistré.
+  Future<void> _sendBrand() async {
+    final b = _brand;
+    if (b == null || b.id != null) return;
+    final sent = await ref.read(catalogRepositoryProvider).proposeBrand(b.name);
+    ref.invalidate(brandChoicesProvider);
+    if (mounted) setState(() => _brand = sent);
+  }
+
   Future<void> _save() async {
     if (!(_form.currentState?.validate() ?? false)) return;
     final repo = ref.read(catalogRepositoryProvider);
@@ -217,6 +230,7 @@ class _EditorState extends ConsumerState<_Editor> {
       return;
     }
     await _run(() async {
+      await _sendBrand();
       if (_product == null) {
         final id = await repo.createProductFull(
           _draft(),
@@ -255,6 +269,7 @@ class _EditorState extends ConsumerState<_Editor> {
     final repo = ref.read(catalogRepositoryProvider);
     await _run(
       () async {
+        await _sendBrand();
         _seller
             ? await repo.saveShopProduct(_product!.id, _draft(), status: next)
             : await repo.updateProduct(_product!.id, {..._draft().toRow(), 'status': next.name});
@@ -684,17 +699,14 @@ class _EditorState extends ConsumerState<_Editor> {
                   decoration: const InputDecoration(labelText: 'Catégorie'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Sans catégorie')),
-                    for (final c in categories)
-                      DropdownMenuItem(
-                        value: c.id,
-                        child: Text(
-                          c.status == PublicationStatus.published
-                              ? c.name
-                              : '${c.name} (${c.status.label.toLowerCase()})',
-                        ),
-                      ),
+                    ...categoryItems(categories, status: true),
                   ],
                   onChanged: (v) => setState(() => _categoryId = v),
+                ),
+                BrandField(
+                  brand: _brand,
+                  canPropose: _seller && (ref.watch(marketplaceInfoProvider).value?.brandProposals ?? false),
+                  onChanged: (b) => setState(() => _brand = b),
                 ),
                 if (!_seller)
                   MmTextField(

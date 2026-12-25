@@ -45,6 +45,28 @@ const _accents = {
   'ù': 'u', 'û': 'u', 'ü': 'u', 'ú': 'u', 'ÿ': 'y', 'œ': 'oe', 'æ': 'ae',
 };
 
+/// Catégories dans l'ordre du site, chacune suivie de ses types ; `depth` sert au retrait dans les listes.
+List<({T item, int depth})> treeOrder<T>(
+  Iterable<T> list, {
+  required String Function(T) id,
+  required String? Function(T) parent,
+}) {
+  final ids = {for (final c in list) id(c)};
+  final out = <({T item, int depth})>[];
+  void add(String? under, int depth) {
+    if (depth > 6) return;
+    for (final c in list) {
+      final p = ids.contains(parent(c)) ? parent(c) : null;
+      if (p != under) continue;
+      out.add((item: c, depth: depth));
+      add(id(c), depth + 1);
+    }
+  }
+
+  add(null, 0);
+  return out;
+}
+
 /// « T-shirt Coton Bio » → « t-shirt-coton-bio ».
 String slugify(String input) {
   final lower = input.toLowerCase();

@@ -259,6 +259,9 @@ class MarketSettings {
     'marketplace.pickup_enabled': true,
     'marketplace.reports_enabled': true,
     'marketplace.staff_edits_products': false,
+    'marketplace.brand_proposals': true,
+    'marketplace.brand_auto': false,
+    'site.empty_types': true,
   };
 
   /// (libellé, valeur de départ, minimum, maximum)
@@ -266,6 +269,7 @@ class MarketSettings {
     'marketplace.return_days_max': ('Délai de retour le plus long', 90, 1, 365),
     'marketplace.max_products': ('Articles par boutique', 0, 0, 100000),
     'marketplace.max_photos': ('Photos par article', 10, 1, 50),
+    'marketplace.brand_pending_max': ('Marques en attente par boutique', 10, 1, 200),
     'marketplace.reports_daily_max': ('Signalements par jour', 10, 1, 100),
     'marketplace.document_minutes': ('Lecture d’une pièce', 10, 1, 60),
     'team.invitation_days': ('Durée d’une invitation', 7, 1, 90),

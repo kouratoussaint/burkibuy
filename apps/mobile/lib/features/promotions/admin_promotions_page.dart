@@ -12,6 +12,7 @@ import '../catalog/domain/catalog_helpers.dart';
 import '../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../pricing/data/pricing_repository.dart' show fcfa;
 import 'promotions_repository.dart';
+import '../catalog/presentation/admin/category_items.dart';
 
 const _stateLabels = {'active': 'En cours', 'scheduled': 'Programmée', 'ended': 'Terminée'};
 
@@ -315,7 +316,7 @@ class _PromotionFormState extends ConsumerState<_PromotionForm> {
               initialValue: _category,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Catégorie'),
-              items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
+              items: categoryItems(categories),
               onChanged: (v) => setState(() => _category = v),
             )
           else

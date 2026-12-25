@@ -1712,7 +1712,7 @@
   gap: 8px;
 }
 .s-subs--page {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
 }
 .s-subs a {
   background: #fff;
@@ -1727,6 +1727,21 @@
   font-size: 13.5px;
   text-align: center;
   line-height: 1.25;
+}
+/* Types sans image : textes courts à la suite. */
+.s-types {
+  display: grid;
+  gap: 8px;
+}
+.s-subs.s-subs--text {
+  display: flex;
+  flex-wrap: wrap;
+}
+.s-subs--text a {
+  min-height: 44px;
+  padding: 8px 14px;
+  flex-direction: row;
+  font-size: 14px;
 }
 .s-rhead {
   background: var(--ink);

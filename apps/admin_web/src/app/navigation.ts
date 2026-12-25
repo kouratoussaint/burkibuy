@@ -1,7 +1,7 @@
 import type { IconName } from '../ui/Icon'
 
 /** Compteur de travail affiché à côté d'une entrée du menu (lu dans console_overview / console_header). */
-export type NavBadge = 'to_confirm' | 'proofs' | 'low_stock' | 'returns_open' | 'reports_open' | 'badges_pending' | 'payouts_pending'
+export type NavBadge = 'to_confirm' | 'proofs' | 'low_stock' | 'returns_open' | 'reports_open' | 'badges_pending' | 'brands_pending' | 'payouts_pending'
 
 /** Entrée du menu de la console Web v3 (maquettes W3 validées le 16/12/2026). */
 export interface NavItem {
@@ -96,6 +96,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     milestone: 'J8',
   },
   { path: '/catalogue', label: 'Articles', group: 'Catalogue', icon: 'shirt', anyOf: ['catalog.manage'] },
+  { path: '/catalogue/marques', label: 'Marques', group: 'Catalogue', icon: 'tag', anyOf: ['catalog.manage'], badge: 'brands_pending' },
   { path: '/stock', label: 'Stock', group: 'Catalogue', icon: 'grid', anyOf: ['stock.read'], badge: 'low_stock' },
   { path: '/fournisseurs', label: 'Fournisseurs', group: 'Catalogue', icon: 'truck', anyOf: ['stock.read'] },
   { path: '/avis', label: 'Avis', group: 'Catalogue', icon: 'star', anyOf: ['catalog.manage'] },

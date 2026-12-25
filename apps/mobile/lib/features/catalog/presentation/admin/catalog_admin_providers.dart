@@ -19,6 +19,15 @@ final adminCategoriesProvider = FutureProvider.autoDispose<List<CatalogCategory>
   (ref) => ref.watch(catalogRepositoryProvider).listCategories(),
 );
 
+/// Marques proposées dans la fiche article (vendeur et équipe).
+final brandChoicesProvider = FutureProvider.autoDispose<List<Brand>>(
+  (ref) => ref.watch(catalogRepositoryProvider).listBrands(),
+);
+
+final adminBrandsProvider = FutureProvider.autoDispose<List<Brand>>(
+  (ref) => ref.watch(catalogRepositoryProvider).adminBrands(),
+);
+
 final adminProductProvider = FutureProvider.autoDispose.family<ProductDetail, String>(
   (ref, id) => ref.watch(catalogRepositoryProvider).getProduct(id),
 );

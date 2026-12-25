@@ -269,6 +269,23 @@ body {
     padding: 16px;
   }
 }
+@media (max-width: 700px) {
+  .v3-topbar {
+    padding: 0 16px;
+  }
+  .v3-topbar__title {
+    flex: 1;
+    min-width: 0;
+  }
+  .v3-search {
+    flex: none;
+    width: 44px;
+    justify-content: center;
+  }
+  .v3-search > :not(:first-child) {
+    display: none;
+  }
+}
 
 /* ---------------------------------------------------------------- Recherche globale */
 .v3-palette {
@@ -741,6 +758,10 @@ body {
 .v3-content .mm-field select {
   height: 40px;
   border-color: #d1d5db;
+}
+.v3-content .mm-field select,
+.v3-content select.mm-input {
+  padding: 0 12px;
 }
 .v3-content .mm-input:focus,
 .v3-content .mm-field input:focus,

@@ -177,7 +177,7 @@ class ShopRepository {
             'product_variants(id, sku, size, color_name, color_hex, material, availability, position, archived_at, '
             'price_fcfa, promo_price_fcfa), '
             'product_media(id, variant_id, kind, path, alt_text, position), '
-            'shops!products_shop_id_fkey(${ShopSeller.columns})',
+            'brands(name, status), shops!products_shop_id_fkey(${ShopSeller.columns})',
           )
           .eq('status', 'published')
           .order('position')

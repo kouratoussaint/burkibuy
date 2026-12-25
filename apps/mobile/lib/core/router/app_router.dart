@@ -77,6 +77,7 @@ import '../../features/auth/presentation/sign_in_page.dart';
 import '../../features/auth/presentation/sign_up_page.dart';
 import '../../features/auth/presentation/splash_page.dart';
 import '../../features/auth/presentation/verify_email_page.dart';
+import '../../features/catalog/presentation/admin/admin_brands_page.dart';
 import '../../features/catalog/presentation/admin/admin_catalog_page.dart';
 import '../../features/catalog/presentation/admin/admin_product_editor_page.dart';
 import '../../features/catalog/presentation/shop/product_page.dart';
@@ -245,6 +246,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
       GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
+      GoRoute(path: AdminBrandsPage.route, builder: (_, _) => const AdminBrandsPage()),
       GoRoute(
         path: AdminCatalogPage.route,
         builder: (_, state) => AdminCatalogPage(openStock: state.uri.queryParameters['section'] == 'stock'),

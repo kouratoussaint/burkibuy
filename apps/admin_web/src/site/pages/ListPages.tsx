@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { getCards, rpc, search, type ShopCardData } from '../api'
 import { childrenOf, cities, recentlySeen, rootCategories, searchPath, useSite } from '../context'
 import { plural, priceRangeLabel } from '../format'
-import { BrandLogo, BrandTile, Cards, Countdown, Crumbs, Empty, Failed, Loading, RayonImage, Section, ShopTile } from '../parts'
+import { BrandLogo, BrandTile, Cards, Countdown, Crumbs, Empty, Failed, Loading, RayonImage, Section, ShopTile, TypeLinks } from '../parts'
 import { RayonIcon, SiteIcon } from '../SiteIcon'
 import { SellButton } from '../SiteLayout'
 import { groupBrands } from '../logic'
@@ -43,14 +43,7 @@ export function RayonsPage() {
           {subs.length > 0 && (
             <div className="s-box">
               <h2 className="s-h3">Types de produits</h2>
-              <div className="s-subs">
-                {subs.map((s) => (
-                  <Link key={s.id} to={`/produits/${s.slug}`}>
-                    <RayonImage rayon={s} size={56} />
-                    {s.name}
-                  </Link>
-                ))}
-              </div>
+              <TypeLinks types={subs} />
             </div>
           )}
           {brands.length > 0 && (
@@ -122,16 +115,7 @@ export function RayonPage() {
         </div>
         <RayonImage rayon={{ slug: cat && menu.categories.find((c) => c.id === cat.id)?.image_path ? cat.slug : (root?.slug ?? slug), image_path: menu.categories.find((c) => c.id === cat?.id)?.image_path }} size={110} />
       </section>
-      {subs.length > 0 && (
-        <nav aria-label="Types de produits" className="s-subs s-subs--page">
-          {subs.map((s) => (
-            <Link key={s.id} to={`/produits/${s.slug}`}>
-              <RayonImage rayon={s} size={70} />
-              {s.name}
-            </Link>
-          ))}
-        </nav>
-      )}
+      {subs.length > 0 && <TypeLinks types={subs} page />}
       {d.total === 0 ? (
         <Empty icon="bag" title="Les premiers articles arrivent" text="Aucune boutique ne vend encore ces produits.">
           <Link to="/produits" className="s-btn s-btn--line">

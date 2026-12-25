@@ -20,6 +20,24 @@ export function RayonImage({ rayon, size = 68 }: { rayon: Pick<Category, 'slug'>
   )
 }
 
+/** Types de produits : vignettes pour ceux qui ont une image, textes courts pour les autres. */
+export function TypeLinks({ types, page }: { types: Category[]; page?: boolean }) {
+  const link = (s: Category, picture: boolean) => (
+    <Link key={s.id} to={`/produits/${s.slug}`}>
+      {picture && <RayonImage rayon={s} size={page ? 70 : 56} />}
+      {s.name}
+    </Link>
+  )
+  const pictures = types.filter((s) => s.image_path)
+  const texts = types.filter((s) => !s.image_path)
+  return (
+    <nav aria-label="Types de produits" className="s-types">
+      {pictures.length > 0 && <div className={page ? 's-subs s-subs--page' : 's-subs'}>{pictures.map((s) => link(s, true))}</div>}
+      {texts.length > 0 && <div className="s-subs s-subs--text">{texts.map((s) => link(s, false))}</div>}
+    </nav>
+  )
+}
+
 export function Photo({ path, alt = '', eager }: { path: string | null | undefined; alt?: string; eager?: boolean }) {
   return path ? (
     <img src={imageUrl(path)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className="s-photo" />

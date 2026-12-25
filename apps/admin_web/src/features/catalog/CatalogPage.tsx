@@ -13,12 +13,15 @@ import {
   PRODUCTS_PAGE_SIZE,
   publicUrl,
   saveCategory,
+  uploadCatalogImage,
   setProductStatus,
   optionCounts,
   type Category,
   type ProductRow,
 } from './api'
-import { slugify, STATUS_LABELS, type PublicationStatus } from './helpers'
+import { CategoryOptions } from './CategoryOptions'
+import { ImageField } from './ImageField'
+import { slugify, STATUS_LABELS, treeOrder, type PublicationStatus } from './helpers'
 import { optionsLabel, stockByProduct } from './stockApi'
 
 const TABS = [
@@ -386,7 +389,7 @@ function ProductsTab() {
 function CategoriesTab() {
   const queryClient = useQueryClient()
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: listCategories })
-  const [editing, setEditing] = useState<Category | 'new' | null>(null)
+  const [editing, setEditing] = useState<Category | { parent: Category } | 'new' | null>(null)
   const changeStatus = useMutation({
     mutationFn: (c: Category) => saveCategory({ ...c, status: c.status === 'published' ? 'draft' : 'published' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['catalog'] }),
@@ -401,8 +404,7 @@ function CategoriesTab() {
   return (
     <>
       <div className="mm-tile mm-toolbar">
-        <p className="mm-muted">Une catégorie en brouillon masque aux clients tous ses produits.</p>
-        <span className="mm-spacer" />
+        <p className="mm-muted" style={{ flex: '1 1 300px' }}>Une catégorie en brouillon masque aux clients tous ses produits. Sans image, un type montre la photo de son article le plus vendu.</p>
         <button type="button" className="mm-button" onClick={() => setEditing('new')}>
           + Ajouter une catégorie
         </button>
@@ -429,10 +431,10 @@ function CategoriesTab() {
                 <td colSpan={5}>Aucune catégorie.</td>
               </tr>
             )}
-            {categories.data?.map((c) => (
+            {treeOrder(categories.data ?? []).map(({ item: c, depth }) => (
               <tr key={c.id}>
-                <td>
-                  <strong>{c.name}</strong>
+                <td style={depth ? { paddingLeft: 16 + depth * 26 } : undefined}>
+                  <strong style={depth ? { fontWeight: 500 } : undefined}>{c.name}</strong>
                   <span className="mm-muted mm-block">/{c.slug}</span>
                 </td>
                 <td>{c.parent_id ? byId.get(c.parent_id)?.name : <span className="mm-muted">—</span>}</td>
@@ -455,6 +457,11 @@ function CategoriesTab() {
                   )}
                 </td>
                 <td className="mm-actions">
+                  {depth === 0 && (
+                    <button type="button" className="mm-button mm-button--ghost" onClick={() => setEditing({ parent: c })} aria-label={`Ajouter un type dans ${c.name}`}>
+                      + Type
+                    </button>
+                  )}
                   <button type="button" className="mm-button mm-button--secondary" onClick={() => setEditing(c)}>
                     Modifier
                   </button>
@@ -477,7 +484,8 @@ function CategoriesTab() {
       </div>
       {editing && (
         <CategoryDialog
-          category={editing === 'new' ? null : editing}
+          category={editing === 'new' || 'parent' in editing ? null : editing}
+          parent={editing !== 'new' && 'parent' in editing ? editing.parent : null}
           all={categories.data ?? []}
           onClose={() => setEditing(null)}
         />
@@ -488,10 +496,13 @@ function CategoriesTab() {
 
 function CategoryDialog({
   category,
+  parent,
   all,
   onClose,
 }: {
   category: Category | null
+  /** Catégorie dans laquelle on ajoute un type de produits. */
+  parent: Category | null
   all: Category[]
   onClose: () => void
 }) {
@@ -500,9 +511,13 @@ function CategoryDialog({
   const [slug, setSlug] = useState(category?.slug ?? '')
   const [slugTouched, setSlugTouched] = useState(Boolean(category))
   const [description, setDescription] = useState(category?.description ?? '')
-  const [parentId, setParentId] = useState(category?.parent_id ?? '')
-  const [position, setPosition] = useState(category?.position ?? 0)
-  const [status, setStatus] = useState<PublicationStatus>(category?.status ?? 'draft')
+  const [parentId, setParentId] = useState(category?.parent_id ?? parent?.id ?? '')
+  const [position, setPosition] = useState(
+    category?.position ?? Math.max(0, ...all.filter((c) => c.parent_id === (parent?.id ?? null)).map((c) => c.position)) + 1,
+  )
+  const [status, setStatus] = useState<PublicationStatus>(category?.status ?? (parent ? 'published' : 'draft'))
+  const [image, setImage] = useState(category?.image_path ?? null)
+  const upload = useMutation({ mutationFn: (f: File) => uploadCatalogImage('categories', f), onSuccess: setImage })
 
   const save = useMutation({
     mutationFn: () =>
@@ -514,6 +529,7 @@ function CategoryDialog({
         parent_id: parentId || null,
         position,
         status,
+        image_path: image,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['catalog'] })
@@ -534,7 +550,7 @@ function CategoryDialog({
           save.mutate()
         }}
       >
-        <h2 id="category-title">{category ? 'Modifier la catégorie' : 'Nouvelle catégorie'}</h2>
+        <h2 id="category-title">{category ? 'Modifier la catégorie' : parent ? `Nouveau type : ${parent.name}` : 'Nouvelle catégorie'}</h2>
         <label className="mm-field">
           <span>Nom</span>
           <input
@@ -563,19 +579,14 @@ function CategoryDialog({
           <span>Catégorie parente (facultatif)</span>
           <select className="mm-input" value={parentId} onChange={(e) => setParentId(e.target.value)}>
             <option value="">Aucune</option>
-            {all
-              .filter((c) => c.id !== category?.id)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+            <CategoryOptions list={all} without={category?.id} />
           </select>
         </label>
         <label className="mm-field">
           <span>Description (facultatif)</span>
           <textarea maxLength={500} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
+        <ImageField label="Image sur le site (facultatif)" path={image} busy={upload.isPending} onPick={(f) => upload.mutate(f)} onRemove={() => setImage(null)} />
         <div className="mm-grid-2">
           <label className="mm-field">
             <span>Ordre d'affichage</span>
@@ -594,9 +605,9 @@ function CategoryDialog({
             </select>
           </label>
         </div>
-        {save.error && (
+        {(save.error ?? upload.error) && (
           <p role="alert" className="mm-banner mm-banner--error">
-            {save.error.message}
+            {(save.error ?? upload.error)?.message}
           </p>
         )}
         <div className="mm-dialog__actions">
@@ -604,7 +615,7 @@ function CategoryDialog({
           <button type="button" className="mm-button mm-button--ghost" onClick={onClose}>
             Annuler
           </button>
-          <button type="submit" className="mm-button" disabled={save.isPending}>
+          <button type="submit" className="mm-button" disabled={save.isPending || upload.isPending}>
             {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>

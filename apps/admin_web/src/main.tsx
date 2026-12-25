@@ -26,6 +26,7 @@ const AdminLayout = page(() => import('./app/AdminLayout'), 'AdminLayout')
 const AuditPage = page(() => import('./features/audit/AuditPage'), 'AuditPage')
 const BadgesPage = page(() => import('./features/shops/BadgesPage'), 'BadgesPage')
 const BannersPage = page(() => import('./features/v2/BannersPage'), 'BannersPage')
+const AdminBrandsPage = page(() => import('./features/catalog/BrandsPage'), 'BrandsPage')
 const CatalogPage = page(() => import('./features/catalog/CatalogPage'), 'CatalogPage')
 const CustomersPage = page(() => import('./features/customers/CustomersPage'), 'CustomersPage')
 const DashboardPage = page(() => import('./features/dashboard/DashboardPage'), 'DashboardPage')
@@ -163,6 +164,7 @@ const router = createBrowserRouter(
         { path: 'versements', element: <PayoutsPage /> },
         { path: 'chiffres-boutiques', element: <ShopFiguresPage /> },
         { path: 'catalogue', element: <CatalogPage /> },
+        { path: 'catalogue/marques', element: <AdminBrandsPage /> },
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
         { path: 'personnalisation', element: <PersonalizationPage /> },
         { path: 'commandes', element: <OrdersPage /> },

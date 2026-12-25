@@ -25,6 +25,7 @@ const headerSchema = z.object({
   payouts_pending: z.number().nullable().optional(),
   reports_open: z.number().nullable().optional(),
   badges_pending: z.number().nullable().optional(),
+  brands_pending: z.number().nullable().optional(),
 })
 export type ConsoleHeader = z.infer<typeof headerSchema>
 export const fetchConsoleHeader = () => rpc('console_header', undefined, headerSchema)
