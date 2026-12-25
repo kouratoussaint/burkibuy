@@ -35,7 +35,7 @@ class FakeAudio {
 
 const order = (n: number, at: string) => ({
   id: `o${n}`,
-  number: `MM-00000${n}`,
+  number: `BB-00000${n}`,
   status: 'received',
   total_fcfa: 5000,
   created_at: at,
@@ -74,7 +74,7 @@ describe('Console : nouvelle commande pendant que la console est ouverte (lot R3
       recent: [order(2, '2026-12-19T10:05:00Z'), order(1, '2026-12-19T10:00:00Z')],
     })
     await client.refetchQueries({ queryKey: ['console_overview'] })
-    expect(await screen.findByText('Nouvelle commande MM-000002')).toBeTruthy()
+    expect(await screen.findByText('Nouvelle commande BB-000002')).toBeTruthy()
     expect(screen.getByText('Zongo Awa')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ouvrir' }).getAttribute('href')).toBe('/commandes/o2')
     expect(played).toHaveLength(1)

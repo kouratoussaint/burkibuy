@@ -22,6 +22,8 @@ import '../../reviews/presentation/review_photos_widgets.dart';
 import '../../reviews/presentation/review_widgets.dart';
 import '../data/orders_repository.dart';
 import 'checkout_page.dart';
+import 'order_group_page.dart';
+import 'order_parts.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../cart/presentation/cart_page.dart';
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
@@ -90,7 +92,12 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     // Résultat : null = garder la commande ; sinon le motif (vide si aucun).
     final reason = await showDialog<String>(
       context: context,
-      builder: (_) => _CancelDialog(number: o.number),
+      builder: (_) => CancelOrderDialog(
+        title: 'Annuler la commande ${o.number} ?',
+        message: o.parts > 1
+            ? 'Les autres vendeurs continuent. Cette action est définitive.'
+            : 'La boutique ne la traitera pas. Cette action est définitive.',
+      ),
     );
     if (reason == null) return;
     await _run(
@@ -149,7 +156,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       ),
                     ),
                     icon: const Icon(Icons.chat_outlined),
-                    label: const Text('Contacter la boutique'),
+                    label: Text(o.shop.isPlatform ? 'Contacter la boutique' : 'Écrire à BurkiBuy'),
                     onPressed: () => _contact(whatsapp, o.number),
                   ),
                   if (o.canRequestChange) const SizedBox(height: MmSpace.s2),
@@ -164,7 +171,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                 if (o.canCancel) ...[
                   const SizedBox(height: MmSpace.s2),
                   MmButton(
-                    label: 'Annuler la commande',
+                    label: o.parts > 1 ? 'Annuler cette partie' : 'Annuler la commande',
                     variant: MmButtonVariant.text,
                     onPressed: _busy ? null : () => _cancel(o),
                   ),
@@ -215,6 +222,28 @@ class _OrderView extends ConsumerWidget {
       padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
         if (o.estimatedDeliveryAt != null) ...[OrderEtaBanner(order: o), const SizedBox(height: MmSpace.s3)],
+        if (!o.shop.isPlatform || o.parts > 1) ...[
+          MmTile(
+            key: const ValueKey('order-seller'),
+            children: [
+              ShopHeader(
+                name: o.shop.name,
+                logoPath: o.shop.logoPath,
+                subtitle: o.parts > 1
+                    ? 'Partie ${o.part} sur ${o.parts} de la commande ${o.groupNumber}'
+                    : 'Vend et prépare cette commande',
+              ),
+              if (o.parts > 1)
+                OutlinedButton(
+                  key: const ValueKey('whole-order'),
+                  style: partButtonStyle,
+                  onPressed: () => context.push(OrderGroupPage.routeFor(o.id)),
+                  child: const Text('Voir toute la commande'),
+                ),
+            ],
+          ),
+          const SizedBox(height: MmSpace.s3),
+        ],
         MmTile(
           children: [
             Row(
@@ -400,7 +429,8 @@ class _OrderView extends ConsumerWidget {
         PaymentProofsList(orderId: o.id),
         const SizedBox(height: MmSpace.s3),
         OrderReturnsSection(order: o),
-        if (o.status != 'cancelled' && (o.balanceFcfa ?? o.totalFcfa) > 0) ...[
+        // Plusieurs vendeurs : le paiement en une fois est sur la page de la commande entière.
+        if (o.parts == 1 && o.status != 'cancelled' && (o.balanceFcfa ?? o.totalFcfa) > 0) ...[
           const SizedBox(height: MmSpace.s3),
           MobileMoneyPayment(orderId: o.id, amountFcfa: o.balanceFcfa ?? o.totalFcfa, orderNumber: o.number),
         ],
@@ -604,16 +634,18 @@ class _ChangeRequestSheetState extends ConsumerState<_ChangeRequestSheet> {
   }
 }
 
-class _CancelDialog extends StatefulWidget {
-  const _CancelDialog({required this.number});
+/// Annulation par le client ; renvoie le motif (vide s'il n'y en a pas), ou rien s'il garde la commande.
+class CancelOrderDialog extends StatefulWidget {
+  const CancelOrderDialog({super.key, required this.title, required this.message});
 
-  final String number;
+  final String title;
+  final String message;
 
   @override
-  State<_CancelDialog> createState() => _CancelDialogState();
+  State<CancelOrderDialog> createState() => _CancelOrderDialogState();
 }
 
-class _CancelDialogState extends State<_CancelDialog> {
+class _CancelOrderDialogState extends State<CancelOrderDialog> {
   final _reason = TextEditingController();
 
   @override
@@ -624,12 +656,12 @@ class _CancelDialogState extends State<_CancelDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Annuler la commande ${widget.number} ?'),
+    title: Text(widget.title),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('La boutique ne la traitera pas. Cette action est définitive.'),
+        Text(widget.message),
         const SizedBox(height: MmSpace.s3),
         MmTextField(label: 'Motif (facultatif)', controller: _reason),
       ],

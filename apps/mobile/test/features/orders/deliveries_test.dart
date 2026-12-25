@@ -14,7 +14,7 @@ class _Repo extends Mock implements AdminOrdersRepository {}
 DeliveryRow _row({String status = 'production_preparation', List<String> to = const ['out_for_delivery']}) =>
     DeliveryRow.fromJson({
       'id': 'o1',
-      'number': 'MM-000001',
+      'number': 'BB-000001',
       'status': status,
       'contact_phone': '+22670000001',
       'total_fcfa': 6000,

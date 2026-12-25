@@ -20,7 +20,7 @@ class _Reviews extends Mock implements ReviewsRepository {}
 /// get_order d'une commande livrée (forme du test pgTAP 20).
 Map<String, dynamic> _order({Map<String, dynamic>? review, bool canReview = true}) => {
   'id': 'o1',
-  'number': 'MM-000001',
+  'number': 'BB-000001',
   'status': 'delivered',
   'fulfillment': 'pickup',
   'address': null,
@@ -246,7 +246,7 @@ void main() {
       status: 'visible',
       productName: 'T-shirt Burkina',
       author: 'Awa Z.',
-      orderNumber: 'MM-000001',
+      orderNumber: 'BB-000001',
       createdAt: _date,
       customer: {
         'id': 'u1',
@@ -258,7 +258,7 @@ void main() {
       },
       order: {
         'id': 'o1',
-        'number': 'MM-000001',
+        'number': 'BB-000001',
         'status': 'closed',
         'fulfillment': 'delivery',
         'city': 'Ouagadougou',
@@ -341,7 +341,7 @@ void main() {
             status: 'visible',
             productName: 'T-shirt Burkina',
             author: 'Issa K.',
-            orderNumber: 'MM-000002',
+            orderNumber: 'BB-000002',
             createdAt: _date,
             reply: 'Merci Issa !',
             repliedAt: _date,
@@ -395,7 +395,7 @@ void main() {
       await pumpAdmin(tester, {'catalog.manage'});
       expect(find.text('Propos déplacé'), findsOneWidget);
       expect(find.text('Awa Z.'), findsOneWidget);
-      expect(find.text('MM-000001'), findsOneWidget);
+      expect(find.text('BB-000001'), findsOneWidget);
       await tester.tap(find.text('Masquer'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Hors sujet');

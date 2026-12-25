@@ -51,7 +51,7 @@ select lives_ok($$select public.decide_return_request((select id from public.ret
   'Retour accepté');
 reset role;
 select is((select body from public.notifications where template_code = 'return.decided'),
-  'Commande MM-000001 : votre demande de retour est acceptée. Rapportez-le à la boutique.', 'Client prévenu');
+  'Commande BB-000001 : votre demande de retour est acceptée. Rapportez-le à la boutique.', 'Client prévenu');
 
 select * from finish();
 rollback;

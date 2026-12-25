@@ -4,7 +4,7 @@ import { type OrderDetail } from './ordersApi'
 export const ID = '70000000-0000-4000-8000-000000000001'
 export const detail: OrderDetail = {
   id: ID,
-  number: 'MM-000001',
+  number: 'BB-000001',
   status: 'human_review',
   fulfillment: 'pickup',
   address: null,
@@ -16,6 +16,7 @@ export const detail: OrderDetail = {
   is_sample_pricing: true,
   created_at: '2026-12-15T09:30:00Z',
   pickup_place: null,
+  parts: 1,
   items: [
     {
       id: '71000000-0000-4000-8000-000000000001',

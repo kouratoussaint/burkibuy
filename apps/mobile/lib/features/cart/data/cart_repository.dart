@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
+import '../../orders/data/order_shop.dart';
 import '../../pricing/data/quote_repository.dart';
 
 /// Quantité d'une variante dans une ligne du panier (répartition par tailles, M3).
@@ -58,6 +59,7 @@ class CartItem {
     this.zones = const [],
     this.quote,
     this.error,
+    this.shop = OrderShop.burkibuy,
   });
 
   factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(
@@ -72,6 +74,7 @@ class CartItem {
     zones: [for (final z in (j['zones'] as List? ?? const []).cast<Map<String, dynamic>>()) CartZone.fromJson(z)],
     quote: j['quote'] == null ? null : Quote.fromJson(Map<String, dynamic>.from(j['quote'] as Map)),
     error: j['error'] as String?,
+    shop: OrderShop.parse(j['shop']),
   );
 
   final String id;
@@ -90,7 +93,21 @@ class CartItem {
   final Quote? quote;
   final String? error;
 
+  /// Vendeur de l'article.
+  final OrderShop shop;
+
   int get quantity => lines.fold(0, (n, l) => n + l.quantity);
+}
+
+/// Articles d'un même vendeur : une partie de la commande, avec sa propre livraison (B10).
+class CartGroup {
+  const CartGroup(this.shop, this.items);
+
+  final OrderShop shop;
+  final List<CartItem> items;
+
+  int get quantity => items.fold(0, (n, i) => n + i.quantity);
+  int get totalFcfa => items.fold(0, (n, i) => n + (i.quote?.totalFcfa ?? 0));
 }
 
 class Cart {
@@ -106,6 +123,16 @@ class Cart {
   static const empty = Cart(items: [], totalFcfa: 0, isSample: false, complete: false);
 
   final List<CartItem> items;
+
+  /// Un groupe par vendeur, dans l'ordre des ajouts.
+  List<CartGroup> get groups {
+    final byShop = <String, CartGroup>{};
+    for (final i in items) {
+      (byShop[i.shop.id] ??= CartGroup(i.shop, [])).items.add(i);
+    }
+    return byShop.values.toList();
+  }
+
   final int totalFcfa;
   final bool isSample;
 

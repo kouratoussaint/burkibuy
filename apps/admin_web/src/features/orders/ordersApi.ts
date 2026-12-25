@@ -65,19 +65,93 @@ const rowSchema = z.object({
   paid_fcfa: z.number().default(0),
   pay_method: z.string().nullable().default(null),
   proof_pending: z.boolean().default(false),
+  // Lot V2 : vendeur (vide pour BurkiBuy), qui livre, retard de réponse.
+  shop_name: z.string().nullable().default(null),
+  handed_by: z.enum(['seller', 'platform']).default('platform'),
+  late: z.boolean().default(false),
+  parts: z.number().default(1),
 })
 export type OrderRow = z.infer<typeof rowSchema>
 
-const listSchema = z.object({ items: z.array(rowSchema), counts: z.record(z.string(), z.number()) })
+const listSchema = z.object({
+  items: z.array(rowSchema),
+  counts: z.record(z.string(), z.number()),
+  late: z.number().default(0),
+})
 
-export async function listOrders(status: OrderStatus | null, search: string, limit = 100) {
+export async function listOrders(status: OrderStatus | null, search: string, limit = 100, shopId: string | null = null, late = false) {
   const { data, error } = await supabase.rpc('admin_list_orders', {
     p_status: status,
     p_search: search || null,
     p_limit: limit,
+    p_shop_id: shopId,
+    p_late: late,
   })
   if (error) throw new Error(toFrench(error))
   return listSchema.parse(data)
+}
+
+/** Boutiques qui ont des commandes (filtre « Vendeur »). */
+export async function fetchOrderShops(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc('admin_order_shops')
+  if (error) throw new Error(toFrench(error))
+  return z.array(z.object({ id: z.string(), name: z.string() })).parse(data)
+}
+
+const shopRef = z.object({ id: z.string(), name: z.string(), city: z.string().nullish(), is_platform: z.boolean() })
+const groupSchema = z.object({
+  number: z.string(),
+  customer: z.string(),
+  total_fcfa: z.number(),
+  can_manage: z.boolean(),
+  can_cancel: z.boolean(),
+  parts: z.array(
+    z.object({
+      id: z.string(),
+      number: z.string(),
+      status: statusSchema,
+      fulfillment: z.enum(['delivery', 'pickup']),
+      handed_by: z.enum(['seller', 'platform']),
+      created_at: z.string(),
+      items_total_fcfa: z.number(),
+      delivery_fee_fcfa: z.number(),
+      paid_fcfa: z.number(),
+      late: z.boolean(),
+      reminded_at: z.string().nullable(),
+      shop: shopRef,
+      items: z.array(z.object({ name: z.string(), quantity: z.number(), total_fcfa: z.number() })),
+      steps: z.record(z.string(), z.string()),
+    }),
+  ),
+})
+export type OrderGroup = z.infer<typeof groupSchema>
+export type OrderPart = OrderGroup['parts'][number]
+
+/** Commande entière d'un client : une part par vendeur (lot V2). */
+export async function getOrderGroup(id: string): Promise<OrderGroup> {
+  const { data, error } = await supabase.rpc('admin_order_group', { p_order_id: id })
+  if (error) throw new Error(toFrench(error))
+  return groupSchema.parse(data)
+}
+
+export async function remindSeller(id: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_remind_seller', { p_order_id: id })
+  if (error) throw new Error(toFrench(error))
+}
+
+/** « livré par le vendeur », « livré par BurkiBuy » ou « retrait chez le vendeur ». */
+export function handedLabel(o: Pick<OrderPart, 'fulfillment' | 'handed_by'>, platform: boolean): string {
+  if (o.fulfillment === 'pickup') return platform ? 'Retrait à la boutique' : 'Retrait chez le vendeur'
+  return `Livré par ${o.handed_by === 'seller' ? 'le vendeur' : 'BurkiBuy'}`
+}
+
+/** « 40 min », « 6 h 10 », « 3 jours » écoulés. */
+export function waitingFor(since: string, now = Date.now()): string {
+  const min = Math.max(1, Math.floor((now - new Date(since).getTime()) / 60_000))
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  if (h >= 48) return `${Math.floor(h / 24)} jours`
+  return min % 60 === 0 ? `${h} h` : `${h} h ${String(min % 60).padStart(2, '0')}`
 }
 
 const detailSchema = z.object({
@@ -94,6 +168,8 @@ const detailSchema = z.object({
   is_sample_pricing: z.boolean(),
   created_at: z.string(),
   pickup_place: z.string().nullable(),
+  shop: shopRef.optional(),
+  parts: z.number().default(1),
   items: z.array(
     z.object({
       id: z.uuid(),
@@ -252,6 +328,7 @@ export function statusTone(status: OrderStatus): 'ok' | 'warn' | 'bad' | 'info' 
 export const ORDER_TABS = [
   { id: 'all', label: 'Toutes', statuses: null },
   { id: 'received', label: 'Reçues', statuses: ['received'] },
+  { id: 'late', label: 'En retard', statuses: null },
   { id: 'proofs', label: 'Captures', statuses: null },
   {
     id: 'prepare',
@@ -277,15 +354,22 @@ export const ORDER_TABS = [
 export type OrderTab = (typeof ORDER_TABS)[number]['id']
 
 /** Une commande appartient-elle à l'onglet ? (« Captures » : une capture attend d'être vérifiée.) */
-export function inTab(row: Pick<OrderRow, 'status' | 'proof_pending'>, tab: OrderTab): boolean {
+export function inTab(row: Pick<OrderRow, 'status' | 'proof_pending' | 'late'>, tab: OrderTab): boolean {
   if (tab === 'all') return true
+  if (tab === 'late') return row.late
   if (tab === 'proofs') return row.proof_pending
   const t = ORDER_TABS.find((x) => x.id === tab)
   return !!t?.statuses && (t.statuses as readonly OrderStatus[]).includes(row.status)
 }
 
 /** Nombre de commandes d'un onglet, d'après les compteurs par étape renvoyés par le serveur. */
-export function tabCount(counts: Record<string, number>, tab: OrderTab, proofs: number | null): number | null {
+export function tabCount(
+  counts: Record<string, number>,
+  tab: OrderTab,
+  proofs: number | null,
+  late: number | null = null,
+): number | null {
+  if (tab === 'late') return late
   if (tab === 'proofs') return proofs
   const t = ORDER_TABS.find((x) => x.id === tab)
   if (!t) return null

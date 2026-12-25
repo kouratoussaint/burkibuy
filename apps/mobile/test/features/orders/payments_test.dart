@@ -14,7 +14,7 @@ class _Repo extends Mock implements PaymentsRepository {}
 
 OrderDetail _order({List<Map<String, dynamic>> payments = const [], int paid = 0}) => OrderDetail.fromJson({
   'id': 'o1',
-  'number': 'MM-000001',
+  'number': 'BB-000001',
   'status': 'collected',
   'fulfillment': 'pickup',
   'contact_phone': '+22670000001',
@@ -142,7 +142,7 @@ void main() {
     when(() => repo.journal(any(), any())).thenAnswer(
       (_) async => (
         items: [
-          JournalEntry.fromJson({..._receipt, 'order_id': 'o1', 'order_number': 'MM-000001'}),
+          JournalEntry.fromJson({..._receipt, 'order_id': 'o1', 'order_number': 'BB-000001'}),
         ],
         totalFcfa: 4000,
         byMethod: {PaymentMethod.mobileMoney: 4000},
@@ -152,7 +152,7 @@ void main() {
     await pump(tester, const SizedBox(height: 1600, child: AdminPaymentsPage()), {'payments.record'});
     expect(find.byKey(const ValueKey('journal-total')), findsOneWidget);
     expect(find.textContaining('Mobile money : 4'), findsOneWidget);
-    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('BB-000001'), findsOneWidget);
     expect(find.text('Annuler'), findsNothing);
   });
 
@@ -163,7 +163,7 @@ void main() {
           JournalEntry.fromJson({
             ..._receipt,
             'order_id': 'o1',
-            'order_number': 'MM-000001',
+            'order_number': 'BB-000001',
             'customer_id': 'c1',
             'customer_name': 'Zongo Awa',
           }),
@@ -187,11 +187,11 @@ void main() {
       'wish': 'exchange',
       'status': 'pending',
       'created_at': '2026-12-19T08:00:00Z',
-      'orders': {'number': 'MM-000001'},
+      'orders': {'number': 'BB-000001'},
       'customer_id': 'c1',
       'customer_name': 'Zongo Awa',
     });
-    expect(r.orderNumber, 'MM-000001');
+    expect(r.orderNumber, 'BB-000001');
     expect(r.customerId, 'c1');
     expect(r.customerName, 'Zongo Awa');
   });

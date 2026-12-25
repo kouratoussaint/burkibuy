@@ -46,11 +46,11 @@ select ok((select body from private.admin_email_outbox where event = 'order.staf
 select is((select articles from private.admin_email_outbox where event = 'order.staff'),
   '[{"article":"T-shirt","variante":"Noir · M","quantite":2,"prix":"10 000 FCFA"}]'::jsonb, 'articles dans l''e-mail');
 select is((select subject from private.admin_email_outbox where event = 'payment.received'),
-  'BurkiBuy · Paiement 10 000 FCFA · MM-000001', 'objet du paiement');
+  'BurkiBuy · Paiement 10 000 FCFA · BB-000001', 'objet du paiement');
 
 -- Annulation (action cochée par défaut), plus tard.
-update public.orders set created_at = now() - interval '1 hour' where number = 'MM-000001';
-update public.orders set status = 'cancelled' where number = 'MM-000001';
+update public.orders set created_at = now() - interval '1 hour' where number = 'BB-000001';
+update public.orders set status = 'cancelled' where number = 'BB-000001';
 set constraints all immediate;
 select is((select count(*)::int from private.admin_email_outbox where event = 'order.cancelled'), 1, 'annulation en file');
 

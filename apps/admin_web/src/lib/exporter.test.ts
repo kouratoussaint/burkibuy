@@ -18,13 +18,13 @@ describe('Exports Excel / PDF', () => {
     expect(
       tableData(
         spec([
-          { n: 'MM-1', total: 9000, paid: 6000 },
-          { n: 'MM-2', total: 5500, paid: 0 },
+          { n: 'BB-1', total: 9000, paid: 6000 },
+          { n: 'BB-2', total: 5500, paid: 0 },
         ]),
       ),
     ).toEqual([
-      ['MM-1', 9000, 6000],
-      ['MM-2', 5500, 0],
+      ['BB-1', 9000, 6000],
+      ['BB-2', 5500, 0],
       ['Total', 14500, 6000],
     ])
   })

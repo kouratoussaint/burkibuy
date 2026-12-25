@@ -69,7 +69,7 @@ select throws_ok($$select public.admin_list_customers(null, 'x')$$, '22023', 'Tr
 select is((public.admin_list_customers('zongo') -> 'items' -> 0 ->> 'email'), 'awa@test.bf', 'Recherche par nom');
 select is((public.admin_list_customers('70 00 00 02') -> 'items' -> 0 ->> 'name'), 'Kaboré Issa',
   'Recherche par WhatsApp, espaces ignorés');
-select is((public.admin_list_customers('MM-000003') -> 'items' -> 0 ->> 'name'), 'Kaboré Issa',
+select is((public.admin_list_customers('BB-000003') -> 'items' -> 0 ->> 'name'), 'Kaboré Issa',
   'Recherche par numéro de commande');
 select is((public.admin_list_customers('ali') ->> 'total')::int, 0, 'Un membre de l''équipe n''est pas listé');
 
@@ -84,7 +84,7 @@ select is((select (r ->> 'name', r ->> 'whatsapp', r ->> 'status', r ->> 'is_sta
 select is((select jsonb_array_length(r -> 'addresses') from f), 1, 'Fiche : adresses');
 select is((select (r -> 'orders' -> 0 ->> 'number', r -> 'orders' -> 0 ->> 'status', r -> 'orders' -> 1 ->> 'paid_fcfa',
                    r -> 'orders' -> 1 ->> 'articles')::text from f),
-  '(MM-000002,cancelled,4000,2)', 'Fiche : historique, du plus récent au plus ancien, avec payé et articles');
+  '(BB-000002,cancelled,4000,2)', 'Fiche : historique, du plus récent au plus ancien, avec payé et articles');
 select throws_ok($$select public.admin_get_customer(gen_random_uuid())$$, 'P0002', 'Client introuvable.', 'Inconnu');
 select is((select public.admin_get_order(id) -> 'customer' ->> 'id' from o3), '00000000-0000-0000-0000-0000000000c2',
   'Fiche commande : lien vers le client');

@@ -11,9 +11,13 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
-import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage, PillButton;
+import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import '../../orders/presentation/checkout_page.dart';
-import '../../pricing/data/pricing_repository.dart' show fcfa;
+import '../../orders/data/order_shop.dart';
+import '../../orders/presentation/order_parts.dart';
+import '../../orders/presentation/order_tracking_widgets.dart' show friendlyDay;
+import '../../profile/data/profile_repository.dart' show Address;
+import '../../profile/presentation/profile_providers.dart' show addressesProvider;
 import '../../pricing/data/quote_repository.dart';
 import '../../pricing/presentation/quote_widgets.dart';
 import 'item_edit_sheet.dart';
@@ -79,6 +83,8 @@ class _CartViewState extends ConsumerState<CartView> {
     final value = cart.value;
     final catalog = ref.watch(shopCatalogProvider).value;
     final savings = value == null ? 0 : value.items.fold<int>(0, (n, i) => n + (i.quote?.promoSavingsFcfa ?? 0));
+    final addresses = ref.watch(addressesProvider).value ?? const <Address>[];
+    final city = (addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull)?.city;
     final articles = value == null ? 0 : value.items.fold<int>(0, (n, i) => n + i.quantity);
     // Design A (D21) : articles sur cartes blanches, économie des promotions, total et « Commander » fixés en bas.
     return ColoredBox(
@@ -121,38 +127,63 @@ class _CartViewState extends ConsumerState<CartView> {
                           const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
                           const SizedBox(height: MmSpace.s3),
                         ],
-                        for (final item in value.items) ...[
-                          if (item.creationVersionId == null && item.templateVersionId == null)
-                            _ShopItemCard(
-                              key: ValueKey(item.id),
-                              item: item,
-                              thumbPath: catalog?.productById(item.productId)?.thumbPath,
-                              busy: _busy,
-                              onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
-                              onQuantity: (q) => _run(
-                                () => repo.update(
-                                  item.id,
-                                  lines: [(variantId: item.lines.single.variantId, quantity: q)],
-                                ),
-                              ),
-                              onQuantities: () => _editQuantities(item),
-                            )
-                          else
-                            _CartItemTile(
-                              key: ValueKey(item.id),
-                              item: item,
-                              busy: _busy,
-                              onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
-                              onTechnique: (zone, code) => _run(
-                                () => repo.update(
-                                  item.id,
-                                  lines: _linesOf(item),
-                                  techniques: {...item.techniques, zone: code},
-                                ),
-                              ),
-                              onQuantities: () => _editQuantities(item),
+                        if (value.groups.length > 1)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: MmSpace.s3),
+                            child: Text(
+                              '$articles articles chez ${value.groups.length} vendeurs. '
+                              'Une seule commande, une livraison par vendeur.',
+                              style: muted,
                             ),
-                          const SizedBox(height: 10),
+                          ),
+                        for (final group in value.groups) ...[
+                          MmTile(
+                            key: ValueKey('cart-${group.shop.id}'),
+                            children: [
+                              ShopHeader(
+                                name: group.shop.name,
+                                logoPath: group.shop.logoPath,
+                                subtitle: group.shop.city,
+                                trailing: group.shop.verified && !group.shop.isPlatform
+                                    ? const MmStatusPill(label: 'Vérifiée', kind: MmPillKind.ok)
+                                    : null,
+                              ),
+                              for (final item in group.items)
+                                if (item.creationVersionId == null && item.templateVersionId == null)
+                                  _ShopItemCard(
+                                    key: ValueKey(item.id),
+                                    item: item,
+                                    thumbPath: catalog?.productById(item.productId)?.thumbPath,
+                                    busy: _busy,
+                                    onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
+                                    onQuantity: (q) => _run(
+                                      () => repo.update(
+                                        item.id,
+                                        lines: [(variantId: item.lines.single.variantId, quantity: q)],
+                                      ),
+                                    ),
+                                    onQuantities: () => _editQuantities(item),
+                                  )
+                                else
+                                  _CartItemTile(
+                                    key: ValueKey(item.id),
+                                    item: item,
+                                    busy: _busy,
+                                    onRemove: () => _run(() => repo.remove(item.id), done: 'Article retiré du panier.'),
+                                    onTechnique: (zone, code) => _run(
+                                      () => repo.update(
+                                        item.id,
+                                        lines: _linesOf(item),
+                                        techniques: {...item.techniques, zone: code},
+                                      ),
+                                    ),
+                                    onQuantities: () => _editQuantities(item),
+                                  ),
+                              const Divider(height: 1, color: MmColors.border),
+                              _DeliveryLine(shop: group.shop, city: city),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                         ],
                         if (savings > 0)
                           Container(
@@ -171,7 +202,7 @@ class _CartViewState extends ConsumerState<CartView> {
                                       children: [
                                         const TextSpan(text: 'Vous économisez '),
                                         TextSpan(
-                                          text: fcfa(savings),
+                                          text: mmF(savings),
                                           style: const TextStyle(fontWeight: FontWeight.w700),
                                         ),
                                         const TextSpan(text: ' grâce aux promotions.'),
@@ -199,7 +230,7 @@ class _CartViewState extends ConsumerState<CartView> {
               ),
             ),
           ),
-          if (value != null && value.items.isNotEmpty) _CartBar(cart: value, articles: articles),
+          if (value != null && value.items.isNotEmpty) _CartBar(cart: value, city: city),
         ],
       ),
     );
@@ -314,47 +345,108 @@ class _CartItemTile extends StatelessWidget {
   }
 }
 
-/// Barre fixée en bas : total (livraison en plus) et « Commander ».
-class _CartBar extends StatelessWidget {
-  const _CartBar({required this.cart, required this.articles});
+/// Jour d'arrivée et frais de la livraison d'un vendeur, pour la ville de l'adresse par défaut.
+class _DeliveryLine extends ConsumerWidget {
+  const _DeliveryLine({required this.shop, required this.city});
 
-  final Cart cart;
-  final int articles;
+  final OrderShop shop;
+  final String? city;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = city;
+    final lead = ref.watch(deliveryLeadProvider).value;
+    final fee = c == null ? null : ref.watch(deliveryFeeProvider(c));
+    final unavailable = fee != null && fee.hasError;
+    final text = c == null
+        ? 'Livraison selon votre ville'
+        : unavailable
+        ? 'Livraison indisponible à $c'
+        : lead == null
+        ? 'Livraison à $c'
+        : 'Livré ${friendlyDay(estimatedArrival(c, lead.byCity, lead.fallback, shopCity: shop.city))} à $c';
+    return Row(
+      children: [
+        const Icon(Icons.local_shipping_outlined, size: 20, color: MmColors.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text)),
+        if (fee?.value case final v? when !unavailable)
+          Text(mmF(v), style: const TextStyle(fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+}
+
+/// Barre verte fixée en bas (maquette V2-C-Panier) : articles, livraisons, total et « Commander » en jaune.
+class _CartBar extends ConsumerWidget {
+  const _CartBar({required this.cart, required this.city});
+
+  final Cart cart;
+  final String? city;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = cart.groups.length;
+    final fee = city == null ? null : ref.watch(deliveryFeeProvider(city!));
+    final fees = fee == null || fee.hasError || fee.value == null ? null : fee.value! * n;
+    const small = TextStyle(fontSize: 13, color: MmColors.onPrimary);
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-      decoration: const BoxDecoration(
-        color: MmColors.tile,
-        border: Border(top: BorderSide(color: MmColors.border)),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      color: MmColors.primary,
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Total (livraison en plus)', style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
-                  Text(
-                    fcfa(cart.totalFcfa),
-                    style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Articles ${mmF(cart.totalFcfa)}', style: small),
+                      Text(
+                        fees == null ? 'Livraison en plus' : '${n > 1 ? '$n livraisons' : 'Livraison'} ${mmF(fees)}',
+                        style: small,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('Total', style: small),
+                    Text(
+                      mmF(cart.totalFcfa + (fees ?? 0)),
+                      key: const ValueKey('cart-total'),
+                      style: const TextStyle(
+                        fontFamily: MmFonts.heading,
+                        fontSize: 24,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: MmColors.highlight,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            SizedBox(
-              width: 170,
-              child: PillButton(
-                label: 'Commander ($articles)',
-                onPressed: cart.complete ? () => context.push(CheckoutPage.route) : null,
+            const SizedBox(height: 10),
+            FilledButton(
+              key: const ValueKey('cart-order'),
+              style: FilledButton.styleFrom(
+                backgroundColor: MmColors.brandYellow,
+                foregroundColor: MmColors.ink,
+                disabledBackgroundColor: MmColors.border,
+                disabledForegroundColor: MmColors.inkMuted,
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+                textStyle: const TextStyle(fontFamily: MmFonts.heading, fontSize: 16, fontWeight: FontWeight.w600),
               ),
+              onPressed: cart.complete ? () => context.push(CheckoutPage.route) : null,
+              child: const Text('Commander'),
             ),
           ],
         ),
@@ -388,91 +480,87 @@ class _ShopItemCard extends StatelessWidget {
     final single = item.lines.length == 1;
     final variants = [for (final l in item.lines) single ? colorSizeLabel(l) : '${colorSizeLabel(l)} × ${l.quantity}']
         .join(' · ');
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 88,
-              height: 88,
-              child: ColoredBox(
-                color: MmColors.surfaceMuted,
-                child: CatalogImage(path: thumbPath, decodeWidth: 200, zoomTitle: item.title),
-              ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 76,
+            height: 76,
+            child: ColoredBox(
+              color: MmColors.surfaceMuted,
+              child: CatalogImage(path: thumbPath, decodeWidth: 200, zoomTitle: item.title),
             ),
           ),
-          const SizedBox(width: MmSpace.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(item.title, style: text.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    ),
-                    SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        tooltip: 'Retirer du panier',
-                        icon: const Icon(Icons.delete_outline, size: 20),
-                        onPressed: busy ? null : onRemove,
-                      ),
-                    ),
-                  ],
-                ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: busy ? null : onQuantities,
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 2),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(6)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            variants,
-                            style: text.bodySmall?.copyWith(color: MmColors.ink),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
-                      ],
+        ),
+        const SizedBox(width: MmSpace.s3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(item.title, style: text.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
+                  SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      tooltip: 'Retirer du panier',
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: busy ? null : onRemove,
                     ),
                   ),
+                ],
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: busy ? null : onQuantities,
+                child: Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(6)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          variants,
+                          style: text.bodySmall?.copyWith(color: MmColors.ink),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: item.quote == null
-                          ? Text(
-                              item.error ?? 'Prix indisponible',
-                              style: text.bodySmall?.copyWith(color: MmColors.error),
-                            )
-                          : Text(
-                              fcfa(item.quote!.totalFcfa),
-                              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                    ),
-                    if (single)
-                      QuantityStepper(value: item.lines.single.quantity, max: 999, onChanged: busy ? null : onQuantity),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: item.quote == null
+                        ? Text(
+                            item.error ?? 'Prix indisponible',
+                            style: text.bodySmall?.copyWith(color: MmColors.error),
+                          )
+                        : Text(
+                            mmF(item.quote!.totalFcfa),
+                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                  ),
+                  if (single)
+                    QuantityStepper(value: item.lines.single.quantity, max: 999, onChanged: busy ? null : onQuantity),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

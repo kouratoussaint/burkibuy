@@ -35,7 +35,7 @@ reset role;
 
 select ok(private.is_shop_order(id), 'Commande d''articles de la boutique reconnue') from o;
 select is((select body from public.notifications where template_code = 'order.received'),
-  'Votre commande MM-000001 a bien été reçue. La boutique va la confirmer.', 'Client : message de la boutique');
+  'Votre commande BB-000001 a bien été reçue. La boutique va la confirmer.', 'Client : message de la boutique');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
@@ -49,7 +49,7 @@ reset role;
 select is((select (on_hand, reserved)::text from public.product_stock where product_id = (select product_id from public.product_variants where id = '30000000-0000-0000-0000-000000000001')),
   '(1,2)', 'S2 : deux pièces réservées à la confirmation (S3 : malgré le manque)');
 select is((select body from public.notifications where template_code = 'team.stock.shortage'),
-  'La commande MM-000001 est confirmée mais des articles manquent en stock : T-shirt Burkina · Noir · M (manque 1).',
+  'La commande BB-000001 est confirmée mais des articles manquent en stock : T-shirt Burkina · Noir · M (manque 1).',
   'S3 : l''équipe stock est alertée du manque');
 select is((select title from public.notifications where template_code = 'order.approved'), 'Commande confirmée',
   'Client prévenu de la confirmation');
@@ -63,7 +63,7 @@ reset role;
 select is((select (on_hand, reserved)::text from public.product_stock where product_id = (select product_id from public.product_variants where id = '30000000-0000-0000-0000-000000000001')),
   '(0,0)', 'La pièce en stock sort, la pièce manquante est libérée');
 select is((select body from public.notifications where template_code = 'team.stock.prepared_short'),
-  'La commande MM-000001 est en préparation alors que le stock enregistré ne la couvre pas : T-shirt Burkina · Noir · M (manque 1). Pensez à mettre le stock à jour.',
+  'La commande BB-000001 est en préparation alors que le stock enregistré ne la couvre pas : T-shirt Burkina · Noir · M (manque 1). Pensez à mettre le stock à jour.',
   'L''équipe stock est alertée');
 select is((select title from public.notifications where template_code = 'order.in_production'), 'En préparation',
   'Client prévenu de la préparation');
@@ -123,7 +123,7 @@ reset role;
 select is((select (on_hand, reserved)::text from public.product_stock where product_id = (select product_id from public.product_variants where id = '30000000-0000-0000-0000-000000000001')),
   '(3,0)', 'Annulation après préparation : la pièce est réintégrée automatiquement (décision du 15/12)');
 select is((select note from public.stock_movements m join o2 on m.order_id = o2.id where kind = 'receipt'),
-  'Réintégration : commande MM-000002 annulée', 'Réintégration journalisée avec la commande');
+  'Réintégration : commande BB-000002 annulée', 'Réintégration journalisée avec la commande');
 select is((select count(*)::int from o2, private.order_consumed(o2.id)), 0, 'Plus rien à réintégrer');
 select is((select comment from public.order_events e join o2 on e.order_id = o2.id where to_status = 'cancelled'),
   'Annulée par la boutique : Client injoignable', 'Motif d''annulation conservé');

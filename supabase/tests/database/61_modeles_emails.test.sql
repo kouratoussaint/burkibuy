@@ -48,7 +48,7 @@ set local role authenticated;
 
 -- Aperçu sans commande : exemple fictif.
 select is(public.admin_email_preview('order.new', 'Commande {{commande.numero}} de {{client.prenom}}', 'x') ->> 'subject',
-  'Commande MM-000131 de Awa', 'aperçu : exemple');
+  'Commande BB-000131 de Awa', 'aperçu : exemple');
 select is(public.admin_email_preview('order.new', 'x', 'x') ->> 'footer',
   E'BurkiBuy · +22625000000 · Ouaga 2000\nE-mail automatique.', 'aperçu : pied de page');
 
@@ -79,7 +79,7 @@ select public.admin_create_order('{"user_id":"00000000-0000-0000-0000-0000000000
   '[{"product_id":"20000000-0000-0000-0000-000000000001","lines":[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":2}]}]',
   'pickup', p_channel => 'phone');
 reset role;
-update public.orders set channel = 'app' where number = 'MM-000001';
+update public.orders set channel = 'app' where number = 'BB-000001';
 set constraints all immediate;
 select is((select subject from private.admin_email_outbox where event = 'order.new'),
   'Nouvelle commande de Awa · 10 000 FCFA', 'objet rendu');
@@ -100,7 +100,7 @@ select is((select count(*)::int from jsonb_array_elements(public.admin_email_tem
            where (t ->> 'modified')::boolean), 0, 'retour à l''origine');
 select public.admin_email_template_test('payment.received');
 reset role;
-select ok((select subject from private.admin_email_outbox where event = 'payment.received') like 'BurkiBuy · Paiement % · MM-000001',
+select ok((select subject from private.admin_email_outbox where event = 'payment.received') like 'BurkiBuy · Paiement % · BB-000001',
   'test d''un modèle avec la dernière commande');
 
 select * from finish();

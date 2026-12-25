@@ -50,7 +50,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     api.proofUrl.mockResolvedValue('https://exemple.test/capture.jpg')
     const base = {
       order_id: 'o2',
-      number: 'MM-000002',
+      number: 'BB-000002',
       method: 'moov_money' as const,
       amount_fcfa: 5000,
       customer: 'Zongo Awa',
@@ -110,7 +110,7 @@ describe('Console Web v2 (lot 10.8)', () => {
       {
         id: 'p1',
         order_id: 'o1',
-        number: 'MM-000001',
+        number: 'BB-000001',
         method: 'orange_money',
         amount_fcfa: 6000,
         image_path: null,
@@ -121,13 +121,13 @@ describe('Console Web v2 (lot 10.8)', () => {
     ])
     api.reviewProof.mockResolvedValue({ receipt_number: 'REC-000009' })
     wrap(<CapturesPage />)
-    const station = await screen.findByLabelText('Vérifier MM-000001')
+    const station = await screen.findByLabelText('Vérifier BB-000001')
     expect(screen.getByRole('list', { name: 'Captures à vérifier' }).textContent).toContain('Awa Zongo')
     expect(station.textContent).toContain('Reste attendu')
     fireEvent.change(screen.getByLabelText(/Montant lu sur la capture/), { target: { value: '5 000' } })
     fireEvent.click(screen.getByRole('button', { name: /Valider et envoyer le reçu/ }))
     await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', true, 5000, undefined))
-    expect(await screen.findByText('MM-000001 : paiement enregistré, reçu REC-000009.')).toBeTruthy()
+    expect(await screen.findByText('BB-000001 : paiement enregistré, reçu REC-000009.')).toBeTruthy()
   })
 
   it('captures : touche R pour refuser avec un motif, V pour valider', async () => {
@@ -136,7 +136,7 @@ describe('Console Web v2 (lot 10.8)', () => {
       {
         id: 'p1',
         order_id: 'o1',
-        number: 'MM-000001',
+        number: 'BB-000001',
         method: 'moov_money',
         amount_fcfa: 6000,
         image_path: null,
@@ -147,7 +147,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     ])
     api.reviewProof.mockResolvedValue({})
     wrap(<CapturesPage />)
-    await screen.findByLabelText('Vérifier MM-000001')
+    await screen.findByLabelText('Vérifier BB-000001')
     expect(screen.getByText('Solde exact')).toBeTruthy()
     fireEvent.keyDown(window, { key: 'r' })
     const refuse = screen.getByRole('button', { name: 'Refuser la capture' }) as HTMLButtonElement
@@ -163,7 +163,7 @@ describe('Console Web v2 (lot 10.8)', () => {
       {
         id: 'p2',
         order_id: 'o2',
-        number: 'MM-000002',
+        number: 'BB-000002',
         method: 'orange_money',
         amount_fcfa: 3000,
         image_path: null,
@@ -174,7 +174,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     ])
     api.reviewProof.mockResolvedValue({ receipt_number: 'REC-1' })
     wrap(<CapturesPage />)
-    await screen.findByLabelText('Vérifier MM-000002')
+    await screen.findByLabelText('Vérifier BB-000002')
     fireEvent.keyDown(window, { key: 'v' })
     await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p2', true, 3000, undefined))
   })
@@ -196,7 +196,7 @@ describe('Console Web v2 (lot 10.8)', () => {
         status: 'pending',
         staff_note: null,
         created_at: '2026-12-16T08:00:00Z',
-        orders: { number: 'MM-000001' },
+        orders: { number: 'BB-000001' },
         customer_id: 'c1',
         customer_name: 'Zongo Awa',
       },
@@ -208,7 +208,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     expect(screen.getByRole('button', { name: /Zongo Awa/ })).toBeTruthy()
     const refuse = screen.getByText('Refuser') as HTMLButtonElement
     expect(refuse.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Consigne MM-000001'), { target: { value: 'Article porté' } })
+    fireEvent.change(screen.getByLabelText('Consigne BB-000001'), { target: { value: 'Article porté' } })
     fireEvent.click(refuse)
     await waitFor(() => expect(api.decideReturn).toHaveBeenCalledWith('r1', 'rejected', 'Article porté'))
   })

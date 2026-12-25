@@ -84,7 +84,7 @@ void main() {
       'status': 'visible',
       'product_name': 'T-shirt',
       'author': 'Awa Z.',
-      'order_number': 'MM-000001',
+      'order_number': 'BB-000001',
       'created_at': '2026-12-18T10:00:00Z',
       'photos': [_photo('ph1', 'u1/a.jpg', status: 'hidden', reason: 'Visage')],
     });
@@ -160,7 +160,7 @@ void main() {
   testWidgets('avis : ajouter une photo de la galerie, publier, la liste des photos est envoyée', (tester) async {
     final item = OrderDetail.fromJson({
       'id': 'o1',
-      'number': 'MM-000001',
+      'number': 'BB-000001',
       'status': 'delivered',
       'fulfillment': 'pickup',
       'address': null,
@@ -241,7 +241,7 @@ void main() {
       'status': 'visible',
       'product_name': 'T-shirt Burkina',
       'author': 'Awa Z.',
-      'order_number': 'MM-000001',
+      'order_number': 'BB-000001',
       'created_at': '2026-12-18T10:00:00Z',
       'photos': [_photo('ph1', 'u1/a.jpg'), _photo('ph2', 'u1/b.jpg', status: 'hidden', reason: 'Visage visible')],
     });

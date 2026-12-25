@@ -30,7 +30,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 create temp table p on commit drop as select public.admin_print_orders(public.admin_orders_to_prepare()) -> 0 as j;
 grant select on p to authenticated;
-select is((select j ->> 'number' from p), 'MM-000001', 'commande à préparer trouvée');
+select is((select j ->> 'number' from p), 'BB-000001', 'commande à préparer trouvée');
 select is((select j ->> 'customer' from p), 'Zongo Awa', 'client');
 select is((select j -> 'items' -> 0 ->> 'size' from p), 'M', 'taille de l''article');
 select is((select (j -> 'items' -> 0 ->> 'quantity')::int from p), 2, 'quantité');

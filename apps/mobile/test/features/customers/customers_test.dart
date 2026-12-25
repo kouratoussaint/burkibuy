@@ -68,7 +68,7 @@ Map<String, dynamic> _detail({String status = 'active', bool canManage = true}) 
   'orders': [
     {
       'id': 'o2',
-      'number': 'MM-000002',
+      'number': 'BB-000002',
       'status': 'cancelled',
       'fulfillment': 'pickup',
       'total_fcfa': 5000,
@@ -78,7 +78,7 @@ Map<String, dynamic> _detail({String status = 'active', bool canManage = true}) 
     },
     {
       'id': 'o1',
-      'number': 'MM-000001',
+      'number': 'BB-000001',
       'status': 'approved',
       'fulfillment': 'pickup',
       'total_fcfa': 10000,
@@ -144,15 +144,15 @@ void main() {
     expect(find.text('Awa Zongo'), findsOneWidget);
     expect(find.textContaining('2 commandes'), findsOneWidget);
     expect(find.textContaining('reste 6'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'MM-000001');
+    await tester.enterText(find.byType(TextField), 'BB-000001');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    verify(() => repo.list(search: 'MM-000001', sort: CustomerSort.recent, page: 0)).called(1);
+    verify(() => repo.list(search: 'BB-000001', sort: CustomerSort.recent, page: 0)).called(1);
     await tester.tap(find.byKey(const ValueKey('customers-sort')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Montant commandé').last);
     await tester.pumpAndSettle();
-    verify(() => repo.list(search: 'MM-000001', sort: CustomerSort.amount, page: 0)).called(1);
+    verify(() => repo.list(search: 'BB-000001', sort: CustomerSort.amount, page: 0)).called(1);
   });
 
   testWidgets('sans permission : page fermée', (tester) async {
@@ -178,11 +178,11 @@ void main() {
     expect(find.text('L, M'), findsOneWidget, reason: 'tailles achetées');
     expect(find.text('T-shirts'), findsOneWidget);
     expect(find.textContaining('Très bien'), findsOneWidget);
-    expect(find.textContaining('MM-000002 · 5'), findsOneWidget);
+    expect(find.textContaining('BB-000002 · 5'), findsOneWidget);
     expect(find.textContaining('reste 6'), findsOneWidget);
     await tester.tap(find.text('WhatsApp'));
     expect(opened.single.toString(), 'https://wa.me/22670000001');
-    await tester.tap(find.textContaining('MM-000001'));
+    await tester.tap(find.textContaining('BB-000001'));
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/admin/commandes/o1');
   });

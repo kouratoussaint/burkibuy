@@ -192,6 +192,7 @@ class MobileMoneyRepository {
     required int amountFcfa,
     required Uint8List bytes,
     required String extension,
+    bool wholeOrder = false,
   }) => _guard(() async {
     final ext = const {'png', 'webp'}.contains(extension.toLowerCase()) ? extension.toLowerCase() : 'jpg';
     final id = List.generate(16, (_) => Random.secure().nextInt(16).toRadixString(16)).join();
@@ -202,7 +203,13 @@ class MobileMoneyRepository {
     try {
       await _client.rpc<dynamic>(
         'submit_payment_proof',
-        params: {'p_order_id': orderId, 'p_method': method, 'p_amount_fcfa': amountFcfa, 'p_image_path': path},
+        params: {
+          'p_order_id': orderId,
+          'p_method': method,
+          'p_amount_fcfa': amountFcfa,
+          'p_image_path': path,
+          if (wholeOrder) 'p_group': true,
+        },
       );
     } catch (_) {
       await _client.storage.from(bucket).remove([path]).catchError((_) => <FileObject>[]);

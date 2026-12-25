@@ -50,13 +50,13 @@ void main() {
     when(repo.list).thenAnswer((_) async => _data(modified: true));
     when(() => repo.preview(any(), any(), any())).thenAnswer(
       (_) async => EmailPreview.fromJson({
-        'subject': 'BurkiBuy · Commande \uE000MM-000131\uE001',
+        'subject': 'BurkiBuy · Commande \uE000BB-000131\uE001',
         'body': 'Bonjour \uE000Awa\uE001\n\n[[articles]]',
         'footer': 'BurkiBuy',
         'articles': [
           {'article': 'T-shirt Burkina Fière', 'variante': 'Noir · M', 'quantite': 2, 'prix': '8 000 FCFA'},
         ],
-        'values': {'client.prenom': 'Awa', 'commande.numero': 'MM-000131', 'boutique.nom': 'BurkiBuy'},
+        'values': {'client.prenom': 'Awa', 'commande.numero': 'BB-000131', 'boutique.nom': 'BurkiBuy'},
       }),
     );
     when(() => repo.save(any(), any(), any(), any())).thenAnswer((_) async {});
@@ -70,8 +70,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('avec la commande MM-000131'), findsOneWidget);
-    expect(find.text('Commande MM-000131'), findsOneWidget);
+    expect(find.text('avec la commande BB-000131'), findsOneWidget);
+    expect(find.text('Commande BB-000131'), findsOneWidget);
     expect(find.text('T-shirt Burkina Fière'), findsOneWidget);
     expect(find.text('Ouvrir dans la console'), findsOneWidget);
     expect(find.byKey(const ValueKey('tpl-reset')), findsOneWidget);

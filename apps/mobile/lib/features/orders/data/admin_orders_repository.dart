@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
 import '../../loyalty/data/loyalty_repository.dart' show LoyaltyConfig;
+import 'order_shop.dart';
 import 'orders_repository.dart';
 
 /// Libellé équipe d'un statut interne (rapport de phase 1 §7.5).
@@ -52,6 +53,10 @@ class AdminOrderRow {
     this.paidFcfa = 0,
     this.payMethod,
     this.proofPending = false,
+    this.shopName,
+    this.sellerDelivers = false,
+    this.late = false,
+    this.parts = 1,
   });
 
   factory AdminOrderRow.fromJson(Map<String, dynamic> j) => AdminOrderRow(
@@ -70,6 +75,10 @@ class AdminOrderRow {
     paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
     payMethod: j['pay_method'] as String?,
     proofPending: j['proof_pending'] as bool? ?? false,
+    shopName: j['shop_name'] as String?,
+    sellerDelivers: j['handed_by'] == 'seller',
+    late: j['late'] as bool? ?? false,
+    parts: (j['parts'] as num?)?.toInt() ?? 1,
   );
 
   final String id;
@@ -89,9 +98,118 @@ class AdminOrderRow {
   /// orange_money, moov_money, mobile_money, cash, other ou null (rien payé).
   final String? payMethod;
   final bool proofPending;
+
+  /// Vendeur ; vide pour une vente de BurkiBuy.
+  final String? shopName;
+  final bool sellerDelivers;
+
+  /// Vendeur sans réponse au-delà du délai réglé.
+  final bool late;
+  final int parts;
 }
 
-typedef AdminOrderList = ({List<AdminOrderRow> items, Map<String, int> counts});
+/// Part d'un vendeur, vue par l'équipe.
+class AdminOrderPart {
+  const AdminOrderPart({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.fulfillment,
+    required this.sellerDelivers,
+    required this.shop,
+    required this.createdAt,
+    required this.itemsFcfa,
+    required this.deliveryFcfa,
+    required this.items,
+    this.discountFcfa = 0,
+    this.paidFcfa = 0,
+    this.totalFcfa = 0,
+    this.late = false,
+    this.remindedAt,
+    this.steps = const {},
+  });
+
+  factory AdminOrderPart.fromJson(Map<String, dynamic> j) => AdminOrderPart(
+    id: j['id'] as String,
+    number: j['number'] as String,
+    status: j['status'] as String,
+    fulfillment: j['fulfillment'] == 'pickup' ? Fulfillment.pickup : Fulfillment.delivery,
+    sellerDelivers: j['handed_by'] == 'seller',
+    shop: OrderShop.parse(j['shop']),
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    itemsFcfa: (j['items_total_fcfa'] as num).toInt(),
+    deliveryFcfa: (j['delivery_fee_fcfa'] as num).toInt(),
+    discountFcfa: (j['discount_fcfa'] as num? ?? 0).toInt(),
+    paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
+    totalFcfa: (j['total_fcfa'] as num).toInt(),
+    late: j['late'] as bool? ?? false,
+    remindedAt: j['reminded_at'] == null ? null : DateTime.parse(j['reminded_at'] as String).toLocal(),
+    steps: {
+      for (final e in (j['steps'] as Map? ?? const {}).entries)
+        e.key as String: DateTime.parse(e.value as String).toLocal(),
+    },
+    items: [
+      for (final i in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (name: i['name'] as String, quantity: (i['quantity'] as num).toInt()),
+    ],
+  );
+
+  final String id;
+  final String number;
+  final String status;
+  final Fulfillment fulfillment;
+  final bool sellerDelivers;
+  final OrderShop shop;
+  final DateTime createdAt;
+  final int itemsFcfa;
+  final int deliveryFcfa;
+  final int discountFcfa;
+  final int paidFcfa;
+  final int totalFcfa;
+  final bool late;
+  final DateTime? remindedAt;
+  final Map<String, DateTime> steps;
+  final List<({String name, int quantity})> items;
+
+  int get articles => items.fold(0, (n, i) => n + i.quantity);
+}
+
+/// Commande entière d'un client : toutes ses parts.
+class AdminOrderGroup {
+  const AdminOrderGroup({
+    required this.number,
+    required this.customer,
+    required this.createdAt,
+    required this.totalFcfa,
+    required this.parts,
+    this.place = '',
+    this.canManage = false,
+    this.canCancel = false,
+  });
+
+  factory AdminOrderGroup.fromJson(Map<String, dynamic> j) => AdminOrderGroup(
+    number: j['number'] as String,
+    customer: j['customer'] as String? ?? 'Client',
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    totalFcfa: (j['total_fcfa'] as num).toInt(),
+    place: [j['district'], j['city']].whereType<String>().join(', '),
+    canManage: j['can_manage'] as bool? ?? false,
+    canCancel: j['can_cancel'] as bool? ?? false,
+    parts: [for (final p in (j['parts'] as List).cast<Map<String, dynamic>>()) AdminOrderPart.fromJson(p)],
+  );
+
+  final String number;
+  final String customer;
+  final DateTime createdAt;
+  final int totalFcfa;
+  final String place;
+  final bool canManage;
+  final bool canCancel;
+  final List<AdminOrderPart> parts;
+}
+
+/// [late] : commandes que leur vendeur n'a pas confirmées à temps.
+typedef AdminOrderList = ({List<AdminOrderRow> items, Map<String, int> counts, int late});
 
 typedef OrderTransition = ({String toStatus, bool requiresComment, String? blockedReason});
 
@@ -343,16 +461,26 @@ class AdminOrdersRepository {
     }
   }
 
-  Future<AdminOrderList> list({String? status, String? search}) => _guard(() async {
+  Future<AdminOrderList> list({String? status, String? search, bool late = false}) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'admin_list_orders',
-      params: {'p_status': status, 'p_search': search, 'p_limit': 100},
+      params: {'p_status': status, 'p_search': search, 'p_limit': 100, if (late) 'p_late': true},
     );
     return (
       items: [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) AdminOrderRow.fromJson(i)],
       counts: {for (final e in (r['counts'] as Map).entries) e.key as String: (e.value as num).toInt()},
+      late: (r['late'] as num?)?.toInt() ?? 0,
     );
   });
+
+  Future<AdminOrderGroup> group(String id) => _guard(
+    () async => AdminOrderGroup.fromJson(
+      await _client.rpc<Map<String, dynamic>>('admin_order_group', params: {'p_order_id': id}),
+    ),
+  );
+
+  Future<void> remindSeller(String id) =>
+      _guard(() async => _client.rpc<dynamic>('admin_remind_seller', params: {'p_order_id': id}));
 
   Future<AdminOrderDetail> detail(String id) => _guard(
     () async => AdminOrderDetail.fromJson(

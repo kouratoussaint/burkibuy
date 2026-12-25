@@ -39,7 +39,7 @@ const detail = (over: Record<string, unknown> = {}) => ({
   orders: [
     {
       id: 'o1',
-      number: 'MM-000001',
+      number: 'BB-000001',
       status: 'approved',
       total_fcfa: 10000,
       paid_fcfa: 4000,
@@ -81,11 +81,11 @@ describe('Clients (lot 8.4)', () => {
     renderPage()
     await screen.findByText('Awa Zongo')
     expect(screen.getByText('1 client')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Rechercher un client'), { target: { value: 'MM-000001' } })
+    fireEvent.change(screen.getByLabelText('Rechercher un client'), { target: { value: 'BB-000001' } })
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('MM-000001', 'recent', 0))
+    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'recent', 0))
     fireEvent.change(screen.getByLabelText('Trier par'), { target: { value: 'amount' } })
-    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('MM-000001', 'amount', 0))
+    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'amount', 0))
   })
 
   it('fiche : chiffres, adresses, commandes ; lecture seule sans customers.manage', async () => {
@@ -95,7 +95,7 @@ describe('Clients (lot 8.4)', () => {
     await screen.findByLabelText('Fiche de Awa Zongo')
     expect(screen.getByText(/dont 1 annulée/)).toBeTruthy()
     expect(screen.getByText(/Gounghin/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'MM-000001' }).getAttribute('href')).toBe('/commandes?commande=o1')
+    expect(screen.getByRole('link', { name: 'BB-000001' }).getAttribute('href')).toBe('/commandes?commande=o1')
     expect(screen.queryByRole('button', { name: 'Suspendre le compte' })).toBeNull()
   })
 

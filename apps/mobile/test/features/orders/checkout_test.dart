@@ -18,6 +18,8 @@ import 'package:burkibuy/features/auth/presentation/guest_widgets.dart';
 import 'package:burkibuy/features/catalog/domain/shop_models.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
 
+import 'package:burkibuy/features/payments/mobile_money.dart';
+import 'package:burkibuy/features/payments/mobile_money_widgets.dart';
 import 'package:burkibuy/features/loyalty/data/loyalty_repository.dart';
 import 'package:burkibuy/features/notifications/data/notifications_repository.dart';
 import 'package:burkibuy/features/notifications/presentation/notifications_page.dart'
@@ -106,7 +108,7 @@ const _addresses = [
   Address(id: 'a2', label: 'Bureau', city: 'Ouagadougou', district: 'Gounghin'),
 ];
 
-String _plain(String s) => s.replaceAll(' ', ' ');
+String _plain(String s) => s.replaceAll(RegExp(r'[\u00A0\u202F]'), ' ');
 
 void main() {
   late _Orders orders;
@@ -123,7 +125,7 @@ void main() {
     when(() => orders.deliveryFee('Ouagadougou')).thenAnswer((_) async => 1000);
   });
 
-  Future<void> pump(WidgetTester tester, Widget child) async {
+  Future<void> pump(WidgetTester tester, Widget child, {List<MobileMoneyMethod> methods = const []}) async {
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -134,6 +136,8 @@ void main() {
           cartRepositoryProvider.overrideWithValue(carts),
           addressesProvider.overrideWith((ref) async => _addresses),
           citiesProvider.overrideWith((ref) async => const <String>[]),
+          mobileMoneyMethodsProvider.overrideWith((ref) async => methods),
+          deliveryLeadProvider.overrideWith((ref) async => (byCity: const {'Ouagadougou': 6}, fallback: 24)),
           shopCatalogProvider.overrideWith(_Catalog.new),
           availableStockProvider.overrideWith((ref, _) async => null),
           shopRepositoryProvider.overrideWithValue(shop),
@@ -192,14 +196,16 @@ void main() {
         note: any(named: 'note'),
         expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
       ),
-    ).thenAnswer((_) async => (id: 'o1', number: 'MM-000001', totalFcfa: 8812, replayed: false));
+    ).thenAnswer((_) async => (id: 'o1', number: 'BB-000001', totalFcfa: 8812, replayed: false, parts: 1));
     await pump(tester, const CheckoutPage());
-    expect(total(tester), '8 812 FCFA');
-    expect(find.text('Livraison · Bobo-Dioulasso'), findsOneWidget);
+    expect(total(tester), '8 812 F');
+    expect(find.text('Maison, Bobo-Dioulasso'), findsOneWidget);
 
-    await tester.tap(find.text('Bureau · Ouagadougou'));
+    await tester.tap(find.byKey(const ValueKey('address-change')));
     await tester.pumpAndSettle();
-    expect(total(tester), '7 312 FCFA');
+    await tester.tap(find.text('Bureau, Ouagadougou'));
+    await tester.pumpAndSettle();
+    expect(total(tester), '7 312 F');
 
     await tester.enterText(find.widgetWithText(TextField, 'Note (facultatif)'), 'Après 17 h');
     await tester.tap(validate());
@@ -213,7 +219,7 @@ void main() {
         expectedTotalFcfa: 7312,
       ),
     ).called(1);
-    expect(find.text('Commande MM-000001 reçue'), findsOneWidget);
+    expect(find.text('Commande BB-000001 reçue'), findsOneWidget);
   });
 
   testWidgets('code promo (C3) : refus expliqué, remise appliquée au total, code envoyé', (tester) async {
@@ -228,9 +234,9 @@ void main() {
         expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
         promoCode: any(named: 'promoCode'),
       ),
-    ).thenAnswer((_) async => (id: 'o1', number: 'MM-000001', totalFcfa: 7312, replayed: false));
+    ).thenAnswer((_) async => (id: 'o1', number: 'BB-000001', totalFcfa: 7312, replayed: false, parts: 1));
     await pump(tester, const CheckoutPage());
-    expect(total(tester), '8 812 FCFA');
+    expect(total(tester), '8 812 F');
     await tester.enterText(find.byKey(const ValueKey('promo-code')), 'FAUX');
     await tester.tap(find.byKey(const ValueKey('promo-apply')));
     await tester.pumpAndSettle();
@@ -239,7 +245,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('promo-apply')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('promo-discount')), findsOneWidget);
-    expect(total(tester), '7 312 FCFA');
+    expect(total(tester), '7 312 F');
     await tester.tap(validate());
     await tester.pumpAndSettle();
     verify(
@@ -305,7 +311,7 @@ void main() {
         promoCode: any(named: 'promoCode'),
         loyalty: any(named: 'loyalty'),
       ),
-    ).thenAnswer((_) async => (id: 'o1', number: 'MM-000002', totalFcfa: 13300, replayed: false));
+    ).thenAnswer((_) async => (id: 'o1', number: 'BB-000002', totalFcfa: 13300, replayed: false, parts: 1));
     final summary = LoyaltySummary.fromJson({
       'enabled': true,
       'balance': 320,
@@ -337,14 +343,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(total(tester), '16 500 FCFA');
+    expect(total(tester), '16 500 F');
     await tester.tap(find.byKey(const ValueKey('loyalty-toggle')));
     await tester.pumpAndSettle();
     expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('loyalty-points'))).data!), '320');
     expect(find.textContaining('offert à 600 points'), findsOneWidget);
     expect(find.byKey(const ValueKey('loyalty-discount')), findsOneWidget);
     expect(find.byKey(const ValueKey('promo-blocked')), findsOneWidget);
-    expect(total(tester), '13 300 FCFA');
+    expect(total(tester), '13 300 F');
     expect(find.textContaining('15 points'), findsOneWidget);
     // L'autre article : au plus 400 points (4 000 F l'unité).
     await tester.tap(find.byKey(const ValueKey('loyalty-line-v1')));
@@ -354,7 +360,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('loyalty-minus')));
     await tester.pumpAndSettle();
-    expect(total(tester), '13 400 FCFA');
+    expect(total(tester), '13 400 F');
     await tester.tap(validate());
     await tester.pumpAndSettle();
     verify(
@@ -393,7 +399,7 @@ void main() {
         note: any(named: 'note'),
         expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
       ),
-    ).thenAnswer((_) async => (id: 'o9', number: 'MM-000009', totalFcfa: 7312, replayed: false));
+    ).thenAnswer((_) async => (id: 'o9', number: 'BB-000009', totalFcfa: 7312, replayed: false, parts: 1));
     tester.view.physicalSize = const Size(1080, 4400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -427,7 +433,7 @@ void main() {
     expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('checkout-email-offers'))).value, isFalse);
     await tester.tap(find.byKey(const ValueKey('checkout-email-offers')));
     await tester.pumpAndSettle();
-    expect(total(tester), '7 312 FCFA');
+    expect(total(tester), '7 312 F');
     await tester.tap(validate());
     await tester.pumpAndSettle();
     verify(() => notifs.setContactEmail('awa.zongo@gmail.com', promotions: true)).called(1);
@@ -443,7 +449,7 @@ void main() {
         expectedTotalFcfa: 7312,
       ),
     ).called(1);
-    expect(find.text('Commande MM-000009 reçue'), findsOneWidget);
+    expect(find.text('Commande BB-000009 reçue'), findsOneWidget);
     expect(find.byType(GuestAccountOffer), findsOneWidget);
     expect(find.text('Créez votre compte'), findsOneWidget);
   });
@@ -487,13 +493,13 @@ void main() {
     ).thenAnswer((inv) async {
       keys.add(inv.namedArguments[#idempotencyKey] as String);
       if (calls++ == 0) throw const CatalogFailure('Pas de connexion internet.');
-      return (id: 'o1', number: 'MM-000002', totalFcfa: 6312, replayed: true);
+      return (id: 'o1', number: 'BB-000002', totalFcfa: 6312, replayed: true, parts: 1);
     });
     await pump(tester, const CheckoutPage());
-    await tester.tap(find.text('Retrait à la boutique'));
+    await tester.tap(find.byKey(const ValueKey('mode-00000000-0000-4000-8000-000000000001-pickup')));
     await tester.pumpAndSettle();
     expect(find.text('Lieu de retrait communiqué par la boutique.'), findsOneWidget);
-    expect(total(tester), '6 312 FCFA');
+    expect(total(tester), '6 312 F');
     await tester.tap(validate());
     await tester.pumpAndSettle();
     expect(find.text('Pas de connexion internet.'), findsOneWidget);
@@ -501,7 +507,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(keys, hasLength(2));
     expect(keys.toSet(), hasLength(1), reason: 'même clé d’idempotence : aucun doublon possible');
-    expect(find.text('Commande MM-000002 reçue'), findsOneWidget);
+    expect(find.text('Commande BB-000002 reçue'), findsOneWidget);
     verify(
       () => orders.place(
         idempotencyKey: any(named: 'idempotencyKey'),
@@ -510,6 +516,78 @@ void main() {
         expectedTotalFcfa: 6312,
       ),
     ).called(2);
+  });
+
+  testWidgets('deux vendeurs : livraison chez l’un, retrait chez l’autre, payé en une fois', (tester) async {
+    Map<String, dynamic> item(String id, String name, int price, Map<String, dynamic> shop) => {
+      'id': id,
+      'product_id': 'p-$id',
+      'product_name': name,
+      'title': name,
+      'lines': [
+        {'variant_id': 'v$id', 'quantity': 1},
+      ],
+      'quote': {'quantity': 1, 'articles_fcfa': price, 'total_fcfa': price, 'unit_fcfa': price},
+      'shop': shop,
+    };
+    when(() => carts.get()).thenAnswer(
+      (_) async => Cart.fromJson({
+        'items': [
+          item('1', 'Bouilloire', 12500, {'id': 's1', 'name': 'Faso Électro', 'city': 'Ouagadougou'}),
+          item('2', 'Robe', 18000, {
+            'id': 's2',
+            'name': 'Awa Mode',
+            'city': 'Bobo-Dioulasso',
+            'district': 'Belleville',
+            'pickup': true,
+          }),
+        ],
+        'total_fcfa': 30500,
+        'is_sample': false,
+        'complete': true,
+      }),
+    );
+    when(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: any(named: 'fulfillment'),
+        addressId: any(named: 'addressId'),
+        note: any(named: 'note'),
+        expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
+        modes: any(named: 'modes'),
+      ),
+    ).thenAnswer((_) async => (id: 'o1', number: 'BB-000123', totalFcfa: 33000, replayed: false, parts: 2));
+    await pump(
+      tester,
+      const CheckoutPage(),
+      methods: const [
+        MobileMoneyMethod(code: 'orange_money', enabled: true, number: '+22665258201', holder: 'BURKIBUY'),
+      ],
+    );
+    expect(find.text('Livraisons (2)'), findsOneWidget);
+    expect(total(tester), '35 500 F');
+    expect(find.byKey(const ValueKey('mode-s1-pickup')), findsNothing, reason: 'ce vendeur ne propose pas le retrait');
+    await tester.tap(find.byKey(const ValueKey('mode-s2-pickup')));
+    await tester.pumpAndSettle();
+    expect(find.text('Chez Awa Mode, Belleville, Bobo-Dioulasso'), findsOneWidget);
+    expect(total(tester), '33 000 F');
+    await tester.tap(find.byKey(const ValueKey('pay-now')));
+    await tester.pumpAndSettle();
+    await tester.tap(validate());
+    await tester.pumpAndSettle();
+    verify(
+      () => orders.place(
+        idempotencyKey: any(named: 'idempotencyKey'),
+        fulfillment: Fulfillment.delivery,
+        addressId: 'a1',
+        note: any(named: 'note'),
+        expectedTotalFcfa: 33000,
+        modes: {'s1': Fulfillment.delivery, 's2': Fulfillment.pickup},
+      ),
+    ).called(1);
+    expect(find.textContaining('Les 2 vendeurs confirment'), findsOneWidget);
+    expect(find.text('Suivre ma commande'), findsOneWidget);
+    expect(tester.widget<MobileMoneyPayment>(find.byType(MobileMoneyPayment)).wholeOrder, isTrue);
   });
 
   testWidgets('frais indisponibles pour la ville : validation impossible', (tester) async {
@@ -526,7 +604,7 @@ void main() {
       (_) async => [
         OrderSummary(
           id: 'o1',
-          number: 'MM-000001',
+          number: 'BB-000001',
           status: 'received',
           fulfillment: Fulfillment.delivery,
           totalFcfa: 8812,
@@ -537,7 +615,7 @@ void main() {
       ],
     );
     await pump(tester, const Scaffold(body: SingleChildScrollView(child: MyOrdersSection())));
-    expect(find.text('MM-000001'), findsOneWidget);
+    expect(find.text('BB-000001'), findsOneWidget);
     expect(find.text('Commande reçue'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^15/12/2026 à \d\d:\d\d · 1 article · tarifs fictifs$')), findsOneWidget);
     expect(find.text('Livraison'), findsOneWidget);

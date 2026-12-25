@@ -20,7 +20,7 @@ const _settings = ShopSettings(
   defaultFee: null,
   cityFees: {},
   cancel: CancelRule.received,
-  prefix: 'MM-',
+  prefix: 'BB-',
   digits: 6,
   cities: ['Ouagadougou'],
 );

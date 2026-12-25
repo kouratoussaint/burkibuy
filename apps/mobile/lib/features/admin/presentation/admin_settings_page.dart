@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../shops/admin/admin_market_settings_page.dart';
+import '../../shops/admin/admin_seller_delivery_page.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -104,6 +105,13 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Vendeurs, articles, signalements, commission',
                         key: const ValueKey('settings-market'),
                         () => context.push(AdminMarketSettingsPage.route),
+                      ),
+                      entry(
+                        Icons.local_shipping_outlined,
+                        'Livraison des vendeurs',
+                        'Qui livre, délais, commandes sans réponse',
+                        key: const ValueKey('settings-seller-delivery'),
+                        () => context.push(AdminSellerDeliveryPage.route),
                       ),
                       if (perms.contains('catalog.manage'))
                         entry(

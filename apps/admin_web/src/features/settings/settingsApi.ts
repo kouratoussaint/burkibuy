@@ -117,7 +117,7 @@ export async function getSettings(): Promise<ShopSettings> {
       fee: String(fee),
     })),
     cancel: statuses.includes('approved') ? 'approved' : statuses.includes('received') ? 'received' : 'none',
-    prefix: typeof v['orders.number_prefix'] === 'string' ? (v['orders.number_prefix'] as string) : 'MM-',
+    prefix: typeof v['orders.number_prefix'] === 'string' ? (v['orders.number_prefix'] as string) : 'BB-',
     digits: typeof v['orders.number_digits'] === 'number' ? (v['orders.number_digits'] as number) : 6,
     cities: Array.isArray(v['address.cities']) ? (v['address.cities'] as string[]) : [],
     discountAsAmount: v['shop.discount_as_amount'] !== false,

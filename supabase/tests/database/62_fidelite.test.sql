@@ -39,23 +39,23 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","r
 select public.add_to_cart('20000000-0000-0000-0000-000000000001', '[{"variant_id":"30000000-0000-0000-0000-000000000001","quantity":2}]');
 select public.add_to_cart('20000000-0000-0000-0000-000000000002', '[{"variant_id":"30000000-0000-0000-0000-000000000002","quantity":1}]');
 select public.place_order(gen_random_uuid(), 'pickup');
-select is((public.get_order((select id from public.orders where number = 'MM-000001')) ->> 'loyalty_pending')::int, 19,
+select is((public.get_order((select id from public.orders where number = 'BB-000001')) ->> 'loyalty_pending')::int, 19,
   'en attente : 14 + 5 = 19 points');
 reset role;
 
 -- Retirée mais pas payée : rien ; payée ensuite : points crédités une fois.
-update public.orders set status = 'collected' where number = 'MM-000001';
+update public.orders set status = 'collected' where number = 'BB-000001';
 set constraints all immediate;
 select is(private.loyalty_balance('00000000-0000-0000-0000-0000000000c1'), 0, 'non payée : pas de points');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select public.record_payment((select id from public.orders where number = 'MM-000001'), 14000, 'cash', gen_random_uuid());
+select public.record_payment((select id from public.orders where number = 'BB-000001'), 14000, 'cash', gen_random_uuid());
 reset role;
 set constraints all immediate;
 select is(private.loyalty_balance('00000000-0000-0000-0000-0000000000c1'), 19, 'payée : 19 points');
 select is((select count(*)::int from public.notifications where user_id = '00000000-0000-0000-0000-0000000000c1'
            and template_code = 'loyalty.earned'), 1, 'client prévenu');
-update public.orders set status = 'closed' where number = 'MM-000001';
+update public.orders set status = 'closed' where number = 'BB-000001';
 set constraints all immediate;
 select is(private.loyalty_balance('00000000-0000-0000-0000-0000000000c1'), 19, 'pas crédité deux fois');
 select ok((select expires_at between now() + interval '11 months' and now() + interval '13 months'
@@ -119,7 +119,7 @@ reset role;
 insert into public.return_requests (id, order_id, order_item_id, reason, wish, created_by)
 select '60000000-0000-0000-0000-000000000001', o.id, i.id, 'size', 'refund', o.owner_id
 from public.orders o join public.order_items i on i.order_id = o.id and i.product_id = '20000000-0000-0000-0000-000000000002'
-where o.number = 'MM-000001';
+where o.number = 'BB-000001';
 update public.return_requests set status = 'accepted' where id = '60000000-0000-0000-0000-000000000001';
 select is(private.loyalty_balance('00000000-0000-0000-0000-0000000000c1'), 591, 'retour : −9 points');
 

@@ -38,11 +38,20 @@ String _amount(int v) => _fcfa(v);
 /// Bloc « Payer par mobile money » : une carte par moyen activé, avec le numéro à copier, le code à composer et
 /// l'envoi de la capture. Rien si la boutique n'a activé aucun moyen ou s'il ne reste rien à payer.
 class MobileMoneyPayment extends ConsumerWidget {
-  const MobileMoneyPayment({super.key, required this.orderId, required this.amountFcfa, required this.orderNumber});
+  const MobileMoneyPayment({
+    super.key,
+    required this.orderId,
+    required this.amountFcfa,
+    required this.orderNumber,
+    this.wholeOrder = false,
+  });
 
   final String orderId;
   final int amountFcfa;
   final String orderNumber;
+
+  /// Un seul paiement pour tous les vendeurs de la commande.
+  final bool wholeOrder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,25 +86,23 @@ class MobileMoneyPayment extends ConsumerWidget {
                 shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.receipt_long),
-              label: const Text(
-                'J\'ai payé : envoyer la capture de la transaction',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              label: const Text('J\'ai payé : envoyer la capture', style: TextStyle(fontWeight: FontWeight.w700)),
               onPressed: () => showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,
                 showDragHandle: true,
                 backgroundColor: MmColors.tile,
-                builder: (_) => ProofSheet(orderId: orderId, methods: methods, amountFcfa: amountFcfa),
+                builder: (_) =>
+                    ProofSheet(orderId: orderId, methods: methods, amountFcfa: amountFcfa, wholeOrder: wholeOrder),
               ),
             ),
             const Text(
-              'La boutique vérifie la capture et vous envoie le reçu. Ne communiquez jamais votre code secret.',
+              'BurkiBuy vérifie la capture et vous envoie le reçu. Ne communiquez jamais votre code secret.',
               style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
           ] else
             const Text(
-              'La boutique vérifie votre paiement et vous envoie le reçu. Ne communiquez jamais votre code secret.',
+              'BurkiBuy vérifie votre paiement et vous envoie le reçu. Ne communiquez jamais votre code secret.',
               style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
             ),
         ],
@@ -198,11 +205,18 @@ class _MethodCard extends ConsumerWidget {
 
 /// Envoi de la capture : moyen utilisé, montant payé, photo ou image de la galerie, aperçu.
 class ProofSheet extends ConsumerStatefulWidget {
-  const ProofSheet({super.key, required this.orderId, required this.methods, required this.amountFcfa});
+  const ProofSheet({
+    super.key,
+    required this.orderId,
+    required this.methods,
+    required this.amountFcfa,
+    this.wholeOrder = false,
+  });
 
   final String orderId;
   final List<MobileMoneyMethod> methods;
   final int amountFcfa;
+  final bool wholeOrder;
 
   @override
   ConsumerState<ProofSheet> createState() => _ProofSheetState();
@@ -250,11 +264,12 @@ class _ProofSheetState extends ConsumerState<ProofSheet> {
             amountFcfa: amount,
             bytes: _image!.bytes,
             extension: _image!.extension,
+            wholeOrder: widget.wholeOrder,
           );
       ref.invalidate(paymentProofsProvider(widget.orderId));
       if (!mounted) return;
       Navigator.pop(context);
-      MmToast.show(context, 'Capture envoyée. La boutique la vérifie.', kind: MmBannerKind.success);
+      MmToast.show(context, 'Capture envoyée. BurkiBuy la vérifie.', kind: MmBannerKind.success);
     } catch (e) {
       setState(() => _error = mmErrorMessage(e, 'Envoi impossible. Réessayez.'));
     } finally {

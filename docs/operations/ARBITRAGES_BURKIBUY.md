@@ -57,6 +57,11 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B33 | Frais de livraison | Ils vont à celui qui livre, sans commission dessus | Oui (avec accord) |
 | B34 | Commande sans réponse | Rappel au vendeur après 2 h, alerte à BurkiBuy après 6 h, sans annulation automatique | Console (durées) |
 | B35 | Délais par vendeur | 6 h quand la boutique et le client sont tous deux à Ouagadougou, 24 h sinon (précise B30) | Console |
+| B36 | Refus et annulation | Le vendeur peut refuser avec un motif : seule sa part est annulée, et BurkiBuy rembourse si elle était payée. Le client annule la part d'un vendeur tant qu'elle n'est pas confirmée (maquettes V2 validées le 25/12/2026 à 14:05) | Non |
+| B37 | Paiement d'une commande à plusieurs vendeurs | À la réception, chaque vendeur est payé séparément ; en avance, un seul paiement mobile à BurkiBuy pour toute la commande | Non |
+| B38 | Vendeur en retard | BurkiBuy peut le relancer, confirmer à sa place ou annuler sa part | Droits « Gérer » et « Annuler les commandes » |
+| B39 | Frais de livraison de départ | 1 000 F dans toutes les villes ; un montant plus élevé se règle ville par ville (ferme O12) | Console |
+| B40 | Numéros de commande | « BB-000123 » ; « -1 », « -2 » par vendeur seulement quand il y en a plusieurs (ferme O13) | Console (préfixe) |
 
 ### Points ouverts
 
@@ -65,10 +70,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
 | O9 | RCCM et IFU de BURKIBUY, à ajouter aux textes juridiques et dans Paramètres › Identité quand ils sont fournis | Ouverture au public |
 | O11 | Relecture du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
-| O12 | Frais de livraison par ville : aucun montant de départ n'est réglé ; sans montant, la livraison est refusée | Première vente livrée |
-| O13 | Préfixe des numéros de commande : encore « MM- » (MON MOOD) ; « BB- » proposé dans les maquettes | Première vraie commande |
 
-O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24 et O10 par B30.
+O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39 et O13 par B40.
 
 ## Lots livrés
 
@@ -102,12 +105,22 @@ Demande de fusion Dependabot n° 1 fusionnée le 25/12/2026 après contrôle com
 invitation acceptée (B20). L'invitation s'envoie depuis la console Web ; l'écran Android correspondant demande une maquette.
 Le délai de livraison court jour et nuit : pas d'heures de livraison (réponse du 25/12/2026 à 12:37). RCCM et IFU plus tard (O9).
 
-Lot « Commandes par vendeur » : dix maquettes « V2-… » préparées le 25/12/2026, **à valider** (panier, validation et suivi du client ;
-Ma boutique, commandes, confirmation, livraison du vendeur ; commande et réglages dans la console Android ; commandes sur le Web).
+**Commandes par vendeur livré le 25/12/2026** (dix maquettes V2 validées à 14:05, `20261225170000_commandes_vendeurs.sql`,
+test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur sous un numéro commun.
+- Client : panier et validation par vendeur (livraison ou retrait, un frais par livraison), page de la commande entière,
+  annulation d'une seule part, appel du livreur pendant la livraison, paiement mobile en une fois (une capture, un reçu par vendeur).
+- Vendeur : commandes dans Ma boutique, confirmer ou refuser, prête, départ, remise (espèces gardées ou mobile money à BurkiBuy),
+  client absent, gain après commission. Il voit le numéro du client seulement pour ses commandes.
+- Équipe (Android et Web) : vendeur sur chaque commande, filtre « En retard », relancer, confirmer à sa place, annuler une part ;
+  « Livraison des vendeurs » (qui livre, exceptions par ville ou par boutique, relances). Les files « à confirmer », « à préparer »,
+  la caisse et l'encaissé du tableau de bord ne comptent que ce qui passe par BurkiBuy.
+- Relances par `private.watch_seller_orders()`, toutes les dix minutes (pg_cron).
+- Une demande de modification reste réservée aux ventes de BurkiBuy ; pour un vendeur, le client écrit à BurkiBuy.
+- Taux de commission et livreur sont figés à la commande : un réglage changé ne touche pas les commandes passées.
 
-**V1 est terminé.** Reste ensuite, dans l'ordre : commandes par vendeur, argent des vendeurs, site Web client. Au lot des commandes : commandes par
-vendeur, alertes de stock bas et statistiques séparées par boutique (elles comptent aujourd'hui tous les articles). Le catalogue
-de l'application charge 500 articles au plus : à revoir avant cette limite.
+Reste pour l'argent des vendeurs : solde, demandes de versement, commission due sur les espèces, statistiques par boutique (elles
+comptent encore toutes les ventes ensemble). Reste aussi : réponse du vendeur à un retour sous 48 h (B11), site Web client.
+Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 
 ## Corrections
 

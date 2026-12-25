@@ -16,16 +16,24 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../personalization/data/imports_repository.dart' show newAssetId;
 import '../../loyalty/data/loyalty_repository.dart';
 import '../../loyalty/presentation/loyalty_checkout.dart';
-import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/address_form_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../data/orders_repository.dart';
 import 'checkout_items.dart';
+import 'order_group_page.dart';
+import '../../shops/admin/market_widgets.dart' show marketPhone;
+import 'order_parts.dart';
+import '../data/order_shop.dart';
+import '../../catalog/domain/shop_models.dart' show estimatedArrival;
+import '../../catalog/presentation/shop/shop_providers.dart' show deliveryLeadProvider;
+import '../../cart/data/cart_repository.dart' show CartGroup;
+import 'order_tracking_widgets.dart' show friendlyDay;
 import '../../../core/router/app_router.dart' show Routes;
 import '../../../design_system/components/mm_v2.dart' show MmEmptyState;
 import '../../home/presentation/home_shell_page.dart' show homeTabRequestProvider, homeShopTab;
+import '../../payments/mobile_money.dart' show mobileMoneyMethodsProvider;
 import '../../payments/mobile_money_widgets.dart';
 import '../../auth/presentation/guest_widgets.dart' show GuestAccountOffer;
 import '../../profile/domain/phone.dart';
@@ -89,7 +97,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   // Lot FI : récompense de fidélité choisie (un article, des points ou un palier).
   LoyaltyReward? _reward;
   bool _checkingPromo = false;
-  Fulfillment? _mode;
+
+  /// Livraison ou retrait, vendeur par vendeur (B10).
+  final _modes = <String, Fulfillment>{};
+
+  /// Payer tout de suite par mobile money, en une fois à BurkiBuy ; sinon à la réception, vendeur par vendeur.
+  bool _payNow = false;
+  bool _pickAddress = false;
   String? _addressId;
   bool _placing = false;
   String? _error;
@@ -146,7 +160,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       ),
   ];
 
-  Future<void> _submit({required int expectedTotal, required bool withContact, required bool withAddress}) async {
+  Future<void> _submit({
+    required int expectedTotal,
+    required bool withContact,
+    required bool withAddress,
+    required Map<String, Fulfillment> modes,
+  }) async {
     setState(() {
       _placing = true;
       _error = null;
@@ -194,10 +213,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       });
       return;
     }
-    await _place(expectedTotal: expectedTotal);
+    await _place(expectedTotal: expectedTotal, modes: modes);
   }
 
-  Future<void> _place({required int expectedTotal}) async {
+  Future<void> _place({required int expectedTotal, required Map<String, Fulfillment> modes}) async {
     setState(() {
       _placing = true;
       _error = null;
@@ -207,7 +226,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           .read(ordersRepositoryProvider)
           .place(
             idempotencyKey: _key,
-            fulfillment: _mode!,
+            fulfillment: modes.values.contains(Fulfillment.delivery) ? Fulfillment.delivery : Fulfillment.pickup,
+            modes: modes.values.toSet().length > 1 ? modes : null,
             addressId: _addressId,
             note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             expectedTotalFcfa: expectedTotal,
@@ -232,21 +252,32 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_placed case final placed?) return _Confirmation(order: placed);
+    if (_placed case final placed?) return _Confirmation(order: placed, payNow: _payNow);
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final cart = ref.watch(cartProvider);
     final settings = ref.watch(checkoutSettingsProvider);
     final addresses = ref.watch(addressesProvider);
 
-    final modes = settings.value?.modes ?? const <Fulfillment>[];
-    final mode = _mode ?? (modes.isEmpty ? null : modes.first);
+    final c = cart.value;
+    final groups = c?.groups ?? const <CartGroup>[];
+    List<Fulfillment> modesOf(OrderShop shop) => [
+      if (settings.value?.deliveryEnabled ?? false) Fulfillment.delivery,
+      if (shop.isPlatform ? settings.value?.pickupEnabled ?? false : shop.pickup) Fulfillment.pickup,
+    ];
+    final modes = <String, Fulfillment>{};
+    for (final g in groups) {
+      final allowed = modesOf(g.shop);
+      final chosen = _modes[g.shop.id];
+      if (allowed.isNotEmpty) modes[g.shop.id] = allowed.contains(chosen) ? chosen! : allowed.first;
+    }
+    final deliveries = modes.values.where((m) => m == Fulfillment.delivery).length;
     final list = addresses.value ?? const <Address>[];
     final profileState = ref.watch(profileProvider);
     final withContact =
         profileState.hasValue && !profileState.isLoading && CheckoutPage.needsContact(profileState.value);
     final contactOk = !withContact || validateLocalNumber(_phone.text, dialCodes.first) == null;
-    final withAddress = mode == Fulfillment.delivery && !addresses.isLoading && list.isEmpty;
+    final withAddress = deliveries > 0 && !addresses.isLoading && list.isEmpty;
     final saved =
         list.where((a) => a.id == _addressId).firstOrNull ??
         list.where((a) => a.isDefault).firstOrNull ??
@@ -254,9 +285,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final address = withAddress
         ? (_city.text.trim().isEmpty ? null : Address(label: 'Livraison', city: _city.text.trim()))
         : saved;
-    final fee = mode == Fulfillment.delivery && address != null ? ref.watch(deliveryFeeProvider(address.city)) : null;
-    final c = cart.value;
-    final feeValue = mode == Fulfillment.pickup ? 0 : (fee?.hasError ?? true ? null : fee?.value);
+    final fee = deliveries > 0 && address != null ? ref.watch(deliveryFeeProvider(address.city)) : null;
+    final feeEach = fee?.hasError ?? true ? null : fee?.value;
+    // Une livraison par vendeur.
+    final feeValue = deliveries == 0 ? 0 : (feeEach == null ? null : feeEach * deliveries);
+    final lead = ref.watch(deliveryLeadProvider).value;
+    final canPayNow = (ref.watch(mobileMoneyMethodsProvider).value ?? const []).any((m) => m.enabled);
     final discount = c == null ? 0 : (_promo?.discountFcfa ?? 0).clamp(0, c.totalFcfa);
     final loyalty = ref.watch(myLoyaltyProvider).value;
     // La récompense suit le panier : un article retiré l'annule.
@@ -272,9 +306,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         c != null &&
         c.items.isNotEmpty &&
         c.complete &&
-        mode != null &&
+        modes.length == groups.length &&
         total != null &&
-        (mode == Fulfillment.pickup || address != null) &&
+        (deliveries == 0 || address != null) &&
         (!withAddress || _spot.text.trim().isNotEmpty) &&
         contactOk &&
         !_placing;
@@ -286,48 +320,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
     void confirm() {
       _reward = reward;
-      _mode = mode;
-      _addressId = mode == Fulfillment.delivery && !withAddress ? address?.id : null;
-      _submit(expectedTotal: total!, withContact: withContact, withAddress: withAddress);
+      _payNow = _payNow && canPayNow;
+      _addressId = deliveries > 0 && !withAddress ? address?.id : null;
+      _submit(expectedTotal: total!, withContact: withContact, withAddress: withAddress, modes: modes);
     }
 
-    // Design A (D21) : sections blanches sur fond gris, mode de remise en deux cartes, total à payer à la
-    // réception et « Confirmer la commande » fixés en bas.
+    // Maquette V2-C-Valider : adresse, une carte par vendeur avec sa remise, paiement, totaux.
     return Scaffold(
       backgroundColor: MmColors.surfaceMuted,
       appBar: AppBar(title: const Text('Valider la commande')),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-        decoration: const BoxDecoration(
-          color: MmColors.tile,
-          border: Border(top: BorderSide(color: MmColors.border)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('À payer à la réception', style: muted),
-                    Text(
-                      total == null ? '…' : fcfa(total),
-                      key: const ValueKey('checkout-total'),
-                      style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 200,
-                child: PillButton(label: 'Confirmer la commande', loading: _placing, onPressed: ready ? confirm : null),
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: MmActionBar(
+        children: [PillButton(label: 'Confirmer la commande', loading: _placing, onPressed: ready ? confirm : null)],
       ),
       body: switch ((cart, settings)) {
         (AsyncError(:final error), _) || (_, AsyncError(:final error)) => Padding(
@@ -354,15 +357,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 actionLabel: 'Retour à la boutique',
                 onAction: openShop,
               )
-            else ...[
-              CheckoutItems(cart: c, onAddMore: openShop),
-              const SizedBox(height: MmSpace.s3),
-            ],
-            if (c.items.isNotEmpty && !c.complete)
+            else if (!c.complete) ...[
               const MmBanner(
                 kind: MmBannerKind.warning,
                 message: 'Certaines lignes du panier ne peuvent pas être chiffrées : corrigez-les avant de commander.',
               ),
+              const SizedBox(height: MmSpace.s3),
+            ],
             if (ref.watch(isGuestProvider)) ...[
               Container(
                 padding: const EdgeInsets.all(12),
@@ -422,35 +423,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               MmTile(title: 'Suivi par e-mail', icon: Icons.mail_outline, children: _emailFields(muted)),
               const SizedBox(height: MmSpace.s3),
             ],
-            MmTile(
-              title: 'Mode de remise',
-              icon: Icons.local_shipping_outlined,
-              children: [
-                if (modes.isEmpty) const Text('Aucun mode de remise n’est proposé pour le moment.'),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final m in modes) ...[
-                        if (m != modes.first) const SizedBox(width: 10),
-                        Expanded(
-                          child: _ModeCard(
-                            mode: m,
-                            selected: m == mode,
-                            subtitle: m == Fulfillment.pickup
-                                ? (settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.')
-                                : 'Frais selon la ville',
-                            onTap: () => setState(() => _mode = m),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (mode == Fulfillment.delivery) ...[
-              const SizedBox(height: MmSpace.s3),
+            if (deliveries > 0) ...[
               MmTile(
                 title: 'Adresse de livraison',
                 icon: Icons.place_outlined,
@@ -464,7 +437,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       controller: _city,
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: MmSpace.s2),
                     MmTextField(
                       key: const ValueKey('checkout-place'),
                       label: 'Quartier et repère',
@@ -472,25 +444,54 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       controller: _spot,
                       onChanged: (_) => setState(() {}),
                     ),
-                  ],
-                  RadioGroup<String>(
-                    groupValue: address?.id,
-                    onChanged: (v) => setState(() => _addressId = v),
-                    child: Column(
+                  ] else if (saved != null && !_pickAddress)
+                    Row(
                       children: [
-                        for (final a in list)
-                          RadioListTile<String>(
-                            key: ValueKey('address-${a.id}'),
-                            contentPadding: EdgeInsets.zero,
-                            value: a.id!,
-                            activeColor: MmColors.primary,
-                            title: Text('${a.label} · ${a.city}'),
-                            subtitle: Text([a.district, a.landmark].whereType<String>().join(' · ')),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${saved.label}, ${saved.city}',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              if ([saved.district, saved.landmark].whereType<String>().isNotEmpty)
+                                Text([saved.district, saved.landmark].whereType<String>().join(', '), style: muted),
+                              if ((saved.phone ?? profileState.value?.whatsapp) case final phone?)
+                                Text(marketPhone(phone), style: muted),
+                            ],
                           ),
+                        ),
+                        TextButton(
+                          key: const ValueKey('address-change'),
+                          onPressed: () => setState(() => _pickAddress = true),
+                          child: const Text('Changer', style: TextStyle(decoration: TextDecoration.underline)),
+                        ),
                       ],
+                    )
+                  else ...[
+                    RadioGroup<String>(
+                      groupValue: address?.id,
+                      onChanged: (v) => setState(() {
+                        // Toucher l'adresse déjà choisie la garde.
+                        if (v != null) _addressId = v;
+                        _pickAddress = false;
+                      }),
+                      child: Column(
+                        children: [
+                          for (final a in list)
+                            RadioListTile<String>(
+                              key: ValueKey('address-${a.id}'),
+                              contentPadding: EdgeInsets.zero,
+                              value: a.id!,
+                              toggleable: true,
+                              activeColor: MmColors.primary,
+                              title: Text('${a.label}, ${a.city}'),
+                              subtitle: Text([a.district, a.landmark].whereType<String>().join(', ')),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (!withAddress)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
@@ -502,23 +503,67 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         },
                       ),
                     ),
+                  ],
                 ],
               ),
+              const SizedBox(height: MmSpace.s3),
             ],
-            const SizedBox(height: MmSpace.s3),
-            const MmTile(
-              title: 'Paiement',
-              icon: Icons.payments_outlined,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('Paiement à la réception', style: TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                    Icon(Icons.check_circle, color: MmColors.success),
-                  ],
+            for (final g in groups) ...[
+              _SellerCard(
+                group: g,
+                modes: modesOf(g.shop),
+                mode: modes[g.shop.id],
+                pickupPlace: g.shop.isPlatform
+                    ? settings.value?.pickupPlace ?? 'Lieu de retrait communiqué par la boutique.'
+                    : ['Chez ${g.shop.name}', g.shop.district, g.shop.city].whereType<String>().join(', '),
+                delivery: address == null || lead == null
+                    ? 'Livraison'
+                    : 'Livré ${friendlyDay(estimatedArrival(address.city, lead.byCity, lead.fallback, shopCity: g.shop.city))}',
+                fee: feeEach,
+                onMode: (m) => setState(() => _modes[g.shop.id] = m),
+              ),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            // Une erreur reste affichée pendant les nouvelles tentatives automatiques.
+            if (fee?.error case final error?) ...[
+              MmBanner(
+                kind: MmBannerKind.warning,
+                message: error is CatalogFailure ? error.message : 'Frais de livraison indisponibles.',
+              ),
+              const SizedBox(height: MmSpace.s3),
+            ],
+            if (c.items.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('checkout-add-more'),
+                  onPressed: openShop,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Ajouter d’autres articles'),
                 ),
-                Text('Vous payez à la livraison ou au retrait.'),
+              ),
+            const SizedBox(height: MmSpace.s2),
+            MmTile(
+              title: 'Paiement',
+              icon: Icons.account_balance_wallet_outlined,
+              children: [
+                _PayChoice(
+                  key: const ValueKey('pay-later'),
+                  title: 'À la réception',
+                  subtitle: groups.length > 1
+                      ? 'En espèces ou mobile money, à chaque vendeur'
+                      : 'En espèces ou mobile money',
+                  selected: !(_payNow && canPayNow),
+                  onTap: () => setState(() => _payNow = false),
+                ),
+                if (canPayNow)
+                  _PayChoice(
+                    key: const ValueKey('pay-now'),
+                    title: 'Maintenant, par mobile money',
+                    subtitle: 'En une fois, à BurkiBuy',
+                    selected: _payNow,
+                    onTap: () => setState(() => _payNow = true),
+                  ),
               ],
             ),
             if (loyalty != null && loyalty.enabled && loyalty.balance > 0) ...[
@@ -549,31 +594,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   const MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
                   const SizedBox(height: MmSpace.s3),
                 ],
-                _row(
-                  text,
+                AmountLine(
                   'Articles (${c.items.fold<int>(0, (n, i) => n + i.quantity)})',
                   c.complete ? c.totalFcfa : null,
                 ),
-                if (mode == Fulfillment.delivery)
-                  // Une erreur reste affichée pendant les nouvelles tentatives automatiques.
-                  if (fee?.error case final error?)
-                    MmBanner(
-                      kind: MmBannerKind.warning,
-                      message: error is CatalogFailure ? error.message : 'Frais de livraison indisponibles.',
-                    )
-                  else if (fee?.value case final value?)
-                    _row(text, 'Livraison · ${address!.city}', value)
-                  else
-                    _row(text, 'Livraison', null)
-                else if (mode == Fulfillment.pickup)
-                  _row(text, 'Retrait à la boutique', 0),
+                if (deliveries > 0) AmountLine(deliveries > 1 ? 'Livraisons ($deliveries)' : 'Livraison', feeValue),
                 if (_promo case final promo?)
                   Row(
                     children: [
                       Expanded(
-                        child: _row(
-                          text,
-                          'Remise · code ${promo.code}',
+                        child: AmountLine(
+                          'Remise, code ${promo.code}',
                           -discount,
                           key: const ValueKey('promo-discount'),
                         ),
@@ -624,15 +655,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   ),
                 ],
                 if (reward != null)
-                  _row(
-                    text,
+                  AmountLine(
                     'Points (${reward.points})',
                     -pointsOff,
                     key: const ValueKey('loyalty-discount'),
-                    style: text.bodyMedium?.copyWith(color: MmColors.error),
+                    color: MmColors.discount,
                   ),
                 const Divider(height: MmSpace.s4),
-                _row(text, 'Total', total, style: text.titleMedium),
+                AmountLine('Total', total, strong: true, valueKey: const ValueKey('checkout-total')),
                 if (willEarn > 0) ...[
                   const SizedBox(height: MmSpace.s2),
                   Container(
@@ -652,7 +682,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                   text: '$willEarn points',
                                   style: const TextStyle(fontWeight: FontWeight.w700),
                                 ),
-                                TextSpan(text: mode == Fulfillment.pickup ? ' une fois retirée.' : ' une fois livrée.'),
+                                TextSpan(text: deliveries == 0 ? ' une fois retirée.' : ' une fois livrée.'),
                               ],
                             ),
                             style: const TextStyle(fontSize: 13),
@@ -663,13 +693,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   ),
                 ],
                 const SizedBox(height: MmSpace.s2),
-                Text(
-                  'Le prix est recalculé par BurkiBuy à la validation. La boutique confirme votre commande '
-                  'avant de la préparer. Paiement à la réception.',
-                  style: muted,
-                ),
-                if (ref.watch(isGuestProvider))
-                  Text('En commandant, vous acceptez les conditions de vente de BurkiBuy.', style: muted),
+                Text('En commandant, vous acceptez les conditions de vente de BurkiBuy.', style: muted),
               ],
             ),
           ],
@@ -678,23 +702,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       },
     );
   }
-
-  static Widget _row(TextTheme text, String label, int? amount, {TextStyle? style, Key? key}) => Padding(
-    key: key,
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: style ?? text.bodyMedium)),
-        Text(amount == null ? '…' : fcfa(amount), style: style ?? text.bodyMedium),
-      ],
-    ),
-  );
 }
 
 class _Confirmation extends StatelessWidget {
-  const _Confirmation({required this.order});
+  const _Confirmation({required this.order, required this.payNow});
 
   final PlacedOrder order;
+  final bool payNow;
 
   @override
   Widget build(BuildContext context) {
@@ -702,7 +716,21 @@ class _Confirmation extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Commande envoyée'), automaticallyImplyLeading: false),
       bottomNavigationBar: MmActionBar(
-        children: [MmButton(label: 'Terminer', onPressed: () => context.pop())],
+        children: [
+          if (order.parts > 1) ...[
+            MmButton(
+              key: const ValueKey('see-order'),
+              label: 'Suivre ma commande',
+              onPressed: () => context.pushReplacement(OrderGroupPage.routeFor(order.id)),
+            ),
+            const SizedBox(height: MmSpace.s2),
+          ],
+          MmButton(
+            label: 'Terminer',
+            variant: order.parts > 1 ? MmButtonVariant.secondary : MmButtonVariant.primary,
+            onPressed: () => context.pop(),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
@@ -714,63 +742,201 @@ class _Confirmation extends StatelessWidget {
               const SizedBox(height: MmSpace.s3),
               Text('Commande ${order.number} reçue', style: text.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: MmSpace.s2),
-              Text('Total : ${fcfa(order.totalFcfa)}', textAlign: TextAlign.center, style: text.titleMedium),
+              Text('Total : ${mmF(order.totalFcfa)}', textAlign: TextAlign.center, style: text.titleMedium),
               const SizedBox(height: MmSpace.s3),
-              const Text(
-                'La boutique va confirmer votre commande. Vous la suivez dans l’onglet Commandes.',
+              Text(
+                order.parts > 1
+                    ? 'Les ${order.parts} vendeurs confirment chacun leur part. Vous suivez tout dans l’onglet Commandes.'
+                    : 'La boutique va confirmer votre commande. Vous la suivez dans l’onglet Commandes.',
                 textAlign: TextAlign.center,
               ),
+              if (!payNow) ...[
+                const SizedBox(height: MmSpace.s2),
+                Text(
+                  order.parts > 1
+                      ? 'Vous payez à chaque réception, ou en une fois depuis la commande.'
+                      : 'Vous payez à la réception, ou par mobile money depuis la commande.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: MmSpace.s3),
           const GuestAccountOffer(),
           const SizedBox(height: MmSpace.s3),
-          MobileMoneyPayment(orderId: order.id, amountFcfa: order.totalFcfa, orderNumber: order.number),
-          const SizedBox(height: MmSpace.s3),
-          PaymentProofsList(orderId: order.id),
+          if (payNow) ...[
+            MobileMoneyPayment(
+              orderId: order.id,
+              amountFcfa: order.totalFcfa,
+              orderNumber: order.number,
+              wholeOrder: order.parts > 1,
+            ),
+            const SizedBox(height: MmSpace.s3),
+            PaymentProofsList(orderId: order.id),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Carte de choix du mode de remise (design A).
+/// Articles d'un vendeur, livraison ou retrait, et frais de sa livraison.
+class _SellerCard extends StatelessWidget {
+  const _SellerCard({
+    required this.group,
+    required this.modes,
+    required this.mode,
+    required this.pickupPlace,
+    required this.delivery,
+    required this.fee,
+    required this.onMode,
+  });
+
+  final CartGroup group;
+  final List<Fulfillment> modes;
+  final Fulfillment? mode;
+  final String pickupPlace;
+  final String delivery;
+  final int? fee;
+  final ValueChanged<Fulfillment> onMode;
+
+  @override
+  Widget build(BuildContext context) => MmTile(
+    key: ValueKey('seller-${group.shop.id}'),
+    children: [
+      ShopHeader(
+        name: group.shop.name,
+        logoPath: group.shop.logoPath,
+        subtitle: '${group.quantity} article${group.quantity > 1 ? 's' : ''}',
+      ),
+      if (modes.isEmpty)
+        const MmBanner(
+          kind: MmBannerKind.warning,
+          message: 'Ce vendeur ne livre pas pour le moment et ne propose pas le retrait.',
+        )
+      else if (modes.length > 1)
+        Row(
+          spacing: 10,
+          children: [
+            for (final m in modes)
+              Expanded(
+                child: _ModeCard(
+                  key: ValueKey('mode-${group.shop.id}-${m.code}'),
+                  mode: m,
+                  selected: m == mode,
+                  onTap: () => onMode(m),
+                ),
+              ),
+          ],
+        ),
+      CheckoutItems(items: group.items),
+      if (mode == Fulfillment.delivery)
+        AmountLine(delivery, fee)
+      else if (mode == Fulfillment.pickup)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.place_outlined, size: 18, color: MmColors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(pickupPlace, style: const TextStyle(color: MmColors.inkMuted)),
+            ),
+            const Text('Gratuit', style: TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
+    ],
+  );
+}
+
+/// « Livraison » ou « Retrait ».
 class _ModeCard extends StatelessWidget {
-  const _ModeCard({required this.mode, required this.selected, required this.subtitle, required this.onTap});
+  const _ModeCard({super.key, required this.mode, required this.selected, required this.onTap});
 
   final Fulfillment mode;
   final bool selected;
-  final String subtitle;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        key: ValueKey('mode-${mode.code}'),
-        borderRadius: BorderRadius.circular(MmRadius.lg),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: selected ? MmColors.iconTint.withValues(alpha: 0.5) : MmColors.tile,
-            borderRadius: BorderRadius.circular(MmRadius.lg),
-            border: Border.all(color: selected ? MmColors.primary : MmColors.border, width: selected ? 2 : 1),
+  Widget build(BuildContext context) => _Choice(
+    selected: selected,
+    onTap: onTap,
+    child: Row(
+      children: [
+        Icon(
+          mode == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.place_outlined,
+          size: 20,
+          color: MmColors.primary,
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            mode == Fulfillment.delivery ? 'Livraison' : 'Retrait',
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PayChoice extends StatelessWidget {
+  const _PayChoice({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _Choice(
+    selected: selected,
+    onTap: onTap,
+    child: Row(
+      children: [
+        Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: MmColors.primary, size: 22),
+        const SizedBox(width: 12),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(mode == Fulfillment.delivery ? Icons.local_shipping_outlined : Icons.storefront_outlined),
-              const SizedBox(height: 4),
-              Text(mode.label, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-              Text(subtitle, style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(subtitle, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
             ],
           ),
         ),
+      ],
+    ),
+  );
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({required this.selected, required this.onTap, required this.child});
+
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: selected ? MmColors.iconTint : MmColors.tile,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MmRadius.md),
+        side: BorderSide(color: selected ? MmColors.primary : MmColors.border),
       ),
-    );
-  }
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: child),
+      ),
+    ),
+  );
 }

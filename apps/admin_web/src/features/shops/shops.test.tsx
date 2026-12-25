@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   fetchShops: vi.fn(),
   setShopSuspended: vi.fn(),
   setCommission: vi.fn(),
+  setShopCarrier: vi.fn(),
   fetchShopProducts: vi.fn(),
   withdrawProduct: vi.fn(),
   fetchReports: vi.fn(),
@@ -54,6 +55,7 @@ const shop: Shop = {
   owner_name: 'Ouédraogo Awa',
   whatsapp: '+22670000001',
   own_rate: null,
+  carrier: null,
   suspended_reason: null,
   products_online: 1,
   open_reports: 0,
@@ -102,7 +104,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     vi.clearAllMocks()
     api.fetchShops.mockResolvedValue(list)
     api.fetchShopProducts.mockResolvedValue([{ id: 'p1', name: 'Robe', price_fcfa: 18000 }])
-    for (const f of ['setShopSuspended', 'setCommission', 'withdrawProduct', 'handleReport', 'decideBadge', 'saveMarketSettings'] as const)
+    for (const f of ['setShopSuspended', 'setShopCarrier', 'setCommission', 'withdrawProduct', 'handleReport', 'decideBadge', 'saveMarketSettings'] as const)
       api[f].mockResolvedValue(undefined)
   })
 
@@ -198,6 +200,14 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     await waitFor(() => expect(api.decideBadge).toHaveBeenCalledTimes(1))
   })
 
+  it('fiche vendeur : qui livre cette boutique', async () => {
+    permissions.add('shops.read').add('shops.manage')
+    wrap(<ShopsPage />)
+    fireEvent.click((await screen.findAllByText('Awa Mode'))[0]!)
+    fireEvent.click(await screen.findByLabelText('BurkiBuy livre ses commandes'))
+    await waitFor(() => expect(api.setShopCarrier).toHaveBeenCalledWith('s1', 'platform'))
+  })
+
   it('réglages : options, mots refusés et commission générale', async () => {
     permissions.add('settings.manage').add('shops.commission')
     api.getMarketSettings.mockResolvedValue({
@@ -212,6 +222,13 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       maxProducts: '0',
       maxPhotos: '10',
       invitationDays: '7',
+      defaultCarrier: 'seller',
+      cityCarriers: [],
+      cities: ['Banfora', 'Koudougou'],
+      feeToCarrier: true,
+      remindHours: '2',
+      alertHours: '6',
+      autoCancel: false,
       blockedWords: [],
       rate: '',
     })
@@ -220,9 +237,18 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.change(screen.getByLabelText('Nouveau mot refusé'), { target: { value: 'tabac' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
     fireEvent.change(screen.getByLabelText('Commission générale'), { target: { value: '7,5' } })
+    fireEvent.change(screen.getByLabelText('Ajouter une ville'), { target: { value: 'Koudougou' } })
+    fireEvent.click(screen.getByLabelText('Annuler automatiquement'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
     await waitFor(() =>
-      expect(api.saveMarketSettings).toHaveBeenCalledWith(expect.objectContaining({ openEnabled: false, blockedWords: ['tabac'] })),
+      expect(api.saveMarketSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          openEnabled: false,
+          blockedWords: ['tabac'],
+          cityCarriers: [{ city: 'Koudougou', carrier: 'platform' }],
+          autoCancel: true,
+        }),
+      ),
     )
     expect(api.setCommission).toHaveBeenCalledWith(7.5, null)
   })

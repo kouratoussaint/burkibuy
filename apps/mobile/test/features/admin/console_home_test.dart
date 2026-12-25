@@ -73,7 +73,7 @@ void main() {
               'items': [
                 {
                   'id': 'o1',
-                  'number': 'MM-000098',
+                  'number': 'BB-000098',
                   'customer': 'Zongo Awa',
                   'status': 'collected',
                   'total_fcfa': 10000,
@@ -83,7 +83,7 @@ void main() {
                 },
                 {
                   'id': 'o2',
-                  'number': 'MM-000131',
+                  'number': 'BB-000131',
                   'customer': 'Kaboré Issa',
                   'status': 'received',
                   'total_fcfa': 3000,

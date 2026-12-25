@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(15);
+-- Frais de départ (1 000 F, V2) retirés : l'essai règle les siens.
+update public.app_settings set value = 'null' where key = 'delivery.default_fee';
 -- Stock non testé ici : la limite de quantité au stock (lot F1) est vérifiée dans 51_fiche_v6.
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 

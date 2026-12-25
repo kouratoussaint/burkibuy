@@ -17,7 +17,7 @@ class _Repo extends Mock implements ReturnsRepository {}
 
 OrderSummary _o(String id, String status) => OrderSummary(
   id: id,
-  number: 'MM-$id',
+  number: 'BB-$id',
   status: status,
   fulfillment: Fulfillment.pickup,
   totalFcfa: 5000,
@@ -40,14 +40,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('MM-1'), findsOneWidget);
+    expect(find.text('BB-1'), findsOneWidget);
     // La rangée d'étapes défile (le chip « À payer » s'est ajouté) : on amène « À noter » à l'écran.
     await tester.ensureVisible(find.byKey(const ValueKey('stage-review')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('stage-review')));
     await tester.pumpAndSettle();
-    expect(find.text('MM-1'), findsNothing);
-    expect(find.text('MM-2'), findsOneWidget);
+    expect(find.text('BB-1'), findsNothing);
+    expect(find.text('BB-2'), findsOneWidget);
     expect(find.text('À noter (1)'), findsOneWidget);
   });
 
@@ -88,7 +88,7 @@ void main() {
     registerFallbackValue(Uint8List(0));
     final order = OrderDetail.fromJson({
       'id': 'o1',
-      'number': 'MM-000001',
+      'number': 'BB-000001',
       'status': 'collected',
       'fulfillment': 'pickup',
       'items_total_fcfa': 5000,
@@ -135,7 +135,7 @@ void main() {
     when(() => repo.forOrder('o1')).thenAnswer((_) async => const []);
     final order = OrderDetail.fromJson({
       'id': 'o1',
-      'number': 'MM-000001',
+      'number': 'BB-000001',
       'status': 'collected',
       'fulfillment': 'pickup',
       'items_total_fcfa': 5000,

@@ -128,7 +128,7 @@ Map<String, dynamic> json({bool finance = true, bool people = true}) => {
       ? [
           {
             'order_id': 'o1',
-            'number': 'MM-000128',
+            'number': 'BB-000128',
             'name': 'Kaboré Ousmane',
             'status': 'delivered',
             'balance_fcfa': 5000,
@@ -244,7 +244,7 @@ void main() {
           {StatsPart.methods, StatsPart.orders},
           orders: [
             {
-              'number': 'MM-000001',
+              'number': 'BB-000001',
               'day': '2026-12-15',
               'customer': 'Zongo Awa',
               'status': 'approved',
@@ -310,7 +310,7 @@ void main() {
             orderPeekProvider.overrideWith(
               (ref, id) async => {
                 'id': id,
-                'number': 'MM-000128',
+                'number': 'BB-000128',
                 'status': 'delivered',
                 'fulfillment': 'pickup',
                 'created_at': '2026-12-10T10:00:00Z',
@@ -386,7 +386,7 @@ void main() {
       // Appui sur la commande : carte d'aperçu (D106), puis « Ouvrir la commande ».
       await tester.tap(find.byKey(const ValueKey('peek-order-o1')));
       await tester.pumpAndSettle();
-      expect(find.text('Commande MM-000128'), findsOneWidget);
+      expect(find.text('Commande BB-000128'), findsOneWidget);
       expect(find.textContaining('reste 5'), findsOneWidget);
       await tester.tap(find.text('Ouvrir la commande'));
       await tester.pumpAndSettle();

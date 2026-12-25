@@ -14,7 +14,7 @@ class _Repo extends Mock implements PrintRepository {}
 /// Forme de admin_print_orders (test pgTAP 69).
 Map<String, dynamic> _json(String id, {int lines = 1, int balance = 6000, bool pickup = false}) => {
   'id': id,
-  'number': 'MM-00000$id',
+  'number': 'BB-00000$id',
   'created_at': '2026-12-17T09:30:00Z',
   'status': 'approved',
   'customer': 'Awa Zongo',
@@ -55,7 +55,7 @@ void main() {
     expect([for (final p in l.labels) p.length], [4, 1]);
     expect(printLayout(orders, PrintKind.slips).labels, isEmpty);
     expect(printLayout(orders, PrintKind.labels).slips, isEmpty);
-    expect(printFileName(PrintKind.labels, orders.take(1).toList()), 'burkibuy-etiquettes-MM-000001');
+    expect(printFileName(PrintKind.labels, orders.take(1).toList()), 'burkibuy-etiquettes-BB-000001');
     expect(printFileName(PrintKind.both, orders), 'burkibuy-bons-etiquettes-5-commandes');
   });
 
@@ -131,7 +131,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('print-share')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await tester.pumpAndSettle();
-      expect(shared, ['burkibuy-bons-etiquettes-MM-000007']);
+      expect(shared, ['burkibuy-bons-etiquettes-BB-000007']);
       verifyNever(() => repo.markPreparing(any()));
     });
   });

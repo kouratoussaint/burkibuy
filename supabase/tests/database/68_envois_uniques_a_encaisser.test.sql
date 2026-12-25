@@ -31,13 +31,13 @@ update private.admin_email_outbox set claimed_at = now() - interval '11 minutes'
 select is(jsonb_array_length(public.admin_email_claim(10) -> 'items'), 1, 'e-mail équipe : repris après 10 minutes sans nouvelle');
 
 insert into public.notifications (id, user_id, template_code, category, title, body, push_body)
-values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c1', 'order.cancelled', 'orders', 'T', 'B', 'MM-1 : motif');
+values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c1', 'order.cancelled', 'orders', 'T', 'B', 'BB-1 : motif');
 insert into public.notification_outbox (notification_id, channel) values ('40000000-0000-0000-0000-000000000001', 'push');
 select is(jsonb_array_length(public.push_claim(10)), 1, 'push : prise une fois');
 select is(jsonb_array_length(public.push_claim(10)), 0, 'push : pas reprise (motif envoyé une seule fois)');
 
 insert into private.client_email_outbox (user_id, event, category, vars)
-values ('00000000-0000-0000-0000-0000000000c1', 'order.cancelled', 'orders', '{"numero":"MM-1"}');
+values ('00000000-0000-0000-0000-0000000000c1', 'order.cancelled', 'orders', '{"numero":"BB-1"}');
 select public.client_email_claim('orders', 10);
 select is((select count(*)::int from private.client_email_outbox where status = 'skipped' or claimed_at is not null), 1,
   'e-mail client : traité une fois');

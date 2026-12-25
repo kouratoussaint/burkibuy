@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(26);
+-- Frais de départ (1 000 F, V2) retirés : l'essai règle les siens.
+update public.app_settings set value = 'null' where key = 'delivery.default_fee';
 -- Stock non testé ici : la limite de quantité au stock (lot F1) est vérifiée dans 51_fiche_v6.
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 
@@ -66,7 +68,7 @@ select is((select count(*)::int from public.orders), 0, 'Aucune commande créée
 create temp table o1 on commit drop as
 select public.place_order('a0000000-0000-4000-8000-000000000001', 'delivery', '70000000-0000-4000-8000-000000000001',
   'Livrer après 17 h', 8812) as r;
-select is((select r ->> 'number' from o1), 'MM-000001', 'Numéro de commande (format provisoire M8)');
+select is((select r ->> 'number' from o1), 'BB-000001', 'Numéro de commande (format provisoire M8)');
 select ok(not (select (r ->> 'replayed')::boolean from o1), 'Première validation');
 select is((select (items_total_fcfa, delivery_fee_fcfa, total_fcfa)::text from public.orders), '(6312,2500,8812)',
   'Total : articles recalculés par le serveur + livraison Bobo-Dioulasso');
@@ -81,7 +83,7 @@ select is((select to_status from public.order_events), 'received'::public.order_
 select is((select count(*)::int from public.cart_items), 0, 'Panier vidé');
 
 -- Rejeu (coupure réseau) : même commande, aucun doublon.
-select is((public.place_order('a0000000-0000-4000-8000-000000000001', 'pickup') ->> 'number'), 'MM-000001',
+select is((public.place_order('a0000000-0000-4000-8000-000000000001', 'pickup') ->> 'number'), 'BB-000001',
   'Rejeu avec la même clé : même commande');
 select is((select count(*)::int from public.orders), 1, 'Toujours une seule commande');
 

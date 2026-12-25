@@ -75,7 +75,7 @@ describe('Tableau de bord v3', () => {
       items: [
         {
           id: 'o1',
-          number: 'MM-000098',
+          number: 'BB-000098',
           customer: 'Zongo Awa',
           status: 'collected',
           created_at: '2026-12-02T10:00:00Z',
@@ -87,7 +87,7 @@ describe('Tableau de bord v3', () => {
         },
         {
           id: 'o2',
-          number: 'MM-000131',
+          number: 'BB-000131',
           customer: 'Kaboré Issa',
           status: 'received',
           created_at: '2026-12-15T10:00:00Z',
@@ -112,7 +112,7 @@ describe('Tableau de bord v3', () => {
     permissions.add('payments.record')
     renderPage()
     expect(await screen.findByText('Pas encore encaissées (2)')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'MM-000098' }).getAttribute('href')).toBe('/commandes/o1')
+    expect(screen.getByRole('link', { name: 'BB-000098' }).getAttribute('href')).toBe('/commandes/o1')
     expect(screen.getByText('Kaboré Issa')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Déjà remises/ }))
     expect(screen.queryByText('Kaboré Issa')).toBeNull()
@@ -191,7 +191,7 @@ describe('Tableau de bord v3', () => {
     const csv = reportToCsv(
       [
         {
-          number: 'MM-000001',
+          number: 'BB-000001',
           day: '2026-12-15',
           customer: 'Awa; Zongo',
           status: 'closed',
@@ -202,7 +202,7 @@ describe('Tableau de bord v3', () => {
           balance_fcfa: 0,
         },
         {
-          number: 'MM-000002',
+          number: 'BB-000002',
           day: '2026-12-15',
           customer: '+22670000002',
           status: 'cancelled',
@@ -220,7 +220,7 @@ describe('Tableau de bord v3', () => {
     expect(lines[0]).toBe(
       'Commande;Date;Client;Statut;Mode;Total (FCFA);Commandé (FCFA);Encaissé (FCFA);Reste à payer (FCFA)',
     )
-    expect(lines[1]).toBe('MM-000001;15/12/2026;"Awa; Zongo";Clôturée;Livraison;11000;11000;11000;0')
+    expect(lines[1]).toBe('BB-000001;15/12/2026;"Awa; Zongo";Clôturée;Livraison;11000;11000;11000;0')
     expect(lines[3]).toBe('Total;;;;;;11000;11000;0')
   })
 

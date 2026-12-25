@@ -119,7 +119,7 @@ void main() {
     );
     when(() => repo.preview(any(), any(), any())).thenAnswer(
       (_) async => EmailPreview.fromJson({
-        'subject': 'Votre commande MM-000131 est bien reçue',
+        'subject': 'Votre commande BB-000131 est bien reçue',
         'body': 'Bonjour \uE000Awa\uE001,',
         'footer': 'BurkiBuy',
         'articles': null,
@@ -162,7 +162,7 @@ void main() {
           {
             'created_at': '2026-12-17T09:42:00Z',
             'sent_at': '2026-12-17T09:42:00Z',
-            'subject': 'Votre commande MM-000131 est bien reçue',
+            'subject': 'Votre commande BB-000131 est bien reçue',
             'status': 'sent',
           },
           {

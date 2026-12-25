@@ -21,6 +21,7 @@ import 'package:burkibuy/features/shops/presentation/public_shop_page.dart';
 import 'package:burkibuy/features/shops/presentation/report_page.dart';
 import 'package:burkibuy/features/shops/presentation/sell_card.dart';
 import 'package:burkibuy/features/shops/presentation/shop_form_page.dart';
+import 'package:burkibuy/features/shops/seller_orders.dart';
 import 'package:burkibuy/features/shops/shops.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,6 +142,7 @@ void main() {
       ),
     ).thenAnswer((_) async => _products);
     when(() => shops.seller(any())).thenAnswer((_) async => _seller);
+    when(() => shops.orders()).thenAnswer((_) async => const SellerOrders());
     when(() => catalog.listCategories()).thenAnswer((_) async => const []);
   });
 

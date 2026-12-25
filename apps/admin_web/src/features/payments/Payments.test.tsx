@@ -112,7 +112,7 @@ describe('Encaissements (lot 8.3)', () => {
         {
           ...receipt,
           order_id: 'o1',
-          order_number: 'MM-000001',
+          order_number: 'BB-000001',
           note: null,
           customer_id: 'c1',
           customer_name: 'Zongo Awa',
@@ -124,7 +124,7 @@ describe('Encaissements (lot 8.3)', () => {
     })
     wrap(<PaymentsPage />)
     // Aperçus client et commande (lot R1) : numéro de commande cliquable.
-    await screen.findByRole('button', { name: /MM-000001/ })
+    await screen.findByRole('button', { name: /BB-000001/ })
     expect(screen.getByRole('button', { name: /Zongo Awa/ })).toBeTruthy()
     expect(screen.getByText(/Mobile money : 4/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull()

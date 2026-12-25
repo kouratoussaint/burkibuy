@@ -11,6 +11,7 @@ import {
   fetchShops,
   parseRate,
   setCommission,
+  setShopCarrier,
   setShopSuspended,
   type Shop,
   type ShopFilter,
@@ -236,6 +237,7 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
         </Link>
       )}
       {!shop.is_platform && shop.status !== 'closed' && <Commission shop={shop} general={general} />}
+      {!shop.is_platform && shop.status !== 'closed' && <CarrierChoice shop={shop} canManage={canManage} />}
       {shop.products_online > 0 && (
         <button type="button" className="v3-link sh-left" aria-expanded={showProducts} onClick={() => setShowProducts(!showProducts)}>
           {showProducts ? 'Masquer les articles' : shop.products_online > 1 ? `Voir les ${shop.products_online} articles en ligne` : 'Voir l’article en ligne'}
@@ -336,6 +338,43 @@ function Commission({ shop, general }: { shop: Shop; general: number | null }) {
           Enregistrer la commission
         </button>
       )}
+    </fieldset>
+  )
+}
+
+const CARRIERS = [
+  [null, 'Comme les autres (règle générale)'],
+  ['seller', 'Ce vendeur livre ses commandes'],
+  ['platform', 'BurkiBuy livre ses commandes'],
+] as const
+
+/** Qui livre cette boutique (B32) ; vaut pour les prochaines commandes. */
+function CarrierChoice({ shop, canManage }: { shop: Shop; canManage: boolean }) {
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (carrier: Shop['carrier']) => setShopCarrier(shop.id, carrier),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shops'] }),
+  })
+  return (
+    <fieldset className="sh-commission" disabled={!canManage || save.isPending}>
+      <legend>Qui livre</legend>
+      {CARRIERS.map(([value, label]) => (
+        <label key={label} className="mm-checkbox">
+          <input
+            type="radio"
+            name={`carrier-${shop.id}`}
+            checked={(shop.carrier ?? null) === value}
+            onChange={() => save.mutate(value)}
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+      {save.isError && (
+        <p className="mm-banner mm-banner--error" role="alert">
+          {save.error.message}
+        </p>
+      )}
+      <small className="mm-muted">Vaut pour les prochaines commandes.</small>
     </fieldset>
   )
 }

@@ -90,16 +90,16 @@ describe('Fiche client › Points de fidélité (FI-W-Client)', () => {
       can_adjust: true,
       config: DEFAULT_LOYALTY,
       next_expiry: { date: '2027-11-15T10:00:00Z', points: 38 },
-      pending: [{ order_id: 'o1', number: 'MM-000131', status: 'out_for_delivery', points: 15 }],
+      pending: [{ order_id: 'o1', number: 'BB-000131', status: 'out_for_delivery', points: 15 }],
       history: [
         {
           id: 1,
           kind: 'earned',
           points: 32,
-          label: 'Commande MM-000118 terminée',
+          label: 'Commande BB-000118 terminée',
           reason: null,
           order_id: 'o2',
-          order_number: 'MM-000118',
+          order_number: 'BB-000118',
           created_at: '2026-12-12T10:00:00Z',
           balance: 320,
         },
@@ -112,7 +112,7 @@ describe('Fiche client › Points de fidélité (FI-W-Client)', () => {
   it('solde, en attente, historique, ajustement avec motif', async () => {
     wrap(<CustomerLoyalty userId="c1" />)
     expect(await screen.findByText('= 3 200 FCFA de réduction')).toBeTruthy()
-    expect(screen.getByText('Commande MM-000131 · en attente')).toBeTruthy()
+    expect(screen.getByText('Commande BB-000131 · en attente')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Ajuster/ }))
     expect((screen.getByRole('button', { name: /Enregistrer/ }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Motif (obligatoire)'), { target: { value: 'Geste commercial' } })

@@ -89,6 +89,9 @@ export function AdminLayout() {
     const n = count(overview.data, k)
     if (n != null) counts[k] = n
   }
+  // Commandes : celles de BurkiBuy à confirmer, et celles que leur vendeur laisse sans réponse.
+  const late = count(overview.data, 'late_sellers') ?? 0
+  if (late > 0) counts.to_confirm = (counts.to_confirm ?? 0) + late
   for (const k of ['returns_open', 'reports_open', 'badges_pending'] as const) {
     const n = header.data?.[k]
     if (n != null) counts[k] = n

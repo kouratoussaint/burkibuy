@@ -19,7 +19,7 @@ Map<String, dynamic> _json({
   List<Map<String, dynamic>> requests = const [],
 }) => {
   'id': 'o1',
-  'number': 'MM-000001',
+  'number': 'BB-000001',
   'status': status,
   'fulfillment': 'delivery',
   'address': {'label': 'Maison', 'city': 'Bobo-Dioulasso', 'district': 'Sarfalao', 'landmark': 'Portail bleu'},
@@ -128,7 +128,7 @@ void main() {
 
   testWidgets('suivi : statut, frise, articles, adresse figée, montant, historique', (tester) async {
     await pump(tester, _json());
-    expect(find.text('Commande MM-000001'), findsOneWidget);
+    expect(find.text('Commande BB-000001'), findsOneWidget);
     expect(find.text('Commande reçue'), findsWidgets);
     expect(find.text('La boutique va confirmer votre commande.'), findsOneWidget);
     expect(find.byType(OrderTimeline), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened.single.host, 'wa.me');
     expect(opened.single.path, '/22667402044');
-    expect(opened.single.queryParameters['text'], contains('MM-000001'));
+    expect(opened.single.queryParameters['text'], contains('BB-000001'));
   });
 
   group('Suivi v2 (lot 10.2)', () {

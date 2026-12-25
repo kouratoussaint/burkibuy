@@ -17,7 +17,7 @@ const _initial = ShopSettings(
   defaultFee: null,
   cityFees: {'Ouagadougou': 1000},
   cancel: CancelRule.received,
-  prefix: 'MM-',
+  prefix: 'BB-',
   digits: 6,
   cities: ['Ouagadougou', 'Koudougou'],
 );
@@ -57,7 +57,7 @@ void main() {
     final v = _initial.toValues();
     expect(v['orders.client_cancel_statuses'], ['received']);
     expect(v['orders.pickup_place'], isNull);
-    expect(_initial.exampleNumber, 'MM-000001');
+    expect(_initial.exampleNumber, 'BB-000001');
     expect(v['shop.discount_as_amount'], isTrue, reason: 'boutique en ligne enregistrée avec le reste (lot F1)');
     expect(v['shop.sales_badge_min'], 10);
     expect(v['orders.limit_qty_to_stock'], isTrue);
@@ -91,7 +91,7 @@ void main() {
     await tester.tap(find.text(CancelRule.approved.label));
     await tester.tap(find.byTooltip('Moins de chiffres'));
     await tester.pump();
-    expect(find.textContaining('MM-00001 '), findsOneWidget);
+    expect(find.textContaining('BB-00001 '), findsOneWidget);
     await tester.tap(find.text('Enregistrer les paramètres'));
     await tester.pumpAndSettle();
     final saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;

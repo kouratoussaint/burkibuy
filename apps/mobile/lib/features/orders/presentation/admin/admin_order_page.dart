@@ -20,7 +20,9 @@ import '../../../pricing/presentation/quote_widgets.dart' show sampleTariffMessa
 import '../../data/admin_orders_repository.dart';
 import '../../data/orders_repository.dart';
 import '../order_detail_page.dart' show externalLinkLauncherProvider;
+import '../order_parts.dart' show ShopHeader;
 import 'admin_order_edit_page.dart';
+import 'admin_order_group_page.dart';
 import 'print_pages.dart';
 import 'admin_orders_page.dart';
 import 'console_v3_widgets.dart';
@@ -207,6 +209,28 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
                   child: MmBanner(kind: MmBannerKind.warning, message: sampleTariffMessage),
+                ),
+              if (!o.shop.isPlatform || o.parts > 1)
+                ConsoleCard(
+                  title: 'Vendeur',
+                  icon: Icons.storefront_outlined,
+                  trailing: TextButton(
+                    key: const ValueKey('order-sellers'),
+                    onPressed: () => context.pushReplacement(AdminOrderGroupPage.routeFor(o.id)),
+                    child: Text(o.parts > 1 ? 'Toute la commande' : 'Relancer'),
+                  ),
+                  children: [
+                    ShopHeader(
+                      name: o.shop.name,
+                      logoPath: o.shop.logoPath,
+                      subtitle: [
+                        if (o.parts > 1) 'Partie ${o.part} sur ${o.parts}',
+                        o.fulfillment == Fulfillment.pickup && o.sellerDelivers
+                            ? 'Retrait chez le vendeur'
+                            : 'Livré par ${o.sellerDelivers ? 'le vendeur' : 'BurkiBuy'}',
+                      ].join(', '),
+                    ),
+                  ],
                 ),
               ConsoleCard(
                 title: 'Client',

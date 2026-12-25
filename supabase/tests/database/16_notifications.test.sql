@@ -40,8 +40,8 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","r
 select public.publish_pricing_rule_set(id) from public.pricing_rule_sets where version_no = 1;
 reset role;
 
-select is(private.render_template('Commande {{numero}} : {{total}}', '{"numero":"MM-1","total":"5 FCFA"}'),
-  'Commande MM-1 : 5 FCFA', 'Modèle : variables remplacées');
+select is(private.render_template('Commande {{numero}} : {{total}}', '{"numero":"BB-1","total":"5 FCFA"}'),
+  'Commande BB-1 : 5 FCFA', 'Modèle : variables remplacées');
 select is((select count(*)::int from public.notifications
   where user_id = '00000000-0000-0000-0000-0000000000a1' and template_code = 'team.customer.created'), 2,
   'Équipe (clients) prévenue des inscriptions, sans donnée personnelle');
@@ -68,7 +68,7 @@ select public.add_to_cart('20000000-0000-0000-0000-000000000001',
   p_creation_id => '60000000-0000-4000-8000-000000000001', p_techniques => '{"poitrine":"dtf"}');
 create temp table o on commit drop as select (public.place_order(gen_random_uuid(), 'pickup') ->> 'id')::uuid as id;
 select is((select (title, body, push_body, category, data ->> 'route')::text from public.notifications),
-  (select ('Commande reçue', 'Votre commande MM-000001 a bien été reçue. La boutique va la confirmer.',
+  (select ('Commande reçue', 'Votre commande BB-000001 a bien été reçue. La boutique va la confirmer.',
            'Votre commande a bien été reçue.', 'orders', '/commandes/' || id)::text from o),
   'Client : « Commande reçue » avec lien vers le suivi ; texte push neutre');
 select is((select count(*)::int from public.notifications), 1, 'Le client ne voit que ses notifications');
@@ -82,7 +82,7 @@ select lives_ok($$select public.unregister_device_token('fcm-token-0123456789abc
 reset role;
 
 select is((select body from public.notifications where template_code = 'team.order.received'),
-  'La commande MM-000001 vient d''être passée (6' || U&'\202F' || '312' || U&'\202F' || 'FCFA).',
+  'La commande BB-000001 vient d''être passée (6' || U&'\202F' || '312' || U&'\202F' || 'FCFA).',
   'Équipe (orders.manage) : nouvelle commande avec son montant');
 select is((select count(*)::int from public.notification_outbox where channel = 'push' and status = 'pending'), 2,
   'Push en file pour le client et l''équipe');
@@ -115,7 +115,7 @@ insert into public.order_events (order_id, from_status, to_status) select id, 'q
 insert into public.order_events (order_id, from_status, to_status) select id, 'ready', 'out_for_delivery' from o;
 select is((select count(*)::int from public.notifications where template_code = 'order.ready'), 0, 'Modèle désactivé : rien');
 select is((select title || ' / ' || body from public.notifications where template_code = 'order.out_for_delivery'),
-  'Commande en route / En route : MM-000001.', 'Modèle modifié utilisé');
+  'Commande en route / En route : BB-000001.', 'Modèle modifié utilisé');
 
 -- Annulation et demande de modification par le client ------------------------------------------
 update public.orders set status = 'received';

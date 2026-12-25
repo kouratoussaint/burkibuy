@@ -99,17 +99,17 @@ select is((select active from public.expense_categories where name = 'Loyer'), f
 
 -- 5. Bénéfice : commande retirée et payée ; une deuxième commande à coût inconnu (Wend Kuuni).
 reset role;
-update public.orders set status = 'collected' where number = 'MM-000001';
+update public.orders set status = 'collected' where number = 'BB-000001';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select public.add_to_cart('20000000-0000-0000-0000-000000000002', '[{"variant_id":"30000000-0000-0000-0000-000000000003","quantity":1}]');
 select public.place_order(gen_random_uuid(), 'pickup');
 reset role;
-update public.orders set status = 'collected' where number = 'MM-000002';
+update public.orders set status = 'collected' where number = 'BB-000002';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select public.record_payment((select id from public.orders where number = 'MM-000001'), 10000, 'cash', gen_random_uuid());
-select public.record_payment((select id from public.orders where number = 'MM-000002'), 4000, 'cash', gen_random_uuid());
+select public.record_payment((select id from public.orders where number = 'BB-000001'), 10000, 'cash', gen_random_uuid());
+select public.record_payment((select id from public.orders where number = 'BB-000002'), 4000, 'cash', gen_random_uuid());
 create temp table pr on commit drop as select public.admin_profit(current_date - 6, current_date) -> 'current' as j;
 grant select on pr to authenticated;
 select is(((select j from pr) ->> 'sales_fcfa')::int, 14000, 'ventes terminées : 10 000 + 4 000');

@@ -414,7 +414,7 @@ class OrderRowCard extends StatelessWidget {
                                     child: Text(
                                       o.fulfillment == Fulfillment.delivery
                                           ? 'Livraison${o.city == null ? '' : ' · ${o.city}'}'
-                                          : 'Retrait boutique',
+                                          : (o.shopName == null ? 'Retrait boutique' : 'Retrait chez le vendeur'),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: muted,
@@ -464,13 +464,34 @@ class OrderRowCard extends StatelessWidget {
                         StaffStatusBadge(status: o.status),
                       ],
                     ),
-                    if (o.pendingChange || o.proofPending || o.isSamplePricing)
+                    if (o.shopName != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.storefront_outlined, size: 14, color: MmColors.inkMuted),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                o.fulfillment == Fulfillment.pickup
+                                    ? o.shopName!
+                                    : '${o.shopName}, livré par ${o.sellerDelivers ? 'le vendeur' : 'BurkiBuy'}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: muted.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (o.pendingChange || o.proofPending || o.isSamplePricing || o.late)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Wrap(
                           spacing: 6,
                           runSpacing: 4,
                           children: [
+                            if (o.late) const MmStatusPill(label: 'En retard', kind: MmPillKind.bad),
                             if (o.proofPending) const MmStatusPill(label: 'Capture à vérifier', kind: MmPillKind.info),
                             if (o.pendingChange)
                               const MmStatusPill(label: 'Demande de modification en attente', kind: MmPillKind.warn),
