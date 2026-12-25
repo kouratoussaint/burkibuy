@@ -1,9 +1,10 @@
 -- =============================================================================
--- Lot V1-A : boutiques des vendeurs et droits par boutique (décisions B5 à B19, 25/12/2026).
+-- Lot V1-A : boutiques des vendeurs (décisions B5 à B21, 25/12/2026).
 --  * Inscription libre : la boutique s'ouvre tout de suite, ses articles se publient sans vérification.
 --  * Badge « Boutique vérifiée » après contrôle des pièces ; pièces gardées tant que la boutique est sur BurkiBuy.
---  * Équipe d'une boutique : rôles existants (D48), limités à cette boutique.
+--  * Une boutique est tenue par son seul propriétaire ; les équipes n'existent que pour BurkiBuy (B5).
 --  * Signalements, retrait d'un article interdit, suspension d'une boutique, commission par boutique.
+--  * Droits de BurkiBuy séparés et attribuables à tout rôle (B20) ; options réglables dans la console (B21).
 -- Refus par défaut : les tables sensibles ne se lisent et ne s'écrivent que par les fonctions ci-dessous.
 -- =============================================================================
 
@@ -12,19 +13,43 @@
 -- -----------------------------------------------------------------------------
 insert into public.permissions (code, module, description) values
   ('shops.read',    'boutiques', 'Consulter les boutiques des vendeurs et les signalements'),
-  ('shops.manage',  'boutiques', 'Suspendre une boutique, traiter les signalements, régler la commission'),
-  ('shops.verify',  'boutiques', 'Ouvrir les pièces des vendeurs et donner le badge')
+  ('shops.manage',  'boutiques', 'Suspendre une boutique, retirer un article, traiter les signalements'),
+  ('shops.verify',  'boutiques', 'Ouvrir les pièces des vendeurs et donner le badge'),
+  ('shops.commission', 'boutiques', 'Régler la commission')
 on conflict (code) do nothing;
 insert into public.role_permissions (role_id, permission_code)
-select r.id, p from public.roles r, unnest(array['shops.read', 'shops.manage', 'shops.verify']) p
+select r.id, p from public.roles r, unnest(array['shops.read', 'shops.manage', 'shops.verify', 'shops.commission']) p
 where r.code = 'super_admin'
 on conflict do nothing;
 
--- Permissions qui ont un sens dans une boutique. Un rôle n'y donne jamais autre chose (clients, paramètres, etc.).
-alter table public.permissions add column shop_scoped boolean not null default false;
-update public.permissions set shop_scoped = true
-where code in ('catalog.manage', 'stock.read', 'stock.manage', 'orders.read', 'orders.manage', 'orders.cancel',
-               'deliveries.manage', 'payments.record', 'stats.read');
+-- Réglages (console › Paramètres › Place de marché). Valeurs de départ : les décisions B5 à B11.
+insert into private.setting_specs (key, kind, is_public, label) values
+  ('marketplace.open_enabled', 'boolean', true, 'Ouverture de nouvelles boutiques'),
+  ('marketplace.badge_enabled', 'boolean', true, 'Demandes de badge'),
+  ('marketplace.pickup_enabled', 'boolean', true, 'Retrait chez le vendeur'),
+  ('marketplace.return_days_max', 'integer', true, 'Délai de retour le plus long (jours)'),
+  ('marketplace.reports_enabled', 'boolean', true, 'Signalements par les clients'),
+  ('marketplace.reports_daily_max', 'integer', false, 'Signalements par client et par jour'),
+  ('marketplace.document_minutes', 'integer', false, 'Lecture d''une pièce après ouverture (minutes)')
+on conflict (key) do nothing;
+insert into public.app_settings (key, value, is_public) values
+  ('marketplace.open_enabled', 'true', true),
+  ('marketplace.badge_enabled', 'true', true),
+  ('marketplace.pickup_enabled', 'true', true),
+  ('marketplace.return_days_max', '90', true),
+  ('marketplace.reports_enabled', 'true', true),
+  ('marketplace.reports_daily_max', '10', false),
+  ('marketplace.document_minutes', '10', false)
+on conflict (key) do nothing;
+
+create or replace function private.setting_on(p_key text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select coalesce((select value = 'true'::jsonb from public.app_settings where key = p_key), false) $$;
+revoke all on function private.setting_on(text) from public, anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- 2. Boutiques
@@ -40,7 +65,7 @@ create table public.shops (
   logo_path      text check (logo_path ~ '^boutiques/[0-9a-f-]{36}/[A-Za-z0-9._-]+$'),
   pickup_enabled boolean not null default false,
   -- Délai de retour propre à la boutique ; vide = délai commun (returns.window_days).
-  return_days    integer check (return_days between 1 and 90),
+  return_days    integer check (return_days between 1 and 365),
   status         text not null default 'open' check (status in ('open', 'suspended', 'closed')),
   verified_at    timestamptz,
   is_platform    boolean not null default false,
@@ -68,29 +93,6 @@ create table public.shop_private (
 );
 create trigger shop_private_updated_at before update on public.shop_private
   for each row execute function private.set_updated_at();
-
-create table public.shop_members (
-  shop_id   uuid not null references public.shops (id) on delete cascade,
-  user_id   uuid not null references public.profiles (id) on delete cascade,
-  role_code text not null check (role_code in ('manager', 'vendeur', 'caissier', 'livraison')),
-  added_by  uuid references auth.users (id) on delete set null,
-  added_at  timestamptz not null default now(),
-  primary key (shop_id, user_id)
-);
-create index shop_members_user_idx on public.shop_members (user_id);
-
--- Invitation par e-mail : la personne accepte elle-même, avec un compte dont l'adresse est confirmée.
-create table public.shop_invitations (
-  id         uuid primary key default gen_random_uuid(),
-  shop_id    uuid not null references public.shops (id) on delete cascade,
-  email      text not null check (email = lower(btrim(email)) and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'
-                                  and char_length(email) <= 200),
-  role_code  text not null check (role_code in ('manager', 'vendeur', 'caissier', 'livraison')),
-  invited_by uuid references auth.users (id) on delete set null,
-  created_at timestamptz not null default now(),
-  unique (shop_id, email)
-);
-create index shop_invitations_email_idx on public.shop_invitations (email);
 
 create table public.shop_badge_requests (
   id          uuid primary key default gen_random_uuid(),
@@ -182,9 +184,8 @@ create trigger products_shop_guard before insert or update of status, shop_id, w
 -- -----------------------------------------------------------------------------
 -- 4. Droits dans une boutique
 -- -----------------------------------------------------------------------------
--- Le propriétaire a toutes les permissions de boutique, et « shop.manage » (équipe, pièces, réglages, fermeture),
--- qui ne se délègue pas. Un membre a celles de son rôle, réduites aux permissions de boutique.
-create or replace function private.has_shop_permission(p_shop_id uuid, p_code text)
+-- Le propriétaire, compte actif, d'une boutique non fermée. Personne d'autre n'agit pour une boutique.
+create or replace function private.owns_shop(p_shop_id uuid)
 returns boolean
 language sql
 stable
@@ -192,28 +193,13 @@ security definer
 set search_path = ''
 as $$
   select exists (
-    select 1
-    from public.shops s
-    join public.profiles me on me.id = (select auth.uid()) and me.status = 'active'
-    where s.id = p_shop_id and s.status <> 'closed'
-      and (
-        (s.owner_id = me.id
-         and (p_code = 'shop.manage'
-              or exists (select 1 from public.permissions p where p.code = p_code and p.shop_scoped)))
-        or exists (
-          select 1
-          from public.shop_members m
-          join public.roles r on r.code = m.role_code and r.active
-          join public.role_permissions rp on rp.role_id = r.id and rp.permission_code = p_code
-          join public.permissions p on p.code = rp.permission_code and p.shop_scoped
-          where m.shop_id = s.id and m.user_id = me.id)
-      )
-  );
+    select 1 from public.shops s join public.profiles me on me.id = s.owner_id
+    where s.id = p_shop_id and s.status <> 'closed' and me.id = (select auth.uid()) and me.status = 'active');
 $$;
-revoke all on function private.has_shop_permission(uuid, text) from public, anon;
-grant execute on function private.has_shop_permission(uuid, text) to authenticated;
+revoke all on function private.owns_shop(uuid) from public, anon;
+grant execute on function private.owns_shop(uuid) to authenticated;
 
-create or replace function private.require_shop(p_shop_id uuid, p_code text)
+create or replace function private.require_shop(p_shop_id uuid)
 returns void
 language plpgsql
 stable
@@ -221,12 +207,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not private.has_shop_permission(p_shop_id, p_code) then
-    raise exception 'Vous n''avez pas ce droit dans cette boutique.' using errcode = '42501';
+  if not private.owns_shop(p_shop_id) then
+    raise exception 'Cette boutique n''est pas la vôtre.' using errcode = '42501';
   end if;
 end;
 $$;
-revoke all on function private.require_shop(uuid, text) from public, anon, authenticated;
+revoke all on function private.require_shop(uuid) from public, anon, authenticated;
 
 create or replace function private.require_permission(p_code text)
 returns void
@@ -260,13 +246,10 @@ revoke all on function private.log_shop(text, uuid, jsonb) from public, anon, au
 -- -----------------------------------------------------------------------------
 alter table public.shops               enable row level security;
 alter table public.shop_private        enable row level security;
-alter table public.shop_members        enable row level security;
-alter table public.shop_invitations    enable row level security;
 alter table public.shop_badge_requests enable row level security;
 alter table public.shop_documents      enable row level security;
 alter table public.shop_reports        enable row level security;
-revoke all on public.shops, public.shop_private, public.shop_members, public.shop_invitations,
-  public.shop_badge_requests, public.shop_documents, public.shop_reports from anon, authenticated;
+revoke all on public.shops, public.shop_private, public.shop_badge_requests, public.shop_documents, public.shop_reports from anon, authenticated;
 
 -- Vitrine : boutiques ouvertes, sans le propriétaire.
 grant select (id, name, description, city, district, logo_path, pickup_enabled, return_days, status, verified_at,
@@ -291,7 +274,7 @@ as $$ select case when p_folder ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' 
 revoke all on function private.shop_of_path(text) from public, anon;
 grant execute on function private.shop_of_path(text) to authenticated;
 
--- L'équipe ne lit une pièce que dans les 10 minutes qui suivent son ouverture, inscrite au journal.
+-- L'équipe ne lit une pièce que dans les minutes qui suivent son ouverture, inscrite au journal (réglable).
 create or replace function private.shop_document_opened(p_path text)
 returns boolean
 language sql
@@ -304,7 +287,7 @@ as $$
     from public.shop_documents d
     join private.audit_logs a on a.entity = 'public.shop_documents' and a.entity_id = d.id::text
     where d.path = p_path and a.action = 'open' and a.actor_id = (select auth.uid())
-      and a.created_at > now() - interval '10 minutes');
+      and a.created_at > now() - make_interval(mins => greatest(private.setting_int('marketplace.document_minutes', 10), 1)));
 $$;
 revoke all on function private.shop_document_opened(text) from public, anon;
 grant execute on function private.shop_document_opened(text) to authenticated;
@@ -323,21 +306,21 @@ grant execute on function private.shop_document_is_used(text) to authenticated;
 create policy "shop-documents: dépôt par le propriétaire" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'shop-documents'
-              and private.has_shop_permission(private.shop_of_path((storage.foldername(name))[1]), 'shop.manage'));
+              and private.owns_shop(private.shop_of_path((storage.foldername(name))[1])));
 create policy "shop-documents: retrait avant envoi" on storage.objects
   for delete to authenticated
   using (bucket_id = 'shop-documents' and not private.shop_document_is_used(name)
-         and private.has_shop_permission(private.shop_of_path((storage.foldername(name))[1]), 'shop.manage'));
+         and private.owns_shop(private.shop_of_path((storage.foldername(name))[1])));
 create policy "shop-documents: lecture par le propriétaire ou le contrôle" on storage.objects
   for select to authenticated
   using (bucket_id = 'shop-documents'
-         and (private.has_shop_permission(private.shop_of_path((storage.foldername(name))[1]), 'shop.manage')
+         and (private.owns_shop(private.shop_of_path((storage.foldername(name))[1]))
               or private.shop_document_opened(name)));
 
 create policy "catalog-public: logo de sa boutique" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'catalog-public' and (storage.foldername(name))[1] = 'boutiques'
-              and private.has_shop_permission(private.shop_of_path((storage.foldername(name))[2]), 'shop.manage'));
+              and private.owns_shop(private.shop_of_path((storage.foldername(name))[2])));
 
 -- Pièce ou logo qui ne sert plus : fichier effacé par la tâche serveur.
 create or replace function private.shop_document_erased()
@@ -421,6 +404,9 @@ begin
   if not exists (select 1 from public.profiles where id = v_uid and status = 'active') then
     raise exception 'Votre compte est suspendu.' using errcode = '42501';
   end if;
+  if not private.setting_on('marketplace.open_enabled') then
+    raise exception 'L''ouverture de nouvelles boutiques est fermée pour le moment.' using errcode = '22023';
+  end if;
   if not coalesce(p_accept_terms, false) then
     raise exception 'Acceptez les conditions des vendeurs pour ouvrir votre boutique.' using errcode = '22023';
   end if;
@@ -441,7 +427,7 @@ begin
   end if;
   insert into public.shops (owner_id, name, seller_type, city, district, description, pickup_enabled)
   values (v_uid, v_name, p_seller_type, btrim(p_city), nullif(btrim(p_district), ''),
-          nullif(btrim(p_description), ''), coalesce(p_pickup_enabled, false))
+          nullif(btrim(p_description), ''), coalesce(p_pickup_enabled, false) and private.setting_on('marketplace.pickup_enabled'))
   returning id into v_id;
   insert into public.shop_private (shop_id, whatsapp_e164, terms_accepted_at) values (v_id, p_whatsapp, now());
   return v_id;
@@ -458,10 +444,11 @@ as $$
 declare
   v_shop public.shops;
   v_min integer := private.setting_int('returns.window_days', 7);
+  v_max integer := least(greatest(private.setting_int('marketplace.return_days_max', 90), v_min), 365);
   v_days integer;
   v_logo text;
 begin
-  perform private.require_shop(p_shop_id, 'shop.manage');
+  perform private.require_shop(p_shop_id);
   if p_changes is null or jsonb_typeof(p_changes) <> 'object'
      or exists (select 1 from jsonb_object_keys(p_changes) k
                 where k not in ('name', 'description', 'city', 'district', 'pickup_enabled', 'return_days', 'logo_path', 'whatsapp')) then
@@ -482,10 +469,13 @@ begin
   end if;
   if p_changes ? 'return_days' then
     v_days := (p_changes ->> 'return_days')::integer;
-    if v_days is not null and (v_days < v_min or v_days > 90) then
-      raise exception 'Le délai de retour doit être compris entre % et 90 jours.', v_min using errcode = '22023';
+    if v_days is not null and (v_days < v_min or v_days > v_max) then
+      raise exception 'Le délai de retour doit être compris entre % et % jours.', v_min, v_max using errcode = '22023';
     end if;
     v_shop.return_days := v_days;
+  end if;
+  if coalesce((p_changes ->> 'pickup_enabled')::boolean, false) and not private.setting_on('marketplace.pickup_enabled') then
+    raise exception 'Le retrait chez le vendeur n''est pas proposé pour le moment.' using errcode = '22023';
   end if;
   if p_changes ? 'logo_path' then
     v_logo := p_changes ->> 'logo_path';
@@ -514,7 +504,7 @@ begin
 end;
 $$;
 
--- Fermeture : articles archivés, équipe retirée, pièces et contact effacés (B17). Refusée s'il reste une commande en cours.
+-- Fermeture : articles archivés, pièces et contact effacés (B17). Refusée s'il reste une commande en cours.
 create or replace function private.close_shop(p_shop_id uuid)
 returns void
 language plpgsql
@@ -531,8 +521,6 @@ begin
   end if;
   update public.products set status = 'archived', hidden_by_shop = false where shop_id = p_shop_id and status <> 'archived';
   delete from public.shop_badge_requests where shop_id = p_shop_id;
-  delete from public.shop_members where shop_id = p_shop_id;
-  delete from public.shop_invitations where shop_id = p_shop_id;
   update public.shop_private set whatsapp_e164 = null where shop_id = p_shop_id;
   update public.shops set status = 'closed', logo_path = null, verified_at = null where id = p_shop_id;
 end;
@@ -546,7 +534,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform private.require_shop(p_shop_id, 'shop.manage');
+  perform private.require_shop(p_shop_id);
   if coalesce(btrim(p_confirmation), '') <> 'FERMER' then
     raise exception 'Tapez FERMER pour confirmer.' using errcode = '22023';
   end if;
@@ -577,179 +565,31 @@ revoke all on function private.close_shops_of_deleted_profile() from public, ano
 create trigger profiles_close_shops before delete on public.profiles
   for each row execute function private.close_shops_of_deleted_profile();
 
--- Mes boutiques : la mienne et celles où je travaille, avec mes droits.
-create or replace function public.my_shops()
+-- Ma boutique (null si je n'en ai pas), avec les options réglées par BurkiBuy.
+create or replace function public.my_shop()
 returns jsonb
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(jsonb_agg(jsonb_build_object(
+  select jsonb_build_object(
     'id', s.id, 'name', s.name, 'description', s.description, 'seller_type', s.seller_type, 'city', s.city,
     'district', s.district, 'logo_path', s.logo_path, 'pickup_enabled', s.pickup_enabled, 'return_days', s.return_days,
+    'return_days_common', private.setting_int('returns.window_days', 7),
+    'return_days_max', private.setting_int('marketplace.return_days_max', 90),
     'status', s.status, 'verified', s.verified_at is not null, 'created_at', s.created_at,
-    'role', case when s.owner_id = (select auth.uid()) then 'owner' else m.role_code end,
-    'permissions', (select coalesce(jsonb_agg(c order by c), '[]')
-                    from (select code as c from public.permissions where shop_scoped union all select 'shop.manage') x
-                    where private.has_shop_permission(s.id, x.c)),
     'suspended_reason', case when s.status = 'suspended' then v.suspended_reason end,
-    'whatsapp', case when s.owner_id = (select auth.uid()) then v.whatsapp_e164 end,
-    'badge', case when s.owner_id = (select auth.uid()) then
-      (select jsonb_build_object('status', b.status, 'reason', b.reason, 'created_at', b.created_at)
-       from public.shop_badge_requests b where b.shop_id = s.id order by b.created_at desc limit 1) end
-  ) order by (s.owner_id = (select auth.uid())) desc nulls last, s.name), '[]')
+    'whatsapp', v.whatsapp_e164,
+    'badge', (select jsonb_build_object('status', b.status, 'reason', b.reason, 'created_at', b.created_at)
+              from public.shop_badge_requests b where b.shop_id = s.id order by b.created_at desc limit 1))
   from public.shops s
   join public.shop_private v on v.shop_id = s.id
-  left join public.shop_members m on m.shop_id = s.id and m.user_id = (select auth.uid())
-  where s.status <> 'closed' and (s.owner_id = (select auth.uid()) or m.user_id is not null);
+  where s.owner_id = (select auth.uid()) and s.status <> 'closed';
 $$;
 
 -- -----------------------------------------------------------------------------
--- 8. Vendeur : équipe
--- -----------------------------------------------------------------------------
-create or replace function public.shop_team(p_shop_id uuid)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-begin
-  perform private.require_shop(p_shop_id, 'shop.manage');
-  return jsonb_build_object(
-    'members', (select coalesce(jsonb_agg(jsonb_build_object('user_id', m.user_id, 'role', m.role_code, 'added_at', m.added_at,
-                  'name', nullif(concat_ws(' ', p.last_name, p.first_name), ''), 'email', u.email) order by m.added_at), '[]')
-                from public.shop_members m join public.profiles p on p.id = m.user_id join auth.users u on u.id = m.user_id
-                where m.shop_id = p_shop_id),
-    'invitations', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'email', i.email, 'role', i.role_code,
-                      'created_at', i.created_at) order by i.created_at), '[]')
-                    from public.shop_invitations i where i.shop_id = p_shop_id));
-end;
-$$;
-
--- La réponse est la même que l'adresse ait un compte ou non : rien n'est révélé.
-create or replace function public.invite_shop_member(p_shop_id uuid, p_email text, p_role text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_email text := lower(btrim(coalesce(p_email, '')));
-  v_user uuid;
-begin
-  perform private.require_shop(p_shop_id, 'shop.manage');
-  if p_role is null or p_role not in ('manager', 'vendeur', 'caissier', 'livraison') then
-    raise exception 'Rôle inconnu.' using errcode = '22023';
-  end if;
-  if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or char_length(v_email) > 200 then
-    raise exception 'Adresse e-mail invalide.' using errcode = '22023';
-  end if;
-  if exists (select 1 from public.shop_members m join auth.users u on u.id = m.user_id
-             where m.shop_id = p_shop_id and lower(u.email) = v_email) then
-    raise exception 'Cette personne fait déjà partie de l''équipe.' using errcode = '23505';
-  end if;
-  if (select count(*) from public.shop_invitations where shop_id = p_shop_id) >= 20 then
-    raise exception 'Trop d''invitations en attente : retirez-en avant d''en envoyer d''autres.' using errcode = '22023';
-  end if;
-  insert into public.shop_invitations (shop_id, email, role_code, invited_by)
-  values (p_shop_id, v_email, p_role, auth.uid())
-  on conflict (shop_id, email) do update set role_code = excluded.role_code, invited_by = excluded.invited_by;
-  perform private.log_shop('invite', p_shop_id, jsonb_build_object('role', p_role));
-  select u.id into v_user from auth.users u
-  where lower(u.email) = v_email and u.email_confirmed_at is not null and u.id <> auth.uid();
-  perform private.notify(v_user, 'shop.invitation',
-    jsonb_build_object('boutique', (select name from public.shops where id = p_shop_id)), jsonb_build_object('shop_id', p_shop_id));
-end;
-$$;
-
-create or replace function public.cancel_shop_invitation(p_invitation_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_shop uuid;
-begin
-  select shop_id into v_shop from public.shop_invitations where id = p_invitation_id;
-  perform private.require_shop(v_shop, 'shop.manage');
-  delete from public.shop_invitations where id = p_invitation_id;
-end;
-$$;
-
-create or replace function public.my_shop_invitations()
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'role', i.role_code, 'created_at', i.created_at,
-           'shop_name', s.name, 'shop_city', s.city) order by i.created_at desc), '[]')
-  from public.shop_invitations i
-  join public.shops s on s.id = i.shop_id and s.status <> 'closed'
-  join auth.users u on u.id = (select auth.uid()) and lower(u.email) = i.email and u.email_confirmed_at is not null;
-$$;
-
-create or replace function public.answer_shop_invitation(p_invitation_id uuid, p_accept boolean)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_uid uuid := auth.uid();
-  v_inv public.shop_invitations;
-begin
-  select i.* into v_inv from public.shop_invitations i
-  join public.shops s on s.id = i.shop_id and s.status <> 'closed'
-  join auth.users u on u.id = v_uid and lower(u.email) = i.email and u.email_confirmed_at is not null
-  where i.id = p_invitation_id for update of i;
-  if not found then
-    raise exception 'Invitation introuvable.' using errcode = 'P0002';
-  end if;
-  if coalesce(p_accept, false) then
-    if exists (select 1 from public.shops where id = v_inv.shop_id and owner_id = v_uid) then
-      raise exception 'Vous êtes déjà propriétaire de cette boutique.' using errcode = '22023';
-    end if;
-    insert into public.shop_members (shop_id, user_id, role_code, added_by)
-    values (v_inv.shop_id, v_uid, v_inv.role_code, v_inv.invited_by)
-    on conflict (shop_id, user_id) do update set role_code = excluded.role_code;
-    perform private.log_shop('join', v_inv.shop_id, jsonb_build_object('user_id', v_uid, 'role', v_inv.role_code));
-  end if;
-  delete from public.shop_invitations where id = v_inv.id;
-end;
-$$;
-
--- p_role vide : retirer la personne. Un membre peut aussi quitter lui-même la boutique.
-create or replace function public.set_shop_member_role(p_shop_id uuid, p_user_id uuid, p_role text default null)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not (p_role is null and p_user_id = auth.uid()) then
-    perform private.require_shop(p_shop_id, 'shop.manage');
-  end if;
-  if p_role is null then
-    delete from public.shop_members where shop_id = p_shop_id and user_id = p_user_id;
-  elsif p_role in ('manager', 'vendeur', 'caissier', 'livraison') then
-    update public.shop_members set role_code = p_role where shop_id = p_shop_id and user_id = p_user_id;
-  else
-    raise exception 'Rôle inconnu.' using errcode = '22023';
-  end if;
-  if not found then
-    raise exception 'Cette personne ne fait pas partie de l''équipe.' using errcode = 'P0002';
-  end if;
-  perform private.log_shop('member_role', p_shop_id, jsonb_build_object('user_id', p_user_id, 'role', p_role));
-end;
-$$;
-
--- -----------------------------------------------------------------------------
--- 9. Badge
+-- 8. Badge
 -- -----------------------------------------------------------------------------
 -- p_documents : [{"kind": "id_front", "path": "<boutique>/<fichier>"}]
 create or replace function public.request_shop_badge(
@@ -770,7 +610,10 @@ declare
   v_kinds text[];
   v_doc record;
 begin
-  perform private.require_shop(p_shop_id, 'shop.manage');
+  perform private.require_shop(p_shop_id);
+  if not private.setting_on('marketplace.badge_enabled') then
+    raise exception 'Les demandes de badge sont fermées pour le moment.' using errcode = '22023';
+  end if;
   if (select verified_at from public.shops where id = p_shop_id) is not null then
     raise exception 'Votre boutique a déjà le badge.' using errcode = '22023';
   end if;
@@ -896,7 +739,7 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 10. Signalements, articles retirés, suspension
+-- 9. Signalements, articles retirés, suspension
 -- -----------------------------------------------------------------------------
 create or replace function public.report_shop(p_shop_id uuid, p_reason text, p_details text default null, p_product_id uuid default null)
 returns void
@@ -910,6 +753,9 @@ begin
   if v_uid is null or private.is_guest() then
     raise exception 'Connectez-vous pour signaler une boutique.' using errcode = '42501';
   end if;
+  if not private.setting_on('marketplace.reports_enabled') then
+    raise exception 'Les signalements sont fermés pour le moment. Écrivez à BurkiBuy.' using errcode = '22023';
+  end if;
   if p_reason is null or p_reason not in ('forbidden', 'counterfeit', 'fraud', 'offensive', 'other') then
     raise exception 'Choisissez un motif.' using errcode = '22023';
   end if;
@@ -920,7 +766,8 @@ begin
      or (p_product_id is not null and not exists (select 1 from public.products where id = p_product_id and shop_id = p_shop_id)) then
     raise exception 'Boutique ou article introuvable.' using errcode = 'P0002';
   end if;
-  if (select count(*) from public.shop_reports where reporter_id = v_uid and created_at > now() - interval '1 day') >= 10 then
+  if (select count(*) from public.shop_reports where reporter_id = v_uid and created_at > now() - interval '1 day')
+     >= greatest(private.setting_int('marketplace.reports_daily_max', 10), 1) then
     raise exception 'Vous avez envoyé beaucoup de signalements aujourd''hui. Réessayez demain.' using errcode = '22023';
   end if;
   insert into public.shop_reports (shop_id, product_id, reporter_id, reason, details)
@@ -1069,7 +916,7 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 11. BurkiBuy : liste des boutiques et commission
+-- 10. BurkiBuy : liste des boutiques et commission
 -- -----------------------------------------------------------------------------
 -- Taux général : non réglé au départ (aucune valeur inventée).
 insert into public.app_settings (key, value, is_public) values ('marketplace.commission_rate', 'null'::jsonb, false)
@@ -1100,7 +947,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform private.require_permission('shops.manage');
+  perform private.require_permission('shops.commission');
   if p_rate is not null and (p_rate < 0 or p_rate > 100 or p_rate <> round(p_rate, 2)) then
     raise exception 'Le taux doit être compris entre 0 et 100 %%, avec deux décimales au plus.' using errcode = '22023';
   end if;
@@ -1151,7 +998,6 @@ begin
              nullif(concat_ws(' ', p.last_name, p.first_name), '') as owner_name, v.whatsapp_e164 as whatsapp,
              v.commission_rate as own_rate, v.suspended_reason,
              (select count(*) from public.products pr where pr.shop_id = s.id and pr.status = 'published') as products_online,
-             (select count(*) from public.shop_members m where m.shop_id = s.id) + (s.owner_id is not null)::integer as team_size,
              (select count(*) from public.shop_reports r where r.shop_id = s.id and r.status = 'open') as open_reports
       from public.shops s
       join public.shop_private v on v.shop_id = s.id
@@ -1168,11 +1014,9 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 12. Notifications au vendeur
+-- 11. Notifications au vendeur
 -- -----------------------------------------------------------------------------
 insert into public.notification_templates (code, category, audience, title_tpl, body_tpl, push_body_tpl, description) values
-  ('shop.invitation', 'account', 'client', 'Invitation dans une équipe', '{{boutique}} vous invite à rejoindre son équipe. Répondez depuis Compte.',
-   '{{boutique}} vous invite à rejoindre son équipe.', 'Invitation à rejoindre l''équipe d''une boutique (V1)'),
   ('shop.badge_approved', 'account', 'client', 'Votre boutique est vérifiée', '{{boutique}} porte maintenant le badge « Boutique vérifiée ».',
    'Votre boutique a reçu son badge.', 'Vendeur : badge accordé (V1)'),
   ('shop.badge_rejected', 'account', 'client', 'Demande de badge refusée', '{{motif}} Vous pouvez envoyer de nouveaux documents.',
@@ -1186,15 +1030,14 @@ insert into public.notification_templates (code, category, audience, title_tpl, 
 on conflict (code) do nothing;
 
 -- -----------------------------------------------------------------------------
--- 13. Droits d'appel
+-- 12. Droits d'appel
 -- -----------------------------------------------------------------------------
 do $$
 declare
   f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and p.proname in ('open_shop', 'update_shop', 'close_my_shop', 'my_shops', 'shop_team',
-             'invite_shop_member', 'cancel_shop_invitation', 'my_shop_invitations', 'answer_shop_invitation', 'set_shop_member_role',
+           where n.nspname = 'public' and p.proname in ('open_shop', 'update_shop', 'close_my_shop', 'my_shop',
              'request_shop_badge', 'admin_badge_requests', 'admin_open_shop_document', 'admin_decide_badge', 'report_shop',
              'admin_shop_reports', 'admin_set_shop_suspended', 'admin_set_product_withdrawn', 'admin_handle_report',
              'admin_set_commission', 'admin_shops') loop
@@ -1205,7 +1048,7 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 14. Journal des opérations : libellés
+-- 13. Journal des opérations : libellés
 -- -----------------------------------------------------------------------------
 create or replace function private.audit_entity_label(p_entity text)
 returns text

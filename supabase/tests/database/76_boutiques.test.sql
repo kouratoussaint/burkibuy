@@ -1,7 +1,7 @@
--- Lot V1-A : boutiques des vendeurs et droits par boutique (B5 à B19).
+-- Lot V1-A : boutiques des vendeurs (B5 à B21).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(59);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
@@ -58,31 +58,14 @@ select lives_ok($$select public.update_shop(pg_temp.shop('c1'), '{"return_days":
 select throws_ok($$select public.update_shop(pg_temp.shop('c1'), '{"verified_at": "2026-12-25"}')$$, '22023', NULL, 'Champ interdit refusé');
 select throws_ok($$select public.update_shop(pg_temp.shop('c2'), '{"description": "x"}')$$, '42501', NULL, 'Pas la boutique d''un autre');
 
--- 5. Équipe.
-select lives_ok($$select public.invite_shop_member(pg_temp.shop('c1'), 'Mariam@test.bf', 'vendeur')$$, 'Invitation par e-mail');
-select lives_ok($$select public.invite_shop_member(pg_temp.shop('c1'), 'inconnu@test.bf', 'manager')$$, 'Même réponse sans compte');
-select throws_ok($$select public.invite_shop_member(pg_temp.shop('c1'), 'x@test.bf', 'super_admin')$$, '22023', NULL, 'Rôle d''administration refusé');
-select pg_temp.as_user('c4');
-select is(public.my_shop_invitations(), '[]'::jsonb, 'Une autre personne ne voit pas l''invitation');
+-- 5. Une boutique n'a pas d'équipe : seul le propriétaire agit.
+select is(public.my_shop() ->> 'name', 'Awa Mode', 'Ma boutique');
+select ok(private.owns_shop(pg_temp.shop('c1')) and not private.owns_shop(pg_temp.shop('c2')) and not private.has_permission('orders.read'),
+  'Propriétaire : sa boutique seulement, rien dans la console');
 select pg_temp.as_user('c3');
-select is(jsonb_array_length(public.my_shop_invitations()), 1, 'La personne invitée la voit');
-select ok(not private.has_shop_permission(pg_temp.shop('c1'), 'orders.read'), 'Aucun droit avant d''accepter');
-select lives_ok($$select public.answer_shop_invitation((public.my_shop_invitations() -> 0 ->> 'id')::uuid, true)$$, 'Invitation acceptée');
-select ok(private.has_shop_permission(pg_temp.shop('c1'), 'orders.manage') and private.has_shop_permission(pg_temp.shop('c1'), 'stock.manage'),
-  'Vendeur(se) : commandes et stock de sa boutique');
-select ok(not private.has_shop_permission(pg_temp.shop('c1'), 'catalog.manage') and not private.has_shop_permission(pg_temp.shop('c1'), 'customers.read')
-  and not private.has_shop_permission(pg_temp.shop('c1'), 'shop.manage'), 'Ni catalogue, ni fichier clients, ni équipe');
-select ok(not private.has_shop_permission(pg_temp.shop('c2'), 'orders.read'), 'Aucun droit dans une autre boutique');
-select is((select count(*)::int from public.my_permissions()), 0, 'Aucun droit dans la console BurkiBuy');
-select throws_ok($$select public.shop_team(pg_temp.shop('c1'))$$, '42501', NULL, 'L''équipe est gérée par le propriétaire');
-reset role;
-insert into public.role_permissions (role_id, permission_code) select id, 'settings.manage' from public.roles where code = 'vendeur';
-set local role authenticated;
-select ok(not private.has_shop_permission(pg_temp.shop('c1'), 'settings.manage'), 'Un rôle élargi ne déborde pas dans la boutique');
+select is(public.my_shop(), null, 'Pas de boutique : rien');
+select ok(not private.owns_shop(pg_temp.shop('c1')), 'Une autre personne n''a aucun droit');
 select pg_temp.as_user('c1');
-select lives_ok($$select public.set_shop_member_role(pg_temp.shop('c1'), '00000000-0000-0000-0000-0000000000c3', 'manager')$$, 'Changement de rôle');
-select ok(private.has_shop_permission(pg_temp.shop('c1'), 'shop.manage') and not private.has_permission('orders.read'),
-  'Propriétaire : tout dans sa boutique, rien dans la console');
 
 -- 6. Badge et pièces.
 select throws_ok($$select public.request_shop_badge(pg_temp.shop('c1'), 'individual',
@@ -95,7 +78,7 @@ select throws_ok($$select public.request_shop_badge(pg_temp.shop('c1'), 'company
 select lives_ok($$select public.request_shop_badge(pg_temp.shop('c1'), 'individual',
   jsonb_build_array(jsonb_build_object('kind', 'id_front', 'path', pg_temp.shop('c1') || '/recto.jpg')))$$, 'Demande de badge');
 select pg_temp.as_user('c3');
-select is((select count(*)::int from storage.objects where bucket_id = 'shop-documents'), 0, 'Gérant de la boutique : pièces invisibles');
+select is((select count(*)::int from storage.objects where bucket_id = 'shop-documents'), 0, 'Autre compte : pièces invisibles');
 select pg_temp.as_user('a2');
 select throws_ok($$select public.admin_badge_requests()$$, '42501', NULL, 'Gérant(e) BurkiBuy : pas de contrôle des pièces');
 select pg_temp.as_user('a1');
@@ -130,33 +113,50 @@ select ok(private.product_is_public('10000000-0000-0000-0000-000000000001') and 
   'Réouverture : articles de nouveau en ligne, sauf l''article retiré');
 
 select pg_temp.as_user('a2');
-select throws_ok($$update public.products set withdrawn_at = null, withdrawn_reason = null where id = '10000000-0000-0000-0000-000000000002'$$, '42501', NULL,
-  'Gérant(e) : ne lève pas un retrait');
+update public.products set withdrawn_at = null, withdrawn_reason = null where id = '10000000-0000-0000-0000-000000000002';
 reset role;
+select ok((select withdrawn_at is not null from public.products where id = '10000000-0000-0000-0000-000000000002'), 'Gérant(e) : ne lève pas un retrait');
 select ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'private' and p.proname in ('close_shop', 'suspend_shop', 'shop_commission_rate', 'log_shop')
+  where n.nspname = 'private' and p.proname in ('close_shop', 'suspend_shop', 'shop_commission_rate', 'log_shop', 'setting_on')
     and has_function_privilege('authenticated', p.oid, 'execute')), 'Fonctions internes non appelables');
 set local role authenticated;
 select pg_temp.as_user('a1');
 
--- 8. Commission par boutique.
+-- 8. Droits séparés (B20) et options (B21).
+reset role;
+insert into public.role_permissions (role_id, permission_code) select id, 'shops.verify' from public.roles where code = 'manager';
+set local role authenticated;
+select pg_temp.as_user('a2');
+select lives_ok($$select public.admin_badge_requests()$$, 'Droit « pièces » donné au rôle Gérant(e)');
+select throws_ok($$select public.admin_set_commission(3)$$, '42501', NULL, 'Sans le droit « commission »');
+select pg_temp.as_user('a1');
+select lives_ok($$select public.admin_update_settings('{"marketplace.open_enabled": false, "marketplace.reports_enabled": false, "marketplace.return_days_max": 10}')$$,
+  'Options réglées dans la console');
+select pg_temp.as_user('c4');
+select throws_ok($$select public.open_shop('Client Shop', 'individual', 'Banfora', '+22670000004', true)$$, '22023', NULL, 'Ouvertures fermées');
+select throws_ok($$select public.report_shop(pg_temp.shop('c1'), 'fraud')$$, '22023', NULL, 'Signalements fermés');
+select pg_temp.as_user('c1');
+select throws_ok($$select public.update_shop(pg_temp.shop('c1'), '{"return_days": 14}')$$, '22023', NULL, 'Délai de retour le plus long : réglage respecté');
+select pg_temp.as_user('a1');
+
+-- 9. Commission par boutique.
 select public.admin_set_commission(8);
 select public.admin_set_commission(5.5, pg_temp.shop('c2'));
 reset role;
 select is((select array[private.shop_commission_rate(pg_temp.shop('c1')), private.shop_commission_rate(pg_temp.shop('c2')),
   private.shop_commission_rate('00000000-0000-4000-8000-000000000001')]), array[8, 5.5, 0]::numeric[], 'Taux général, taux propre, BurkiBuy sans commission');
 
--- 9. Fermeture : pièces effacées.
+-- 10. Fermeture : pièces effacées.
 set local role authenticated;
 select pg_temp.as_user('c1');
 select lives_ok($$select public.close_my_shop(pg_temp.shop('c1'), 'FERMER')$$, 'Fermeture par le propriétaire');
 reset role;
 select ok(exists (select 1 from private.pending_file_erasure where bucket = 'shop-documents')
-  and not exists (select 1 from public.shop_documents) and not exists (select 1 from public.shop_members)
+  and not exists (select 1 from public.shop_documents)
   and not private.product_is_public('10000000-0000-0000-0000-000000000001'),
-  'Fermeture : pièces à effacer, équipe retirée, articles hors ligne');
+  'Fermeture : pièces à effacer, articles hors ligne');
 
--- 10. Compte supprimé : la boutique ferme.
+-- 11. Compte supprimé : la boutique ferme.
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000c2';
 select is((select status from public.shops where name = 'Issa Tech'), 'closed', 'Compte supprimé : boutique fermée');
 
