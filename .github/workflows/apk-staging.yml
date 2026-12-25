@@ -30,7 +30,7 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Secrets présents
         env:
           URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -39,7 +39,7 @@ jobs:
           [ -n "$URL" ] || { echo "::error::Secret VITE_SUPABASE_URL absent de l'environnement staging"; exit 1; }
           [ -n "$KEY" ] || { echo "::error::Secret VITE_SUPABASE_PUBLISHABLE_KEY absent de l'environnement staging"; exit 1; }
           case "$KEY" in sb_secret_*|*service_role*) echo "::error::Clé secrète refusée : utiliser la clé publishable"; exit 1;; esac
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           # 21 : le lint Android de webview_flutter_android (aperçu 3D, lot 5.4) échoue en Java 17.
@@ -90,7 +90,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
       - id: upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BURKIBUY-staging-apk
           path: apps/mobile/build/BURKIBUY-staging-*.apk
