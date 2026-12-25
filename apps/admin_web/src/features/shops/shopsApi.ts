@@ -193,6 +193,9 @@ export interface MarketSettings {
   documentMinutes: string
   maxProducts: string
   maxPhotos: string
+  brandProposals: boolean
+  brandAuto: boolean
+  brandPendingMax: string
   invitationDays: string
   blockedWords: string[]
   /** Livraison des vendeurs (lot V2) : règle générale, exceptions par ville, relances. */
@@ -218,6 +221,7 @@ export interface MarketSettings {
   siteBudget: string
   siteBlocks: string
   sitePage: string
+  siteEmptyTypes: boolean
   siteApp: boolean
   /** Taux général affiché ; vide tant qu'il n'est pas réglé. */
   rate: string
@@ -260,6 +264,9 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     documentMinutes: n(v['marketplace.document_minutes'], 10),
     maxProducts: n(v['marketplace.max_products'], 0),
     maxPhotos: n(v['marketplace.max_photos'], 10),
+    brandProposals: v['marketplace.brand_proposals'] !== false,
+    brandAuto: v['marketplace.brand_auto'] === true,
+    brandPendingMax: n(v['marketplace.brand_pending_max'], 10),
     invitationDays: n(v['team.invitation_days'], 7),
     blockedWords: Array.isArray(words) ? words.filter((w): w is string => typeof w === 'string') : [],
     defaultCarrier: v['delivery.default_carrier'] === 'platform' ? 'platform' : 'seller',
@@ -285,6 +292,7 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     siteBudget: n(v['site.budget_price'], 5000),
     siteBlocks: n(v['site.rayon_blocks'], 3),
     sitePage: n(v['site.page_size'], 20),
+    siteEmptyTypes: v['site.empty_types'] !== false,
     siteApp: v['site.android_app'] === true,
     rate: typeof rate === 'number' ? String(rate).replace('.', ',') : '',
   }
@@ -317,8 +325,12 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'site.rayon_blocks': int('Produits détaillés', s.siteBlocks, 0, 10),
       'site.page_size': int('Articles par page', s.sitePage, 6, 60),
       'site.android_app': s.siteApp,
+      'site.empty_types': s.siteEmptyTypes,
       'marketplace.max_products': int('Articles par boutique', s.maxProducts, 0, 100000),
       'marketplace.max_photos': int('Photos par article', s.maxPhotos, 1, 50),
+      'marketplace.brand_proposals': s.brandProposals,
+      'marketplace.brand_auto': s.brandAuto,
+      'marketplace.brand_pending_max': int('Marques en attente par boutique', s.brandPendingMax, 1, 200),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
       'delivery.default_carrier': s.defaultCarrier,
       'delivery.city_carriers': Object.fromEntries(s.cityCarriers.filter((c) => c.city).map((c) => [c.city, c.carrier])),

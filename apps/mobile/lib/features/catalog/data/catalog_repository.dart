@@ -69,6 +69,45 @@ class CatalogCategory {
   final PublicationStatus status;
 }
 
+/// Marque d'un article. Sans [id] : proposée par le vendeur à l'enregistrement.
+class Brand {
+  const Brand({
+    this.id,
+    required this.name,
+    this.slug = '',
+    this.logoPath,
+    this.position = 0,
+    this.pending = false,
+    this.visible = true,
+    this.products = 0,
+    this.shopName,
+  });
+
+  factory Brand.fromJson(Map<String, dynamic> j) => Brand(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    slug: j['slug'] as String? ?? '',
+    logoPath: j['logo_path'] as String?,
+    position: (j['position'] as num?)?.toInt() ?? 0,
+    pending: j['pending'] == true,
+    visible: (j['status'] ?? 'published') == 'published',
+    products: (j['products'] as num?)?.toInt() ?? 0,
+    shopName: j['shop'] as String?,
+  );
+
+  final String? id;
+  final String name;
+  final String slug;
+  final String? logoPath;
+  final int position;
+
+  /// Proposée par un vendeur, pas encore vérifiée par BurkiBuy.
+  final bool pending;
+  final bool visible;
+  final int products;
+  final String? shopName;
+}
+
 /// Ligne de la liste des produits (admin).
 class ProductSummary {
   const ProductSummary({
@@ -159,6 +198,7 @@ class ProductDetail {
     required this.name,
     required this.status,
     this.categoryId,
+    this.brand,
     this.description,
     this.productKind,
     this.position = 0,
@@ -171,6 +211,7 @@ class ProductDetail {
   factory ProductDetail.fromJson(Map<String, dynamic> j) => ProductDetail(
     id: j['id'] as String,
     categoryId: j['category_id'] as String?,
+    brand: j['brands'] is Map<String, dynamic> ? Brand.fromJson(j['brands'] as Map<String, dynamic>) : null,
     slug: j['slug'] as String,
     name: j['name'] as String,
     description: j['description'] as String?,
@@ -185,6 +226,7 @@ class ProductDetail {
 
   final String id;
   final String? categoryId;
+  final Brand? brand;
   final String slug;
   final String name;
   final String? description;
@@ -200,6 +242,7 @@ class ProductDetail {
 
   Map<String, dynamic> toRow() => {
     'category_id': categoryId,
+    'brand_id': brand?.id,
     'slug': slug,
     'name': name.trim(),
     'description': (description?.trim().isEmpty ?? true) ? null : description!.trim(),
@@ -366,6 +409,54 @@ class CatalogRepository {
     }
   });
 
+  // --- Marques ----------------------------------------------------------------
+  /// Marques en ligne, et celles que la boutique du vendeur a proposées.
+  Future<List<Brand>> listBrands() => _guard(() async {
+    final rows = await _client
+        .from('brands')
+        .select('id, name, slug, pending')
+        .or('status.eq.published,pending.eq.true')
+        .order('name')
+        .limit(2000);
+    return rows.map(Brand.fromJson).toList();
+  });
+
+  /// Marque proposée par le vendeur ; si elle existe déjà, le serveur rend celle de la liste.
+  Future<Brand> proposeBrand(String name) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('propose_brand', params: {'p_name': name});
+    return Brand.fromJson(r);
+  });
+
+  /// Toutes les marques, à vérifier d'abord (équipe).
+  Future<List<Brand>> adminBrands() => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('admin_brands');
+    return rows.cast<Map<String, dynamic>>().map(Brand.fromJson).toList();
+  });
+
+  Future<void> saveBrand({String? id, required String name, bool visible = true}) => _guard(() async {
+    if (id != null) {
+      await _client
+          .from('brands')
+          .update({'name': name.trim(), 'status': visible ? 'published' : 'draft'})
+          .eq('id', id);
+      return;
+    }
+    final slug = slugify(name);
+    await _client.from('brands').insert({
+      'name': name.trim(),
+      'slug': slug.isEmpty ? 'marque-${_randomId().substring(0, 6)}' : slug,
+      'status': 'published',
+    });
+  });
+
+  /// [action] : accept, refuse (avec [reason]) ou merge (vers [into]).
+  Future<void> decideBrand(String id, String action, {String? name, String? into, String? reason}) => _guard(
+    () => _client.rpc<dynamic>(
+      'admin_decide_brand',
+      params: {'p_id': id, 'p_action': action, 'p_name': name, 'p_into': into, 'p_reason': reason},
+    ),
+  );
+
   // --- Produits ---------------------------------------------------------------
   /// Lot C6 : publier, passer en brouillon, archiver, changer de catégorie ou dupliquer plusieurs articles.
   /// Renvoie le nombre d'articles traités et les articles sans prix non publiés.
@@ -409,7 +500,7 @@ class CatalogRepository {
         .from('products')
         .select(
           'id, category_id, slug, name, description, product_kind, position, status, '
-          'price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at',
+          'price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, brands(id, name, pending)',
         )
         .eq('id', id)
         .single();

@@ -235,10 +235,17 @@ void main() {
       expect(find.byKey(const ValueKey('shop-search')), findsOneWidget);
       expect(find.textContaining(' articles'), findsOneWidget);
       expect(find.text('Tous'), findsOneWidget);
-      expect(find.text('T-shirts'), findsOneWidget);
       expect(nameText('T-shirt unisexe'), findsOneWidget);
       expect(nameText('Mug blanc'), findsOneWidget);
       expect(find.text('Indisponible'), findsOneWidget);
+      // Catégorie principale d'abord ; ses types apparaissent une fois choisie.
+      expect(find.text('T-shirts'), findsNothing);
+      await tester.tap(find.text('Vêtements'));
+      await tester.pump();
+      expect(nameText('Mug blanc'), findsNothing);
+      await tester.tap(find.text('T-shirts'));
+      await tester.pump();
+      expect(nameText('T-shirt unisexe'), findsOneWidget);
       await tester.tap(find.text('Mugs'));
       await tester.pump();
       expect(nameText('T-shirt unisexe'), findsNothing);

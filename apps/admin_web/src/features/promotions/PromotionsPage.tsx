@@ -1,3 +1,4 @@
+import { CategoryOptions } from '../catalog/CategoryOptions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -204,11 +205,7 @@ function PromotionsSection() {
                 onChange={(e) => set({ categoryId: e.target.value })}
               >
                 <option value="">Choisir…</option>
-                {(categories.data ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                <CategoryOptions list={categories.data} />
               </select>
             </label>
           )}

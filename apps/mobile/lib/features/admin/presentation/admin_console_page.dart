@@ -174,6 +174,7 @@ const _menuIcons = <String, (IconData, Color)>{
   '/admin/clients': (Icons.people_outline, Color(0xFF7E22CE)),
   '/admin/tableau-de-bord': (Icons.insights_outlined, Color(0xFF0E7490)),
   consoleStockRoute: (Icons.inventory_2_outlined, Color(0xFFB45309)),
+  '/admin/marques': (Icons.loyalty_outlined, Color(0xFF306E35)),
   '/admin/avis': (Icons.star_outline_rounded, Color(0xFFCA8A04)),
   '/admin/guides-tailles': (Icons.straighten, Color(0xFF4F46E5)),
   '/admin/tarification': (Icons.sell_outlined, Color(0xFF6B7280)),
@@ -212,6 +213,7 @@ class ConsoleMorePage extends ConsumerWidget {
       '/admin/retours': header?.returnsOpen,
       '/admin/signalements': header?.reportsOpen,
       '/admin/badges': header?.badgesPending,
+      '/admin/marques': header?.brandsPending,
       '/admin/versements': header?.payoutsPending,
       consoleStockRoute: overview?.count('low_stock'),
     };

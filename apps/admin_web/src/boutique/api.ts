@@ -14,6 +14,7 @@ export interface MarketInfo {
   payout_min_fcfa: number
   payout_delay_hours: number
   max_photos: number
+  brand_proposals: boolean
 }
 export interface MyShop {
   id: string
@@ -230,12 +231,25 @@ export interface ProductPhoto {
   id: string
   path: string
 }
+/** Marque d'un article ; sans [id] : proposée à l'enregistrement. */
+export interface BrandChoice {
+  id?: string
+  name: string
+  pending: boolean
+}
+/** Marques en ligne, et celles que ma boutique a proposées. */
+export async function getBrands(): Promise<BrandChoice[]> {
+  const { data, error } = await supabase.from('brands').select('id, name, pending').or('status.eq.published,pending.eq.true').order('name').limit(2000)
+  if (error) throw siteError(error)
+  return data as BrandChoice[]
+}
 export interface ProductDetail {
   id: string
   slug: string
   name: string
   description: string | null
   category_id: string | null
+  brand: BrandChoice | null
   price_fcfa: number | null
   promo_price_fcfa: number | null
   promo_starts_at: string | null
@@ -253,7 +267,7 @@ export async function getMyProduct(id: string): Promise<ProductDetail> {
   const [row, media, options] = await Promise.all([
     supabase
       .from('products')
-      .select('id, slug, name, description, category_id, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, status, published_at, withdrawn_reason')
+      .select('id, slug, name, description, category_id, brand:brands(id, name, pending), price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, status, published_at, withdrawn_reason')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('product_media').select('id, path').eq('product_id', id).eq('kind', 'photo').order('position').order('created_at'),
@@ -262,7 +276,7 @@ export async function getMyProduct(id: string): Promise<ProductDetail> {
   if (row.error) throw siteError(row.error)
   if (media.error) throw siteError(media.error)
   if (!row.data) throw new SiteError('Article introuvable.')
-  return { ...(row.data as Omit<ProductDetail, 'photos' | 'colors' | 'sizes' | 'size_prices' | 'stock'>), photos: (media.data ?? []) as ProductPhoto[], ...options }
+  return { ...(row.data as unknown as Omit<ProductDetail, 'photos' | 'colors' | 'sizes' | 'size_prices' | 'stock'>), photos: (media.data ?? []) as ProductPhoto[], ...options }
 }
 export async function addPhoto(productId: string, file: File, position: number): Promise<string> {
   const path = await sendImage('catalog-public', `products/${productId}`, file)

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useParams } from 'react-router'
+import { closeNames, slugify } from '../../features/catalog/helpers'
 import { AUTO_SIZES, dayToInstant, instantToDay, parseFcfa } from '../../features/catalog/api'
 import { imageUrl, rpc, SiteError } from '../../site/api'
 import { childrenOf, rootCategories, useSite } from '../../site/context'
@@ -8,7 +9,7 @@ import { discountPercent, money } from '../../site/format'
 import { Failed, Loading, Notice } from '../../site/parts'
 import { SiteIcon } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
-import { addPhoto, deletePhotos, getMyProduct, KEY, type ProductDetail, setProductStatus, setStock, useMarketInfo } from '../api'
+import { addPhoto, type BrandChoice, deletePhotos, getBrands, getMyProduct, KEY, type ProductDetail, setProductStatus, setStock, useMarketInfo } from '../api'
 import { useShop } from '../BoutiqueLayout'
 import { currentPrice, earnings, moved, rate } from '../logic'
 import { Box, Confirm, Field, Head, Line, PickImage, Two } from '../parts'
@@ -42,7 +43,8 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
   const { menu, notify } = useSite()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const maxPhotos = useMarketInfo().data?.max_photos ?? 10
+  const market = useMarketInfo().data
+  const maxPhotos = market?.max_photos ?? 10
 
   const [name, setName] = useState(p?.name ?? '')
   const [description, setDescription] = useState(p?.description ?? '')
@@ -50,7 +52,8 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
   const [picked, setPicked] = useState<{ root: string; type: string } | null>(null)
   const root = picked?.root ?? (category?.parent_id ? (menu.categories.find((c) => c.id === category.parent_id)?.parent_id ?? category.parent_id) : (p?.category_id ?? ''))
   const type = picked?.type ?? (category?.parent_id ? category.id : '')
-  const types = root ? childrenOf(menu, root) : []
+  const types = root ? childrenOf(menu, root, true) : []
+  const [brand, setBrand] = useState(p?.brand ?? null)
   const [price, setPrice] = useState(p?.price_fcfa == null ? '' : String(p.price_fcfa))
   const [promo, setPromo] = useState(p?.promo_price_fcfa == null ? '' : String(p.promo_price_fcfa))
   const [start, setStart] = useState(instantToDay(p?.promo_starts_at ?? null, false))
@@ -116,10 +119,13 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
       const wrong = check(target === 'published' || (target === 'keep' && p?.status === 'published'))
       if (wrong) throw new SiteError(wrong)
       setProgress('Enregistrement…')
+      // Marque proposée : créée seulement si l'article est enregistré.
+      const brandId = brand && !brand.id ? (await rpc<BrandChoice>('propose_brand', { p_name: brand.name })).id : (brand?.id ?? null)
       const fields = {
         name: name.trim(),
         description: description.trim() || null,
         category_id: type || root || null,
+        ...(brand?.name === p?.brand?.name ? {} : { brand_id: brandId }),
         price_fcfa: priceN,
         promo_price_fcfa: promoN,
         promo_starts_at: promoN == null ? null : dayToInstant(start, false),
@@ -171,6 +177,7 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
       saved.current = true
       setDirty(false)
       await queryClient.invalidateQueries({ queryKey: [KEY, 'products'] })
+      await queryClient.invalidateQueries({ queryKey: [KEY, 'brands'] })
       await queryClient.invalidateQueries({ queryKey: ['site'] })
       if (r.photoError) {
         notify(`${r.photoError} ${r.live ? 'Le reste est enregistré.' : 'L’article est gardé en brouillon.'}`)
@@ -273,6 +280,7 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
                     )}
                   </Field>
                 )}
+                <BrandField brand={brand} onChange={edit(setBrand)} proposals={market?.brand_proposals ?? false} />
                 <Field label="Description" wide>
                   {(id) => <textarea id={id} rows={5} maxLength={4000} value={description} placeholder="Matière, dimensions, conseils d’entretien…" onChange={(e) => edit(setDescription)(e.target.value)} />}
                 </Field>
@@ -318,7 +326,7 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
                   {photos[0] ? <img src={photos[0].url} alt="" /> : <span className="s-nopic" />}
                   {shown.old && shown.price != null && <span className="s-off">−{discountPercent(shown.price, shown.old)} %</span>}
                 </div>
-                <span className="s-card__brand">{shop.name}</span>
+                <span className="s-card__brand">{brand && !brand.pending ? brand.name : shop.name}</span>
                 <span className="s-card__name">{name.trim() || 'Nom de l’article'}</span>
                 <div className="s-card__price">
                   <b className={shown.old ? 'is-promo' : undefined}>{shown.price == null ? 'Prix' : money(shown.price)}</b>
@@ -335,6 +343,83 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
         <Confirm title="Quitter sans enregistrer ?" text="Ce que vous avez saisi sera perdu." action="Quitter" danger onClose={() => blocker.reset()} onYes={() => blocker.proceed()} />
       )}
     </>
+  )
+}
+
+/** Marque : choisie dans la liste, ou proposée quand elle n'y est pas. */
+function BrandField({ brand, onChange, proposals }: { brand: BrandChoice | null; onChange: (b: BrandChoice | null) => void; proposals: boolean }) {
+  const brands = useQuery({ queryKey: [KEY, 'brands'], queryFn: getBrands, staleTime: 300_000 })
+  const [text, setText] = useState('')
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const all = brands.data ?? []
+  const typed = text.trim().replace(/\s+/g, ' ')
+  const key = slugify(typed)
+  const starts = all.filter((b) => slugify(b.name).startsWith(key))
+  const found = [...new Set([...starts, ...all.filter((b) => slugify(b.name).includes(key)), ...closeNames(typed, all)])].slice(0, 8)
+  const known = all.some((b) => slugify(b.name) === key)
+  const choose = (b: BrandChoice) => {
+    onChange(b)
+    setText('')
+    setOpen(false)
+  }
+  if (!brand && brands.isSuccess && all.length === 0 && !proposals) return null
+  return (
+    <div className="b-field b-brand" ref={box} onBlur={(e) => !box.current?.contains(e.relatedTarget) && setOpen(false)}>
+      <label htmlFor="b-brand">Marque (facultatif)</label>
+      {brand ? (
+        <div className="b-chips">
+          <span className="b-chip">
+            {brand.name}
+            <button type="button" id="b-brand" aria-label={`Retirer la marque ${brand.name}`} onClick={() => onChange(null)}>
+              <SiteIcon name="x" size={15} />
+            </button>
+          </span>
+        </div>
+      ) : (
+        <span>
+          <input
+            id="b-brand"
+            autoComplete="off"
+            maxLength={60}
+            placeholder="Ex. Faso Danfani"
+            value={text}
+            aria-expanded={open}
+            aria-controls="b-brands"
+            onFocus={() => setOpen(true)}
+            onChange={(e) => {
+              setText(e.target.value)
+              setOpen(true)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setOpen(false)
+              if (e.key !== 'Enter') return
+              e.preventDefault()
+              const same = all.find((b) => slugify(b.name) === key)
+              if (typed && same) choose(same)
+            }}
+          />
+          {open && (found.length > 0 || typed) && (
+            <span className="b-options" id="b-brands">
+              {found.map((b) => (
+                <button key={b.id} type="button" onClick={() => choose(b)}>
+                  {b.name}
+                  {b.pending && <small>En attente</small>}
+                </button>
+              ))}
+              {key && !known && proposals && (
+                <button type="button" className="b-options__new" onClick={() => choose({ name: typed, pending: true })}>
+                  <SiteIcon name="plus" size={17} />
+                  Proposer « {typed} »
+                </button>
+              )}
+              {found.length === 0 && !proposals && <small>Cette marque n’est pas dans la liste.</small>}
+            </span>
+          )}
+        </span>
+      )}
+      {brand?.pending && <small>BurkiBuy vérifie cette marque. En attendant, votre article se vend normalement.</small>}
+    </div>
   )
 }
 

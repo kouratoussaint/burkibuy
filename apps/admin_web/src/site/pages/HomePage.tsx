@@ -221,6 +221,7 @@ export function HomePage() {
                 <h2>{b.name}</h2>
                 {c &&
                   childrenOf(menu, c.id)
+                    .filter((s) => s.count > 0)
                     .slice(0, 5)
                     .map((s) => (
                       <Link key={s.id} to={`/produits/${s.slug}`}>

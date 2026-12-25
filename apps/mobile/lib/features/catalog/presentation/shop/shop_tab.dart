@@ -362,8 +362,8 @@ class _CategoryChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    Widget tab(String label, String? id) {
-      final on = selected == id;
+    Widget tab(String label, String? id, {bool? active}) {
+      final on = active ?? selected == id;
       return Semantics(
         selected: on,
         button: true,
@@ -388,9 +388,27 @@ class _CategoryChips extends StatelessWidget {
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: [tab('Tous', null), for (final c in catalog.usedCategories) tab(c.name, c.id)]),
+    final root = catalog.rootOf(selected);
+    final types = root == null ? const <ShopCategory>[] : catalog.usedTypes(root.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              tab('Tous', null),
+              for (final c in catalog.usedRoots) tab(c.name, c.id, active: c == root),
+            ],
+          ),
+        ),
+        if (types.isNotEmpty)
+          SingleChildScrollView(
+            key: const ValueKey('types'),
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [for (final c in types) tab(c.name, c.id)]),
+          ),
+      ],
     );
   }
 }

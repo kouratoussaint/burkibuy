@@ -204,8 +204,14 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
           title: const Text('Nouvelle catégorie'),
           children: [
             SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Sans catégorie')),
-            for (final cat in cats)
-              SimpleDialogOption(onPressed: () => Navigator.pop(c, cat.id), child: Text(cat.name)),
+            for (final (:item, :depth) in treeOrder(cats, id: (c) => c.id, parent: (c) => c.parentId))
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, item.id),
+                child: Padding(
+                  padding: EdgeInsets.only(left: depth * 16),
+                  child: Text(item.name),
+                ),
+              ),
           ],
         ),
       );
@@ -545,12 +551,13 @@ class _CategoriesList extends ConsumerWidget {
                 crossAxisSpacing: 10,
                 childAspectRatio: 1.05,
                 children: [
-                  for (final c in value)
+                  for (final c in value.where((c) => !value.any((x) => x.id == c.parentId)))
                     _CategoryCard(
                       category: c,
+                      types: value.where((x) => x.parentId == c.id).length,
                       products: [
                         for (final p in products)
-                          if (p.categoryId == c.id) p,
+                          if (_under(value, p.categoryId, c.id)) p,
                       ],
                       onTap: () => showCategorySheet(context, ref, c),
                     ),
@@ -588,11 +595,22 @@ class _CategoriesList extends ConsumerWidget {
   }
 }
 
+/// [id] est la catégorie [root] ou un de ses types.
+bool _under(List<CatalogCategory> all, String? id, String root) {
+  var current = id;
+  for (var i = 0; i < 6 && current != null; i++) {
+    if (current == root) return true;
+    current = all.where((c) => c.id == current).firstOrNull?.parentId;
+  }
+  return false;
+}
+
 /// Tuile de catégorie : photo du premier article, nombre d'articles, statut.
 class _CategoryCard extends ConsumerWidget {
-  const _CategoryCard({required this.category, required this.products, required this.onTap});
+  const _CategoryCard({required this.category, required this.products, required this.types, required this.onTap});
 
   final CatalogCategory category;
+  final int types;
   final List<ProductSummary> products;
   final VoidCallback onTap;
 
@@ -642,7 +660,10 @@ class _CategoryCard extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    '${products.length} article${products.length > 1 ? 's' : ''}',
+                    [
+                      '${products.length} article${products.length > 1 ? 's' : ''}',
+                      if (types > 0) '$types type${types > 1 ? 's' : ''}',
+                    ].join(' · '),
                     style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                   ),
                 ],
@@ -656,24 +677,37 @@ class _CategoryCard extends ConsumerWidget {
 }
 
 /// Création ou modification d'une catégorie (feuille du bas).
-Future<void> showCategorySheet(BuildContext context, WidgetRef ref, CatalogCategory? category) async {
-  final saved = await showModalBottomSheet<bool>(
+/// [parent] : catégorie dans laquelle ajouter un type de produits.
+Future<void> showCategorySheet(
+  BuildContext context,
+  WidgetRef ref,
+  CatalogCategory? category, {
+  CatalogCategory? parent,
+}) async {
+  final saved = await showModalBottomSheet<Object>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: MmColors.tile,
-    builder: (_) => _CategorySheet(category: category),
+    builder: (_) => _CategorySheet(category: category, parent: parent),
   );
-  if (saved ?? false) {
+  if (!context.mounted) return;
+  // Depuis une catégorie : ouvrir un de ses types, ou en ajouter un.
+  if (saved is CatalogCategory) return showCategorySheet(context, ref, saved);
+  if (saved == _addType) return showCategorySheet(context, ref, null, parent: category);
+  if (saved == true) {
     ref.invalidate(adminCategoriesProvider);
     if (context.mounted) MmToast.show(context, 'Catégorie enregistrée', kind: MmBannerKind.success);
   }
 }
 
+const _addType = 'type';
+
 class _CategorySheet extends ConsumerStatefulWidget {
-  const _CategorySheet({required this.category});
+  const _CategorySheet({required this.category, this.parent});
 
   final CatalogCategory? category;
+  final CatalogCategory? parent;
 
   @override
   ConsumerState<_CategorySheet> createState() => _CategorySheetState();
@@ -685,7 +719,8 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
   late final _slug = TextEditingController(text: widget.category?.slug);
   late final _position = TextEditingController(text: '${widget.category?.position ?? 0}');
   late bool _slugTouched = widget.category != null;
-  late PublicationStatus _status = widget.category?.status ?? PublicationStatus.draft;
+  late PublicationStatus _status =
+      widget.category?.status ?? (widget.parent == null ? PublicationStatus.draft : PublicationStatus.published);
   bool _saving = false;
   String? _error;
 
@@ -711,7 +746,7 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
             name: _name.text,
             slug: _slug.text,
             status: _status,
-            parentId: widget.category?.parentId,
+            parentId: widget.category?.parentId ?? widget.parent?.id,
             description: widget.category?.description,
             position: int.tryParse(_position.text) ?? 0,
           );
@@ -725,6 +760,10 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final types = [
+      for (final c in ref.watch(adminCategoriesProvider).value ?? const <CatalogCategory>[])
+        if (c.parentId != null && c.parentId == widget.category?.id) c,
+    ];
     return Padding(
       padding: EdgeInsets.fromLTRB(
         MmSizes.pageGutter,
@@ -734,57 +773,89 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
       ),
       child: Form(
         key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.category == null ? 'Nouvelle catégorie' : 'Modifier la catégorie',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: MmSpace.s4),
-            if (_error != null) ...[
-              MmBanner(kind: MmBannerKind.error, message: _error!),
-              const SizedBox(height: MmSpace.s3),
-            ],
-            MmTextField(
-              label: 'Nom',
-              hint: 'Ex. T-shirts',
-              controller: _name,
-              showLabelAbove: true,
-              onChanged: (v) {
-                if (!_slugTouched) _slug.text = slugify(v);
-              },
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez un nom.' : null,
-            ),
-            const SizedBox(height: MmSpace.s3),
-            MmTextField(
-              label: 'Adresse web',
-              controller: _slug,
-              showLabelAbove: true,
-              onChanged: (_) => _slugTouched = true,
-              validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
-                  ? null
-                  : 'Lettres minuscules, chiffres et tirets uniquement.',
-            ),
-            const SizedBox(height: MmSpace.s3),
-            MmTextField(
-              label: 'Ordre d\'affichage',
-              controller: _position,
-              showLabelAbove: true,
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: MmSpace.s3),
-            Wrap(
-              spacing: MmSpace.s2,
-              children: [
-                for (final s in PublicationStatus.values)
-                  _Segment(label: s.label, selected: _status == s, onTap: () => setState(() => _status = s)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.category != null
+                    ? 'Modifier la catégorie'
+                    : widget.parent != null
+                    ? 'Nouveau type : ${widget.parent!.name}'
+                    : 'Nouvelle catégorie',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: MmSpace.s4),
+              if (_error != null) ...[
+                MmBanner(kind: MmBannerKind.error, message: _error!),
+                const SizedBox(height: MmSpace.s3),
               ],
-            ),
-            const SizedBox(height: MmSpace.s4),
-            MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
-          ],
+              MmTextField(
+                label: 'Nom',
+                hint: 'Ex. T-shirts',
+                controller: _name,
+                showLabelAbove: true,
+                onChanged: (v) {
+                  if (!_slugTouched) _slug.text = slugify(v);
+                },
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez un nom.' : null,
+              ),
+              const SizedBox(height: MmSpace.s3),
+              MmTextField(
+                label: 'Adresse web',
+                controller: _slug,
+                showLabelAbove: true,
+                onChanged: (_) => _slugTouched = true,
+                validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
+                    ? null
+                    : 'Lettres minuscules, chiffres et tirets uniquement.',
+              ),
+              const SizedBox(height: MmSpace.s3),
+              MmTextField(
+                label: 'Ordre d\'affichage',
+                controller: _position,
+                showLabelAbove: true,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: MmSpace.s3),
+              Wrap(
+                spacing: MmSpace.s2,
+                children: [
+                  for (final s in PublicationStatus.values)
+                    _Segment(label: s.label, selected: _status == s, onTap: () => setState(() => _status = s)),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s4),
+              MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
+              if (widget.category case final c? when c.parentId == null) ...[
+                const SizedBox(height: MmSpace.s5),
+                Text('Types de produits', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: MmSpace.s2),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in types)
+                      ActionChip(
+                        label: Text(
+                          t.status == PublicationStatus.published
+                              ? t.name
+                              : '${t.name} (${t.status.label.toLowerCase()})',
+                        ),
+                        onPressed: () => Navigator.pop(context, t),
+                      ),
+                    ActionChip(
+                      key: const ValueKey('add-type'),
+                      avatar: const Icon(Icons.add, size: 18),
+                      label: const Text('Ajouter un type'),
+                      onPressed: () => Navigator.pop(context, _addType),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

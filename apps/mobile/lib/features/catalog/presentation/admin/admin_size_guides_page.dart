@@ -11,6 +11,7 @@ import '../../data/catalog_repository.dart';
 import '../../domain/shop_models.dart';
 import '../shop/product_v2_widgets.dart' show SizeGuideTable;
 import '../shop/shop_providers.dart';
+import 'category_items.dart';
 
 /// Guides des tailles côté équipe (catalog.manage, RLS).
 class SizeGuidesRepository {
@@ -233,7 +234,7 @@ class _GuideSheetState extends ConsumerState<_GuideSheet> {
               DropdownButtonFormField<String>(
                 initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
                 decoration: const InputDecoration(labelText: 'Catégorie', border: OutlineInputBorder()),
-                items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
+                items: shopCategoryItems(categories),
                 onChanged: (v) => setState(() => _categoryId = v),
               ),
             TextField(

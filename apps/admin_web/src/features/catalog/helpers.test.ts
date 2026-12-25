@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitWithin, normalizeHex, slugify, suggestSku } from './helpers'
+import { closeNames, fitWithin, normalizeHex, slugify, suggestSku, treeOrder } from './helpers'
 
 describe('catalogue : utilitaires', () => {
   it('fabrique une adresse web sans accents ni apostrophes', () => {
@@ -22,5 +22,24 @@ describe('catalogue : utilitaires', () => {
     expect(fitWithin(4000, 3000, 1600)).toEqual({ width: 1600, height: 1200 })
     expect(fitWithin(1000, 2000, 1600)).toEqual({ width: 800, height: 1600 })
     expect(fitWithin(800, 600, 1600)).toEqual({ width: 800, height: 600 })
+  })
+})
+
+describe('catégories et marques', () => {
+  it('range chaque type sous sa catégorie', () => {
+    const list = [
+      { id: 'b', parent_id: null },
+      { id: 'a1', parent_id: 'a' },
+      { id: 'a', parent_id: null },
+      { id: 'x', parent_id: 'disparue' },
+    ]
+    expect(treeOrder(list).map((r) => `${r.item.id}${r.depth}`)).toEqual(['b0', 'a0', 'a11', 'x0'])
+  })
+  it('repère les noms de marque proches', () => {
+    const list = [{ name: 'Adidas' }, { name: 'Faso Danfani' }, { name: 'Itel' }]
+    expect(closeNames('addidas', list)).toEqual([{ name: 'Adidas' }])
+    expect(closeNames('FasoDanfani', list)).toEqual([{ name: 'Faso Danfani' }])
+    expect(closeNames('Nokia', list)).toEqual([])
+    expect(closeNames('', list)).toEqual([])
   })
 })

@@ -48,6 +48,13 @@ void main() {
       expect(normalizeHex('ff7a00'), '#FF7A00');
       expect(normalizeHex('rouge'), isNull);
     });
+    test('catégories : chaque type sous la sienne', () {
+      const list = [('b', null), ('a1', 'a'), ('a', null), ('x', 'disparue')];
+      expect(
+        [for (final r in treeOrder(list, id: (c) => c.$1, parent: (c) => c.$2)) '${r.item.$1}${r.depth}'],
+        ['b0', 'a0', 'a11', 'x0'],
+      );
+    });
     test('types de vues alignés sur la base', () {
       expect(MediaKind.faceFront.db, 'face_front');
       expect(MediaKind.parse('model_3d'), MediaKind.model3d);

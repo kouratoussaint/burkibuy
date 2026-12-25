@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
-import type { MediaKind, PublicationStatus } from './helpers'
+import { type MediaKind, prepareImage, type PublicationStatus } from './helpers'
 
 /**
  * Accès au catalogue (lot 3.1). Les droits sont vérifiés par la base (RLS,
@@ -29,6 +29,8 @@ export const categorySchema = z.object({
   description: z.string().nullable(),
   position: z.number(),
   status,
+  /** Image montrée sur le site ; vide : la photo de l'article le plus vendu. */
+  image_path: z.string().nullable().optional(),
 })
 export type Category = z.infer<typeof categorySchema>
 export type CategoryInput = Omit<Category, 'id'> & { id?: string }
@@ -36,7 +38,7 @@ export type CategoryInput = Omit<Category, 'id'> & { id?: string }
 export async function listCategories(): Promise<Category[]> {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, parent_id, slug, name, description, position, status')
+    .select('id, parent_id, slug, name, description, position, status, image_path')
     .order('position')
     .order('name')
   fail(error)
@@ -49,6 +51,62 @@ export async function saveCategory(input: CategoryInput): Promise<void> {
     ? await supabase.from('categories').update(row).eq('id', id)
     : await supabase.from('categories').insert(row)
   fail(error)
+}
+
+/** Image d'une catégorie ou logo d'une marque, réduit avant l'envoi. */
+export async function uploadCatalogImage(folder: 'categories' | 'marques', file: File, max = 600): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choisissez une image JPEG, PNG ou WebP.')
+  const { blob, extension } = await prepareImage(file, max)
+  const path = `${folder}/${crypto.randomUUID()}.${extension}`
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || undefined, cacheControl: '31536000' })
+  if (error) throw new Error('Envoi de l’image impossible. Vérifiez votre réseau et réessayez.')
+  return path
+}
+
+// --- Marques ------------------------------------------------------------------
+export const brandSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  logo_path: z.string().nullable(),
+  status,
+  /** Proposée par un vendeur, pas encore vérifiée. */
+  pending: z.boolean(),
+  position: z.number(),
+  created_at: z.string(),
+  products: z.number(),
+  shop: z.string().nullable(),
+})
+export type Brand = z.infer<typeof brandSchema>
+export type BrandInput = Pick<Brand, 'name' | 'slug' | 'logo_path' | 'position' | 'status'> & { id?: string }
+
+export async function listBrands(): Promise<Brand[]> {
+  const { data, error } = await supabase.rpc('admin_brands')
+  if (error) throw new Error(toFrench(error))
+  return z.array(brandSchema).parse(data ?? [])
+}
+export async function saveBrand({ id, ...row }: BrandInput): Promise<void> {
+  const { error } = id ? await supabase.from('brands').update(row).eq('id', id) : await supabase.from('brands').insert(row)
+  if (error?.code === '23505') throw new Error('Cette marque existe déjà.')
+  fail(error)
+}
+export async function deleteBrand(id: string): Promise<void> {
+  const { error } = await supabase.from('brands').delete().eq('id', id)
+  fail(error)
+}
+export async function decideBrand(
+  id: string,
+  action: 'accept' | 'refuse' | 'merge',
+  more: { name?: string; into?: string; reason?: string } = {},
+): Promise<void> {
+  const { error } = await supabase.rpc('admin_decide_brand', {
+    p_id: id,
+    p_action: action,
+    p_name: more.name ?? null,
+    p_into: more.into ?? null,
+    p_reason: more.reason ?? null,
+  })
+  if (error) throw new Error(toFrench(error))
 }
 
 export async function deleteCategory(id: string): Promise<void> {
@@ -111,6 +169,7 @@ export async function listProducts(params: {
 export const productSchema = z.object({
   id: z.uuid(),
   category_id: z.uuid().nullable(),
+  brand_id: z.uuid().nullable().optional(),
   slug: z.string(),
   name: z.string(),
   description: z.string().nullable(),
@@ -131,7 +190,7 @@ export async function getProduct(id: string): Promise<Product> {
   const { data, error } = await supabase
     .from('products')
     .select(
-      'id, category_id, slug, name, description, product_kind, position, status, published_at, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at',
+      'id, category_id, brand_id, slug, name, description, product_kind, position, status, published_at, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at',
     )
     .eq('id', id)
     .single()

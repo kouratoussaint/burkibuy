@@ -30,6 +30,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
     const perms = new Set(['catalog.manage', 'zones.manage', 'templates.manage'])
     expect(visibleNavItems(perms).map((i) => i.label)).toEqual([
       'Articles',
+      'Marques',
       'Avis',
       'Guides des tailles',
       'Accueil et bannières',
@@ -58,6 +59,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
 
   it('retrouve l’entrée d’une page, y compris une sous-page', () => {
     expect(navItemFor('/catalogue/produits/12')?.label).toBe('Articles')
+    expect(navItemFor('/catalogue/marques')?.label).toBe('Marques')
     expect(navItemFor('/commandes')?.group).toBe('Ventes')
     expect(navItemFor('/inconnue')).toBeUndefined()
   })

@@ -26,7 +26,7 @@ reset role;
 -- Options et commission.
 set local role authenticated;
 select pg_temp.as_user('c4');
-select is(public.marketplace_info(), '{"open_enabled": true, "badge_enabled": true, "pickup_enabled": true, "reports_enabled": true, "payout_min_fcfa": 5000, "payout_delay_hours": 24, "max_photos": 10, "commission_rate": 5.00}'::jsonb,
+select is(public.marketplace_info(), '{"open_enabled": true, "badge_enabled": true, "pickup_enabled": true, "reports_enabled": true, "payout_min_fcfa": 5000, "payout_delay_hours": 24, "max_photos": 10, "brand_proposals": true, "commission_rate": 5.00}'::jsonb,
   'options lues, commission pas encore réglée');
 select is(public.my_shop(), null, 'pas de boutique');
 select pg_temp.as_user('c1');

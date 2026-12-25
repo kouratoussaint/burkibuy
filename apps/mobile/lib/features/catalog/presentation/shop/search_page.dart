@@ -140,10 +140,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           Wrap(spacing: 8, runSpacing: 8, children: [for (final t in trending) chip(t, icon: Icons.trending_up)]),
           const SizedBox(height: 20),
         ],
-        if (catalog != null && catalog.usedCategories.isNotEmpty) ...[
+        if (catalog != null && catalog.usedRoots.isNotEmpty) ...[
           const _Heading('Catégories'),
           const SizedBox(height: 4),
-          for (final c in catalog.usedCategories)
+          for (final c in catalog.usedRoots)
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(

@@ -110,6 +110,7 @@ void main() {
                 reportsOpen: 3,
                 payoutsPending: 2,
                 badgesPending: null,
+                brandsPending: null,
               ),
             ),
             consoleOverviewProvider.overrideWith((ref) async => ConsoleOverview.fromJson(const {'proofs': 3})),

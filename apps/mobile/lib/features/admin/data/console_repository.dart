@@ -34,6 +34,7 @@ typedef ConsoleHeader = ({
   int? returnsOpen,
   int? reportsOpen,
   int? badgesPending,
+  int? brandsPending,
   int? payoutsPending,
 });
 
@@ -62,6 +63,7 @@ class ConsoleRepository {
         returnsOpen: (j['returns_open'] as num?)?.toInt(),
         reportsOpen: (j['reports_open'] as num?)?.toInt(),
         badgesPending: (j['badges_pending'] as num?)?.toInt(),
+        brandsPending: (j['brands_pending'] as num?)?.toInt(),
         payoutsPending: (j['payouts_pending'] as num?)?.toInt(),
       );
     } catch (e) {

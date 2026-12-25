@@ -26,7 +26,7 @@ $$ select coalesce(string_agg(e ->> 'name', ', ' order by o), '') from jsonb_arr
 
 -- 1. Rayons de départ.
 select is((select count(*)::integer from public.categories where parent_id is null and status = 'published'), 10, 'dix rayons');
-select is(jsonb_array_length(public.site_menu() -> 'categories'), 10, 'menu : les dix rayons, même vides');
+select is((select count(*)::integer from jsonb_array_elements(public.site_menu() -> 'categories') c where c ->> 'parent_id' is null), 10, 'menu : les dix rayons, même vides');
 select is(public.site_menu() -> 'brands', '[]'::jsonb, 'menu : aucune marque inventée');
 select is(public.site_home('Ouagadougou') -> 'reco', '[]'::jsonb, 'accueil sans article : rien d''inventé');
 select is(jsonb_array_length(public.site_shops()), 0, 'une boutique sans article ne s''affiche pas dans la liste');
@@ -48,9 +48,9 @@ select throws_ok($$insert into public.brands (slug, name) values ('pirate', 'Pir
 select pg_temp.as_user('a1');
 select lives_ok($$insert into public.brands (slug, name) values ('zindo', 'Zindo'), ('faabo', 'Faabo'), ('vide', 'Vide')$$, 'équipe catalogue : crée des marques');
 select throws_ok($$insert into public.brands (slug, name) values ('zindo-2', ' zindo ')$$, '23505', null, 'pas deux fois le même nom');
-select lives_ok($$insert into public.categories (slug, name, parent_id, status) values ('chaussures', 'Chaussures', pg_temp.cat('mode-accessoires'), 'published')$$, 'sous-rayon');
+select lives_ok($$insert into public.categories (slug, name, parent_id, status) values ('bottes', 'Bottes', pg_temp.cat('mode-accessoires'), 'published')$$, 'sous-rayon');
 reset role;
-update public.products set brand_id = (select id from public.brands where slug = 'zindo'), category_id = pg_temp.cat('chaussures') where name = 'Baskets de course légères';
+update public.products set brand_id = (select id from public.brands where slug = 'zindo'), category_id = pg_temp.cat('bottes') where name = 'Baskets de course légères';
 update public.products set brand_id = (select id from public.brands where slug = 'faabo') where name = 'Robe longue brodée';
 update public.products set promo_price_fcfa = 24500, promo_starts_at = now() - interval '1 day', promo_ends_at = now() + interval '2 days' where name = 'Baskets de course légères';
 update public.products set promo_price_fcfa = 12000 where name = 'Casque sans fil';
@@ -70,7 +70,7 @@ select is(public.site_search('{}') ->> 'total', '4', 'tout le catalogue, sans le
 select is(pg_temp.names('{"sort": "price_asc", "city": "Ouagadougou"}'), 'Casque sans fil, Robe longue brodée, Baskets de course légères, Savon noir', 'prix croissant ; épuisés à la fin');
 select is(pg_temp.names('{"sort": "price_desc", "stock": true}'), 'Baskets de course légères, Robe longue brodée, Casque sans fil', 'disponibles seulement, prix décroissant');
 select is(pg_temp.names('{"category": "mode-accessoires", "sort": "price_asc"}'), 'Robe longue brodée, Baskets de course légères', 'rayon et ses sous-rayons');
-select is(pg_temp.names('{"category": "chaussures"}'), 'Baskets de course légères', 'sous-rayon');
+select is(pg_temp.names('{"category": "bottes"}'), 'Baskets de course légères', 'sous-rayon');
 select throws_ok($$select public.site_search('{"category": "inconnu"}')$$, 'P0002', null, 'rayon inconnu');
 select is(pg_temp.names('{"q": "BASKET legere"}'), 'Baskets de course légères', 'recherche sans accents, pluriel ou singulier');
 select is(pg_temp.names('{"q": "faabo"}'), 'Robe longue brodée', 'recherche par marque');
@@ -97,7 +97,7 @@ select is((select e ->> 'lead_hours' from jsonb_array_elements(public.site_searc
 select is(public.site_product(pg_temp.slug('Baskets de course légères'), 'Ouagadougou') ->> 'price', '24500', 'fiche : prix promo');
 select is(jsonb_array_length(public.site_product(pg_temp.slug('Baskets de course légères')) -> 'variants'), 4, 'fiche : combinaisons');
 select is((select string_agg(e ->> 'slug', '>' order by o) from jsonb_array_elements(public.site_product(pg_temp.slug('Baskets de course légères')) -> 'path') with ordinality x (e, o)),
-  'mode-accessoires>chaussures', 'fiche : chemin du rayon');
+  'mode-accessoires>bottes', 'fiche : chemin du rayon');
 select is(public.site_product(pg_temp.slug('Baskets de course légères')) #>> '{same_shop,0,name}', 'Casque sans fil', 'fiche : même boutique');
 select is(public.site_product(pg_temp.slug('Baskets de course légères')) #>> '{similar,0,name}', 'Robe longue brodée', 'fiche : articles proches d''autres vendeurs');
 select is(public.site_product(pg_temp.slug('Baskets de course légères')) ->> 'delivery_fee', '1000', 'fiche : frais de livraison');

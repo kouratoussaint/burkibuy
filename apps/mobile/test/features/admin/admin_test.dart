@@ -42,6 +42,7 @@ void main() {
         'Place de marché',
         'Livraison des vendeurs',
         'Catalogue',
+        'Marques',
         'Avis clients',
         'Fournisseurs',
         'Dépenses',
@@ -66,7 +67,7 @@ void main() {
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
       expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
     });
-    test('35 modules (… + place de marché, V1 et V3)', () => expect(adminModules, hasLength(35)));
+    test('36 modules (… + place de marché, V1 et V3)', () => expect(adminModules, hasLength(36)));
     test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
@@ -79,6 +80,7 @@ void main() {
         'Place de marché',
         'Livraison des vendeurs',
         'Catalogue',
+        'Marques',
         'Avis clients',
         'Fournisseurs',
         'Dépenses',

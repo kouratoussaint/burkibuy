@@ -239,6 +239,19 @@ export function MarketSettingsTab() {
           <SettingRow label="Photos par article">
             <UnitInput label="Photos par article" unit="photos" value={form.maxPhotos} onChange={(v) => set({ maxPhotos: v })} />
           </SettingRow>
+          <SettingRow label="Les vendeurs peuvent proposer une marque" hint="Coupé : ils choisissent dans la liste">
+            <Toggle label="Les vendeurs peuvent proposer une marque" checked={form.brandProposals} onChange={(v) => set({ brandProposals: v })} />
+          </SettingRow>
+          {form.brandProposals && (
+            <>
+              <SettingRow label="Accepter les marques sans les vérifier">
+                <Toggle label="Accepter les marques sans les vérifier" checked={form.brandAuto} onChange={(v) => set({ brandAuto: v })} />
+              </SettingRow>
+              <SettingRow label="Marques en attente par boutique" hint="Au-delà, le vendeur attend votre réponse">
+                <UnitInput label="Marques en attente par boutique" unit="marques" value={form.brandPendingMax} onChange={(v) => set({ brandPendingMax: v })} />
+              </SettingRow>
+            </>
+          )}
           <SettingRow
             label="L’équipe peut modifier les articles des vendeurs"
             hint="Coupé : elle peut seulement les retirer"
@@ -325,6 +338,9 @@ export function MarketSettingsTab() {
           </SettingRow>
           <SettingRow label="Articles par page">
             <UnitInput label="Articles par page" value={form.sitePage} onChange={(v) => set({ sitePage: v })} />
+          </SettingRow>
+          <SettingRow label="Montrer les types de produits sans article">
+            <Toggle label="Montrer les types de produits sans article" checked={form.siteEmptyTypes} onChange={(v) => set({ siteEmptyTypes: v })} />
           </SettingRow>
           <SettingRow label="Lien vers l’application Android" hint="À activer quand elle est sur Google Play">
             <Toggle label="Lien vers l’application Android" checked={form.siteApp} onChange={(v) => set({ siteApp: v })} />
