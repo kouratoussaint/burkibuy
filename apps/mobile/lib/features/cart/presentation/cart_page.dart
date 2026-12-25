@@ -116,8 +116,8 @@ class _CartViewState extends ConsumerState<CartView> {
                     AsyncData(:final value) when value.items.isEmpty => MmEmptyState(
                       icon: Icons.shopping_cart_outlined,
                       title: 'Votre panier est vide',
-                      message: 'Parcourez la boutique et ajoutez vos articles préférés.',
-                      actionLabel: widget.onBrowse == null ? null : 'Découvrir la boutique',
+                      message: 'Parcourez les produits et ajoutez vos articles préférés.',
+                      actionLabel: widget.onBrowse == null ? null : 'Voir les produits',
                       onAction: widget.onBrowse,
                     ),
                     AsyncData(:final value) => Column(

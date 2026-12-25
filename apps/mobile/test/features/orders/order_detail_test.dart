@@ -204,13 +204,13 @@ void main() {
     expect(find.text('Cette commande est annulée.'), findsOneWidget);
     expect(find.text('Annuler la commande'), findsNothing);
     expect(find.text('Demander une modification'), findsNothing);
-    expect(find.text('Contacter la boutique'), findsOneWidget);
+    expect(find.text('Écrire à BurkiBuy'), findsOneWidget);
   });
 
-  testWidgets('« Contacter la boutique » ouvre WhatsApp au numéro M11 avec la commande citée', (tester) async {
+  testWidgets('« Écrire à BurkiBuy » ouvre WhatsApp au numéro M11 avec la commande citée', (tester) async {
     opened.clear();
     await pump(tester, _json());
-    await tester.tap(find.text('Contacter la boutique'));
+    await tester.tap(find.text('Écrire à BurkiBuy'));
     await tester.pumpAndSettle();
     expect(opened.single.host, 'wa.me');
     expect(opened.single.path, '/22667402044');

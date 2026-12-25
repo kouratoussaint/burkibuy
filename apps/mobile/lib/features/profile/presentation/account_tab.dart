@@ -405,7 +405,7 @@ class AccountTab extends ConsumerWidget {
               if (ref.watch(supportWhatsappProvider).value case final wa?)
                 _Row(
                   Icons.chat_outlined,
-                  'Écrire à la boutique',
+                  'Écrire à BurkiBuy',
                   value: 'WhatsApp',
                   onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
                 ),

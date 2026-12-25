@@ -16,6 +16,7 @@ import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import 'home_v2_widgets.dart';
+import '../../../shops/presentation/sell_card.dart';
 import '../../../loyalty/presentation/home_points_banner.dart';
 
 /// Accueil client, design A « Marché » retenu (D21) : en-tête blanc (logo, favoris, notifications), recherche,
@@ -105,19 +106,6 @@ class HomeTab extends ConsumerWidget {
     final now = DateTime.now();
     final text = Theme.of(context).textTheme;
     final all = const ShopFilter().apply(catalog, now: now, forSaleOnly: !personalization);
-    if (all.isEmpty) {
-      return [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('Le catalogue arrive bientôt.', style: text.bodyMedium),
-        ),
-      ];
-    }
-    final promos = all.where((p) => p.onPromo(now)).take(10).toList();
-    final newest = const ShopFilter(sort: ShopSort.newest).apply(catalog, now: now, forSaleOnly: !personalization);
-    final byId = {for (final p in all) p.id: p};
-    final best = [for (final id in bestIds) ?byId[id]].take(10).toList();
-    void open(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
     void openBanner(HomeBanner b) {
       switch (b.linkKind) {
         case 'category':
@@ -131,6 +119,28 @@ class HomeTab extends ConsumerWidget {
       }
     }
 
+    if (all.isEmpty) {
+      return [
+        HomeBannerCarousel(onOpen: openBanner),
+        const GuaranteesStrip(),
+        if (catalog.categories.isNotEmpty)
+          _WhiteSection(
+            title: 'Catégories',
+            child: IllustratedCategories(catalog: catalog, onOpen: onOpenShop),
+          ),
+        const SellCard(),
+        const MmEmptyState(
+          icon: Icons.storefront_outlined,
+          title: 'Les premiers articles arrivent',
+          message: 'Vous vendez ? Ouvrez votre boutique et soyez parmi les premiers.',
+        ),
+      ];
+    }
+    final promos = all.where((p) => p.onPromo(now)).take(10).toList();
+    final newest = const ShopFilter(sort: ShopSort.newest).apply(catalog, now: now, forSaleOnly: !personalization);
+    final byId = {for (final p in all) p.id: p};
+    final best = [for (final id in bestIds) ?byId[id]].take(10).toList();
+    void open(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
     final viewed = recentlyViewedProducts(ref, catalog).where((p) => all.any((a) => a.id == p.id)).toList();
     return [
       HomeBannerCarousel(onOpen: openBanner),
@@ -185,7 +195,7 @@ class HomeTab extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, MmSpace.s3, 12, 0),
           child: MmButton(
-            label: 'Voir toute la boutique',
+            label: 'Voir tous les produits',
             variant: MmButtonVariant.secondary,
             onPressed: () => openFilter(const ShopFilter()),
           ),
@@ -250,7 +260,7 @@ class _Header extends StatelessWidget {
                       const SizedBox(width: MmSpace.s2),
                       Expanded(
                         child: Text(
-                          'T-shirt, couleur, taille…',
+                          'Article ou marque',
                           style: text.bodyMedium?.copyWith(color: MmColors.inkMuted),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

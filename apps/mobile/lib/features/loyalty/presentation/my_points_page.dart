@@ -235,7 +235,7 @@ class _Body extends StatelessWidget {
       'removed' => (Icons.remove_circle_outline, const Color(0xFFFEE2E2), MmColors.discount, 'Points retirés'),
       'review' => (Icons.rate_review_outlined, const Color(0xFFDCFCE7), MmColors.successInk, 'Premier avis'),
       'review_removed' => (Icons.remove_circle_outline, const Color(0xFFFEE2E2), MmColors.discount, 'Points repris'),
-      _ => (Icons.tune, const Color(0xFFEDE9FE), const Color(0xFF5B21B6), 'Geste de la boutique'),
+      _ => (Icons.tune, const Color(0xFFEDE9FE), const Color(0xFF5B21B6), 'Geste de BurkiBuy'),
     };
     final detail = switch (h.kind) {
       'earned' => '${_day(h.createdAt)} · terminée',

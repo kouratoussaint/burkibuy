@@ -36,9 +36,9 @@ class DeliveryAddressChip extends ConsumerWidget {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(text: 'Livrer à '),
+                    if (city != null) const TextSpan(text: 'Livrer à '),
                     TextSpan(
-                      text: city ?? 'ajouter une adresse',
+                      text: city ?? 'Ajouter une adresse',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -270,7 +270,9 @@ class IllustratedCategories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cats = catalog.usedRoots;
+    // Avant les premiers articles, toutes les catégories sont montrées.
+    final used = catalog.usedRoots;
+    final cats = used.isNotEmpty ? used : catalog.categories.where((c) => c.parentId == null).toList();
     if (cats.isEmpty) return const SizedBox.shrink();
     String? photoOf(ShopCategory c) => catalog.products
         .where((p) => p.thumbPath != null && catalog.rootOf(p.categoryId)?.id == c.id)

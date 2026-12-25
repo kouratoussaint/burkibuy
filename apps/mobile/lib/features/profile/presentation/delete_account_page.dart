@@ -116,8 +116,8 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                 Text(
                   p.keptOrders > 0
                       ? 'Vos ${_n(p.keptOrders, 'commande terminée', 'commandes terminées')} et leurs paiements restent'
-                            ' dans la comptabilité de la boutique, sans votre nom, votre téléphone ni votre adresse.'
-                      : 'Les commandes terminées et leurs paiements restent dans la comptabilité de la boutique,'
+                            ' dans la comptabilité de BurkiBuy et des vendeurs, sans votre nom, votre téléphone ni votre adresse.'
+                      : 'Les commandes terminées et leurs paiements restent dans la comptabilité de BurkiBuy et des vendeurs,'
                             ' sans votre nom, votre téléphone ni votre adresse.',
                 ),
               ],

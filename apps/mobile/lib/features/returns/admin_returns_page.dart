@@ -36,7 +36,7 @@ class AdminReturnsPage extends ConsumerWidget {
             maxLength: 500,
             decoration: InputDecoration(
               labelText: status == 'accepted' ? 'Consigne au client (facultatif)' : 'Raison du refus',
-              hintText: status == 'accepted' ? 'Rapportez l\'article à la boutique de Belle-ville.' : null,
+              hintText: status == 'accepted' ? 'Ex. Rapportez l\'article au point de retrait.' : null,
               border: const OutlineInputBorder(),
             ),
           ),

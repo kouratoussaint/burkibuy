@@ -100,7 +100,7 @@ void main() {
     expect(find.text('Points · 12\u202f500 F'), findsOneWidget);
     expect(find.text('Espace équipe'), findsOneWidget);
     expect(find.text('MES ACHATS'), findsOneWidget);
-    expect(find.text('Écrire à la boutique'), findsOneWidget);
+    expect(find.text('Écrire à BurkiBuy'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('stage-shortcut-delivery')));
     await tester.pump();
     expect((stage, openedOrders), ('delivery', 1));

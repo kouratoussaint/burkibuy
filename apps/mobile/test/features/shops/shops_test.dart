@@ -326,7 +326,7 @@ void main() {
     await pump(tester, AdminProductEditorPage.sellerRouteFor(null), mine: _shop(), size: const Size(390, 2600));
     expect(find.text('Adresse web'), findsNothing);
     expect(find.text('Famille (facultatif)'), findsNothing);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Ex. T-shirt unisexe'), 'Robe');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Ex. Robe longue brodée'), 'Robe');
     await tester.enterText(find.byKey(const ValueKey('start-stock')), '8');
     await tester.tap(find.text('Créer l’article'));
     await tester.pumpAndSettle();

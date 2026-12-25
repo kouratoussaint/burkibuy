@@ -675,7 +675,7 @@ class _EditorState extends ConsumerState<_Editor> {
               children: [
                 MmTextField(
                   label: _seller ? 'Nom de l’article' : 'Nom du produit',
-                  hint: 'Ex. T-shirt unisexe',
+                  hint: 'Ex. Robe longue brodée',
                   controller: _name,
                   showLabelAbove: true,
                   onChanged: (v) {

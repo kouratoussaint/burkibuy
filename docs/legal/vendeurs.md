@@ -1,7 +1,7 @@
 ---
 id: vendeurs
 title: Conditions des vendeurs
-version: 2026-12-25.2
+version: 2026-12-25.3
 ---
 
 # Conditions des vendeurs
@@ -44,6 +44,7 @@ Le badge est facultatif. Pour l'obtenir, un particulier envoie sa pièce d'ident
 - Vous pouvez proposer le retrait chez vous.
 - Vous acceptez les retours pendant 7 jours au moins ; vous pouvez offrir un délai plus long.
 - Vous répondez à une demande de retour dans les 48 heures. Sans réponse, BurkiBuy décide.
+- Si le client vous a payé en espèces, vous lui rendez vous-même l'argent d'un retour accepté.
 
 ## 7. Les informations des clients
 

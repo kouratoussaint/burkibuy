@@ -160,7 +160,7 @@ void main() {
       ),
     );
     expect(find.text('« Taille petite »'), findsOneWidget);
-    expect(find.text('Avis masqué par la boutique : Doublon'), findsOneWidget);
+    expect(find.text('Avis masqué par BurkiBuy : Doublon'), findsOneWidget);
     await tester.tap(find.text('Modifier'));
     await tester.pumpAndSettle();
     expect(find.text('Modifier mon avis'), findsOneWidget);
