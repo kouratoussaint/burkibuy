@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from './session-context'
 import { usePersonalizationEnabled } from '../lib/features'
@@ -10,6 +10,8 @@ import { Avatar, Kbd } from '../ui/ui'
 import { Icon } from '../ui/Icon'
 import logoUrl from '../assets/brand/logo.png'
 import { FxSettingsButton, FxToasts } from '../ui/FxLayer'
+import { rememberSpace } from './space'
+import '../styles/console.css'
 import { showFx } from '../lib/fx'
 
 /**
@@ -27,6 +29,9 @@ export function AdminLayout() {
   const menuOpen = menuAt === location.pathname
   const setMenuOpen = (open: boolean) => setMenuAt(open ? location.pathname : null)
   const staff = permissions.size > 0
+  useEffect(() => {
+    if (staff) rememberSpace('console')
+  }, [staff])
 
   const overview = useQuery({
     queryKey: ['console_overview'],
@@ -125,17 +130,8 @@ export function AdminLayout() {
 
   if (loading || permissionsLoading) return <p className="mm-center">Chargement…</p>
   if (!session) return <Navigate to="/connexion" replace />
-  if (!staff) {
-    return (
-      <main className="mm-center mm-stack">
-        <h1>Vous êtes connecté</h1>
-        <p>Le site arrive bientôt. En attendant, retrouvez votre compte dans l’application BurkiBuy.</p>
-        <button type="button" className="mm-button mm-button--secondary" onClick={() => void signOut()}>
-          Se déconnecter
-        </button>
-      </main>
-    )
-  }
+  // Un client n'a pas de console : il est sur le site.
+  if (!staff) return <Navigate to="/" replace />
 
   const items = visibleNavItems(permissions, { personalization })
   const current = navItemFor(location.pathname)
@@ -195,6 +191,9 @@ export function AdminLayout() {
             <b>{name}</b>
             <span>{role}</span>
           </span>
+          <Link to="/" className="v3-iconbtn v3-iconbtn--dark" title="Voir le site" onClick={() => rememberSpace('site')}>
+            <Icon name="bag" label="Voir le site" />
+          </Link>
           <FxSettingsButton />
           <button
             type="button"
@@ -224,7 +223,9 @@ export function AdminLayout() {
         </header>
         <main className="v3-content" id="contenu">
           {/* Une nouvelle recherche globale (?q=) recharge la page ouverte avec ce texte. */}
-          <Outlet key={new URLSearchParams(location.search).get('q') ?? ''} />
+          <Suspense fallback={<p>Chargement…</p>}>
+            <Outlet key={new URLSearchParams(location.search).get('q') ?? ''} />
+          </Suspense>
         </main>
       </div>
       <FxToasts />

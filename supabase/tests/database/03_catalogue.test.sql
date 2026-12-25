@@ -74,7 +74,7 @@ reset role;
 -- Visiteur non connecté
 -- ---------------------------------------------------------------------------
 set local role anon;
-select is((select count(*)::int from public.categories), 1, 'Visiteur : seules les catégories publiées');
+select is((select array_agg(slug) from public.categories where slug in ('t-shirts', 'mugs')), array['t-shirts'], 'Visiteur : seules les catégories publiées');
 select is((select array_agg(slug order by slug) from public.products), array['t-shirt-coton-bio'],
   'Visiteur : ni brouillon, ni produit d''une catégorie non publiée');
 select is((select count(*)::int from public.product_variants), 2, 'Visiteur : variantes du produit publié');

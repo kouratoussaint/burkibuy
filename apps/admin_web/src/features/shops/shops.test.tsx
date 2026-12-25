@@ -238,6 +238,17 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       debtWarn: '80',
       debtBlock: true,
       debtReopen: true,
+      siteSections: [
+        { id: 'flash', on: true },
+        { id: 'shops', on: true },
+        { id: 'brands', on: false },
+      ],
+      siteHero: '3',
+      siteFlashDays: '7',
+      siteBudget: '5000',
+      siteBlocks: '3',
+      sitePage: '20',
+      siteApp: false,
       blockedWords: [],
       rate: '',
     })
@@ -250,6 +261,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(screen.getByLabelText('Annuler automatiquement'))
     fireEvent.change(screen.getByLabelText('Limite avant blocage'), { target: { value: '15000' } })
     fireEvent.click(screen.getByLabelText('Bloquer automatiquement'))
+    fireEvent.click(screen.getByRole('button', { name: 'Monter Boutiques à découvrir' }))
+    fireEvent.click(screen.getByLabelText('Afficher Ventes flash'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
     await waitFor(() =>
       expect(api.saveMarketSettings).toHaveBeenCalledWith(
@@ -260,6 +273,11 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
           autoCancel: true,
           debtLimit: '15000',
           debtBlock: false,
+          siteSections: [
+            { id: 'shops', on: true },
+            { id: 'flash', on: false },
+            { id: 'brands', on: false },
+          ],
         }),
       ),
     )

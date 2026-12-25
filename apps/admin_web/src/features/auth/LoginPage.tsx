@@ -1,12 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { type FormEvent, type ReactNode, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { supabase } from '../../lib/supabase'
 import { Icon } from '../../ui/Icon'
 import logoUrl from '../../assets/brand/logo.png'
-import { playSound } from '../../lib/fx'
+import { afterLogin } from '../../app/space'
+import { LEGAL_PATHS } from '../legal/legalPaths'
+import { strongPassword } from './password'
+import './login.css'
 
-type Mode = 'login' | 'forgot' | 'sent' | 'reset' | 'done'
+type Mode = 'login' | 'signup' | 'forgot' | 'sent' | 'confirm' | 'reset' | 'done'
+
 
 /** Adresse de retour du lien « Mot de passe oublié » : cette page, en mode « nouveau mot de passe ». */
 function recoveryRedirect(): string {
@@ -14,27 +18,33 @@ function recoveryRedirect(): string {
 }
 
 /**
- * Page publique de connexion (B23) : aucun texte sur la console. mêmes comptes que l'application, permissions vérifiées par le
- * serveur. « Mot de passe oublié ? » envoie le lien Supabase ; au retour, la page demande le nouveau mot de passe.
+ * Page de connexion et d'inscription, la même pour tous (B23) : mêmes comptes que l'application, permissions vérifiées
+ * par le serveur. Après la connexion, chacun retrouve la page demandée ou son espace. Un invité garde ses commandes :
+ * son adresse est reliée à sa session, puis il choisit son mot de passe après avoir confirmé l'e-mail.
  */
 export function LoginPage() {
-  const { session } = useSession()
+  const { session, permissions, permissionsLoading } = useSession()
+  const guest = session?.user.is_anonymous === true
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const recovering = params.has('nouveau-mot-de-passe')
-  const [mode, setMode] = useState<Mode>(recovering ? 'reset' : 'login')
+  const [mode, setMode] = useState<Mode>(recovering ? 'reset' : params.has('creer') ? 'signup' : 'login')
+  const next = params.get('suite')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [terms, setTerms] = useState(false)
   const [show, setShow] = useState(false)
   const [error, setErrorText] = useState<{ text: string; n: number } | null>(null)
   const [busy, setBusy] = useState(false)
-  // Lot R3 : une erreur joue le son d'erreur et secoue le message (même message répété : secoué à nouveau).
   const setError = (text: string | null) => {
-    if (text) playSound('err')
     setErrorText((e) => (text ? { text, n: (e?.n ?? 0) + 1 } : null))
   }
 
-  if (session && mode !== 'reset' && mode !== 'done') return <Navigate to="/" replace />
+  if (session && !guest && mode !== 'reset' && mode !== 'done') {
+    // L'espace dépend des droits : on attend la réponse du serveur.
+    return permissionsLoading ? <p className="mm-center">Chargement…</p> : <Navigate to={afterLogin(next, permissions.size > 0)} replace />
+  }
 
   async function onLogin(event: FormEvent) {
     event.preventDefault()
@@ -54,8 +64,40 @@ export function LoginPage() {
       )
       return
     }
-    playSound('ok')
-    void navigate('/', { replace: true })
+    // La redirection se fait au rendu, une fois la session et les droits connus.
+  }
+
+  async function onSignup(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setError('Saisissez votre adresse e-mail.')
+    if (!guest && !strongPassword(password)) {
+      return setError('Mot de passe : 8 caractères au moins, avec une majuscule, une minuscule et un chiffre.')
+    }
+    if (!guest && password !== again) return setError('Les deux mots de passe ne sont pas identiques.')
+    if (!terms) return setError('Acceptez les conditions pour créer votre compte.')
+    setBusy(true)
+    const { data: row } = await supabase.from('app_settings').select('value').eq('key', 'legal.terms_version').maybeSingle()
+    const terms_version = typeof row?.value === 'string' ? row.value : null
+    const back = `${window.location.origin}${import.meta.env.BASE_URL}connexion`
+    const { data, error: authError } = guest
+      ? await supabase.auth.updateUser({ email: email.trim(), data: { terms_version, mm_linking: true } }, { emailRedirectTo: recoveryRedirect() })
+      : await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: back, data: { terms_version } } })
+    setBusy(false)
+    if (authError) {
+      setError(
+        authError.code === 'user_already_exists' || authError.code === 'email_exists'
+          ? 'Un compte existe déjà avec cette adresse e-mail.'
+          : authError.code === 'weak_password'
+            ? 'Mot de passe : 8 caractères au moins, avec une majuscule, une minuscule et un chiffre.'
+            : authError.code?.startsWith('over_')
+              ? 'Trop de tentatives. Patientez un instant avant de réessayer.'
+              : 'Le compte n’a pas pu être créé. Réessayez.',
+      )
+      return
+    }
+    // Compte déjà actif (confirmation d'e-mail coupée) : la redirection se fait au rendu.
+    if (!('session' in data) || !data.session) setMode('confirm')
   }
 
   async function onForgot(event: FormEvent) {
@@ -85,12 +127,12 @@ export function LoginPage() {
       setError('Le lien a expiré ou a déjà servi. Demandez un nouveau lien.')
       return
     }
-    if (password.length < 8) {
-      setError('Le mot de passe doit contenir au moins 8 caractères.')
+    if (!strongPassword(password)) {
+      setError('Mot de passe : 8 caractères au moins, avec une majuscule, une minuscule et un chiffre.')
       return
     }
     setBusy(true)
-    const { error: authError } = await supabase.auth.updateUser({ password })
+    const { error: authError } = await supabase.auth.updateUser({ password, data: { mm_linking: null } })
     setBusy(false)
     if (authError) {
       setError(
@@ -103,32 +145,25 @@ export function LoginPage() {
       )
       return
     }
-    playSound('ok')
     setMode('done')
   }
 
   const errorBox = error && (
-    <p key={error.n} role="alert" className="mm-banner mm-banner--error fx-shake">
+    <p key={error.n} role="alert" className="lg__error">
       {error.text}
     </p>
   )
 
-  const passwordField = (label: string, autoComplete: string, extra?: ReactNode) => (
-    <div className="v3-field">
-      <span className="v3-field__label">
-        <label htmlFor="v3-password">{label}</label>
+  const passwordField = (id: string, label: string, autoComplete: string, value: string, onChange: (v: string) => void, extra?: ReactNode) => (
+    <div className="lg__field">
+      <span className="lg__label">
+        <label htmlFor={id}>{label}</label>
         {extra}
       </span>
-      <span className="v3-input">
+      <span className="lg__input">
         <Icon name="lock" />
-        <input
-          id="v3-password"
-          type={show ? 'text' : 'password'}
-          autoComplete={autoComplete}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button type="button" className="v3-iconbtn" onClick={() => setShow((s) => !s)} aria-pressed={show}>
+        <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} />
+        <button type="button" onClick={() => setShow((s) => !s)} aria-pressed={show}>
           <Icon name="eye" label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} />
         </button>
       </span>
@@ -136,103 +171,153 @@ export function LoginPage() {
   )
 
   const emailField = (
-    <label className="v3-field">
-      <span className="v3-field__label">Adresse e-mail</span>
-      <span className="v3-input">
+    <label className="lg__field">
+      <span>Adresse e-mail</span>
+      <span className="lg__input">
         <Icon name="user" />
-        <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input type="email" autoComplete="email" placeholder="nom@exemple.bf" value={email} onChange={(e) => setEmail(e.target.value)} />
       </span>
     </label>
   )
+  const go = (m: Mode) => {
+    setError(null)
+    setMode(m)
+  }
+  const tabs = (
+    <>
+      <h1>Bienvenue sur BurkiBuy</h1>
+      <div className="lg__tabs" role="tablist" aria-label="Compte">
+        <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => go('login')}>
+          Se connecter
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'signup'} onClick={() => go('signup')}>
+          Créer un compte
+        </button>
+      </div>
+    </>
+  )
+  const without = (
+    <>
+      <hr />
+      <Link to={next && next.startsWith('/valider') ? '/valider' : '/'} className="lg__btn lg__btn--line">
+        Continuer sans compte
+      </Link>
+    </>
+  )
 
   return (
-    <main className="v3-login">
-      <div className="v3-login__brand">
-        <span className="v3-login__logo">
-          <img src={logoUrl} alt="BurkiBuy" height={56} />
-        </span>
-        <p className="v3-login__claim">Achetez et vendez en toute sérénité.</p>
-        <p className="v3-login__foot">Un seul compte pour acheter et vendre.</p>
+    <main className="lg">
+      <div className="lg__brand">
+        <Link to="/" className="lg__logo" aria-label="BurkiBuy, accueil">
+          <img src={logoUrl} alt="" height={56} />
+        </Link>
+        <p className="lg__claim">Achetez et vendez en toute sérénité.</p>
+        <p className="lg__foot">Un seul compte pour acheter et vendre.</p>
       </div>
-      <div className="v3-login__panel">
-        {mode === 'login' && (
-          <form className="v3-login__form" onSubmit={(e) => void onLogin(e)} noValidate>
-            <h1>Connexion</h1>
-            {emailField}
-            {passwordField(
-              'Mot de passe',
-              'current-password',
-              <button
-                type="button"
-                className="v3-link"
-                onClick={() => {
-                  setError(null)
-                  setMode('forgot')
-                }}
-              >
-                Mot de passe oublié ?
-              </button>,
-            )}
-            {errorBox}
-            <button type="submit" className="v3-btn v3-btn--primary v3-btn--block" disabled={busy}>
-              {busy ? 'Connexion…' : 'Se connecter'}
-            </button>
-            <p className="v3-login__note">
-              <Icon name="shield" />
-              Connexion chiffrée.
-            </p>
-          </form>
-        )}
-        {mode === 'forgot' && (
-          <form className="v3-login__form" onSubmit={(e) => void onForgot(e)} noValidate>
-            <h1>Mot de passe oublié</h1>
-            <p className="mm-muted">Nous envoyons un lien pour choisir un nouveau mot de passe.</p>
-            {emailField}
-            {errorBox}
-            <button type="submit" className="v3-btn v3-btn--primary v3-btn--block" disabled={busy}>
-              {busy ? 'Envoi…' : 'Envoyer le lien'}
-            </button>
-            <button type="button" className="v3-link" onClick={() => setMode('login')}>
-              Retour à la connexion
-            </button>
-          </form>
-        )}
-        {mode === 'sent' && (
-          <div className="v3-login__form" role="status">
-            <h1>Vérifiez vos e-mails</h1>
-            <p className="mm-muted">
-              Si un compte existe pour {email.trim()}, un lien vient d’être envoyé. Ouvrez-le sur cet ordinateur pour
-              choisir un nouveau mot de passe.
-            </p>
-            <button type="button" className="v3-btn v3-btn--block" onClick={() => setMode('login')}>
-              Retour à la connexion
-            </button>
-          </div>
-        )}
-        {mode === 'reset' && (
-          <form className="v3-login__form" onSubmit={(e) => void onReset(e)} noValidate>
-            <h1>Nouveau mot de passe</h1>
-            <p className="mm-muted">Au moins 8 caractères.</p>
-            {passwordField('Nouveau mot de passe', 'new-password')}
-            {errorBox}
-            <button type="submit" className="v3-btn v3-btn--primary v3-btn--block" disabled={busy}>
-              {busy ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
-          </form>
-        )}
-        {mode === 'done' && (
-          <div className="v3-login__form" role="status">
-            <h1>Mot de passe changé</h1>
-            <p className="mm-muted">Vous êtes connecté avec votre nouveau mot de passe.</p>
-            <button
-              type="button"
-              className="v3-btn v3-btn--primary v3-btn--block"
-              onClick={() => void navigate('/', { replace: true })}
-            >
-              Continuer
-            </button>
-          </div>
-        )}
+      <div className="lg__panel">
+        <div className="lg__box">
+          {mode === 'login' && (
+            <>
+              {tabs}
+              <form className="lg__form" onSubmit={(e) => void onLogin(e)} noValidate>
+                {emailField}
+                {passwordField(
+                  'lg-password',
+                  'Mot de passe',
+                  'current-password',
+                  password,
+                  setPassword,
+                  <button type="button" className="lg__link" onClick={() => go('forgot')}>
+                    Mot de passe oublié ?
+                  </button>,
+                )}
+                {errorBox}
+                <button type="submit" className="lg__btn" disabled={busy}>
+                  {busy ? 'Connexion…' : 'Se connecter'}
+                </button>
+              </form>
+              {without}
+            </>
+          )}
+          {mode === 'signup' && (
+            <>
+              {tabs}
+              <form className="lg__form" onSubmit={(e) => void onSignup(e)} noValidate>
+                {guest && <p className="lg__muted">Vos commandes passées sans compte seront gardées. Vous choisirez votre mot de passe après avoir confirmé votre adresse.</p>}
+                {emailField}
+                {!guest && passwordField('lg-new', 'Mot de passe', 'new-password', password, setPassword)}
+                {!guest && <p className="lg__muted">8 caractères au moins, avec une majuscule, une minuscule et un chiffre.</p>}
+                {!guest && passwordField('lg-again', 'Confirmer le mot de passe', 'new-password', again, setAgain)}
+                <label className="lg__terms">
+                  <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+                  <span>
+                    J’accepte les{' '}
+                    <Link to={LEGAL_PATHS.cgu} target="_blank">
+                      conditions d’utilisation
+                    </Link>{' '}
+                    et la{' '}
+                    <Link to={LEGAL_PATHS.confidentialite} target="_blank">
+                      politique de confidentialité
+                    </Link>
+                    .
+                  </span>
+                </label>
+                {errorBox}
+                <button type="submit" className="lg__btn" disabled={busy}>
+                  {busy ? 'Création…' : 'Créer mon compte'}
+                </button>
+              </form>
+              {without}
+            </>
+          )}
+          {mode === 'forgot' && (
+            <form className="lg__form" onSubmit={(e) => void onForgot(e)} noValidate>
+              <h1>Mot de passe oublié</h1>
+              <p className="lg__muted">Nous envoyons un lien pour choisir un nouveau mot de passe.</p>
+              {emailField}
+              {errorBox}
+              <button type="submit" className="lg__btn" disabled={busy}>
+                {busy ? 'Envoi…' : 'Envoyer le lien'}
+              </button>
+              <button type="button" className="lg__link" onClick={() => go('login')}>
+                Retour à la connexion
+              </button>
+            </form>
+          )}
+          {(mode === 'sent' || mode === 'confirm') && (
+            <div className="lg__form" role="status">
+              <h1>Vérifiez vos e-mails</h1>
+              <p className="lg__muted">
+                {mode === 'sent'
+                  ? `Si un compte existe pour ${email.trim()}, un lien vient d’être envoyé. Ouvrez-le sur cet appareil pour choisir un nouveau mot de passe.`
+                  : `Un lien vient d’être envoyé à ${email.trim()}. Ouvrez-le sur cet appareil pour activer votre compte.`}
+              </p>
+              <button type="button" className="lg__btn lg__btn--line" onClick={() => go('login')}>
+                Retour à la connexion
+              </button>
+            </div>
+          )}
+          {mode === 'reset' && (
+            <form className="lg__form" onSubmit={(e) => void onReset(e)} noValidate>
+              <h1>Nouveau mot de passe</h1>
+              <p className="lg__muted">8 caractères au moins, avec une majuscule, une minuscule et un chiffre.</p>
+              {passwordField('lg-reset', 'Nouveau mot de passe', 'new-password', password, setPassword)}
+              {errorBox}
+              <button type="submit" className="lg__btn" disabled={busy}>
+                {busy ? 'Enregistrement…' : 'Enregistrer'}
+              </button>
+            </form>
+          )}
+          {mode === 'done' && (
+            <div className="lg__form" role="status">
+              <h1>Mot de passe enregistré</h1>
+              <p className="lg__muted">Vous êtes connecté.</p>
+              <button type="button" className="lg__btn" onClick={() => void navigate(afterLogin(next, permissions.size > 0), { replace: true })}>
+                Continuer
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </main>
   )

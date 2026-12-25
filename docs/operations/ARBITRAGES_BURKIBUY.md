@@ -69,6 +69,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B45 | Retour d'une vente payée en espèces au vendeur | Le vendeur rend lui-même l'argent au client ; la commission est annulée (réponse du 25/12/2026 à 16:36, ferme O15). Il reçoit la somme à rendre par notification | Non |
 | B46 | Fermeture d'une boutique | Après le dernier versement et le règlement de toute somme due ; phrase ajoutée à l'article 9 des conditions des vendeurs (même réponse, ferme O16) | Textes juridiques |
 | B47 | Ouverture du site client | Il reste sur `burkibuy.com/app` pour les essais, puis remplace le site WordPress quand Toussaint le demande (même réponse, précise B24) | Oui (avec accord) |
+| B48 | Forme du site client | Vraie place de marché : barre de recherche, menu des rayons, raccourcis, ventes flash, marques, boutiques, filtres. Vingt maquettes validées le 25/12/2026 à 17:48 | Non |
+| B49 | Rayons de départ | Les dix rayons des maquettes validées, créés par la migration ; noms, images, ordre et sous-rayons se changent dans la console | Oui |
 
 ### Points ouverts
 
@@ -141,8 +143,23 @@ test `83`) : un panier chez plusieurs vendeurs crée une commande par vendeur so
 - Une boutique ne se ferme pas avec de l'argent à recevoir ou une somme due (B46).
 - **BurkiBuy n'envoie pas l'argent automatiquement** : l'équipe fait le transfert avec son téléphone et note la référence.
 
-Reste : réponse du vendeur à un retour sous 48 h (B11), site Web client.
-Site Web client : treize maquettes « WEB-… » préparées le 25/12/2026, **à valider**.
+**Site Web client livré le 25/12/2026** (vingt maquettes « WEB-… » validées à 17:48, `20261225200000_site_clients.sql`, test `85`).
+- Même adresse et même projet que la console (`apps/admin_web/src/site`) : accueil `/`, console `/console`. Une seule connexion ;
+  chacun revient dans son dernier espace. Un client qui ouvre une adresse de la console est renvoyé à l'accueil.
+- Accueil, rayons, recherche avec filtres et compteurs, article, marques, boutiques, panier, commande avec ou sans compte, paiement
+  avec capture, suivi, retours, favoris, avis, points, adresses, aide.
+- Lecture par sept fonctions publiques `site_*` : elles ne rendent que ce qui est en vente dans une boutique ouverte. Prix, stock,
+  livraison et codes promo restent calculés par les mêmes fonctions que l'application.
+- Réglages « Site des clients » (Paramètres, Place de marché) : sections de l'accueil et leur ordre, bannières, durée des ventes
+  flash, prix du raccourci « Moins de », articles par page, lien vers l'application Android.
+- « Livré aujourd'hui » devient « Livré en 6 h » quand le délai dépasse minuit : pas de promesse impossible.
+- Mesuré avec 4 100 articles : accueil 0,28 s, recherche 0,17 s dans la base.
+- Construits dans le même style, sans maquette propre : sous-pages du compte, Suivre ma commande, Aide.
+- `noindex` reste posé tant que le site est en essai (B47).
+- Pas encore sur le site : ouvrir et gérer sa boutique, dépenser ses points (application Android), écran de gestion des marques.
+  La table `brands` existe ; sans marque, le site n'en parle pas.
+
+Reste : réponse du vendeur à un retour sous 48 h (B11), « Ma boutique » sur le Web, gestion des marques.
 
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 

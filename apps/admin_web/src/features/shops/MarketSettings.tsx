@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
-import { type Carrier, getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission } from './shopsApi'
+import { Icon } from '../../ui/Icon'
+import { type Carrier, getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission, SITE_SECTIONS } from './shopsApi'
 
 /** Paramètres › Place de marché (B21) : toutes les options des vendeurs, en un seul endroit. */
 export function MarketSettingsTab() {
@@ -43,6 +44,12 @@ export function MarketSettingsTab() {
   const set = (patch: Partial<MarketSettings>) => {
     setSaved(false)
     setDraft({ ...form, ...patch })
+  }
+  const move = (i: number, by: number) => {
+    const list = [...form.siteSections]
+    const [s] = list.splice(i, 1)
+    list.splice(i + by, 0, s!)
+    set({ siteSections: list })
   }
   const addWord = () => {
     const w = word.trim()
@@ -281,6 +288,47 @@ export function MarketSettingsTab() {
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="mm-tile">
+          <h2>Site des clients</h2>
+          <h3>Accueil, dans l’ordre</h3>
+          {form.siteSections.map((s, i) => (
+            <SettingRow key={s.id} label={SITE_SECTIONS[s.id]}>
+              <span className="v3-row">
+                <button type="button" className="v3-iconbtn" disabled={i === 0} onClick={() => move(i, -1)}>
+                  <Icon name="up" label={`Monter ${SITE_SECTIONS[s.id]}`} />
+                </button>
+                <button type="button" className="v3-iconbtn" disabled={i === form.siteSections.length - 1} onClick={() => move(i, 1)}>
+                  <Icon name="down" label={`Descendre ${SITE_SECTIONS[s.id]}`} />
+                </button>
+                <Toggle
+                  label={`Afficher ${SITE_SECTIONS[s.id]}`}
+                  checked={s.on}
+                  onChange={(on) => set({ siteSections: form.siteSections.map((x) => (x.id === s.id ? { ...x, on } : x)) })}
+                />
+              </span>
+            </SettingRow>
+          ))}
+          <h3>Contenu</h3>
+          <SettingRow label="Bannières dans le grand cadre" hint="Les suivantes passent en petites bannières">
+            <UnitInput label="Bannières dans le grand cadre" value={form.siteHero} onChange={(v) => set({ siteHero: v })} />
+          </SettingRow>
+          <SettingRow label="Vente flash" hint="Une promotion qui finit dans ce délai, ou avant">
+            <UnitInput label="Vente flash" unit="jours" value={form.siteFlashDays} onChange={(v) => set({ siteFlashDays: v })} />
+          </SettingRow>
+          <SettingRow label="Raccourci « Moins de »">
+            <UnitInput label="Raccourci « Moins de »" unit="F" value={form.siteBudget} onChange={(v) => set({ siteBudget: v })} />
+          </SettingRow>
+          <SettingRow label="Rayons détaillés" hint="Ceux qui ont le plus d’articles">
+            <UnitInput label="Rayons détaillés" value={form.siteBlocks} onChange={(v) => set({ siteBlocks: v })} />
+          </SettingRow>
+          <SettingRow label="Articles par page">
+            <UnitInput label="Articles par page" value={form.sitePage} onChange={(v) => set({ sitePage: v })} />
+          </SettingRow>
+          <SettingRow label="Lien vers l’application Android" hint="À activer quand elle est sur Google Play">
+            <Toggle label="Lien vers l’application Android" checked={form.siteApp} onChange={(v) => set({ siteApp: v })} />
+          </SettingRow>
         </div>
 
         <div className="mm-tile">

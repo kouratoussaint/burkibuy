@@ -24,8 +24,8 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 -- 3. Ce qu'un visiteur sans compte (anon) peut appeler ou lire.
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['email_unsubscribe', 'log_search', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
-  'Visiteur : seules les fonctions publiques de la boutique (notes, avis, ventes, meilleures ventes) et le lien de désabonnement (jeton aléatoire, D96)');
+  array['email_unsubscribe', 'log_search', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'site_home', 'site_menu', 'site_product', 'site_products', 'site_search', 'site_shop', 'site_shops', 'trending_searches'],
+  'Visiteur : seules les fonctions publiques de la boutique (notes, avis, ventes, meilleures ventes, pages du site des clients) et le lien de désabonnement (jeton aléatoire, D96)');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('anon', p.oid, 'execute')),
@@ -35,7 +35,7 @@ select is((select array_agg(distinct schemaname || '.' || tablename order by sch
            from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]
              -- pg_cron (relance des vendeurs, V2) : ses règles d'origine ne montrent à chacun que ses propres tâches.
              and not (schemaname = 'cron' and qual ilike '%username = current_user%')),
-  array['public.app_settings', 'public.categories', 'public.home_banners', 'public.legal_documents', 'public.personalization_zones', 'public.product_3d_models',
+  array['public.app_settings', 'public.brands', 'public.categories', 'public.home_banners', 'public.legal_documents', 'public.personalization_zones', 'public.product_3d_models',
         'public.product_media', 'public.product_variants', 'public.products', 'public.shops', 'public.size_guides', 'public.techniques',
         'public.template_collections', 'public.template_versions', 'public.templates', 'public.zone_techniques',
         'storage.objects'],
@@ -52,8 +52,8 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
            where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('authenticated', p.oid, 'execute')
              and p.prosrc !~ '(has_permission|auth\.uid\(\)|is_staff|private\.(my_locked_shop|require_(shop|permission)|can_edit_product|can_manage_stock)\()'),
-  array['delivery_quote', 'email_unsubscribe', 'log_search', 'marketplace_info', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'trending_searches'],
-  'Fonctions sans contrôle : seulement des lectures publiques (frais de livraison, notes, avis, meilleures ventes, options de la place de marché) et le désabonnement par jeton');
+  array['delivery_quote', 'email_unsubscribe', 'log_search', 'marketplace_info', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'site_home', 'site_menu', 'site_product', 'site_products', 'site_search', 'site_shop', 'site_shops', 'trending_searches'],
+  'Fonctions sans contrôle : seulement des lectures publiques (frais de livraison, notes, avis, meilleures ventes, options de la place de marché, pages du site des clients) et le désabonnement par jeton');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname ~ '^(admin_|set_|record_|void_|transition_|seed_)'
              and has_function_privilege('anon', p.oid, 'execute')), 0,

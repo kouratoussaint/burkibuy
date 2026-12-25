@@ -211,10 +211,37 @@ export interface MarketSettings {
   debtWarn: string
   debtBlock: boolean
   debtReopen: boolean
+  /** Sections de l'accueil du site, dans l'ordre ; celles qui sont coupées restent listées. */
+  siteSections: { id: string; on: boolean }[]
+  siteHero: string
+  siteFlashDays: string
+  siteBudget: string
+  siteBlocks: string
+  sitePage: string
+  siteApp: boolean
   /** Taux général affiché ; vide tant qu'il n'est pas réglé. */
   rate: string
 }
 const n = (v: unknown, d: number) => String(typeof v === 'number' ? v : d)
+
+export const SITE_SECTIONS: Record<string, string> = {
+  shortcuts: 'Raccourcis ronds',
+  flash: 'Ventes flash',
+  categories: 'Tous les rayons',
+  brands: 'Les marques',
+  best: 'Meilleures ventes',
+  banners: 'Petites bannières',
+  blocks: 'Rayons détaillés',
+  shops: 'Boutiques à découvrir',
+  reco: 'Recommandé pour vous',
+  trending: 'Recherches populaires',
+}
+/** Ordre enregistré d'abord, puis les sections coupées. */
+export function orderSections(value: unknown): { id: string; on: boolean }[] {
+  const all = Object.keys(SITE_SECTIONS)
+  const on = Array.isArray(value) ? [...new Set(value.filter((x): x is string => all.includes(x as string)))] : all
+  return [...on.map((id) => ({ id, on: true })), ...all.filter((x) => !on.includes(x)).map((id) => ({ id, on: false }))]
+}
 
 export async function getMarketSettings(): Promise<MarketSettings> {
   const v = await rpc('admin_get_settings', undefined, z.record(z.string(), z.unknown()))
@@ -252,6 +279,13 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     debtWarn: n(v['payouts.debt_warn_percent'], 80),
     debtBlock: v['payouts.debt_block'] !== false,
     debtReopen: v['payouts.debt_reopen'] !== false,
+    siteSections: orderSections(v['site.sections']),
+    siteHero: n(v['site.hero_banners'], 3),
+    siteFlashDays: n(v['site.flash_days'], 7),
+    siteBudget: n(v['site.budget_price'], 5000),
+    siteBlocks: n(v['site.rayon_blocks'], 3),
+    sitePage: n(v['site.page_size'], 20),
+    siteApp: v['site.android_app'] === true,
     rate: typeof rate === 'number' ? String(rate).replace('.', ',') : '',
   }
 }
@@ -276,6 +310,13 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.return_days_max': int('Délai de retour le plus long', s.returnDaysMax, 1, 365),
       'marketplace.reports_daily_max': int('Signalements par jour', s.reportsDailyMax, 1, 100),
       'marketplace.document_minutes': int('Lecture d’une pièce', s.documentMinutes, 1, 60),
+      'site.sections': s.siteSections.filter((x) => x.on).map((x) => x.id),
+      'site.hero_banners': int('Bannières dans le grand cadre', s.siteHero, 1, 10),
+      'site.flash_days': int('Vente flash', s.siteFlashDays, 1, 60),
+      'site.budget_price': int('Raccourci « Moins de »', s.siteBudget, 100, 1000000),
+      'site.rayon_blocks': int('Rayons détaillés', s.siteBlocks, 0, 10),
+      'site.page_size': int('Articles par page', s.sitePage, 6, 60),
+      'site.android_app': s.siteApp,
       'marketplace.max_products': int('Articles par boutique', s.maxProducts, 0, 100000),
       'marketplace.max_photos': int('Photos par article', s.maxPhotos, 1, 50),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
