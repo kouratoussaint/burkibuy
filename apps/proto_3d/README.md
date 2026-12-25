@@ -1,6 +1,6 @@
 # BurkiBuy — prototype 3D (jalon 5, lot 5.1)
 
-Outil de **mesure interne**, séparé de l'application BurkiBuy Il compare les candidats moteur 3D
+Outil de **mesure interne**, séparé de l'application BurkiBuy. Il compare les candidats moteur 3D
 de l'ADR-004 dans les mêmes conditions (protocole §6.6) :
 
 - **model_viewer_plus** : composant web `<model-viewer>` dans une WebView Android ;

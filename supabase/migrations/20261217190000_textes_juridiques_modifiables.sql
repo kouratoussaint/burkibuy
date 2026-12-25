@@ -55,7 +55,7 @@ grant select on public.legal_drafts to authenticated;
 
 -- Textes de départ : docs/legal/*.md (version du fichier).
 insert into public.legal_documents (id, title, body, version, requires_acceptance) values
-  ('cgu', 'Conditions générales d''utilisation et de vente', $legal$Bienvenue sur BurkiBuy Ces conditions encadrent l'utilisation de l'application et de la boutique BurkiBuy, ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
+  ('cgu', 'Conditions générales d''utilisation et de vente', $legal$Bienvenue sur BurkiBuy. Ces conditions encadrent l'utilisation de l'application et de la boutique BurkiBuy, ainsi que les commandes que vous y passez. En créant un compte ou en passant commande, vous les acceptez. Lisez-les attentivement.
 
 ## 1. Qui sommes-nous
 
