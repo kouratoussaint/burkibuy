@@ -166,6 +166,18 @@ const router = createBrowserRouter(
 const root = document.getElementById('root')
 if (!root) throw new Error('Élément #root introuvable')
 
+// Onglet resté ouvert pendant une mise à jour : les anciennes pages n'existent plus, on recharge (une fois par minute au plus).
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('bb.recharge') ?? 0) < 60000) return
+    sessionStorage.setItem('bb.recharge', String(Date.now()))
+  } catch {
+    return
+  }
+  event.preventDefault()
+  window.location.reload()
+})
+
 createRoot(root).render(
   <StrictMode>
     {isConfigured ? (
