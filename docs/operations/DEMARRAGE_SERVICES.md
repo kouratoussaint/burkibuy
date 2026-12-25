@@ -44,7 +44,7 @@ l'application sur Google Play.
 | Secret ou variable | Valeur |
 | --- | --- |
 | `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD` (secrets) | accès FTP de l'hébergement |
-| `FTP_TARGET_DIR` (secret) | dossier de destination, avec la barre finale, ex. `/public_html/app/`. Jamais la racine du site WordPress (le déploiement le refuse) |
+| `FTP_TARGET_DIR` (secret) | dossier `app`, vu depuis le dossier d’arrivée du compte FTP : `/` si le compte ouvre directement sur `app`, sinon par ex. `/public_html/app/`. Le déploiement refuse un dossier qui contient WordPress |
 | `ADMIN_WEB_URL` (variable, facultative) | adresse publique, `https://burkibuy.com/app/` par défaut |
 | `ADMIN_WEB_BASE_PATH` (variable, facultative) | chemin, `/app/` par défaut |
 

@@ -1,6 +1,6 @@
 # BurkiBuy
 
-**Les boutiques du Burkina, au même endroit.**
+**Achetez et vendez en toute sérénité.**
 
 Place de marché à plusieurs vendeurs pour le Burkina Faso (montants en FCFA), dérivée de BurkiBuy (en cours : B0, renommage) :
 

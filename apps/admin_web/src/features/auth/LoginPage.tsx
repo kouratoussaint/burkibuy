@@ -14,7 +14,7 @@ function recoveryRedirect(): string {
 }
 
 /**
- * Connexion à la console (maquette W3-Connexion) : mêmes comptes que l'application, permissions vérifiées par le
+ * Page publique de connexion (B23) : aucun texte sur la console. mêmes comptes que l'application, permissions vérifiées par le
  * serveur. « Mot de passe oublié ? » envoie le lien Supabase ; au retour, la page demande le nouveau mot de passe.
  */
 export function LoginPage() {
@@ -151,37 +151,13 @@ export function LoginPage() {
         <span className="v3-login__logo">
           <img src={logoUrl} alt="BurkiBuy" height={56} />
         </span>
-        <div>
-          <p className="v3-login__claim">
-            Les boutiques du Burkina,
-            <br />
-            au même endroit.
-          </p>
-          <p className="v3-login__lead">
-            Console de la boutique : commandes, paiements, livraisons, articles et équipe, au même endroit que sur
-            l’application Android.
-          </p>
-        </div>
-        <ul className="v3-login__tags">
-          <li>
-            <Icon name="box" />
-            Commandes en direct
-          </li>
-          <li>
-            <Icon name="wallet" />
-            Captures à vérifier
-          </li>
-          <li>
-            <Icon name="truck" />
-            Livraisons
-          </li>
-        </ul>
+        <p className="v3-login__claim">Achetez et vendez en toute sérénité.</p>
+        <p className="v3-login__foot">Un seul compte pour acheter et vendre.</p>
       </div>
       <div className="v3-login__panel">
         {mode === 'login' && (
           <form className="v3-login__form" onSubmit={(e) => void onLogin(e)} noValidate>
             <h1>Connexion</h1>
-            <p className="mm-muted">Réservée à l’équipe BurkiBuy.</p>
             {emailField}
             {passwordField(
               'Mot de passe',
@@ -203,7 +179,7 @@ export function LoginPage() {
             </button>
             <p className="v3-login__note">
               <Icon name="shield" />
-              Connexion chiffrée. Chaque membre voit seulement ce que son rôle permet.
+              Connexion chiffrée.
             </p>
           </form>
         )}
@@ -253,7 +229,7 @@ export function LoginPage() {
               className="v3-btn v3-btn--primary v3-btn--block"
               onClick={() => void navigate('/', { replace: true })}
             >
-              Ouvrir la console
+              Continuer
             </button>
           </div>
         )}

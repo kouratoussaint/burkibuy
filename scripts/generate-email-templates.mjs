@@ -103,7 +103,7 @@ function layout({ preheader, badgeHtml = '', title, body }) {
         </tr>
         <tr>
           <td align="center" style="padding:24px 16px 0;font-family:${fontBody};font-size:12px;line-height:18px;color:${c.muted};">
-            <p style="margin:0 0 6px;font-family:${fontHead};font-size:13px;font-weight:600;color:${c.ink};">Les boutiques du Burkina, au même endroit.</p>
+            <p style="margin:0 0 6px;font-family:${fontHead};font-size:13px;font-weight:600;color:${c.ink};">Achetez et vendez en toute sérénité.</p>
             <p style="margin:0 0 6px;">Vous recevez cet e-mail car l'adresse {{ .Email }} est liée à un compte BurkiBuy.</p>
             <p style="margin:0;">Cet e-mail est envoyé automatiquement, merci de ne pas y répondre.</p>
           </td>
