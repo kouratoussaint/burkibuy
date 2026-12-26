@@ -65,6 +65,7 @@ class _FormState extends ConsumerState<_Form> {
   String _savedRate = '';
   late final List<String> _words = [...widget.initial.words];
   final _word = TextEditingController();
+  late final _invitation = TextEditingController(text: widget.initial.invitation);
   bool _busy = false;
   String? _error;
 
@@ -83,6 +84,7 @@ class _FormState extends ConsumerState<_Form> {
     }
     _rate.dispose();
     _word.dispose();
+    _invitation.dispose();
     super.dispose();
   }
 
@@ -107,6 +109,7 @@ class _FormState extends ConsumerState<_Form> {
     // Un mot tapé mais pas encore ajouté compte aussi.
     if (_word.text.trim().isNotEmpty) _addWord();
     values[MarketSettings.blockedWords] = _words;
+    values[MarketSettings.invitationMessage] = _invitation.text.trim();
     setState(() {
       _busy = true;
       _error = null;
@@ -313,7 +316,22 @@ class _FormState extends ConsumerState<_Form> {
           MmTile(
             title: 'Équipe',
             icon: Icons.people_outline,
-            children: [_number('team.invitation_days', 'Durée d’une invitation', unit: 'jours')],
+            children: [
+              _number('team.invitation_days', 'Durée d’une invitation', unit: 'jours'),
+              const MmSettingDivider(),
+              const Text('Message à la personne invitée', style: TextStyle(fontWeight: FontWeight.w600)),
+              TextField(
+                key: const ValueKey('team.invitation_message'),
+                controller: _invitation,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 500,
+                decoration: const InputDecoration(hintText: 'Vide : le texte de départ'),
+              ),
+              const MmSettingNote(
+                '{{roles}}, {{email}} et {{date}} sont remplacés par ses rôles, son adresse et la date limite.',
+              ),
+            ],
           ),
         ],
       ),

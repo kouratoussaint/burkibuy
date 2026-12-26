@@ -6,6 +6,7 @@ import 'package:burkibuy/design_system/theme.dart';
 import 'package:burkibuy/features/admin/data/admin_users_repository.dart';
 import 'package:burkibuy/features/admin/domain/admin_modules.dart';
 import 'package:burkibuy/features/admin/presentation/admin_users_page.dart';
+import 'package:burkibuy/features/admin/presentation/team_invite_pages.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MockRepo extends Mock implements AdminUsersRepository {}
@@ -134,6 +135,7 @@ void main() {
     setUp(() {
       repo = _MockRepo();
       when(() => repo.listRoles()).thenAnswer((_) async => [const AdminRole(code: 'caissier', name: 'Caissier')]);
+      when(repo.invitations).thenAnswer((_) async => const []);
       when(() => repo.teamOverview())
           .thenAnswer((_) async => (roles: {'caissier': 2}, staff: 3, clients: 214, guests: 4, suspended: 1));
     });
@@ -160,7 +162,7 @@ void main() {
       ).thenAnswer((_) async => [AdminUser.fromJson(_row(status: 'suspended', total: 1))]);
       await pump(tester);
       expect(find.text('Zongo Awa'), findsOneWidget);
-      expect(find.descendant(of: find.byType(RolePill), matching: find.text('Caissier')), findsOneWidget);
+      expect(find.text('Caissier'), findsOneWidget);
       expect(find.text('Suspendu'), findsOneWidget);
       expect(find.text('Charger plus'), findsNothing);
       expect(find.text('Équipe 3'), findsOneWidget);
@@ -206,7 +208,7 @@ void main() {
         ),
       ).thenAnswer((_) async => []);
       await pump(tester);
-      expect(find.text('Aucun utilisateur ne correspond.'), findsOneWidget);
+      expect(find.text('Aucune personne ne correspond.'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'a');
       await tester.enterText(find.byType(TextField), 'aw');
       await tester.enterText(find.byType(TextField), 'awa');

@@ -367,6 +367,20 @@ export function MarketSettingsTab() {
           <SettingRow label="Durée d’une invitation dans l’équipe">
             <UnitInput label="Durée d’une invitation dans l’équipe" unit="jours" value={form.invitationDays} onChange={(v) => set({ invitationDays: v })} />
           </SettingRow>
+          <label className="mm-field">
+            <span>Message à la personne invitée</span>
+            <textarea
+              className="mm-input"
+              rows={4}
+              maxLength={500}
+              value={form.invitationMessage}
+              placeholder="Vide : le texte de départ"
+              onChange={(e) => set({ invitationMessage: e.target.value })}
+            />
+            <small className="mm-muted">
+              {'{{roles}}, {{email}} et {{date}} sont remplacés par ses rôles, son adresse et la date limite.'}
+            </small>
+          </label>
         </div>
       </div>
       <div>

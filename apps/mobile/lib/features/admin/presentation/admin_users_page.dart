@@ -1,22 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../../core/format/date_time.dart';
+import '../../../design_system/components/mm_tile.dart';
+import '../../shops/admin/market_widgets.dart' show MarketCard;
 import '../data/admin_users_repository.dart';
+import 'team_invite_pages.dart';
 import '../../../design_system/components/mm_v2.dart';
-import '../../customers/presentation/admin_customer_page.dart' show relativeDay;
 import '../../orders/presentation/admin/console_v3_widgets.dart' show initialsOf;
 
-final adminUsersRepositoryProvider = Provider<AdminUsersRepository>(
-  (ref) => AdminUsersRepository(ref.watch(supabaseClientProvider)),
-);
-
-/// « Équipe et rôles » sur Android (planche 05, ADM-12 ; maquette ADM4-Equipe) : compteurs par rôle, recherche,
+/// « Équipe et rôles » (maquette V5-A-Equipe validée le 26/12/2026) : invitations en attente, membres, clients,
 /// rôles cumulables, suspension. Mêmes RPC et mêmes contrôles que l'admin Web.
 class AdminUsersPage extends ConsumerStatefulWidget {
   const AdminUsersPage({super.key});
@@ -24,15 +24,6 @@ class AdminUsersPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<AdminUsersPage> createState() => _AdminUsersPageState();
 }
-
-/// Couleur et icône de chaque rôle (mêmes repères que la maquette des rôles).
-const roleLooks = <String, (Color, Color, IconData)>{
-  'super_admin': (MmColors.iconTint, MmColors.ink, Icons.shield_outlined),
-  'manager': (Color(0xFFFFF7ED), Color(0xFFC2410C), Icons.storefront_outlined),
-  'vendeur': (Color(0xFFE8F0FE), Color(0xFF1D4ED8), Icons.inventory_2_outlined),
-  'caissier': (Color(0xFFE7F8F1), Color(0xFF047857), Icons.account_balance_wallet_outlined),
-  'livraison': (Color(0xFFF3E8FF), Color(0xFF7E22CE), Icons.local_shipping_outlined),
-};
 
 enum _UsersFilter {
   staff('Équipe'),
@@ -82,6 +73,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
 
   Future<void> _reload() async {
     _page = 0;
+    ref.invalidate(teamInvitationsProvider);
     unawaited(_loadOverview());
     await _load(append: false);
   }
@@ -123,78 +115,98 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
   String _roleName(String code) => _roles.where((r) => r.code == code).firstOrNull?.name ?? code;
 
   Future<void> _edit(AdminUser user) async {
-    final changed = await showModalBottomSheet<bool>(
+    // true : enregistré ; une adresse : inviter cette personne.
+    final changed = await showModalBottomSheet<Object>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => _EditUserSheet(user: user, roles: _roles, repo: _repo),
     );
-    if (changed ?? false) {
+    if (!mounted) return;
+    if (changed is String) return _openInvite(changed);
+    if (changed == true) {
       ref.invalidate(myPermissionsProvider);
       await _reload();
     }
+  }
+
+  Future<void> _openInvite([String? email]) async {
+    await context.push(TeamInvitePage.route, extra: email);
+    if (mounted) await _reload();
+  }
+
+  List<Widget> _invitations() {
+    final q = _search.text.trim().toLowerCase();
+    final list = [
+      for (final i in ref.watch(teamInvitationsProvider).value ?? const <SentInvitation>[])
+        if (i.email.contains(q)) i,
+    ];
+    if (list.isEmpty) return const [];
+    return [
+      const _Heading('En attente de réponse'),
+      for (final i in list)
+        MarketCard(
+          key: ValueKey('invitation-${i.id}'),
+          leading: CircleAvatar(
+            radius: 22,
+            backgroundColor: i.expired ? MmColors.surfaceMuted : const Color(0xFFFEF3C7),
+            child: Icon(Icons.mail_outline, size: 20, color: i.expired ? MmColors.inkMuted : const Color(0xFF92400E)),
+          ),
+          onTap: () async {
+            await context.push(TeamInvitationPage.routeFor(i.id));
+            if (mounted) await _reload();
+          },
+          child: _PersonText(
+            name: i.email,
+            detail: i.roles.map(_roleName).join(', '),
+            pill: i.expired
+                ? const MmStatusPill(label: 'Expirée', kind: MmPillKind.mute)
+                : const MmStatusPill(label: 'Invitation envoyée', kind: MmPillKind.warn),
+            note: i.expired ? 'Envoyée le ${mmDate(i.createdAt)}' : 'Valable jusqu’au ${mmDate(i.expiresAt)}',
+          ),
+        ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final o = _overview;
+    final staff = _filter == _UsersFilter.staff;
+    final invitations = staff ? _invitations() : const <Widget>[];
     return Scaffold(
+      backgroundColor: MmColors.surfaceMuted,
+      bottomNavigationBar: MmActionBar(
+        children: [
+          MmButton(
+            key: const ValueKey('team-invite'),
+            label: 'Inviter une personne',
+            icon: Icons.add,
+            onPressed: _openInvite,
+          ),
+        ],
+      ),
       appBar: AppBar(title: Text('Équipe et rôles', style: text.titleLarge)),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: _reload,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            if (o != null && _roles.isNotEmpty)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final r in _roles)
-                      Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(12)),
-                        child: Row(
-                          children: [
-                            _RoleBubble(code: r.code),
-                            const SizedBox(width: 8),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${o.roles[r.code] ?? 0}',
-                                  style: const TextStyle(
-                                    fontFamily: MmFonts.heading,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                Text(r.name, style: const TextStyle(fontSize: 11, color: MmColors.inkMuted)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 10),
             TextField(
               controller: _search,
               onChanged: _onSearchChanged,
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
-                hintText: 'Rechercher un utilisateur…',
+                hintText: 'Rechercher une personne',
                 prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
                 isDense: true,
               ),
             ),
             const SizedBox(height: 10),
             Wrap(
-              spacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final f in _UsersFilter.values)
                   ChoiceChip(
@@ -217,53 +229,32 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
               MmBanner(kind: MmBannerKind.error, message: _error!),
               const SizedBox(height: MmSpace.s3),
             ],
-            if (!_loading && _users.isEmpty && _error == null)
-              const MmEmptyState(icon: Icons.people_outline, title: 'Aucun utilisateur ne correspond.'),
-            if (_users.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
-                child: Column(
-                  children: [
-                    for (final (i, u) in _users.indexed)
-                      _UserTile(user: u, roleName: _roleName, first: i == 0, onTap: () => _edit(u)),
-                  ],
+            for (final w in invitations) ...[w, const SizedBox(height: 10)],
+            if (!_loading && _users.isEmpty && invitations.isEmpty && _error == null)
+              const MmEmptyState(icon: Icons.people_outline, title: 'Aucune personne ne correspond.'),
+            if (staff && _users.isNotEmpty) ...[const _Heading('Membres'), const SizedBox(height: 10)],
+            for (final u in _users) ...[
+              MarketCard(
+                key: ValueKey('user-${u.id}'),
+                leading: CircleAvatar(
+                  radius: 22,
+                  backgroundColor: MmColors.iconTint,
+                  child: Text(
+                    initialsOf(u.displayName),
+                    style: const TextStyle(color: MmColors.primary, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                onTap: () => _edit(u),
+                child: _PersonText(
+                  name: u.displayName,
+                  detail: u.roles.isNotEmpty ? u.roles.map(_roleName).join(', ') : (u.whatsapp ?? u.email),
+                  pill: MmStatusPill(
+                    label: u.active ? 'Actif' : 'Suspendu',
+                    kind: u.active ? MmPillKind.ok : MmPillKind.bad,
+                  ),
                 ),
               ),
-            if (_filter == _UsersFilter.staff && !_loading) ...[
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
-                child: const Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: Color(0xFFE8F0FE),
-                      child: Icon(Icons.person_add_alt, size: 18, color: Color(0xFF1D4ED8)),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Ajouter un membre\n',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            TextSpan(
-                              text:
-                                  'Invitez-la depuis la console Web, page « Équipe et rôles ». Elle accepte dans '
-                                  'l’application, avec un compte à cette adresse.',
-                              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
             if (_loading)
               const Padding(
@@ -288,123 +279,44 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
   }
 }
 
-class _RoleBubble extends StatelessWidget {
-  const _RoleBubble({required this.code});
+class _Heading extends StatelessWidget {
+  const _Heading(this.label);
 
-  static const size = 30.0;
-  final String code;
+  final String label;
 
   @override
-  Widget build(BuildContext context) {
-    final (bg, fg, icon) = roleLooks[code] ?? (MmColors.background, MmColors.ink, Icons.badge_outlined);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
-      child: Icon(icon, size: size * .55, color: fg),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        label,
+        style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 15),
+      ),
+    ),
+  );
 }
 
-class RolePill extends StatelessWidget {
-  const RolePill({super.key, required this.code, required this.name});
+/// Nom ou adresse, rôles, état et précision d'une ligne.
+class _PersonText extends StatelessWidget {
+  const _PersonText({required this.name, required this.pill, this.detail, this.note});
 
-  final String code;
   final String name;
+  final String? detail;
+  final Widget pill;
+  final String? note;
 
   @override
-  Widget build(BuildContext context) {
-    final (bg, fg, icon) = roleLooks[code] ?? (MmColors.background, MmColors.ink, Icons.badge_outlined);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: fg),
-          const SizedBox(width: 4),
-          Text(
-            name,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UserTile extends StatelessWidget {
-  const _UserTile({required this.user, required this.roleName, required this.onTap, this.first = false});
-
-  final AdminUser user;
-  final String Function(String) roleName;
-  final VoidCallback onTap;
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = user.roles.isEmpty ? null : roleLooks[user.roles.first];
-    final seen = user.lastSignInAt;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          border: first ? null : const Border(top: BorderSide(color: MmColors.background)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: look?.$1 ?? MmColors.background,
-              child: Text(
-                initialsOf(user.displayName),
-                style: TextStyle(color: look?.$2 ?? MmColors.ink, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          user.displayName,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                        ),
-                      ),
-                      MmStatusPill(
-                        label: user.active ? 'Actif' : 'Suspendu',
-                        kind: user.active ? MmPillKind.ok : MmPillKind.bad,
-                      ),
-                    ],
-                  ),
-                  Text(
-                    [?(user.whatsapp ?? user.email), if (seen != null) 'vu ${relativeDay(seen)}'].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: user.roles.isEmpty
-                        ? [MmStatusPill(label: user.isGuest ? 'Invité' : 'Client', kind: MmPillKind.mute)]
-                        : [for (final r in user.roles) RolePill(code: r, name: roleName(r))],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 3,
+    children: [
+      Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+      if (detail != null) Text(detail!, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+      pill,
+      if (note != null) Text(note!, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
+    ],
+  );
 }
 
 /// Feuille de modification : rôles cumulables, suspension / réactivation.
@@ -457,9 +369,13 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
             if (widget.user.email != null) Text(widget.user.email!, style: text.bodySmall),
             const SizedBox(height: MmSpace.s4),
             if (!_member)
-              const MmBanner(
-                kind: MmBannerKind.info,
-                message: 'Pour lui donner un rôle, envoyez-lui une invitation depuis la console Web.',
+              MmButton(
+                key: const ValueKey('user-invite'),
+                label: 'Inviter dans l’équipe',
+                icon: Icons.add,
+                onPressed: _saving || widget.user.email == null || !widget.user.active
+                    ? null
+                    : () => Navigator.of(context).pop(widget.user.email),
               )
             else
               Text('Rôles (cumulables)', style: text.titleMedium),
