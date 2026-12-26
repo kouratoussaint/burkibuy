@@ -1,8 +1,10 @@
 // Activation des notifications push (lot 10.2), lancée par le workflow « deploy » après les migrations.
-// 1. Si le secret GitHub FIREBASE_SERVICE_ACCOUNT est présent : contrôle du JSON (projet « burkibuy »), puis copie
+// 1. Si le secret GitHub FIREBASE_SERVICE_ACCOUNT est présent : contrôle du JSON (même projet que l'application), puis copie
 //    dans les secrets des fonctions Supabase. Le contenu n'est jamais affiché.
 // 2. Extension pg_net, adresse de la fonction push-sender (push.sender_url), canal « push » activé.
 // Sans le secret, rien n'est changé : les notifications restent visibles dans l'application.
+import { readConfig } from './firebase-app.mjs'
+
 const ref = process.env.SUPABASE_PROJECT_REF
 const token = process.env.SUPABASE_ACCESS_TOKEN
 const raw = (process.env.FIREBASE_SERVICE_ACCOUNT ?? '').trim()
@@ -22,8 +24,10 @@ try {
 if (sa.type !== 'service_account' || !sa.client_email || !sa.private_key) {
   throw new Error('FIREBASE_SERVICE_ACCOUNT ne ressemble pas à une clé de compte de service Firebase.')
 }
-if (sa.project_id !== 'burkibuy') {
-  throw new Error(`Clé du projet « ${sa.project_id} » : il faut celle du projet Firebase « burkibuy ».`)
+// L'application et l'envoi doivent appartenir au même projet Firebase, sinon chaque envoi serait refusé.
+const app = (process.env.GOOGLE_SERVICES_JSON ?? '').trim()
+if (app && readConfig(app).projectId !== sa.project_id) {
+  throw new Error('Les deux secrets viennent de deux projets Firebase différents : reprenez-les dans le même projet.')
 }
 
 const api = (path, body) =>

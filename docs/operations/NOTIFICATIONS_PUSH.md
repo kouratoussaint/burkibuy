@@ -12,16 +12,13 @@
 
 ## Activation (une fois)
 
-À faire par la boutique (deux gestes) :
-
-1. **Clé du compte de service** : console Firebase → projet `burkibuy` → ⚙ Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée ». Le fichier JSON téléchargé est secret : jamais dans le dépôt, l'application, une discussion ou un e-mail.
-2. **Secret GitHub** : dépôt `kouratoussaint/burkibuy` → Settings → Environments → `staging` → Add environment secret, nom `FIREBASE_SERVICE_ACCOUNT`, valeur : tout le contenu du fichier JSON. Même chose plus tard dans l'environnement `production`.
+Voir DEMARRAGE_SERVICES.md, partie 4 : deux fichiers Firebase à coller dans deux secrets GitHub (`GOOGLE_SERVICES_JSON` et `FIREBASE_SERVICE_ACCOUNT`).
 
 Fait automatiquement à chaque déploiement (`.github/workflows/deploy.yml`, `scripts/deploy/push-setup.mjs`) :
 
 - déploiement de la fonction `push-sender` (sans contrôle de jeton : elle ne fait que vider la file) ;
-- si le secret est présent : contrôle du JSON (projet `burkibuy`), copie dans les secrets des fonctions Supabase, extension `pg_net`, réglage `push.sender_url`, canal « push » activé.
+- si le secret est présent : contrôle du JSON (même projet que l'application), copie dans les secrets des fonctions Supabase, extension `pg_net`, réglage `push.sender_url`, canal « push » activé.
 
-Recommandé ensuite : restreindre la clé de l'application (console Google Cloud → projet `burkibuy` → API et services → Identifiants → clé Android → « Applications Android », package `com.fasosoft.burkibuy` et empreinte SHA-1 de la clé de signature).
+Recommandé ensuite : restreindre la clé de l'application (console Google Cloud → projet BurkiBuy → API et services → Identifiants → clé Android → « Applications Android », package `com.fasosoft.burkibuy` et empreinte SHA-1 de la clé de signature).
 
 Tant que le secret manque, la fonction répond `configured: false` et les notifications restent visibles dans l'application.

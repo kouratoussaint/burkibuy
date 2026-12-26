@@ -91,6 +91,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B67 | Taille de l'APK | Téléphones ARM 32 et 64 bits seulement : pas d'émulateur PC | Non |
 | B68 | Inviter l'équipe depuis l'application | Liste des invitations, inviter, prévenir par WhatsApp ou copie, renvoyer, annuler (maquettes V5-A-Equipe, Inviter, Prevenir et Invitation validées le 26/12/2026 à 10:31). La personne accepte dans Compte. On ne donne que les rôles dont on a tous les droits | Durée et message : Place de marché, Équipe |
 | B69 | APK plus léger | Moteurs compressés dans l'APK et symboles de débogage gardés à part (demande du client, 26/12/2026 à 22:24). Mêmes téléphones, même lien | Non |
+| B70 | Notifications sur le téléphone | Firebase, configuré par deux secrets GitHub (`GOOGLE_SERVICES_JSON`, `FIREBASE_SERVICE_ACCOUNT`), rien dans le dépôt. Icône sac, vert BurkiBuy, catégorie Android « Commandes et messages » avec son. Prêt le 26/12/2026, actif dès que les secrets sont saisis | Par canal et par type, console ; par personne, préférences |
 
 ### Points ouverts
 
