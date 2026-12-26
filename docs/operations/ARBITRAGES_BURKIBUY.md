@@ -225,6 +225,12 @@ Conditions d'utilisation, version 2026-12-26 : « si votre retour est accepté, 
 (B58, phrase approuvée le 26/12/2026 à 01:48). La ligne sur l'article défectueux disait l'inverse : « frais de retour » y est retiré,
 le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste (O11).
 
+**E-mails restés en attente, corrigé le 26/12/2026** (migration 20261226400000, test 91).
+
+- La base cherchait `http_post` de pg_net dans `extensions` au lieu de `net` : aucun réveil, erreur ignorée. Même effet
+  attendu sur les notifications push, corrigé pour les deux.
+- `admin-mailer` et `push-sender` échouaient (500) après chaque envoi, sur la réponse vide des fonctions « done ».
+
 **Invitations de l'équipe dans l'application le 26/12/2026** (B68, migration 20261226300000).
 
 - Compteurs par rôle retirés du haut de « Équipe et rôles », comme sur la maquette ; chaque ligne montre les rôles de la personne.

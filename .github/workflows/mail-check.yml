@@ -1,0 +1,29 @@
+name: mail-check
+
+# État de l'envoi des e-mails : nombres et codes seulement (lancement manuel).
+on:
+  workflow_dispatch:
+    inputs:
+      relance:
+        description: Réveiller aussi l'expéditeur
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: État des e-mails
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/ops/mail-check.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          RELANCE: ${{ inputs.relance && '1' || '' }}
