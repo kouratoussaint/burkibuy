@@ -18,6 +18,9 @@ String mmAmount(num amount) {
   return b.toString();
 }
 
+/// Texte agrandi dans les réglages du téléphone : les écrans serrés passent alors sur plusieurs lignes.
+bool mmBigText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 11.5;
+
 /// Hauteur d'une ligne de texte de [size] px, à la taille de texte du téléphone.
 double mmLineHeight(BuildContext context, double size, {double height = 1.3}) =>
     MediaQuery.textScalerOf(context).scale(size) * height;
@@ -37,7 +40,7 @@ enum MmPriceSize {
   final double currency;
 }
 
-/// Prix v2 : « 4 000 FCFA » (montant en gras, devise plus petite) ; dessous, l'ancien prix barré et la remise
+/// Prix v2 : « 4 000 F » (montant en gras, devise plus petite) ; dessous, l'ancien prix barré et la remise
 /// ([discount], « −1 000 F » ou « −20 % » selon le réglage de la boutique ; rien si null).
 /// La seconde ligne est réservée même sans promotion, pour aligner les cartes. Le montant réduit sa taille plutôt
 /// que d'être coupé.
@@ -83,7 +86,7 @@ class MmPrice extends StatelessWidget {
   Widget build(BuildContext context) {
     final promoColor = onPromo ? MmColors.discount : MmColors.ink;
     final color = short || size == MmPriceSize.hero ? promoColor : MmColors.ink;
-    final unit = short ? 'F' : 'FCFA';
+    const unit = 'F';
     final main = SizedBox(
       height: mmLineHeight(context, size.amount, height: 1.2),
       child: FittedBox(
@@ -109,7 +112,7 @@ class MmPrice extends StatelessWidget {
                 ),
               ),
               TextSpan(
-                text: short ? '\u00A0F' : '\u00A0FCFA',
+                text: '\u00A0F',
                 style: TextStyle(
                   fontSize: short ? size.amount : size.currency,
                   fontWeight: FontWeight.w700,
@@ -170,7 +173,7 @@ class MmPrice extends StatelessWidget {
 
 /// Pastille orange de remise (« −1 000 F » ou « −20 % »), texte #111827 sur orange (D2).
 class MmDiscountChip extends StatelessWidget {
-  const MmDiscountChip({super.key, required this.label, this.large = false, this.color = MmColors.primary});
+  const MmDiscountChip({super.key, required this.label, this.large = false, this.color = MmColors.discount});
 
   final Color color;
 
@@ -399,7 +402,6 @@ class MmEmptyState extends StatelessWidget {
                 backgroundColor: MmColors.primary,
                 foregroundColor: MmColors.onPrimary,
                 minimumSize: const Size(0, 44),
-                shape: const StadiumBorder(),
               ),
               onPressed: onAction,
               child: Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -493,7 +495,8 @@ class MmBottomNav extends StatelessWidget {
       height: 64,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
-          fontSize: 11,
+          fontSize: MediaQuery.sizeOf(context).width < 350 ? 10 : 11,
+          letterSpacing: 0,
           fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
           color: states.contains(WidgetState.selected) ? MmColors.ink : MmColors.inkMuted,
         ),
@@ -504,7 +507,7 @@ class MmBottomNav extends StatelessWidget {
         border: Border(top: BorderSide(color: MmColors.border)),
       ),
       child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.05,
+        maxScaleFactor: 1,
         child: NavigationBar(
           selectedIndex: selectedIndex,
           onDestinationSelected: onSelected,
@@ -587,6 +590,11 @@ class MmListSkeleton extends StatelessWidget {
 /// Message d'erreur lisible : celui de l'application s'il en porte un, sinon [fallback].
 String mmErrorMessage(Object error, String fallback) {
   try {
+    // Réseau coupé : jamais le message technique ni l'adresse du serveur.
+    if (RegExp('SocketException|ClientException|HandshakeException|TimeoutException|Failed host lookup|Failed to fetch')
+        .hasMatch('$error')) {
+      return 'Connexion impossible. Vérifiez votre réseau et réessayez.';
+    }
     final m = (error as dynamic).message;
     if (m is String && m.isNotEmpty) return m;
   } catch (_) {}

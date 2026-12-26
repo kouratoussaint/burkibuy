@@ -86,7 +86,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         key: _form,
         child: AuthScaffold(
           title: 'Créer un compte',
-          subtitle: 'Commencez votre expérience créative avec BurkiBuy',
+          subtitle: 'Achetez et vendez en toute sérénité.',
           onBack: () => context.go(ref.read(isGuestProvider) ? Routes.home : Routes.signIn),
           children: [
             MmTextField(

@@ -167,7 +167,6 @@ class _StepMessageSheetState extends State<StepMessageSheet> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: MmColors.ink,
                       minimumSize: const Size.fromHeight(48),
-                      shape: const StadiumBorder(),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                     child: const Text('Annuler'),
@@ -181,7 +180,6 @@ class _StepMessageSheetState extends State<StepMessageSheet> {
                       backgroundColor: MmColors.primary,
                       foregroundColor: MmColors.onPrimary,
                       minimumSize: const Size.fromHeight(48),
-                      shape: const StadiumBorder(),
                     ),
                     onPressed: () => Navigator.of(context).pop(message),
                     icon: const Icon(Icons.check),
@@ -322,7 +320,6 @@ class OrderProofsCard extends ConsumerWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: MmColors.error,
                         minimumSize: const Size.fromHeight(46),
-                        shape: const StadiumBorder(),
                       ),
                       onPressed: () => rejectProof(context, ref, proofId: p.id, onDone: onChanged),
                       child: const Text('Refuser'),
@@ -336,7 +333,6 @@ class OrderProofsCard extends ConsumerWidget {
                         backgroundColor: MmColors.success,
                         foregroundColor: MmColors.onPrimary,
                         minimumSize: const Size.fromHeight(46),
-                        shape: const StadiumBorder(),
                       ),
                       onPressed: () => validateProof(
                         context,

@@ -253,6 +253,8 @@ class _FormState extends ConsumerState<_Form> {
                 'Coupé : elle peut seulement les retirer',
               ),
               const MmSettingDivider(),
+              _switch('marketplace.review_replies', 'Ils répondent aux avis', 'Coupé : seule l’équipe BurkiBuy répond'),
+              const MmSettingDivider(),
               _switch('marketplace.brand_proposals', 'Ils peuvent proposer une marque', 'Coupé : choix dans la liste'),
               const MmSettingDivider(),
               _switch('marketplace.brand_auto', 'Accepter les marques sans les vérifier'),

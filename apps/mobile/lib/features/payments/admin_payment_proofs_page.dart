@@ -95,12 +95,6 @@ class _AdminPaymentProofsPageState extends ConsumerState<AdminPaymentProofsPage>
                       key: ValueKey('proofs-filter-${code ?? 'all'}'),
                       label: Text(label(text, key)),
                       selected: _status == code,
-                      showCheckmark: false,
-                      selectedColor: MmColors.ink,
-                      labelStyle: TextStyle(
-                        color: _status == code ? Colors.white : MmColors.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
                       onSelected: (_) => setState(() => _status = code),
                     ),
                 ],
@@ -181,7 +175,7 @@ class _ProofCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '${mmAmount(p.amountFcfa)} FCFA',
+                      '${mmAmount(p.amountFcfa)} F',
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                     ),
                     MmStatusPill(label: pill, kind: kind),
@@ -209,7 +203,7 @@ class _ProofCard extends StatelessWidget {
                       '${p.reviewedBy == null ? '' : ' par ${p.reviewedBy}'}',
                   if (p.receiptNumber != null) 'reçu ${p.receiptNumber}',
                   if (p.validatedFcfa != null && p.validatedFcfa != p.amountFcfa)
-                    'montant constaté ${mmAmount(p.validatedFcfa!)} FCFA',
+                    'montant constaté ${mmAmount(p.validatedFcfa!)} F',
                 ].join(' · '),
                 key: ValueKey('proof-review-${p.id}'),
                 style: muted,
@@ -235,7 +229,6 @@ class _ProofCard extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: MmColors.error,
                         minimumSize: const Size.fromHeight(48),
-                        shape: const StadiumBorder(),
                       ),
                       onPressed: () => onReject(p),
                       child: const Text('Refuser'),
@@ -248,7 +241,6 @@ class _ProofCard extends StatelessWidget {
                         backgroundColor: MmColors.success,
                         foregroundColor: MmColors.onPrimary,
                         minimumSize: const Size.fromHeight(48),
-                        shape: const StadiumBorder(),
                       ),
                       onPressed: () => onValidate(p),
                       child: const Text('Valider', style: TextStyle(fontWeight: FontWeight.w700)),

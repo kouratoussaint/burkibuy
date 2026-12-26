@@ -195,6 +195,17 @@ final deliveryLeadProvider = FutureProvider<({Map<String, int> byCity, int fallb
   }
 });
 
+/// Frais de livraison de la ville du client (fiche article) ; null : ville inconnue, non livrée ou hors connexion.
+final cityFeeProvider = FutureProvider.autoDispose<int?>((ref) async {
+  final city = ref.watch(deliveryCityProvider);
+  if (city == null) return null;
+  try {
+    return await ref.watch(shopRepositoryProvider).deliveryFee(city);
+  } catch (_) {
+    return null;
+  }
+});
+
 /// Réglages d'affichage de la boutique (lot F1) ; valeurs des maquettes en attendant ou hors connexion.
 final shopDisplayProvider = FutureProvider<ShopDisplay>((ref) async {
   try {

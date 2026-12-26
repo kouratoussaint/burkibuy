@@ -128,9 +128,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   ChoiceChip(
                     label: Text(label),
                     selected: _category == code,
-                    showCheckmark: false,
-                    selectedColor: MmColors.primary,
-                    labelStyle: TextStyle(color: _category == code ? MmColors.onPrimary : MmColors.ink),
                     onSelected: (_) => setState(() => _category = code),
                   ),
               ],

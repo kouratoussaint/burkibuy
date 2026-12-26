@@ -380,8 +380,8 @@ class CatalogRepository {
     final rows = await _client
         .from('categories')
         .select('id, parent_id, slug, name, description, position, status')
-        .order('position')
-        .order('name');
+        .order('position', ascending: true)
+        .order('name', ascending: true);
     return rows.map(CatalogCategory.fromJson).toList();
   });
 
@@ -416,7 +416,7 @@ class CatalogRepository {
         .from('brands')
         .select('id, name, slug, pending')
         .or('status.eq.published,pending.eq.true')
-        .order('name')
+        .order('name', ascending: true)
         .limit(2000);
     return rows.map(Brand.fromJson).toList();
   });
@@ -487,9 +487,9 @@ class CatalogRepository {
       query = query.textSearch('search', search.trim(), type: TextSearchType.websearch, config: 'french');
     }
     final rows = await query
-        .order('position')
-        .order('name')
-        .order('position', referencedTable: 'product_media')
+        .order('position', ascending: true)
+        .order('name', ascending: true)
+        .order('position', ascending: true, referencedTable: 'product_media')
         .limit(1, referencedTable: 'product_media')
         .limit(200);
     return rows.map(ProductSummary.fromJson).toList();
@@ -598,7 +598,7 @@ class CatalogRepository {
         )
         .eq('product_id', productId)
         .isFilter('archived_at', null)
-        .order('position');
+        .order('position', ascending: true);
     return rows.map(ProductVariant.fromJson).toList();
   });
 
@@ -623,7 +623,7 @@ class CatalogRepository {
         .from('product_media')
         .select('id, product_id, variant_id, kind, path, alt_text, position')
         .eq('product_id', productId)
-        .order('position');
+        .order('position', ascending: true);
     return rows.map(ProductMedia.fromJson).toList();
   });
 

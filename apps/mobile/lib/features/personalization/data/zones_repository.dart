@@ -152,7 +152,11 @@ class ZonesRepository {
   }
 
   Future<List<Technique>> techniques() => _guard(() async {
-    final rows = await _client.from('techniques').select('code, name').eq('active', true).order('position');
+    final rows = await _client
+        .from('techniques')
+        .select('code, name')
+        .eq('active', true)
+        .order('position', ascending: true);
     return [for (final r in rows) Technique(code: r['code'] as String, name: r['name'] as String)];
   });
 
@@ -164,8 +168,8 @@ class ZonesRepository {
           'allowed_element_types, notes, position, version, status, preview_box, zone_techniques(technique_code)',
         )
         .eq('product_id', productId)
-        .order('position')
-        .order('name');
+        .order('position', ascending: true)
+        .order('name', ascending: true);
     return rows.map(PersonalizationZone.fromJson).toList();
   });
 

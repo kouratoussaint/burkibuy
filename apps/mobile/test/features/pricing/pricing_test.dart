@@ -31,16 +31,16 @@ void main() {
   setUpAll(() => registerFallbackValue(const PricingRule(kind: RuleKind.basePrice)));
 
   test('libellés et montants (mêmes que l’admin Web)', () {
-    expect(_plain(fcfa(1234567)), '1 234 567 FCFA');
-    expect(_plain(describeRule(_rules[0])), '3 000 FCFA par article (tous)');
-    expect(_plain(describeRule(_rules[1])), '1,5 FCFA par cm² et par article, mesure : zone entière (tous)');
+    expect(_plain(fcfa(1234567)), '1 234 567 F');
+    expect(_plain(describeRule(_rules[0])), '3 000 F par article (tous)');
+    expect(_plain(describeRule(_rules[1])), '1,5 F par cm² et par article, mesure : zone entière (tous)');
     expect(describeRule(_rules[2]), '−5 % à partir de 10 articles');
     expect(
       describeRule(
         const PricingRule(kind: RuleKind.techniqueSetup, amountFcfa: 1000, techniqueCode: 'dtf'),
         techniques: {'dtf': 'DTF'},
       ).replaceAll(' ', ' '),
-      '1 000 FCFA une fois par ligne (DTF)',
+      '1 000 F une fois par ligne (DTF)',
     );
     expect(const PricingRule(kind: RuleKind.surface, rateFcfaPerCm2: 2, measure: 'design').toRow('s', 3), {
       'rule_set_id': 's',

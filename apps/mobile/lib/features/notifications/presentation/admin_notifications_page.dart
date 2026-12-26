@@ -23,10 +23,10 @@ final notificationChannelsProvider = FutureProvider.autoDispose<Map<String, bool
 
 /// Ce qu'il manque à chaque canal pour être réellement envoyé (M10).
 const _channelProviders = <String, String>{
-  'push': 'Projet Firebase à fournir (T5)',
+  'push': 'Compte Firebase à relier',
   'whatsapp': 'Fournisseur WhatsApp Business à choisir',
   'sms': 'Fournisseur SMS à choisir',
-  'email': 'Clé d’envoi Brevo à fournir',
+  'email': 'Compte Brevo à relier',
 };
 
 /// Administration des notifications (lot 6.6) : canaux et modèles de messages.

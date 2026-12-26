@@ -132,7 +132,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('32 points'), findsOneWidget);
-    expect(find.textContaining('soit 320 FCFA'), findsOneWidget);
+    expect(find.textContaining('soit 320 F'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('fi-bonus_points')), '50');
     await tester.pump();
     expect(find.text('82 points'), findsOneWidget);

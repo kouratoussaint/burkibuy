@@ -27,7 +27,7 @@ abstract final class MmColors {
   /// Pastille vert clair derrière l'icône d'en-tête d'une tuile
   static const Color iconTint = Color(0xFFE2EFE3);
   /// Vert de validation
-  static const Color success = Color(0xFF047857);
+  static const Color success = Color(0xFF306E35);
   /// Texte blanc sur vert (25/12/2026, contraste 5,5:1)
   static const Color onSuccess = Color(0xFFFFFFFF);
   /// Erreur
@@ -47,7 +47,7 @@ abstract final class MmColors {
   /// Rouge du logo : prix promotionnel et remise (contraste AA sur blanc)
   static const Color discount = Color(0xFFCA0B0B);
   /// Texte vert lisible : livraison, encaissé (v2, contraste AA sur blanc)
-  static const Color successInk = Color(0xFF047857);
+  static const Color successInk = Color(0xFF306E35);
   /// Jaune du logo : étoiles des notes
   static const Color rating = Color(0xFFEDC307);
   /// Voile des feuilles modales, utilisé avec opacité (v2)

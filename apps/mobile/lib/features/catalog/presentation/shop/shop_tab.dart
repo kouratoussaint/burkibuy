@@ -486,9 +486,6 @@ class _FilterSheetState extends State<_FilterSheet> {
                     ChoiceChip(
                       label: Text(s),
                       selected: _f.size == s,
-                      showCheckmark: false,
-                      selectedColor: MmColors.primary,
-                      labelStyle: TextStyle(color: _f.size == s ? MmColors.onPrimary : MmColors.ink),
                       onSelected: (on) => setState(() => _f = _f.copyWith(size: () => on ? s : null)),
                     ),
                 ],
@@ -507,9 +504,6 @@ class _FilterSheetState extends State<_FilterSheet> {
                       avatar: ColorDot(hex: e.value, size: 14),
                       label: Text(e.key),
                       selected: _f.color == e.key,
-                      showCheckmark: false,
-                      selectedColor: MmColors.primary,
-                      labelStyle: TextStyle(color: _f.color == e.key ? MmColors.onPrimary : MmColors.ink),
                       onSelected: (on) => setState(() => _f = _f.copyWith(color: () => on ? e.key : null)),
                     ),
                 ],
@@ -529,15 +523,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ('Plus de 20 000', 20000, null),
                 ])
                   ChoiceChip(
-                    label: Text('$label FCFA'),
+                    label: Text('$label F'),
                     selected: _f.minPrice == min && _f.maxPrice == max && (min != null || max != null),
-                    showCheckmark: false,
-                    selectedColor: MmColors.primary,
-                    labelStyle: TextStyle(
-                      color: _f.minPrice == min && _f.maxPrice == max && (min != null || max != null)
-                          ? MmColors.onPrimary
-                          : MmColors.ink,
-                    ),
                     onSelected: (on) => setState(
                       () => _f = _f.copyWith(minPrice: () => on ? min : null, maxPrice: () => on ? max : null),
                     ),

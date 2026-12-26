@@ -149,19 +149,7 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-      selectedColor: MmColors.primary,
-      backgroundColor: MmColors.tile,
-      side: BorderSide(color: selected ? MmColors.primary : MmColors.border),
-      labelStyle: TextStyle(
-        color: selected ? MmColors.onPrimary : MmColors.ink,
-        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-      ),
-    );
+    return ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => onTap());
   }
 }
 

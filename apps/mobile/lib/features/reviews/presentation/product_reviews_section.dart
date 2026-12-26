@@ -10,12 +10,19 @@ import '../../../design_system/tokens.g.dart';
 import '../data/reviews_repository.dart';
 import 'review_photos_widgets.dart';
 import 'review_widgets.dart';
+import '../../../design_system/components/mm_v2.dart';
+import '../../../design_system/components/mm_toast.dart';
+import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_banner.dart';
 
 /// Avis clients sur la fiche article (lot 7.3) : moyenne, répartition des notes, derniers avis.
 class ProductReviewsSection extends ConsumerStatefulWidget {
-  const ProductReviewsSection({super.key, required this.productId});
+  const ProductReviewsSection({super.key, required this.productId, this.canReply = false});
 
   final String productId;
+
+  /// Le vendeur de l'article répond aux avis (réglage « Les vendeurs répondent aux avis »).
+  final bool canReply;
 
   @override
   ConsumerState<ProductReviewsSection> createState() => _ProductReviewsSectionState();
@@ -29,6 +36,19 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
   bool _withPhotos = false;
 
   bool _keep(ReviewItem r) => (_star == null || r.rating == _star) && (!_withPhotos || r.photos.isNotEmpty);
+
+  Future<void> _reply(ReviewItem r) async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => _SellerReplySheet(review: r),
+    );
+    if (sent == null || !mounted) return;
+    ref.invalidate(productReviewsProvider(widget.productId));
+    MmToast.show(context, sent ? 'Réponse envoyée.' : 'Réponse supprimée.', kind: MmBannerKind.success);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +94,6 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                 ChoiceChip(
                   label: const Text('Tous'),
                   selected: _star == null && !_withPhotos,
-                  showCheckmark: false,
                   onSelected: (_) => setState(() {
                     _star = null;
                     _withPhotos = false;
@@ -86,7 +105,6 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                     avatar: const Icon(Icons.photo_outlined, size: 16),
                     label: Text('Avec photos (${reviews.withPhotos})'),
                     selected: _withPhotos,
-                    showCheckmark: false,
                     onSelected: (on) => setState(() => _withPhotos = on),
                   ),
                 for (var star = 5; star >= 1; star--)
@@ -96,7 +114,6 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                       avatar: const Icon(Icons.star, size: 14, color: reviewStarColor),
                       label: Text('$star (${reviews.distribution[star]})'),
                       selected: _star == star,
-                      showCheckmark: false,
                       onSelected: (on) => setState(() => _star = on ? star : null),
                     ),
               ],
@@ -154,11 +171,12 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                   children: [
                     Row(
                       children: [
-                        const MmLogo(height: 18),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'Réponse de BurkiBuy',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                        if (replyFromBurkiBuy(r.replyBy)) ...[const MmLogo(height: 18), const SizedBox(width: 6)],
+                        Flexible(
+                          child: Text(
+                            replyTitle(r.replyBy),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
                         ),
                         if (r.repliedAt != null) Text(' · ${_date(r.repliedAt!)}', style: muted),
                       ],
@@ -166,6 +184,16 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                     const SizedBox(height: 4),
                     Text(r.reply!, style: const TextStyle(fontSize: 13.5)),
                   ],
+                ),
+              ),
+            if (widget.canReply && (r.reply == null || !replyFromBurkiBuy(r.replyBy)))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: ValueKey('seller-reply-${r.id}'),
+                  onPressed: () => _reply(r),
+                  icon: const Icon(Icons.reply_rounded, size: 18),
+                  label: Text(r.reply == null ? 'Répondre' : 'Modifier ma réponse'),
                 ),
               ),
             const SizedBox(height: MmSpace.s3),
@@ -282,4 +310,83 @@ class _DistributionRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Réponse du vendeur : true = envoyée, false = supprimée.
+class _SellerReplySheet extends ConsumerStatefulWidget {
+  const _SellerReplySheet({required this.review});
+
+  final ReviewItem review;
+
+  @override
+  ConsumerState<_SellerReplySheet> createState() => _SellerReplySheetState();
+}
+
+class _SellerReplySheetState extends ConsumerState<_SellerReplySheet> {
+  late final _text = TextEditingController(text: widget.review.reply);
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(String value) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(reviewsRepositoryProvider).sellerReply(widget.review.id, value);
+      if (mounted) Navigator.pop(context, value.trim().isNotEmpty);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = mmErrorMessage(e, 'Envoi impossible.');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text('Répondre à ${widget.review.author}', style: Theme.of(context).textTheme.titleMedium),
+          if (widget.review.comment case final c?) Text(c, style: const TextStyle(color: MmColors.inkMuted)),
+          if (_error case final e?) MmBanner(kind: MmBannerKind.error, message: e),
+          TextField(
+            key: const ValueKey('seller-reply-text'),
+            controller: _text,
+            autofocus: true,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 500,
+            decoration: const InputDecoration(hintText: 'Votre réponse, visible par tous'),
+            onChanged: (_) => setState(() {}),
+          ),
+          MmButton(
+            key: const ValueKey('seller-reply-send'),
+            label: 'Envoyer la réponse',
+            loading: _busy,
+            onPressed: _busy || _text.text.trim().isEmpty ? null : () => _send(_text.text),
+          ),
+          if (widget.review.reply != null)
+            MmButton(
+              label: 'Supprimer ma réponse',
+              variant: MmButtonVariant.text,
+              onPressed: _busy ? null : () => _send(''),
+            ),
+        ],
+      ),
+    ),
+  );
 }

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/date_time.dart';
 import '../../../design_system/components/mm_banner.dart';
-import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -239,18 +238,19 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
             icon: const Icon(Icons.call_outlined, size: 20),
             label: const Text('Appeler le livreur'),
           ),
-        if (p.canCancel)
-          MmButton(
-            key: ValueKey('cancel-${p.part}'),
-            label: 'Annuler cette partie',
-            variant: MmButtonVariant.danger,
-            onPressed: _busy ? null : () => _cancel(p),
-          ),
-        TextButton(
+        OutlinedButton(
           key: ValueKey('detail-${p.part}'),
+          style: partButtonStyle,
           onPressed: () => _open(p),
           child: Text(partIsDone(p.status) ? 'Donner mon avis, reçus et retours' : 'Voir le détail'),
         ),
+        if (p.canCancel)
+          TextButton(
+            key: ValueKey('cancel-${p.part}'),
+            style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
+            onPressed: _busy ? null : () => _cancel(p),
+            child: const Text('Annuler cette partie'),
+          ),
       ],
     );
   }

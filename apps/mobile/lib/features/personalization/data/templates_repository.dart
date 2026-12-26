@@ -159,14 +159,14 @@ class TemplatesRepository {
         .from('template_collections')
         .select('id, name, description, position, status')
         .eq('status', 'published')
-        .order('position')
-        .order('name');
+        .order('position', ascending: true)
+        .order('name', ascending: true);
     final tpls = await _client
         .from('templates')
         .select(_select)
         .eq('status', 'published')
-        .order('position')
-        .order('name');
+        .order('position', ascending: true)
+        .order('name', ascending: true);
     return TemplateCatalog(
       collections: [for (final c in cols) TemplateCollection.fromJson(c)],
       templates: [
@@ -181,8 +181,8 @@ class TemplatesRepository {
     final rows = await _client
         .from('template_collections')
         .select('id, name, description, position, status')
-        .order('position')
-        .order('name');
+        .order('position', ascending: true)
+        .order('name', ascending: true);
     return [for (final r in rows) TemplateCollection.fromJson(r)];
   });
 
@@ -210,7 +210,11 @@ class TemplatesRepository {
       _guard(() async => _client.from('template_collections').delete().eq('id', id));
 
   Future<List<DesignTemplate>> allTemplates() => _guard(() async {
-    final rows = await _client.from('templates').select('$_select, draft_document').order('position').order('name');
+    final rows = await _client
+        .from('templates')
+        .select('$_select, draft_document')
+        .order('position', ascending: true)
+        .order('name', ascending: true);
     return [for (final r in rows) DesignTemplate.fromJson(r)];
   });
 
@@ -266,7 +270,7 @@ class TemplatesRepository {
         .select('id')
         .eq('product_id', productId)
         .isFilter('archived_at', null)
-        .order('position')
+        .order('position', ascending: true)
         .limit(1);
     return rows.isEmpty ? null : rows.first['id'] as String;
   });

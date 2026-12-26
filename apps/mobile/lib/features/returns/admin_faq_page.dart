@@ -113,7 +113,6 @@ class _AdminFaqPageState extends ConsumerState<AdminFaqPage> {
                     backgroundColor: MmColors.primary,
                     foregroundColor: MmColors.onPrimary,
                     minimumSize: const Size.fromHeight(48),
-                    shape: const StadiumBorder(),
                   ),
                   onPressed: _busy ? null : _save,
                   child: const Text('Enregistrer', style: TextStyle(fontWeight: FontWeight.w700)),

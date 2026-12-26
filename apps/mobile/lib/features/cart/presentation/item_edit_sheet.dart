@@ -24,13 +24,8 @@ class ItemEditRemove extends ItemEdit {
   const ItemEditRemove();
 }
 
-/// « Couleur · Taille » d'une ligne (maquettes VC : « Noir · M »).
-String colorSizeLabel(CartLine l) =>
-    [l.colorName, l.size].whereType<String>().where((s) => s.isNotEmpty).join(' · ').ifEmpty('Article');
-
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
-}
+/// « Couleur · Taille » d'une ligne (maquettes VC : « Noir · M ») ; vide pour un article sans option.
+String colorSizeLabel(CartLine l) => [l.colorName, l.size].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
 
 /// Ouvre la feuille « Modifier l'article » (maquette VC-M-Modifier) pour un article de la boutique à une seule
 /// combinaison. Null : feuille fermée sans changement.

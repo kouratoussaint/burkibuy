@@ -12,6 +12,7 @@ import '../../catalog/presentation/shop/shop_widgets.dart' show ProductGrid;
 import '../shops.dart';
 import 'report_page.dart';
 import 'shop_widgets.dart';
+import '../../reviews/presentation/review_widgets.dart';
 
 /// Boutique vue par le client (maquette V1-M-BoutiquePublique).
 class PublicShopPage extends ConsumerStatefulWidget {
@@ -84,6 +85,7 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
     final returns = shopDisplay(ref);
     final info = ref.watch(marketplaceInfoProvider).value;
     final mine = ref.watch(myShopProvider).value?.id == shop.id;
+    final card = ref.watch(shopsListProvider).value?.where((s) => s.id == shop.id).firstOrNull;
     final all = [
       for (final p in catalog?.products ?? const <ShopProduct>[])
         if (p.seller?.id == shop.id && p.hasPrice) p,
@@ -101,11 +103,6 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
       key: ValueKey('shop-cat-${id ?? 'all'}'),
       label: Text(label),
       selected: _category == id,
-      showCheckmark: false,
-      selectedColor: MmColors.ink,
-      labelStyle: TextStyle(color: _category == id ? Colors.white : MmColors.ink, fontWeight: FontWeight.w600),
-      shape: const StadiumBorder(),
-      side: const BorderSide(color: MmColors.border),
       onSelected: (_) => setState(() => _category = id),
     );
     return CustomScrollView(
@@ -133,10 +130,24 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
                                 shop.name,
                                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                               ),
-                              if (shop.verified)
-                                const VerifiedMark()
-                              else
-                                Text(shop.city, style: const TextStyle(color: MmColors.inkMuted)),
+                              Wrap(
+                                spacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (shop.verified)
+                                    const VerifiedMark()
+                                  else
+                                    Text(shop.city, style: const TextStyle(color: MmColors.inkMuted)),
+                                  if (card != null)
+                                    RatingBadge(
+                                      key: const ValueKey('shop-rating'),
+                                      summary: card.rating == null
+                                          ? noRating
+                                          : (average: card.rating!, count: card.reviews),
+                                      large: true,
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                         ),

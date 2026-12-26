@@ -55,6 +55,12 @@ final homeTabRequestProvider = NotifierProvider<HomeTabRequest, int?>(HomeTabReq
 /// Onglet Boutique de l'accueil.
 const homeShopTab = 1;
 
+/// « Voir les produits » depuis un écran vide.
+void openProducts(BuildContext context, WidgetRef ref) {
+  ref.read(homeTabRequestProvider.notifier).open(homeShopTab);
+  context.go(Routes.home);
+}
+
 class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
 

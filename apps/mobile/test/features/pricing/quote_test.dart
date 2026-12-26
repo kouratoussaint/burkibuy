@@ -49,8 +49,8 @@ void main() {
       ),
     );
     final texts = tester.widgetList<Text>(find.byType(Text)).map((t) => _plain(t.data ?? '')).toList();
-    expect(texts, containsAll(['12 articles', '63 744 FCFA', 'Préparation', 'Remise quantité (−5 %)', '−3 187 FCFA']));
-    expect(texts, containsAll(['62 057 FCFA', 'soit environ 5 171 FCFA par article']));
+    expect(texts, containsAll(['12 articles', '63 744 F', 'Préparation', 'Remise quantité (−5 %)', '−3 187 F']));
+    expect(texts, containsAll(['62 057 F', 'soit environ 5 171 F par article']));
     expect(find.text(sampleTariffMessage), findsOneWidget);
   });
 

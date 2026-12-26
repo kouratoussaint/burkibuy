@@ -102,7 +102,8 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
           ),
           Expanded(
             child: switch (catalog) {
-              AsyncValue(value: final c?) => _body(c),
+              // Colonnes étroites : texte peu agrandi, jamais coupé au milieu d'un mot.
+              AsyncValue(value: final c?) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1, child: _body(c)),
               AsyncError(:final error) => MmErrorState(
                 message: mmErrorMessage(error, 'Catalogue indisponible.'),
                 offline: mmIsOffline(error),
@@ -291,7 +292,13 @@ class _Type extends StatelessWidget {
             Text(
               category.name,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w600, color: MmColors.ink),
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.25,
+                letterSpacing: 0,
+                fontWeight: FontWeight.w600,
+                color: MmColors.ink,
+              ),
             ),
           ],
         ),

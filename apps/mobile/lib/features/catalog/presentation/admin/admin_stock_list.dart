@@ -137,12 +137,6 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
                           key: ValueKey('stock-filter-${k.name}'),
                           label: Text('${k.label} ${rows.where(k.matches).length}'),
                           selected: _kind == k,
-                          showCheckmark: false,
-                          selectedColor: MmColors.ink,
-                          labelStyle: TextStyle(
-                            color: _kind == k ? Colors.white : MmColors.ink,
-                            fontWeight: FontWeight.w600,
-                          ),
                           onSelected: (_) => setState(() => _kind = k),
                         ),
                       ),

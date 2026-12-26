@@ -137,20 +137,28 @@ class GuestAccountHeader extends StatelessWidget {
             Expanded(
               child: FilledButton.icon(
                 key: const ValueKey('guest-create-account'),
-                style: FilledButton.styleFrom(backgroundColor: MmColors.primary, foregroundColor: MmColors.onPrimary),
+                style: FilledButton.styleFrom(
+                  backgroundColor: MmColors.primary,
+                  foregroundColor: MmColors.onPrimary,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
                 onPressed: () => context.push(Routes.signUp),
                 icon: const Icon(Icons.person_add_alt, size: 18),
-                label: const Text('Créer un compte'),
+                label: const FittedBox(child: Text('Créer un compte', maxLines: 1)),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton.icon(
                 key: const ValueKey('guest-sign-in'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0x1FFFFFFF), foregroundColor: Colors.white),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0x1FFFFFFF),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
                 onPressed: () => context.push(Routes.signIn),
                 icon: const Icon(Icons.login, size: 18),
-                label: const Text('Se connecter'),
+                label: const FittedBox(child: Text('Se connecter', maxLines: 1)),
               ),
             ),
           ],
@@ -298,7 +306,7 @@ class _FindOrderPageState extends ConsumerState<FindOrderPage> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Dans le message WhatsApp de confirmation',
+                'Affiché à la fin de votre commande et sur votre reçu',
                 style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
               ),
               const SizedBox(height: 10),

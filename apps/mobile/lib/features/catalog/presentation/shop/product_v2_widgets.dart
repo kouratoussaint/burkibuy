@@ -266,7 +266,6 @@ class _BackInStockButtonState extends ConsumerState<BackInStockButton> {
         backgroundColor: on ? MmColors.surfaceMuted : MmColors.ink,
         foregroundColor: on ? MmColors.ink : Colors.white,
         minimumSize: const Size.fromHeight(48),
-        shape: const StadiumBorder(),
       ),
       icon: Icon(on ? Icons.notifications_active : Icons.notifications_none),
       label: Text(on ? 'Vous serez prévenu · Annuler' : 'Me prévenir du retour'),
@@ -316,6 +315,7 @@ class DeliveryEstimateRow extends ConsumerWidget {
     final addresses = ref.watch(addressesProvider).value ?? const [];
     final city = addresses.isEmpty ? null : (addresses.where((a) => a.isDefault).firstOrNull ?? addresses.first).city;
     final lead = ref.watch(deliveryLeadProvider).value;
+    final fee = ref.watch(cityFeeProvider).value;
     final at = now ?? DateTime.now();
     final title = lead == null
         ? 'Livraison selon votre ville'
@@ -330,7 +330,7 @@ class DeliveryEstimateRow extends ConsumerWidget {
       color: MmColors.successInk,
       title: title,
       subtitle:
-          'Frais selon votre ville, affichés avant de confirmer'
+          '${fee == null ? 'Frais selon votre ville, affichés avant de confirmer' : 'Frais de livraison : ${mmAmount(fee)} F'}'
           '${seller == null || seller!.isPlatform || seller!.pickup ? ' · ou retrait gratuit à la boutique' : ''}',
     );
   }

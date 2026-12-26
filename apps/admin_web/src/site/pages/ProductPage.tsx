@@ -389,7 +389,7 @@ function Product({ p }: { p: ProductData }) {
                   </small>
                   {r.reply && (
                     <div className="s-review__reply">
-                      <b>{p.shop}</b>
+                      <b>Réponse de {r.reply_by && r.reply_by !== 'BurkiBuy' ? `la boutique ${r.reply_by}` : 'BurkiBuy'}</b>
                       <p>{r.reply}</p>
                     </div>
                   )}

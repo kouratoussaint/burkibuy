@@ -51,7 +51,7 @@ void main() {
 
   test('libellé de la réduction', () {
     expect(discountText('percent', 20), '−20 %');
-    expect(discountText('amount', 1500), '−1\u202F500 FCFA');
+    expect(discountText('amount', 1500), '−1\u202F500 F');
   });
 
   Future<void> pump(WidgetTester tester) async {

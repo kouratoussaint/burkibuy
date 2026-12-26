@@ -9,6 +9,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/admin_email_repository.dart';
 import 'admin_email_templates_page.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 /// Paramètres › E-mails à l'administrateur : adresses, expéditeur Brevo, actions à recevoir, test.
 class AdminEmailSettingsView extends ConsumerWidget {
@@ -19,7 +20,7 @@ class AdminEmailSettingsView extends ConsumerWidget {
     AsyncData(:final value) => _EmailForm(initial: value),
     AsyncError(:final error) => Padding(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
-      child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
+      child: MmBanner(kind: MmBannerKind.error, message: mmErrorMessage(error, 'Chargement impossible.')),
     ),
     _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
   };

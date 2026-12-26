@@ -194,12 +194,6 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                         key: ValueKey('period-${p.name}'),
                         label: Text(p.label),
                         selected: p == _period,
-                        showCheckmark: false,
-                        selectedColor: MmColors.ink,
-                        labelStyle: TextStyle(
-                          color: p == _period ? Colors.white : MmColors.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
                         onSelected: (_) => setState(() {
                           switch (_tab) {
                             case StatsTab.sales:
@@ -939,10 +933,7 @@ class _SalesView extends ConsumerWidget {
                       key: ValueKey('group-${g.name}'),
                       label: Text(g.label),
                       selected: g == s.group,
-                      showCheckmark: false,
                       visualDensity: VisualDensity.compact,
-                      selectedColor: MmColors.ink,
-                      labelStyle: TextStyle(color: g == s.group ? Colors.white : MmColors.ink),
                       onSelected: (_) => onGroup(g),
                     ),
                 ],

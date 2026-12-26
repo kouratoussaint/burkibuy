@@ -138,12 +138,6 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
                     child: ChoiceChip(
                       label: Text(n == null ? label : '$label $n'),
                       selected: _status == code && !_lowOnly,
-                      showCheckmark: false,
-                      selectedColor: MmColors.ink,
-                      labelStyle: TextStyle(
-                        color: _status == code && !_lowOnly ? Colors.white : MmColors.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
                       onSelected: (_) => setState(() {
                         _status = code;
                         _lowOnly = false;
@@ -153,9 +147,6 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
                 ChoiceChip(
                   label: Text('1-2 ★${stats == null ? '' : ' ${stats.low}'}'),
                   selected: _lowOnly,
-                  showCheckmark: false,
-                  selectedColor: MmColors.ink,
-                  labelStyle: TextStyle(color: _lowOnly ? Colors.white : MmColors.ink, fontWeight: FontWeight.w600),
                   onSelected: (_) => setState(() {
                     _status = null;
                     _lowOnly = !_lowOnly;
@@ -444,7 +435,6 @@ class _ReviewCard extends ConsumerWidget {
                           onPressed: busy ? null : () => onPhoto(ph, i),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            shape: const StadiumBorder(),
                             side: const BorderSide(color: MmColors.border),
                             foregroundColor: MmColors.ink,
                           ),
@@ -470,6 +460,7 @@ class _ReviewCard extends ConsumerWidget {
               link(r.orderNumber, Icons.inventory_2_outlined, _Panel.order, ValueKey('review-order-${r.id}')),
               const Spacer(),
               TextButton(
+                style: TextButton.styleFrom(foregroundColor: r.hidden ? MmColors.primary : MmColors.error),
                 onPressed: busy ? null : onVisibility,
                 child: Text(r.hidden ? 'Remettre en ligne' : 'Masquer'),
               ),
@@ -628,10 +619,10 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
         child: TextButton.icon(
           key: ValueKey('reply-open-${r.id}'),
           onPressed: () => setState(() => _ctrl = TextEditingController()),
-          icon: const Icon(Icons.reply_rounded, size: 16, color: MmColors.discount),
+          icon: const Icon(Icons.reply_rounded, size: 16, color: MmColors.primary),
           label: const Text(
             'Répondre',
-            style: TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
+            style: TextStyle(color: MmColors.primary, fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -643,7 +634,7 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           decoration: const BoxDecoration(
-            color: Color(0xFFFFF7ED),
+            color: MmColors.iconTint,
             border: Border(left: BorderSide(color: MmColors.primary, width: 3)),
             borderRadius: BorderRadius.horizontal(right: Radius.circular(10)),
           ),
@@ -653,9 +644,9 @@ class _ReviewReplyAreaState extends ConsumerState<ReviewReplyArea> {
               Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(
-                      text: 'Réponse de BurkiBuy',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    TextSpan(
+                      text: replyTitle(r.replyBy),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     if (r.repliedAt != null)
                       TextSpan(

@@ -28,7 +28,13 @@ Future<void> main() async {
   unawaited(initFirebase());
   ErrorReporter.install(Supabase.instance.client);
 
-  runApp(const ProviderScope(child: BurkiBuyApp()));
+  runApp(
+    ProviderScope(
+      // Réseau coupé : deux nouvelles tentatives, puis « Pas de connexion » et « Réessayer » en deux secondes.
+      retry: (count, _) => count >= 2 ? null : Duration(milliseconds: 500 * (count + 1)),
+      child: const BurkiBuyApp(),
+    ),
+  );
 }
 
 /// Affiché si l'application est compilée sans SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY.

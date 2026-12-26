@@ -9,6 +9,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/admin_email_repository.dart';
 import '../data/client_email_repository.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 /// Paramètres › E-mails aux clients (D96, maquette EC-M-Console) : envoi, quota Brevo du jour, e-mails activés,
 /// modèles, e-mails de compte.
@@ -20,7 +21,7 @@ class ClientEmailSettingsView extends ConsumerWidget {
     AsyncData(:final value) => _ClientEmailForm(initial: value),
     AsyncError(:final error) => Padding(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
-      child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
+      child: MmBanner(kind: MmBannerKind.error, message: mmErrorMessage(error, 'Chargement impossible.')),
     ),
     _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
   };

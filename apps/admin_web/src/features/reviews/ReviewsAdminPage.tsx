@@ -113,7 +113,7 @@ export function ReviewsAdminPage() {
           {r.reply && replying?.id !== r.id && (
             <div className="rv-reply">
               <div className="rv-reply__head">
-                <b>Réponse de BurkiBuy</b>
+                <b>Réponse de {r.reply_by && r.reply_by !== 'BurkiBuy' ? `la boutique ${r.reply_by}` : 'BurkiBuy'}</b>
                 {r.replied_at && <span className="mm-muted">le {dateTime(r.replied_at)}</span>}
                 <span className="cn-actions">
                   <button
@@ -128,7 +128,7 @@ export function ReviewsAdminPage() {
                     className="me-link cn-danger"
                     disabled={reply.isPending}
                     onClick={() => {
-                      if (window.confirm('Supprimer la réponse de la boutique ?')) reply.mutate({ id: r.id, text: '' })
+                      if (window.confirm('Supprimer cette réponse ?')) reply.mutate({ id: r.id, text: '' })
                     }}
                   >
                     Supprimer

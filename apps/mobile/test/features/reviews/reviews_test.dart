@@ -82,6 +82,62 @@ void main() {
   });
   tearDown(MmToast.hide);
 
+  testWidgets('fiche article : réponse signée par la boutique, et le vendeur répond à un avis', (tester) async {
+    ProductReviews list(String? reply, String? by) => ProductReviews.fromJson({
+      'average': 3,
+      'count': 1,
+      'distribution': {'3': 1},
+      'items': [
+        {
+          'id': 'r1',
+          'rating': 3,
+          'comment': 'Taille un peu grande',
+          'created_at': '2026-12-15T10:00:00Z',
+          'author': 'Awa Z.',
+          'reply': reply,
+          'reply_by': by,
+        },
+      ],
+    });
+    var current = list(null, null);
+    when(() => reviews.forProduct('p1')).thenAnswer((_) async => current);
+    when(() => reviews.sellerReply('r1', any())).thenAnswer((i) async {
+      current = list(i.positionalArguments[1] as String, 'Awa Mode');
+    });
+    tester.view.physicalSize = const Size(780, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    Future<void> show({required bool canReply}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [reviewsRepositoryProvider.overrideWithValue(reviews)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ProductReviewsSection(productId: 'p1', canReply: canReply),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(canReply: false);
+    expect(find.text('Répondre'), findsNothing, reason: 'un client ne répond pas');
+    await show(canReply: true);
+    await tester.tap(find.byKey(const ValueKey('seller-reply-r1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('seller-reply-text')), 'Merci, nous échangeons la taille.');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('seller-reply-send')));
+    await tester.pumpAndSettle();
+    verify(() => reviews.sellerReply('r1', 'Merci, nous échangeons la taille.')).called(1);
+    expect(find.text('Réponse de la boutique Awa Mode'), findsOneWidget);
+    expect(find.text('Réponse de BurkiBuy'), findsNothing);
+    expect(find.text('Modifier ma réponse'), findsOneWidget);
+  });
+
   test('lecture de product_reviews_list : moyenne, répartition, auteur', () {
     final r = ProductReviews.fromJson({
       'average': 4.5,
