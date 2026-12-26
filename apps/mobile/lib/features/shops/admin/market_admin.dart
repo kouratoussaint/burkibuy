@@ -261,6 +261,7 @@ class MarketSettings {
     'marketplace.staff_edits_products': false,
     'marketplace.brand_proposals': true,
     'marketplace.review_replies': true,
+    'team.invitation_email': true,
     'marketplace.brand_auto': false,
     'site.empty_types': true,
     'returns.client_pays': true,

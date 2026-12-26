@@ -139,6 +139,7 @@ class SentInvitation {
     required this.message,
     this.expired = false,
     this.invitedBy,
+    this.emailStatus,
   });
 
   factory SentInvitation.fromJson(Map<String, dynamic> j) => SentInvitation(
@@ -150,6 +151,7 @@ class SentInvitation {
     expired: j['expired'] == true,
     invitedBy: j['invited_by'] as String?,
     message: j['message'] as String? ?? '',
+    emailStatus: j['email_status'] as String?,
   );
 
   final String id;
@@ -162,6 +164,17 @@ class SentInvitation {
 
   /// Texte à envoyer à la personne (réglable : Place de marché, Équipe).
   final String message;
+
+  /// E-mail d'invitation : pending, sent, failed ; null quand l'envoi par e-mail est coupé.
+  final String? emailStatus;
+
+  /// « E-mail envoyé », « E-mail en cours d'envoi »… ; null sans e-mail.
+  String? get emailLabel => switch (emailStatus) {
+    'sent' => 'E-mail envoyé',
+    'pending' => 'E-mail en cours d’envoi',
+    'failed' => 'E-mail non envoyé',
+    _ => null,
+  };
 }
 
 /// Erreur présentée à l'équipe, en français, sans détail technique.

@@ -66,6 +66,7 @@ SentInvitation _invitation({
   'expired': expired,
   'invited_by': 'Kaboré Awa',
   'message': 'Bonjour, BurkiBuy vous invite.',
+  'email_status': 'pending',
 });
 
 void main() {
@@ -184,6 +185,7 @@ void main() {
     verify(() => repo.invite('issouf@exemple.bf', ['livraison'])).called(1);
     expect(find.text('Prévenez issouf@exemple.bf'), findsOneWidget);
     expect(find.text('Kaboré Awa'), findsOneWidget);
+    expect(find.text('Un e-mail part aussi vers cette adresse.'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('notify-whatsapp')));
     await tester.pumpAndSettle();
     expect(opened.single.host, 'wa.me');
@@ -194,7 +196,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('notify-done')));
     await tester.pumpAndSettle();
     expect(find.text('En attente de réponse'), findsOneWidget);
-    expect(find.text('Valable jusqu’au 02/01/2027'), findsOneWidget);
+    expect(find.text('Valable jusqu’au 02/01/2027\nE-mail en cours d’envoi'), findsOneWidget);
   });
 
   testWidgets('invitation expirée : renvoyée avec d’autres rôles', (tester) async {
@@ -255,6 +257,9 @@ void main() {
   testWidgets('petit écran et grand texte : rien ne déborde', (tester) async {
     sent = [_invitation(email: 'une.adresse.vraiment.tres.longue@exemple-burkina.bf')];
     await pump(tester, size: const Size(320, 640), scale: 1.3);
+    // La carte passe sous la barre du bas : on fait défiler la liste.
+    await tester.drag(find.text('En attente de réponse'), const Offset(0, -200));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('invitation-i1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('invitation-resend')));

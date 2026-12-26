@@ -367,6 +367,7 @@ export function MarketSettingsTab() {
           <SettingRow label="Durée d’une invitation dans l’équipe">
             <UnitInput label="Durée d’une invitation dans l’équipe" unit="jours" value={form.invitationDays} onChange={(v) => set({ invitationDays: v })} />
           </SettingRow>
+          <Toggle label="Envoyer l’invitation par e-mail à la personne" checked={form.invitationEmail} onChange={(v) => set({ invitationEmail: v })} />
           <label className="mm-field">
             <span>Message à la personne invitée</span>
             <textarea

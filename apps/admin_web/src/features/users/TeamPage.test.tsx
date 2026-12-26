@@ -78,7 +78,7 @@ describe('Équipe et rôles (V1-W-Equipe, V1-W-Droits)', () => {
     api.listUsers.mockResolvedValue({ rows: [user('u1', 'Koura', ['super_admin']), user('u2', 'Sawadogo', ['moderateur'])], total: 2 })
     team.fetchTeamRoles.mockResolvedValue(data)
     team.fetchInvitations.mockResolvedValue([
-      { id: 'i1', email: 'aline@exemple.bf', roles: ['moderateur'], created_at: '2026-12-25T10:00:00Z', expired: false },
+      { id: 'i1', email: 'aline@exemple.bf', roles: ['moderateur'], created_at: '2026-12-25T10:00:00Z', expired: false, email_status: 'sent' },
       { id: 'i2', email: 'issa@exemple.bf', roles: ['moderateur'], created_at: '2026-12-01T10:00:00Z', expired: true },
     ])
     for (const f of [api.setUserRoles, team.inviteMember, team.cancelInvitation, team.saveRights]) f.mockResolvedValue(undefined)
@@ -95,6 +95,7 @@ describe('Équipe et rôles (V1-W-Equipe, V1-W-Droits)', () => {
     open()
     expect(await screen.findByText('Sawadogo Fatou')).toBeInTheDocument()
     expect(await screen.findByText('Invitation envoyée')).toBeInTheDocument()
+    expect(screen.getByText('E-mail envoyé')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Annuler l’invitation de aline@exemple.bf' }))
     await waitFor(() => expect(team.cancelInvitation).toHaveBeenCalledWith('i1'))
     fireEvent.click(screen.getByRole('button', { name: 'Renvoyer' }))
