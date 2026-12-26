@@ -1,32 +1,47 @@
-// État de l'envoi des e-mails, en lecture seule. Le dépôt est public : on n'affiche que des nombres, des oui/non et
+// État de l'envoi des e-mails. RELANCE=1 réveille d'abord l'expéditeur, comme la base à chaque nouvel e-mail.
+// Le dépôt est public : on n'affiche que des nombres, des oui/non et
 // des codes de réponse. Jamais d'adresse, de clé, d'objet, de message d'erreur ni d'extrait de journal.
 const ref = process.env.SUPABASE_PROJECT_REF
 const token = process.env.SUPABASE_ACCESS_TOKEN
 if (!ref || !token) throw new Error('SUPABASE_PROJECT_REF et SUPABASE_ACCESS_TOKEN sont requis.')
 
-async function query(sql) {
+async function query(sql, readOnly = true) {
   const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: sql, read_only: true }),
+    body: JSON.stringify({ query: sql, read_only: readOnly }),
   })
   if (!res.ok) throw new Error(`Lecture refusée (${res.status}).`)
   return res.json()
 }
 
 /** Seuls un nombre, un oui/non ou un état connu passent ; tout autre texte est remplacé. */
-const states = ['pending', 'sent', 'failed', 'skipped']
+const states = ['pending', 'sent', 'failed', 'skipped', 'ok']
 const safe = (v) =>
-  v === null || typeof v === 'boolean' || Number.isFinite(Number(v)) || states.includes(v) ? String(v) : '(masqué)'
-async function show(title, sql) {
+  v === null || typeof v === 'boolean' || Number.isFinite(Number(v)) || states.includes(v) || /^[0-9A-Z]{5}$/.test(v) ? String(v) : '(masqué)'
+async function show(title, sql, readOnly = true) {
   console.log(`== ${title}`)
   try {
-    const rows = await query(sql)
+    const rows = await query(sql, readOnly)
     for (const r of rows) console.log(Object.entries(r).map(([k, v]) => `${k}=${safe(v)}`).join(' | '))
     if (!rows.length) console.log('(rien)')
   } catch {
     console.log('indisponible')
   }
+}
+
+if (process.env.RELANCE === '1') {
+  // Même appel que private.wake_url, mais le code d'erreur est rendu au lieu d'être ignoré.
+  await show('Réveil', `
+    create or replace function pg_temp.mail_wake() returns text language plpgsql set search_path = '' as $f$
+    begin
+      perform net.http_post(url := (select value #>> '{}' from public.app_settings where key = 'admin_email.sender_url'), body := '{}'::jsonb,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-mm-wake', (select value from private.security_secrets where name = 'wake')));
+      return 'ok';
+    exception when others then return sqlstate;
+    end $f$;
+    select pg_temp.mail_wake() as resultat`, false)
+  await new Promise((r) => setTimeout(r, 15_000))
 }
 
 const set = (key) => `coalesce((select nullif(value #>> '{}', '') is not null from public.app_settings where key = '${key}'), false)`

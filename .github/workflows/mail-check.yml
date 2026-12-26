@@ -5,6 +5,11 @@ on:
   push:
     branches: ['ops/mail-check']
   workflow_dispatch:
+    inputs:
+      relance:
+        description: Réveiller aussi l'expéditeur
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,3 +28,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          RELANCE: ${{ (inputs.relance || github.ref_name == 'ops/mail-check') && '1' || '' }}
