@@ -13,6 +13,7 @@ import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../data/admin_email_repository.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 /// Champ dont les balises {{famille.champ}} sont surlignées (ME2, comme la console Web).
 class TagHighlightController extends TextEditingController {
@@ -66,7 +67,7 @@ class AdminEmailTemplatesPage extends ConsumerWidget {
         AsyncData(:final value) => _TemplateList(data: value, kind: kind),
         AsyncError(:final error) => Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
+          child: MmBanner(kind: MmBannerKind.error, message: mmErrorMessage(error, 'Chargement impossible.')),
         ),
         _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
       },
@@ -221,9 +222,6 @@ class _TagChipsState extends State<_TagChips> {
                   key: ValueKey('tag-family-$f'),
                   label: Text(emailTagFamilies[f]!),
                   selected: f == current,
-                  selectedColor: MmColors.ink,
-                  labelStyle: TextStyle(color: f == current ? Colors.white : MmColors.ink),
-                  showCheckmark: false,
                   onSelected: (_) => setState(() => _family = f),
                 ),
             ],
@@ -273,7 +271,7 @@ class AdminEmailTemplatePage extends ConsumerWidget {
         ),
         AsyncError(:final error) => Padding(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
+          child: MmBanner(kind: MmBannerKind.error, message: mmErrorMessage(error, 'Chargement impossible.')),
         ),
         AsyncData() => const Padding(
           padding: EdgeInsets.all(MmSizes.pageGutter),

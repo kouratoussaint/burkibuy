@@ -31,6 +31,7 @@ class MarketplaceInfo {
     this.pickupEnabled = true,
     this.reportsEnabled = true,
     this.brandProposals = true,
+    this.reviewReplies = true,
     this.commissionRate,
   });
 
@@ -40,6 +41,7 @@ class MarketplaceInfo {
     pickupEnabled: j['pickup_enabled'] != false,
     reportsEnabled: j['reports_enabled'] != false,
     brandProposals: j['brand_proposals'] == true,
+    reviewReplies: j['review_replies'] == true,
     commissionRate: j['commission_rate'] as num?,
   );
 
@@ -50,6 +52,9 @@ class MarketplaceInfo {
 
   /// Le vendeur peut proposer une marque absente de la liste.
   final bool brandProposals;
+
+  /// Le vendeur peut répondre aux avis de ses articles.
+  final bool reviewReplies;
 
   /// Taux général ; null tant que BurkiBuy ne l'a pas réglé.
   final num? commissionRate;

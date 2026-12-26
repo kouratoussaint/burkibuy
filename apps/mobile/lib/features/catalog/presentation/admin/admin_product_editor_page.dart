@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../../design_system/components/mm_image_viewer.dart';
 import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../admin/data/console_settings.dart';
@@ -25,6 +27,7 @@ import 'admin_stock_list.dart' show StockBoxes, StockSheet;
 import '../../../purchases/presentation/product_cost_tile.dart';
 import '../../../shops/shops.dart';
 import '../shop/shop_providers.dart' show shopCatalogProvider;
+import '../../../../design_system/components/mm_v2.dart';
 
 /// Fiche produit de l'admin Android (création et modification). Pas de maquette dédiée :
 /// composants validés (tuiles UI-01, barre d'actions UI-02), comme la fiche de l'admin Web.
@@ -111,6 +114,10 @@ class _EditorState extends ConsumerState<_Editor> {
   final _customSize = TextEditingController();
   final _startStock = TextEditingController();
   final _startThreshold = TextEditingController();
+  final _scroll = ScrollController();
+
+  /// Photos choisies avant la création, envoyées dès que l'article existe.
+  List<NewPhoto> _photos = const [];
 
   ProductDetail? get _product => widget.product;
   bool get _seller => widget.seller;
@@ -138,6 +145,7 @@ class _EditorState extends ConsumerState<_Editor> {
     _customSize.dispose();
     _startStock.dispose();
     _startThreshold.dispose();
+    _scroll.dispose();
     _name.dispose();
     _slug.dispose();
     _description.dispose();
@@ -178,6 +186,43 @@ class _EditorState extends ConsumerState<_Editor> {
     setState(() => start ? _promoStart = picked : _promoEnd = picked.add(const Duration(days: 1)));
   }
 
+  /// Contrôle tout le formulaire et montre le premier champ à corriger.
+  bool _valid() {
+    final wrong = _form.currentState?.validateGranularly() ?? const <FormFieldState<Object?>>{};
+    if (wrong.isEmpty) return true;
+    Scrollable.ensureVisible(wrong.first.context, alignment: 0.3, duration: const Duration(milliseconds: 250)).ignore();
+    return false;
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() => _error = message);
+    if (_scroll.hasClients) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut).ignore();
+    }
+  }
+
+  /// Envoie les photos choisies ; renvoie le nombre de photos qui ne sont pas passées.
+  Future<int> _sendPhotos(String id) async {
+    final repo = ref.read(catalogRepositoryProvider);
+    var failed = 0;
+    for (final (i, photo) in _photos.indexed) {
+      try {
+        await repo.uploadMedia(
+          productId: id,
+          bytes: photo.bytes,
+          extension: photo.extension,
+          kind: MediaKind.photo,
+          altText: _name.text.trim(),
+          position: i + 1,
+        );
+      } catch (_) {
+        failed++;
+      }
+    }
+    return failed;
+  }
+
   Future<void> _run(Future<void> Function() action, String success) async {
     setState(() {
       _saving = true;
@@ -188,7 +233,7 @@ class _EditorState extends ConsumerState<_Editor> {
       _refreshLists();
       if (mounted) MmToast.show(context, success, kind: MmBannerKind.success);
     } on CatalogFailure catch (e) {
-      setState(() => _error = e.message);
+      _fail(e.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -204,14 +249,14 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Future<void> _save() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!_valid()) return;
     final repo = ref.read(catalogRepositoryProvider);
     final named = [
       for (final c in _colors)
         if (c.name.text.trim().isNotEmpty) c,
     ];
     if ({for (final c in named) c.name.text.trim().toLowerCase()}.length != named.length) {
-      setState(() => _error = 'Deux couleurs portent le même nom.');
+      _fail('Deux couleurs portent le même nom.');
       return;
     }
     final colors = [
@@ -224,9 +269,7 @@ class _EditorState extends ConsumerState<_Editor> {
     final canStock = _canStock(ref.read(myPermissionsProvider).value);
     final shop = _seller ? await ref.read(myShopProvider.future).then((s) => s, onError: (_) => null) : null;
     if (_seller && shop == null) {
-      if (mounted) {
-        setState(() => _error = 'Votre boutique n’a pas pu être lue. Vérifiez votre connexion et réessayez.');
-      }
+      _fail('Votre boutique n’a pas pu être lue. Vérifiez votre connexion et réessayez.');
       return;
     }
     await _run(() async {
@@ -241,7 +284,15 @@ class _EditorState extends ConsumerState<_Editor> {
           threshold: canStock ? int.tryParse(_startThreshold.text.trim()) ?? 0 : 0,
           shopId: shop?.id,
         );
+        final failed = await _sendPhotos(id);
         if (mounted) {
+          if (failed > 0) {
+            MmToast.show(
+              context,
+              '$failed photo${failed > 1 ? 's' : ''} à renvoyer : la connexion a coupé.',
+              kind: MmBannerKind.warning,
+            );
+          }
           context.pushReplacement(
             _seller ? AdminProductEditorPage.sellerRouteFor(id) : AdminProductEditorPage.routeFor(id),
           );
@@ -261,11 +312,11 @@ class _EditorState extends ConsumerState<_Editor> {
           ..invalidate(adminOptionsProvider(_product!.id))
           ..invalidate(stockOverviewProvider);
       }
-    }, _product == null ? '$_word créé : ajoutez ses photos' : '$_word enregistré');
+    }, _product == null ? '$_word créé en brouillon : vérifiez puis publiez' : '$_word enregistré');
   }
 
   Future<void> _setStatus(PublicationStatus next) async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!_valid()) return;
     final repo = ref.read(catalogRepositoryProvider);
     await _run(
       () async {
@@ -422,13 +473,13 @@ class _EditorState extends ConsumerState<_Editor> {
   Widget _colorsTile() {
     final named = _colors.where((c) => c.name.text.trim().isNotEmpty).length;
     return MmTile(
-      title: 'Couleurs disponibles ($named)',
+      title: 'Couleurs ($named)',
       icon: Icons.palette_outlined,
       trailing: TextButton.icon(
         key: const ValueKey('add-color'),
         onPressed: () => setState(() => _colors.add(_ColorRow(TextEditingController(), '#FFFFFF', null, 0))),
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('Ajouter'),
+        label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Ajouter', maxLines: 1)),
       ),
       children: [
         if (_colors.isEmpty) _hint('Aucune couleur : article d’une seule couleur.'),
@@ -490,7 +541,7 @@ class _EditorState extends ConsumerState<_Editor> {
     }
 
     return MmTile(
-      title: 'Tailles disponibles (${_sizes.length})',
+      title: 'Tailles (${_sizes.length})',
       icon: Icons.straighten,
       children: [
         Wrap(
@@ -502,9 +553,6 @@ class _EditorState extends ConsumerState<_Editor> {
                 key: ValueKey('size-$z'),
                 label: Text(z),
                 selected: _sizes.contains(z),
-                showCheckmark: false,
-                selectedColor: MmColors.primary,
-                labelStyle: TextStyle(color: _sizes.contains(z) ? MmColors.onPrimary : MmColors.ink),
                 onSelected: (_) => setState(() {
                   if (_sizes.contains(z)) {
                     _sizes.remove(z);
@@ -640,159 +688,168 @@ class _EditorState extends ConsumerState<_Editor> {
       ),
       body: Form(
         key: _form,
-        child: ListView(
+        // Pas de liste paresseuse : tous les champs sont contrôlés, même hors de l'écran.
+        child: SingleChildScrollView(
+          controller: _scroll,
           padding: const EdgeInsets.all(MmSizes.pageGutter),
-          children: [
-            if (p != null) ...[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: StatusBadge(status: p.status),
-              ),
-              const SizedBox(height: MmSpace.s3),
-            ],
-            if (_error != null) ...[
-              MmBanner(kind: MmBannerKind.error, message: _error!),
-              const SizedBox(height: MmSpace.s3),
-            ],
-            if (p != null)
-              _MediaTile(product: p, colors: [for (final c in widget.options!.colors) c.name])
-            else
-              const MmTile(
-                title: 'Photos',
-                icon: Icons.photo_library_outlined,
-                children: [Text('Les photos s’ajoutent une fois l’article créé.')],
-              ),
-            const SizedBox(height: MmSpace.s4),
-            _stockTile(p),
-            const SizedBox(height: MmSpace.s4),
-            _colorsTile(),
-            const SizedBox(height: MmSpace.s4),
-            _sizesTile(),
-            const SizedBox(height: MmSpace.s4),
-            MmTile(
-              title: 'Informations',
-              icon: Icons.info_outline,
-              children: [
-                MmTextField(
-                  label: _seller ? 'Nom de l’article' : 'Nom du produit',
-                  hint: 'Ex. Robe longue brodée',
-                  controller: _name,
-                  showLabelAbove: true,
-                  onChanged: (v) {
-                    if (!_slugTouched) _slug.text = slugify(v);
-                  },
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Indiquez le nom du produit.' : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (p != null) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusBadge(status: p.status),
                 ),
-                if (!_seller)
-                  MmTextField(
-                    label: 'Adresse web',
-                    controller: _slug,
-                    showLabelAbove: true,
-                    onChanged: (_) => _slugTouched = true,
-                    validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
-                        ? null
-                        : 'Lettres minuscules, chiffres et tirets uniquement.',
-                  ),
-                DropdownButtonFormField<String?>(
-                  initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Catégorie'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Sans catégorie')),
-                    ...categoryItems(categories, status: true),
-                  ],
-                  onChanged: (v) => setState(() => _categoryId = v),
-                ),
-                BrandField(
-                  brand: _brand,
-                  canPropose: _seller && (ref.watch(marketplaceInfoProvider).value?.brandProposals ?? false),
-                  onChanged: (b) => setState(() => _brand = b),
-                ),
-                if (!_seller)
-                  MmTextField(
-                    label: 'Famille (facultatif)',
-                    hint: 'Ex. textile, accessoire, objet',
-                    controller: _kind,
-                    showLabelAbove: true,
-                  ),
-                MmRichTextField(
-                  label: 'Description',
-                  hint: 'Matière, coupe, conseils d\'entretien…',
-                  controller: _description,
-                  maxLength: 4000,
-                ),
+                const SizedBox(height: MmSpace.s3),
               ],
-            ),
-            const SizedBox(height: MmSpace.s4),
-            MmTile(
-              title: 'Prix et promotion',
-              icon: Icons.sell_outlined,
-              children: [
-                MmTextField(
-                  label: 'Prix de vente (FCFA)',
-                  hint: 'Ex. 5000 — sans prix, l’article n’est pas en vente',
-                  controller: _price,
-                  keyboardType: TextInputType.number,
-                  showLabelAbove: true,
-                  validator: (v) => (v == null || v.trim().isEmpty || parseFcfa(v) != null) ? null : 'Montant en FCFA.',
-                ),
-                MmTextField(
-                  label: 'Prix promotionnel (FCFA, facultatif)',
-                  hint: 'L’ancien prix s’affiche barré',
-                  controller: _promo,
-                  keyboardType: TextInputType.number,
-                  showLabelAbove: true,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return null;
-                    final promo = parseFcfa(v), price = parseFcfa(_price.text);
-                    if (promo == null) return 'Montant en FCFA.';
-                    if (price != null && promo >= price) return 'Inférieur au prix de vente.';
-                    return null;
-                  },
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.event_outlined),
-                        label: Text(_promoStart == null ? 'Début : immédiat' : 'Début : ${_day(_promoStart!)}'),
-                        onPressed: () => _pickDate(start: true),
-                      ),
-                    ),
-                    const SizedBox(width: MmSpace.s2),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.event_busy_outlined),
-                        label: Text(
-                          _promoEnd == null
-                              ? 'Fin : sans limite'
-                              : 'Fin : ${_day(_promoEnd!.subtract(const Duration(days: 1)))}',
-                        ),
-                        onPressed: () => _pickDate(start: false),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_promoStart != null || _promoEnd != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => setState(() {
-                        _promoStart = null;
-                        _promoEnd = null;
-                      }),
-                      child: const Text('Retirer les dates'),
-                    ),
-                  ),
-                _sizePricesBlock(),
+              if (_error != null) ...[
+                MmBanner(kind: MmBannerKind.error, message: _error!),
+                const SizedBox(height: MmSpace.s3),
               ],
-            ),
-            if (p != null && !_seller) ...[
+              if (p != null)
+                _MediaTile(product: p, colors: [for (final c in widget.options!.colors) c.name])
+              else
+                _NewPhotosTile(photos: _photos, busy: _saving, onChanged: (list) => setState(() => _photos = list)),
               const SizedBox(height: MmSpace.s4),
-              ProductCostTile(productId: p.id),
-              ProductReceiptsTile(productId: p.id),
+              MmTile(
+                title: _word,
+                icon: Icons.info_outline,
+                children: [
+                  MmTextField(
+                    label: _seller ? 'Nom de l’article' : 'Nom du produit',
+                    hint: 'Ex. Robe longue brodée',
+                    controller: _name,
+                    showLabelAbove: true,
+                    onChanged: (v) {
+                      if (!_slugTouched) _slug.text = slugify(v);
+                    },
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? (_seller ? 'Indiquez le nom de l’article.' : 'Indiquez le nom du produit.')
+                        : null,
+                  ),
+                  MmTextField(
+                    label: 'Prix de vente (FCFA)',
+                    hint: 'Ex. 5000',
+                    controller: _price,
+                    keyboardType: TextInputType.number,
+                    showLabelAbove: true,
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty || parseFcfa(v) != null) ? null : 'Montant en FCFA.',
+                  ),
+                  if (parseFcfa(_price.text) == null) _hint('Sans prix, l’article n’est pas mis en vente.'),
+                  DropdownButtonFormField<String?>(
+                    initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Catégorie'),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Sans catégorie')),
+                      ...categoryItems(categories, status: true),
+                    ],
+                    onChanged: (v) => setState(() => _categoryId = v),
+                  ),
+                  BrandField(
+                    brand: _brand,
+                    canPropose: _seller && (ref.watch(marketplaceInfoProvider).value?.brandProposals ?? false),
+                    onChanged: (b) => setState(() => _brand = b),
+                  ),
+                  if (!_seller)
+                    MmTextField(
+                      label: 'Adresse web',
+                      controller: _slug,
+                      showLabelAbove: true,
+                      onChanged: (_) => _slugTouched = true,
+                      validator: (v) => RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(v ?? '')
+                          ? null
+                          : 'Lettres minuscules, chiffres et tirets uniquement.',
+                    ),
+                  if (!_seller)
+                    MmTextField(
+                      label: 'Famille (facultatif)',
+                      hint: 'Ex. textile, accessoire, objet',
+                      controller: _kind,
+                      showLabelAbove: true,
+                    ),
+                  MmRichTextField(
+                    label: 'Description',
+                    hint: 'Matière, coupe, conseils d\'entretien…',
+                    controller: _description,
+                    maxLength: 4000,
+                  ),
+                ],
+              ),
+              const SizedBox(height: MmSpace.s4),
+              _stockTile(p),
+              const SizedBox(height: MmSpace.s4),
+              _sizesTile(),
+              const SizedBox(height: MmSpace.s4),
+              _colorsTile(),
+              const SizedBox(height: MmSpace.s4),
+              MmTile(
+                title: 'Promotion et prix par taille',
+                icon: Icons.sell_outlined,
+                children: [
+                  MmTextField(
+                    label: 'Prix promotionnel (FCFA)',
+                    hint: 'L’ancien prix s’affiche barré',
+                    controller: _promo,
+                    keyboardType: TextInputType.number,
+                    showLabelAbove: true,
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return null;
+                      final promo = parseFcfa(v), price = parseFcfa(_price.text);
+                      if (promo == null) return 'Montant en FCFA.';
+                      if (price != null && promo >= price) return 'Inférieur au prix de vente.';
+                      return null;
+                    },
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.event_outlined),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(_promoStart == null ? 'Début : immédiat' : 'Début : ${_day(_promoStart!)}'),
+                          ),
+                          onPressed: () => _pickDate(start: true),
+                        ),
+                      ),
+                      const SizedBox(width: MmSpace.s2),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.event_busy_outlined),
+                          label: Text(
+                            _promoEnd == null
+                                ? 'Fin : sans limite'
+                                : 'Fin : ${_day(_promoEnd!.subtract(const Duration(days: 1)))}',
+                          ),
+                          onPressed: () => _pickDate(start: false),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_promoStart != null || _promoEnd != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => setState(() {
+                          _promoStart = null;
+                          _promoEnd = null;
+                        }),
+                        child: const Text('Retirer les dates'),
+                      ),
+                    ),
+                  _sizePricesBlock(),
+                ],
+              ),
+              if (p != null && !_seller) ...[
+                const SizedBox(height: MmSpace.s4),
+                ProductCostTile(productId: p.id),
+                ProductReceiptsTile(productId: p.id),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: MmActionBar(
@@ -825,6 +882,143 @@ class _EditorState extends ConsumerState<_Editor> {
 }
 
 // -----------------------------------------------------------------------------
+/// Photo choisie avant que l'article existe.
+typedef NewPhoto = ({Uint8List bytes, String extension});
+
+/// Photos d'un nouvel article : choisies tout de suite, envoyées à la création. La première sert de vignette.
+class _NewPhotosTile extends StatelessWidget {
+  const _NewPhotosTile({required this.photos, required this.busy, required this.onChanged});
+
+  final List<NewPhoto> photos;
+  final bool busy;
+  final ValueChanged<List<NewPhoto>> onChanged;
+
+  Future<void> _add(BuildContext context, {required bool camera}) async {
+    try {
+      final picker = ImagePicker();
+      // Photo réduite à 1600 px (JPEG 85 %) : légère sur les réseaux mobiles.
+      final files = camera
+          ? [?await picker.pickImage(source: ImageSource.camera, maxWidth: 1600, maxHeight: 1600, imageQuality: 85)]
+          : await picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+      final added = [
+        for (final f in files)
+          (
+            bytes: await f.readAsBytes(),
+            extension: f.name.contains('.') ? f.name.split('.').last.toLowerCase() : 'jpg',
+          ),
+      ];
+      if (added.isNotEmpty) onChanged([...photos, ...added]);
+    } catch (_) {
+      if (context.mounted) {
+        MmToast.show(context, 'Photo illisible. Choisissez-en une autre.', kind: MmBannerKind.error);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => MmTile(
+    title: 'Photos (${photos.length})',
+    icon: Icons.photo_library_outlined,
+    children: [
+      if (photos.isNotEmpty)
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: MmSpace.s2,
+          crossAxisSpacing: MmSpace.s2,
+          children: [
+            for (final (i, photo) in photos.indexed)
+              Stack(
+                key: ValueKey('new-photo-$i'),
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(MmRadius.md),
+                    child: Image.memory(
+                      photo.bytes,
+                      fit: BoxFit.cover,
+                      cacheWidth: 360,
+                      semanticLabel: i == 0 ? 'Vignette' : 'Photo ${i + 1}',
+                      errorBuilder: (_, _, _) => const ColoredBox(color: MmColors.background),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: IconButton(
+                      tooltip: 'Retirer la photo ${i + 1}',
+                      style: IconButton.styleFrom(
+                        backgroundColor: MmColors.ink.withValues(alpha: 0.6),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.square(32),
+                        padding: EdgeInsets.zero,
+                      ),
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: busy ? null : () => onChanged([...photos]..removeAt(i)),
+                    ),
+                  ),
+                  if (i == 0)
+                    Positioned(
+                      left: 4,
+                      bottom: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(999)),
+                        child: const Text(
+                          'Vignette',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MmColors.onPrimary),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      Flex(
+        direction: mmBigText(context) ? Axis.vertical : Axis.horizontal,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: mmBigText(context) ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
+        spacing: MmSpace.s2,
+        children: [
+          Flexible(
+            flex: mmBigText(context) ? 0 : 1,
+            fit: mmBigText(context) ? FlexFit.loose : FlexFit.tight,
+            child: OutlinedButton.icon(
+              key: const ValueKey('new-photos-gallery'),
+              onPressed: busy ? null : () => _add(context, camera: false),
+              icon: const Icon(Icons.photo_library_outlined, size: 18),
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Galerie', maxLines: 1, style: TextStyle(fontSize: 14)),
+              ),
+            ),
+          ),
+          Flexible(
+            flex: mmBigText(context) ? 0 : 1,
+            fit: mmBigText(context) ? FlexFit.loose : FlexFit.tight,
+            child: OutlinedButton.icon(
+              key: const ValueKey('new-photos-camera'),
+              onPressed: busy ? null : () => _add(context, camera: true),
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Appareil photo', maxLines: 1, style: TextStyle(fontSize: 14)),
+              ),
+            ),
+          ),
+        ],
+      ),
+      Text(
+        photos.isEmpty
+            ? 'La première photo sert de vignette dans la boutique.'
+            : 'Elles partent quand vous touchez « Créer ».',
+        style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+      ),
+    ],
+  );
+}
+
 class _MediaTile extends ConsumerStatefulWidget {
   const _MediaTile({required this.product, required this.colors});
 

@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:burkibuy/core/supabase/providers.dart';
@@ -14,6 +18,19 @@ import 'package:burkibuy/features/catalog/presentation/admin/catalog_admin_provi
 import 'package:burkibuy/features/purchases/data/purchases_repository.dart';
 
 class _MockRepo extends Mock implements CatalogRepository {}
+
+/// Galerie du téléphone : deux photos choisies d'un coup.
+class _Gallery extends ImagePickerPlatform {
+  @override
+  Future<List<XFile>> getMultiImageWithOptions({
+    MultiImagePickerOptions options = const MultiImagePickerOptions(),
+  }) async {
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    return [XFile.fromData(png, name: 'face.png'), XFile.fromData(png, name: 'dos.png')];
+  }
+}
 
 class _MockStock extends Mock implements StockRepository {}
 
@@ -31,9 +48,11 @@ const _tshirt = ProductSummary(
 const _mug = ProductSummary(id: 'p2', slug: 'mug-blanc', name: 'Mug blanc', status: PublicationStatus.draft);
 
 void main() {
-  setUpAll(
-    () => registerFallbackValue(const ProductDetail(id: '', slug: '', name: '', status: PublicationStatus.draft)),
-  );
+  setUpAll(() {
+    registerFallbackValue(const ProductDetail(id: '', slug: '', name: '', status: PublicationStatus.draft));
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(MediaKind.photo);
+  });
 
   group('Utilitaires (identiques à l\'admin Web)', () {
     test('adresse web sans accents', () {
@@ -240,8 +259,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('size-M')));
       await tester.tap(find.byKey(const ValueKey('size-L')));
       await tester.pumpAndSettle();
-      expect(find.text('Couleurs disponibles (1)'), findsOneWidget);
-      expect(find.text('Tailles disponibles (2)'), findsOneWidget);
+      expect(find.text('Couleurs (1)'), findsOneWidget);
+      expect(find.text('Tailles (2)'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('size-price-L')), '6000');
       await tester.tap(find.text('Créer le produit'));
       await tester.pumpAndSettle();
@@ -263,6 +282,70 @@ void main() {
       expect(captured[5], 4);
       expect(find.text('Publier'), findsOneWidget);
       expect(find.text('Seuil d’alerte : 4'), findsOneWidget);
+    });
+
+    testWidgets('nouvel article : photos d’abord, puis nom et prix ; photos envoyées à la création', (tester) async {
+      ImagePickerPlatform.instance = _Gallery();
+      when(
+        () => repo.createProductFull(
+          any(),
+          colors: any(named: 'colors'),
+          sizes: any(named: 'sizes'),
+          sizePrices: any(named: 'sizePrices'),
+          stock: any(named: 'stock'),
+          threshold: any(named: 'threshold'),
+        ),
+      ).thenAnswer((_) async => 'p9');
+      final sent = <(String, int, String?)>[];
+      when(
+        () => repo.uploadMedia(
+          productId: any(named: 'productId'),
+          bytes: any(named: 'bytes'),
+          extension: any(named: 'extension'),
+          kind: any(named: 'kind'),
+          altText: any(named: 'altText'),
+          position: any(named: 'position'),
+        ),
+      ).thenAnswer((i) async {
+        final a = i.namedArguments;
+        sent.add((a[#productId] as String, a[#position] as int, a[#altText] as String?));
+        if (a[#position] == 2) throw const CatalogFailure('Connexion coupée');
+      });
+      when(() => repo.getProduct('p9')).thenAnswer(
+        (_) async => const ProductDetail(id: 'p9', slug: 'sac', name: 'Sac', status: PublicationStatus.draft),
+      );
+      when(() => repo.productOptions('p9')).thenAnswer((_) async => const ProductOptions());
+      when(() => repo.listVariants('p9')).thenAnswer((_) async => const []);
+      when(() => repo.listMedia('p9')).thenAnswer((_) async => const []);
+      await pump(tester, AdminProductEditorPage.routeFor(null));
+      await tester.binding.setSurfaceSize(const Size(360, 700));
+      await tester.pumpAndSettle();
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      expect(top(find.text('Photos (0)')), lessThan(top(find.text('Nom du produit'))));
+      expect(top(find.text('Nom du produit')), lessThan(top(find.text('Prix de vente (FCFA)'))));
+      expect(top(find.text('Prix de vente (FCFA)')), lessThan(top(find.text('Stock de départ'))));
+
+      // Champ obligatoire hors de l'écran : l'écran y revient au lieu de créer un article sans nom.
+      await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -2500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Créer le produit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Indiquez le nom du produit.').hitTestable(), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Ex. Robe longue brodée'), 'Sac');
+      await tester.ensureVisible(find.byKey(const ValueKey('new-photos-gallery')));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('new-photos-gallery')));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Photos (2)'), findsOneWidget);
+      expect(find.text('Vignette'), findsOneWidget);
+      await tester.tap(find.text('Créer le produit'));
+      await tester.pumpAndSettle();
+      expect(sent, [('p9', 1, 'Sac'), ('p9', 2, 'Sac')]);
+      expect(find.text('Publier'), findsOneWidget, reason: 'une photo perdue n’empêche pas la création');
     });
 
     testWidgets('création sans la permission « Stock » : stock de départ masqué', (tester) async {

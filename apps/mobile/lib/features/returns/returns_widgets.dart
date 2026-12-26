@@ -315,11 +315,7 @@ class OrderReturnsSection extends ConsumerWidget {
           if (canAsk)
             OutlinedButton.icon(
               key: const ValueKey('return-start'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: MmColors.ink,
-                minimumSize: const Size.fromHeight(44),
-                shape: const StadiumBorder(),
-              ),
+              style: OutlinedButton.styleFrom(foregroundColor: MmColors.ink, minimumSize: const Size.fromHeight(44)),
               icon: const Icon(Icons.assignment_return_outlined),
               label: const Text('Retourner un article'),
               onPressed: () async {
@@ -478,7 +474,6 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
               backgroundColor: MmColors.primary,
               foregroundColor: MmColors.onPrimary,
               minimumSize: const Size.fromHeight(48),
-              shape: const StadiumBorder(),
             ),
             onPressed: _busy ? null : _send,
             child: const Text('Envoyer la demande', style: TextStyle(fontWeight: FontWeight.w700)),

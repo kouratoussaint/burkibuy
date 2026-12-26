@@ -73,6 +73,7 @@ export interface ShopReview {
   comment: string | null
   created_at: string
   reply: string | null
+  reply_by: string | null
   author: string
   product: string
   slug: string
@@ -160,7 +161,7 @@ export interface Reviews {
   average: number | null
   count: number
   distribution: Record<string, number>
-  items: { id: string; rating: number; comment: string | null; created_at: string; author: string; variant: string | null; reply: string | null; photos: { id: string; path: string }[] }[]
+  items: { id: string; rating: number; comment: string | null; created_at: string; author: string; variant: string | null; reply: string | null; reply_by: string | null; photos: { id: string; path: string }[] }[]
 }
 
 export interface CartLine {

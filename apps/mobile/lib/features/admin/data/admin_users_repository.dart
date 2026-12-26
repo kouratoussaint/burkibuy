@@ -125,7 +125,11 @@ class AdminUsersRepository {
   });
 
   Future<List<AdminRole>> listRoles() => _guard(() async {
-    final rows = await _client.from('roles').select('code, name, description').eq('active', true).order('name');
+    final rows = await _client
+        .from('roles')
+        .select('code, name, description')
+        .eq('active', true)
+        .order('name', ascending: true);
     return rows.map(AdminRole.fromJson).toList();
   });
 

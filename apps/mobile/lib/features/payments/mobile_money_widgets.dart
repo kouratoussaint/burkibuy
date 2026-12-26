@@ -31,7 +31,7 @@ final proofPickerProvider = Provider<Future<PickedProof?> Function({required boo
 
 Color mobileMoneyColor(String code) => code == 'orange_money' ? MmColors.primary : const Color(0xFF0057B8);
 
-String _fcfa(int v) => '${mmAmount(v)}\u00A0FCFA';
+String _fcfa(int v) => '${mmAmount(v)}\u00A0F';
 
 String _amount(int v) => _fcfa(v);
 
@@ -83,7 +83,6 @@ class MobileMoneyPayment extends ConsumerWidget {
                 backgroundColor: MmColors.primary,
                 foregroundColor: MmColors.onPrimary,
                 minimumSize: const Size.fromHeight(48),
-                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.receipt_long),
               label: const Text('J\'ai payé : envoyer la capture', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -174,14 +173,17 @@ class _MethodCard extends ConsumerWidget {
               key: ValueKey('dial-${method.code}'),
               style: FilledButton.styleFrom(
                 backgroundColor: color,
-                foregroundColor: method.code == 'orange_money' ? MmColors.ink : Colors.white,
+                foregroundColor: MmColors.onPrimary,
                 minimumSize: const Size.fromHeight(48),
-                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.phone_forwarded),
-              label: Text(
-                'Payer ${_amount(amountFcfa)} avec ${method.label}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Payer ${_amount(amountFcfa)} avec ${method.label}',
+                  maxLines: 1,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
               onPressed: () async {
                 final ok = await ref.read(externalLinkLauncherProvider)(Uri(scheme: 'tel', path: code));
@@ -343,7 +345,6 @@ class _ProofSheetState extends ConsumerState<ProofSheet> {
               backgroundColor: MmColors.primary,
               foregroundColor: MmColors.onPrimary,
               minimumSize: const Size.fromHeight(48),
-              shape: const StadiumBorder(),
             ),
             onPressed: _busy ? null : _send,
             child: _busy

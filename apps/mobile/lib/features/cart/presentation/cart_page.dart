@@ -23,6 +23,7 @@ import '../../pricing/presentation/quote_widgets.dart';
 import 'item_edit_sheet.dart';
 import '../data/cart_repository.dart';
 import '../../../design_system/components/mm_v2.dart';
+import '../../home/presentation/home_shell_page.dart';
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) => CartRepository(ref.watch(supabaseClientProvider)));
 final cartProvider = FutureProvider.autoDispose<Cart>((ref) {
@@ -31,16 +32,16 @@ final cartProvider = FutureProvider.autoDispose<Cart>((ref) {
 });
 
 /// Écran Panier (lot 6.3), ouvert après un ajout.
-class CartPage extends StatelessWidget {
+class CartPage extends ConsumerWidget {
   const CartPage({super.key});
 
   static const route = '/panier';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     backgroundColor: MmColors.surfaceMuted,
     appBar: AppBar(title: const Text('Panier')),
-    body: const CartView(),
+    body: CartView(onBrowse: () => openProducts(context, ref)),
   );
 }
 
@@ -478,8 +479,9 @@ class _ShopItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final single = item.lines.length == 1;
-    final variants = [for (final l in item.lines) single ? colorSizeLabel(l) : '${colorSizeLabel(l)} × ${l.quantity}']
-        .join(' · ');
+    final variants = item.lines.every((l) => colorSizeLabel(l).isEmpty)
+        ? ''
+        : [for (final l in item.lines) single ? colorSizeLabel(l) : '${colorSizeLabel(l)} × ${l.quantity}'].join(' · ');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -517,28 +519,29 @@ class _ShopItemCard extends StatelessWidget {
                   ),
                 ],
               ),
-              InkWell(
-                borderRadius: BorderRadius.circular(6),
-                onTap: busy ? null : onQuantities,
-                child: Container(
-                  margin: const EdgeInsets.only(top: 2),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(6)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          variants,
-                          style: text.bodySmall?.copyWith(color: MmColors.ink),
-                          overflow: TextOverflow.ellipsis,
+              if (variants.isNotEmpty)
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: busy ? null : onQuantities,
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(6)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            variants,
+                            style: text.bodySmall?.copyWith(color: MmColors.ink),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
-                    ],
+                        const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -548,9 +551,16 @@ class _ShopItemCard extends StatelessWidget {
                             item.error ?? 'Prix indisponible',
                             style: text.bodySmall?.copyWith(color: MmColors.error),
                           )
-                        : Text(
-                            mmF(item.quote!.totalFcfa),
-                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                mmF(item.quote!.totalFcfa),
+                                maxLines: 1,
+                                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
                           ),
                   ),
                   if (single)

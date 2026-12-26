@@ -70,7 +70,13 @@ class ShopHeader extends StatelessWidget {
               name,
               style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),
             ),
-            if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+              ),
           ],
         ),
       ),

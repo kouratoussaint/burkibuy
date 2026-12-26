@@ -14,6 +14,7 @@ import '../../data/orders_repository.dart' show Fulfillment;
 import 'admin_order_page.dart';
 import 'admin_orders_page.dart';
 import 'article_picker.dart';
+import '../../../../design_system/components/mm_v2.dart';
 
 /// Lot C2 : modifier une commande avant sa préparation (articles, quantités, frais de livraison, remise).
 /// Les prix sont recalculés par le serveur à l'enregistrement ; le client est prévenu.
@@ -162,7 +163,10 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
         body: detail.hasError
             ? Padding(
                 padding: const EdgeInsets.all(MmSizes.pageGutter),
-                child: MmBanner(kind: MmBannerKind.error, message: detail.error.toString()),
+                child: MmBanner(
+                  kind: MmBannerKind.error,
+                  message: mmErrorMessage(detail.error!, 'Chargement impossible.'),
+                ),
               )
             : const Center(child: CircularProgressIndicator()),
       );

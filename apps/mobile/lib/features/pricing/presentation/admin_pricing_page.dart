@@ -131,8 +131,6 @@ class _AdminPricingPageState extends ConsumerState<AdminPricingPage> {
                   ChoiceChip(
                     label: Text('v${s.versionNo} · ${s.status.label}'),
                     selected: s.id == selected?.id,
-                    showCheckmark: false,
-                    selectedColor: MmColors.primary,
                     onSelected: (_) => setState(() => _selectedId = s.id),
                   ),
               ],

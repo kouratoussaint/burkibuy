@@ -10,6 +10,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/loyalty_repository.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 /// Console Android › Paramètres › Fidélité (mêmes réglages que la maquette FI-W-Reglages).
 class AdminLoyaltySettingsView extends ConsumerWidget {
@@ -20,7 +21,7 @@ class AdminLoyaltySettingsView extends ConsumerWidget {
     AsyncData(:final value) => _Form(initial: value),
     AsyncError(:final error) => Padding(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
-      child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
+      child: MmBanner(kind: MmBannerKind.error, message: mmErrorMessage(error, 'Chargement impossible.')),
     ),
     _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
   };

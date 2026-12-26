@@ -136,7 +136,9 @@ class _ItemRow extends ConsumerWidget {
     final available = editable && display.limitToStock ? ref.watch(availableStockProvider(item.productId)).value : null;
     final maxQty = display.maxQuantity(available);
     final atMax = editable && maxQty < 999 && item.quantity >= maxQty;
-    final chip = editable
+    final chip = item.lines.every((l) => colorSizeLabel(l).isEmpty)
+        ? ''
+        : editable
         ? colorSizeLabel(item.lines.single)
         : [for (final l in item.lines) '${colorSizeLabel(l)} × ${l.quantity}'].join(' · ');
     return Padding(
@@ -178,28 +180,29 @@ class _ItemRow extends ConsumerWidget {
                     ),
                   ],
                 ),
-                InkWell(
-                  key: ValueKey('checkout-edit-${item.id}'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: busy || !editable ? null : onEdit,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                    decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(8)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            chip,
-                            style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w600),
-                            overflow: TextOverflow.ellipsis,
+                if (chip.isNotEmpty)
+                  InkWell(
+                    key: ValueKey('checkout-edit-${item.id}'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: busy || !editable ? null : onEdit,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                      decoration: BoxDecoration(color: MmColors.surfaceMuted, borderRadius: BorderRadius.circular(8)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              chip,
+                              style: text.bodySmall?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w600),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        if (editable) const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
-                      ],
+                          if (editable) const Icon(Icons.expand_more, size: 16, color: MmColors.ink),
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -209,26 +212,32 @@ class _ItemRow extends ConsumerWidget {
                               item.error ?? 'Prix indisponible',
                               style: text.bodySmall?.copyWith(color: MmColors.error),
                             )
-                          : Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: mmF(q.totalFcfa),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: old != null ? MmColors.discount : MmColors.ink,
-                                    ),
-                                  ),
-                                  if (old != null)
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text.rich(
+                                maxLines: 1,
+                                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+                                TextSpan(
+                                  children: [
                                     TextSpan(
-                                      text: '  ${mmF(old)}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: MmColors.inkMuted,
-                                        decoration: TextDecoration.lineThrough,
+                                      text: mmF(q.totalFcfa),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: old != null ? MmColors.discount : MmColors.ink,
                                       ),
                                     ),
-                                ],
+                                    if (old != null)
+                                      TextSpan(
+                                        text: '  ${mmF(old)}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: MmColors.inkMuted,
+                                          decoration: TextDecoration.lineThrough,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                     ),

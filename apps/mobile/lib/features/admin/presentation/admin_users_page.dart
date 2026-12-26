@@ -205,12 +205,6 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                       (_UsersFilter.suspended, final o?) => '${f.label} ${o.suspended}',
                     }),
                     selected: _filter == f,
-                    showCheckmark: false,
-                    selectedColor: MmColors.ink,
-                    labelStyle: TextStyle(
-                      color: _filter == f ? Colors.white : MmColors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
                     onSelected: (_) {
                       setState(() => _filter = f);
                       _reload();

@@ -216,7 +216,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: p.fromPrice(DateTime.now()) == null
                 ? null
-                : Text('${p.hasVariablePrice ? 'Dès ' : ''}${_amount(p.fromPrice(DateTime.now())!.current)} FCFA'),
+                : Text('${p.hasVariablePrice ? 'Dès ' : ''}${_amount(p.fromPrice(DateTime.now())!.current)} F'),
             onTap: () {
               unawaited(ref.read(shopRepositoryProvider).addRecentSearch(_typed).catchError((_) {}));
               Navigator.of(context).pop();

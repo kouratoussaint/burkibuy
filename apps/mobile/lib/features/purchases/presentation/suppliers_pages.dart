@@ -228,12 +228,6 @@ class _AdminSupplierPageState extends ConsumerState<AdminSupplierPage> {
                           child: ChoiceChip(
                             label: Text(l),
                             selected: _months == m,
-                            showCheckmark: false,
-                            selectedColor: MmColors.ink,
-                            labelStyle: TextStyle(
-                              color: _months == m ? Colors.white : MmColors.ink,
-                              fontWeight: FontWeight.w600,
-                            ),
                             onSelected: (_) => setState(() => _months = m),
                           ),
                         ),

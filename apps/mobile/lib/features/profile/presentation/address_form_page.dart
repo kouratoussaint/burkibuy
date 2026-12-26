@@ -117,16 +117,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
                   runSpacing: MmSpace.s2,
                   children: [
                     for (final l in _presetLabels)
-                      ChoiceChip(
-                        label: Text(l),
-                        selected: _label == l,
-                        selectedColor: MmColors.primary,
-                        labelStyle: TextStyle(
-                          color: MmColors.ink,
-                          fontWeight: _label == l ? FontWeight.w600 : FontWeight.w500,
-                        ),
-                        onSelected: (_) => setState(() => _label = l),
-                      ),
+                      ChoiceChip(label: Text(l), selected: _label == l, onSelected: (_) => setState(() => _label = l)),
                   ],
                 ),
                 if (_label == 'Autre')

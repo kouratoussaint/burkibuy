@@ -137,8 +137,6 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
                   ChoiceChip(
                     label: Text(m.label),
                     selected: _method == m,
-                    showCheckmark: false,
-                    selectedColor: MmColors.primary,
                     onSelected: (_) => setState(() => _method = m),
                   ),
               ],

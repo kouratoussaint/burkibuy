@@ -4308,7 +4308,7 @@ body {
   white-space: nowrap;
 }
 .fi-plus {
-  color: #047857;
+  color: var(--mm-color-success);
   font-weight: 700;
 }
 .fi-minus {
@@ -4580,7 +4580,7 @@ body {
 .ec-switch {
   width: 18px;
   height: 18px;
-  accent-color: #047857;
+  accent-color: var(--mm-color-success);
 }
 .ec-pill {
   font-size: 11.5px;
@@ -4676,7 +4676,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #047857;
+  color: var(--mm-color-success);
 }
 .ec-unsub__box {
   margin-top: 22px;
@@ -5675,7 +5675,7 @@ body {
   color: var(--mm-color-ink-muted);
 }
 .pay2-state--on {
-  color: #047857;
+  color: var(--mm-color-success);
 }
 .pay2-fields {
   display: flex;

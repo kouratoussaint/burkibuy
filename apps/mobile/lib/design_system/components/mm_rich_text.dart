@@ -288,8 +288,15 @@ class _MmRichTextFieldState extends State<MmRichTextField> {
 
   @override
   Widget build(BuildContext context) {
-    Widget tool(String tooltip, Widget icon, VoidCallback onTap, {Key? key}) =>
-        IconButton(key: key, tooltip: tooltip, visualDensity: VisualDensity.compact, icon: icon, onPressed: onTap);
+    Widget tool(String tooltip, Widget icon, VoidCallback onTap, {Key? key}) => IconButton(
+      key: key,
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 34, minHeight: 40),
+      style: IconButton.styleFrom(minimumSize: const Size(34, 40), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      icon: icon,
+      onPressed: onTap,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -304,30 +311,28 @@ class _MmRichTextFieldState extends State<MmRichTextField> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    tool(
-                      'Gras',
-                      const Icon(Icons.format_bold),
-                      () => _wrap('**', '**', 'texte'),
-                      key: const ValueKey('rt-bold'),
-                    ),
-                    tool('Italique', const Icon(Icons.format_italic), () => _wrap('*', '*', 'texte')),
-                    tool('Souligné', const Icon(Icons.format_underlined), () => _wrap('++', '++', 'texte')),
-                    tool('Liste à puces', const Icon(Icons.format_list_bulleted), () => _line('- ')),
-                    tool('Liste numérotée', const Icon(Icons.format_list_numbered), () => _line('1. ')),
-                    tool('Intertitre', const Icon(Icons.title), () => _line('### ')),
-                    tool('Lien', const Icon(Icons.link), _link),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      key: const ValueKey('rt-preview'),
-                      onPressed: () => setState(() => _preview = !_preview),
-                      child: Text(_preview ? 'Modifier' : 'Aperçu'),
-                    ),
-                  ],
-                ),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  tool(
+                    'Gras',
+                    const Icon(Icons.format_bold),
+                    () => _wrap('**', '**', 'texte'),
+                    key: const ValueKey('rt-bold'),
+                  ),
+                  tool('Italique', const Icon(Icons.format_italic), () => _wrap('*', '*', 'texte')),
+                  tool('Souligné', const Icon(Icons.format_underlined), () => _wrap('++', '++', 'texte')),
+                  tool('Liste à puces', const Icon(Icons.format_list_bulleted), () => _line('- ')),
+                  tool('Liste numérotée', const Icon(Icons.format_list_numbered), () => _line('1. ')),
+                  tool('Intertitre', const Icon(Icons.title), () => _line('### ')),
+                  tool('Lien', const Icon(Icons.link), _link),
+                  TextButton(
+                    key: const ValueKey('rt-preview'),
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                    onPressed: () => setState(() => _preview = !_preview),
+                    child: Text(_preview ? 'Modifier' : 'Aperçu'),
+                  ),
+                ],
               ),
               const Divider(height: 1),
               Padding(
@@ -353,10 +358,6 @@ class _MmRichTextFieldState extends State<MmRichTextField> {
               ),
             ],
           ),
-        ),
-        const Text(
-          '**gras**  *italique*  ++souligné++  - puce  ### intertitre  [lien](https://…)',
-          style: TextStyle(fontSize: 11.5, color: MmColors.inkMuted),
         ),
       ],
     );

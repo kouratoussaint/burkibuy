@@ -607,7 +607,7 @@ class ShopPriceText extends StatelessWidget {
   }
 }
 
-/// Bouton « pilule » du design A : orange plein (texte #111827, D2) ou contour orange.
+/// Deux boutons côte à côte sur la fiche : vert plein, ou contour vert.
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -628,7 +628,7 @@ class PillButton extends StatelessWidget {
     final style = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
-      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md))),
       textStyle: const WidgetStatePropertyAll(
         TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 15),
       ),
@@ -648,7 +648,7 @@ class PillButton extends StatelessWidget {
             dimension: 20,
             child: CircularProgressIndicator(strokeWidth: 2.4, color: outlined ? MmColors.ink : MmColors.onPrimary),
           )
-        : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+        : FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
     return outlined
         ? OutlinedButton(style: style, onPressed: enabled ? onPressed : null, child: child)
         : FilledButton(style: style, onPressed: enabled ? onPressed : null, child: child);
@@ -694,14 +694,21 @@ class _PromoCountdownStripState extends State<PromoCountdownStrip> {
     final style = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: MmColors.onPrimary, fontWeight: FontWeight.w700);
     return Container(
-      color: MmColors.primary,
+      color: MmColors.discount,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: MmSpace.s3,
         children: [
-          const Icon(Icons.timer_outlined, size: 18, color: MmColors.onPrimary),
-          const SizedBox(width: MmSpace.s2),
-          Text('Vente flash', style: style),
-          const Spacer(),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              const Icon(Icons.bolt, size: 20, color: MmColors.highlight),
+              Text('Vente flash', style: style?.copyWith(color: MmColors.highlight)),
+            ],
+          ),
           Text(
             left.inDays >= 1 ? 'Fin dans ${left.inDays} j $clock' : 'Fin dans $clock',
             style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),

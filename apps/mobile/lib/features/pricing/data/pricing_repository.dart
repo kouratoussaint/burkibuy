@@ -129,7 +129,7 @@ class PricingRule {
   };
 }
 
-/// 3 000 → « 3 000 FCFA » (espace fine insécable, comme l'admin Web).
+/// 3 000 → « 3 000 F » (espace fine insécable, comme l'admin Web).
 String fcfa(num amount) {
   final s = amount.round().toString();
   final b = StringBuffer();
@@ -137,7 +137,7 @@ String fcfa(num amount) {
     if (i > 0 && (s.length - i) % 3 == 0 && s[i - 1] != '-') b.write(' ');
     b.write(s[i]);
   }
-  return '$b FCFA';
+  return '$b F';
 }
 
 String _dec(double v) => (v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v').replaceAll('.', ',');
@@ -158,7 +158,7 @@ String describeRule(
   return switch (r.kind) {
     RuleKind.basePrice => '$amount par article$where',
     RuleKind.surface =>
-      '${_dec(r.rateFcfaPerCm2 ?? 0)} FCFA par cm² et par article, mesure : '
+      '${_dec(r.rateFcfaPerCm2 ?? 0)} F par cm² et par article, mesure : '
           '${(measureNames[r.measure] ?? 'zone entière').toLowerCase()}$where',
     RuleKind.zoneFee => '$amount par zone imprimée et par article$where',
     RuleKind.techniqueSetup => '$amount une fois par ligne$where',
@@ -202,7 +202,7 @@ class PricingRepository {
           'rate_fcfa_per_cm2, measure, min_quantity, discount_percent, position',
         )
         .eq('rule_set_id', ruleSetId)
-        .order('position');
+        .order('position', ascending: true);
     return rows.map(PricingRule.fromJson).toList();
   });
 

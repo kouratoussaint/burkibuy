@@ -224,6 +224,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       maxProducts: '0',
       maxPhotos: '10',
       brandProposals: true,
+      reviewReplies: true,
       brandAuto: false,
       brandPendingMax: '10',
       invitationDays: '7',

@@ -191,16 +191,8 @@ class MarketChip extends StatelessWidget {
   final VoidCallback onSelected;
 
   @override
-  Widget build(BuildContext context) => ChoiceChip(
-    label: Text(label),
-    selected: selected,
-    showCheckmark: false,
-    selectedColor: MmColors.ink,
-    labelStyle: TextStyle(color: selected ? Colors.white : MmColors.ink, fontWeight: FontWeight.w600),
-    shape: const StadiumBorder(),
-    side: const BorderSide(color: MmColors.border),
-    onSelected: (_) => onSelected(),
-  );
+  Widget build(BuildContext context) =>
+      ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => onSelected());
 }
 
 /// Demande le motif envoyé au vendeur ; null si la personne annule.

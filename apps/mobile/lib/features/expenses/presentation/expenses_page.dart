@@ -239,12 +239,6 @@ class _AdminExpensesPageState extends ConsumerState<AdminExpensesPage> {
                       child: ChoiceChip(
                         label: Text(p.label),
                         selected: p == _period,
-                        showCheckmark: false,
-                        selectedColor: MmColors.ink,
-                        labelStyle: TextStyle(
-                          color: p == _period ? Colors.white : MmColors.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
                         onSelected: (_) => setState(() => _period = p),
                       ),
                     ),
@@ -560,12 +554,6 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
                     key: ValueKey('expense-cat-${c.name}'),
                     label: Text(c.name),
                     selected: category == c.id,
-                    showCheckmark: false,
-                    selectedColor: MmColors.ink,
-                    labelStyle: TextStyle(
-                      color: category == c.id ? Colors.white : MmColors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
                     onSelected: (_) => setState(() => _category = c.id),
                   ),
               ],

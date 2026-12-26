@@ -21,6 +21,12 @@ String _plain(WidgetTester tester, Finder f) => tester
     .replaceAll(RegExp(r'[\s  ]+'), ' ');
 
 void main() {
+  test('réseau coupé : message simple, sans détail technique', () {
+    const raw = 'ClientException with SocketException: Failed host lookup: abc.supabase.co';
+    expect(mmErrorMessage(Exception(raw), 'Impossible.'), 'Connexion impossible. Vérifiez votre réseau et réessayez.');
+    expect(mmIsOffline(Exception(raw)), isTrue);
+  });
+
   group('Prix v2', () {
     Future<void> pumpPrice(WidgetTester tester, Widget w, {double width = 140}) => tester.pumpWidget(
       MaterialApp(
@@ -36,17 +42,17 @@ void main() {
     testWidgets('montant, devise, ancien prix et remise ; deux lignes', (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000, discount: '−1 000 F'));
-      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA | 5 000 FCFA −1 000 F');
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 F | 5 000 F −1 000 F');
       expect(find.bySemanticsLabel(RegExp(r'^4.000 francs CFA$')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Au lieu de 5.000 francs CFA, remise −1 000 F$')), findsOneWidget);
       await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000));
-      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA | 5 000 FCFA', reason: 'carte : remise avant le nom');
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 F | 5 000 F', reason: 'carte : remise avant le nom');
       semantics.dispose();
     });
 
     testWidgets('sans promotion : une seule valeur, la seconde ligne reste réservée', (tester) async {
       await pumpPrice(tester, const MmPrice(current: 4000, regular: 4000));
-      expect(_plain(tester, find.byType(MmPrice)), '4 000 FCFA');
+      expect(_plain(tester, find.byType(MmPrice)), '4 000 F');
       final withPromo = tester.getSize(find.byType(MmPrice)).height;
       await pumpPrice(tester, const MmPrice(current: 4000, regular: 5000));
       expect(tester.getSize(find.byType(MmPrice)).height, withPromo);
@@ -57,7 +63,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpPrice(tester, const MmPrice(current: 175000, regular: 210000, fromPrefix: true), width: 110);
       expect(tester.takeException(), isNull);
-      expect(_plain(tester, find.byType(MmPrice)), startsWith('Dès 175 000 FCFA'));
+      expect(_plain(tester, find.byType(MmPrice)), startsWith('Dès 175 000 F'));
     });
   });
 

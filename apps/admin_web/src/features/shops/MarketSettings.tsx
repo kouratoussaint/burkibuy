@@ -250,6 +250,7 @@ export function MarketSettingsTab() {
             <UnitInput label="Photos par article" unit="photos" value={form.maxPhotos} onChange={(v) => set({ maxPhotos: v })} />
           </SettingRow>
           <SettingRow label="Les vendeurs peuvent proposer une marque" hint="Coupé : ils choisissent dans la liste">
+            <Toggle label="Les vendeurs répondent aux avis de leurs articles" checked={form.reviewReplies} onChange={(v) => set({ reviewReplies: v })} />
             <Toggle label="Les vendeurs peuvent proposer une marque" checked={form.brandProposals} onChange={(v) => set({ brandProposals: v })} />
           </SettingRow>
           {form.brandProposals && (

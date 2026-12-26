@@ -21,7 +21,11 @@ class BannersRepository {
   }
 
   Future<List<HomeBanner>> list() => _guard(() async {
-    final rows = await _client.from('home_banners').select().order('position').order('created_at');
+    final rows = await _client
+        .from('home_banners')
+        .select()
+        .order('position', ascending: true)
+        .order('created_at', ascending: true);
     return [for (final r in rows) HomeBanner.fromJson(r)];
   });
 

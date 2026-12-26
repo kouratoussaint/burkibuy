@@ -88,7 +88,7 @@ class PromoCode {
   final int discountTotalFcfa;
 }
 
-/// « −20 % » ou « −1 000 FCFA ».
+/// « −20 % » ou « −1 000 F ».
 String discountText(String kind, int value) {
   if (kind == 'percent') return '−$value %';
   final s = value.toString();
@@ -97,7 +97,7 @@ String discountText(String kind, int value) {
     if (i > 0 && (s.length - i) % 3 == 0) b.write('\u202F');
     b.write(s[i]);
   }
-  return '−$b FCFA';
+  return '−$b F';
 }
 
 class PromotionsRepository {

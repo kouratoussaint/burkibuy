@@ -189,7 +189,7 @@ void main() {
     expect(find.text('En attente de réponse de la boutique'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (w) => w is Text && (w.data ?? '').replaceAll(' ', ' ') == 'Version 2 proposée · écart de prix : −3 312 FCFA',
+        (w) => w is Text && (w.data ?? '').replaceAll(' ', ' ') == 'Version 2 proposée · écart de prix : −3 312 F',
       ),
       findsOneWidget,
     );

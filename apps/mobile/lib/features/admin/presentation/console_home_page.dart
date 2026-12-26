@@ -64,15 +64,21 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amounts = [
-      if (o.count('cashed_today') case final v?) ('Encaissé aujourd\'hui', '${mmAmount(v)} FCFA'),
-      if (o.count('sales_today') case final v?) ('Ventes du jour', '${mmAmount(v)} FCFA'),
+      if (o.count('cashed_today') case final v?) ('Encaissé aujourd\'hui', '${mmAmount(v)} F'),
+      if (o.count('sales_today') case final v?) ('Ventes du jour', '${mmAmount(v)} F'),
       if (o.count('orders_today') case final v?) ('Commandes du jour', '$v'),
     ];
     final tasks = <({String key, String label, IconData icon, String route})>[
       (
         key: 'to_confirm',
-        label: 'À confirmer',
+        label: 'À confirmer, boutique BurkiBuy',
         icon: Icons.mark_email_unread_outlined,
+        route: '/admin/commandes?statut=received',
+      ),
+      (
+        key: 'sellers_to_confirm',
+        label: 'À confirmer par les vendeurs',
+        icon: Icons.storefront_outlined,
         route: '/admin/commandes?statut=received',
       ),
       (
@@ -137,7 +143,7 @@ class _Body extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 2.1,
+            childAspectRatio: mmBigText(context) ? 1.1 : 2.1,
             children: [
               for (final t in tasks)
                 Material(
@@ -168,9 +174,9 @@ class _Body extends StatelessWidget {
                                 ),
                                 Text(
                                   t.label,
-                                  maxLines: 1,
+                                  maxLines: mmBigText(context) ? 4 : 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                                  style: const TextStyle(fontSize: 12, height: 1.2, color: MmColors.inkMuted),
                                 ),
                               ],
                             ),
@@ -200,8 +206,12 @@ class _Body extends StatelessWidget {
               children: [
                 for (final r in o.recent)
                   ListTile(
-                    title: Text('${r.number} · ${r.customer}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text('${mmAmount(r.totalFcfa)} FCFA'),
+                    title: Text(
+                      '${r.number} · ${r.customer}',
+                      maxLines: mmBigText(context) ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text('${mmAmount(r.totalFcfa)} F'),
                     trailing: StaffStatusBadge(status: r.status),
                     onTap: () => context.push(AdminOrderPage.routeFor(r.id)),
                   ),
@@ -247,7 +257,7 @@ class _UnpaidSectionState extends ConsumerState<_UnpaidSection> {
                   style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 16),
                 ),
               ),
-              Text('${mmAmount(d.total)} FCFA', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text('${mmAmount(d.total)} F', style: const TextStyle(fontWeight: FontWeight.w700)),
             ],
           ),
         ),
@@ -266,16 +276,20 @@ class _UnpaidSectionState extends ConsumerState<_UnpaidSection> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         child: Text(
                           '${d.handedOverCount} déjà remise${d.handedOverCount > 1 ? 's' : ''} : '
-                          '${mmAmount(d.handedOverTotal)} FCFA à récupérer',
+                          '${mmAmount(d.handedOverTotal)} F à récupérer',
                           style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
                         ),
                       ),
                     for (final r in shown)
                       ListTile(
                         key: ValueKey('unpaid-${r.id}'),
-                        title: Text('${r.number} · ${r.customer}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          '${r.number} · ${r.customer}',
+                          maxLines: mmBigText(context) ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(
-                          'Reste ${mmAmount(r.balance)} FCFA'
+                          'Reste ${mmAmount(r.balance)} F'
                           '${r.paid > 0 ? ' · payé ${mmAmount(r.paid)}' : ''}',
                         ),
                         trailing: StaffStatusBadge(status: r.status),

@@ -21,7 +21,7 @@ void main() {
     expect(MmColors.ink, const Color(0xFF111827));
     expect(MmColors.background, const Color(0xFFF9FAFB));
     expect(MmColors.border, const Color(0xFFE5E7EB));
-    expect(MmColors.success, const Color(0xFF047857));
+    expect(MmColors.success, const Color(0xFF306E35));
   });
 
   test('Texte blanc sur le vert de la marque, niveau WCAG AA (≥ 4,5:1)', () {

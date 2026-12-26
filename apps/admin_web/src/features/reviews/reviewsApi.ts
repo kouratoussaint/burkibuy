@@ -29,6 +29,8 @@ export const reviewSchema = z.object({
   // P2-A (C11) : réponse publique de la boutique.
   reply: z.string().nullable().optional(),
   replied_at: z.string().nullable().optional(),
+  /** Qui a répondu : le nom de la boutique, ou BurkiBuy. */
+  reply_by: z.string().nullable().optional(),
   // R2 : photos de l'avis, masquées comprises ; client et commande pour les aperçus (D106).
   photos: z.array(reviewPhotoSchema).optional().default([]),
   customer: z.object({ id: z.string() }).partial().nullable().optional(),

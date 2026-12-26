@@ -135,6 +135,10 @@ class ShopRepository {
   }
 
   /// Délais de livraison publics : par ville (heures) et délai par défaut.
+  /// Frais de livraison d'une ville, lisibles sans compte ; null si la ville n'est pas livrée.
+  Future<int?> deliveryFee(String city) async =>
+      (await _client.rpc<num?>('delivery_fee_for', params: {'p_city': city}))?.toInt();
+
   Future<({Map<String, int> byCity, int fallback})> deliveryLeadHours() async {
     final rows = await _client.from('app_settings').select('key, value').inFilter('key', [
       'delivery.lead_hours',
@@ -155,7 +159,7 @@ class ShopRepository {
 
   /// Bannières de l'accueil en cours (la base filtre la période et l'activation pour les clients).
   Future<List<HomeBanner>> banners() async {
-    final rows = await _client.from('home_banners').select().eq('active', true).order('position');
+    final rows = await _client.from('home_banners').select().eq('active', true).order('position', ascending: true);
     final now = DateTime.now();
     return [
       for (final r in rows)
@@ -180,8 +184,8 @@ class ShopRepository {
           .from('categories')
           .select('id, parent_id, slug, name, position')
           .eq('status', 'published')
-          .order('position')
-          .order('name');
+          .order('position', ascending: true)
+          .order('name', ascending: true);
       final products = await _client
           .from('products')
           .select(
@@ -193,8 +197,8 @@ class ShopRepository {
             'brands(name, logo_path, status), shops!products_shop_id_fkey(${ShopSeller.columns})',
           )
           .eq('status', 'published')
-          .order('position')
-          .order('name')
+          .order('position', ascending: true)
+          .order('name', ascending: true)
           .limit(500);
       final publishedCategories = {for (final c in categories) c['id'] as String};
       final catalog = ShopCatalog(

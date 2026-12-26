@@ -550,14 +550,14 @@ void main() {
           )
           .map((t) => (t.data ?? t.textSpan?.toPlainText() ?? '').replaceAll(RegExp(r'[\s\u00a0\u202f]+'), ' ').trim())
           .join(' | ');
-      expect(price(), 'À partir de | 4 000 FCFA | 5 000 FCFA | −1 000 F');
+      expect(price(), 'À partir de | 4 000 F | 5 000 F | −1 000 F');
       expect(find.text('Personnaliser'), findsNothing, reason: 'personnalisation en pause (D20)');
       await tester.tap(find.bySemanticsLabel('Noir'));
       await tester.pump();
       expect(find.text('Couleur : Noir'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Taille L'));
       await tester.pump();
-      expect(price(), '5 500 FCFA | 6 000 FCFA | −500 F', reason: 'prix et promotion propres à la variante');
+      expect(price(), '5 500 F | 6 000 F | −500 F', reason: 'prix et promotion propres à la variante');
     });
 
     testWidgets('Fiche produit (lot F1) : N vendus, quantité limitée au stock, partage avec photo et lien', (

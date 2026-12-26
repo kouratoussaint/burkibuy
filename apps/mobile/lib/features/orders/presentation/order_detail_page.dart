@@ -148,7 +148,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       backgroundColor: MmColors.success,
                       foregroundColor: MmColors.onPrimary,
                       minimumSize: const Size.fromHeight(48),
-                      shape: const StadiumBorder(),
                       textStyle: const TextStyle(
                         fontFamily: MmFonts.heading,
                         fontWeight: FontWeight.w600,
@@ -441,7 +440,6 @@ class _OrderView extends ConsumerWidget {
             key: const ValueKey('reorder'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              shape: const StadiumBorder(),
               foregroundColor: MmColors.ink,
               side: const BorderSide(color: MmColors.primary, width: 1.5),
             ),

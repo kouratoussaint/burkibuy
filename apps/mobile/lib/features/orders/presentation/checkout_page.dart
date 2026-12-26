@@ -869,9 +869,13 @@ class _ModeCard extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
-            mode == Fulfillment.delivery ? 'Livraison' : 'Retrait',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              mode == Fulfillment.delivery ? 'Livraison' : 'Retrait',
+              maxLines: 1,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ),
       ],

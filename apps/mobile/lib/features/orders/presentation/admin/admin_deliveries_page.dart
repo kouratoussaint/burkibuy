@@ -512,7 +512,6 @@ class _RouteSheetState extends State<_RouteSheet> {
                 backgroundColor: MmColors.primary,
                 foregroundColor: MmColors.onPrimary,
                 minimumSize: const Size.fromHeight(48),
-                shape: const StadiumBorder(),
               ),
               onPressed: () => Navigator.pop(context, [for (final r in _rows) r.id]),
               child: const Text('Enregistrer la tournée', style: TextStyle(fontWeight: FontWeight.w700)),

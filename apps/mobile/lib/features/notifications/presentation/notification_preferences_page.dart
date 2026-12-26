@@ -123,13 +123,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                     ),
                   ),
                 ],
-                _Toggle(
-                  keyName: 'whatsapp',
-                  title: 'Messages WhatsApp',
-                  subtitle: 'Choix mémorisé ; envoi dès que BurkiBuy active ce canal',
-                  value: p.whatsapp,
-                  onChanged: _set,
-                ),
+                // Messages WhatsApp : réglage à remettre ici quand un fournisseur les enverra vraiment.
               ],
             ),
             const Padding(

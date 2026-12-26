@@ -46,7 +46,9 @@ class MmButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: MmSpace.s2)],
-              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+              Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+              ),
             ],
           );
 

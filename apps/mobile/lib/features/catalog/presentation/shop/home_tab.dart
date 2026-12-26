@@ -443,7 +443,7 @@ class _Shortcuts extends ConsumerWidget {
           () => open.filter(const ShopFilter(promoOnly: true)),
         ),
       if (fast != null && fast < lead!.fallback)
-        ('Livré en $fast h', Icons.local_shipping_outlined, green, () => open.filter(ShopFilter(city: city))),
+        ('Livré en $fast\u00A0h', Icons.local_shipping_outlined, green, () => open.filter(ShopFilter(city: city))),
       ('Boutiques', Icons.storefront_outlined, green, () => context.push(ShopsPage.route)),
       if (catalog.brands().isNotEmpty) ('Marques', Icons.sell_outlined, green, () => context.push(BrandsPage.route)),
       ('Meilleures ventes', Icons.trending_up, green, () => open.filter(const ShopFilter(sort: ShopSort.popular))),
@@ -478,9 +478,9 @@ class _Shortcuts extends ConsumerWidget {
       ));
     }
     // Libellés courts sous les icônes : peu agrandis, jamais coupés au milieu d'un mot.
-    final label = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.08).scale(12) * 1.25 * 2;
+    final label = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1).scale(12) * 1.25 * 2;
     return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.08,
+      maxScaleFactor: 1,
       child: Container(
         key: const ValueKey('home-shortcuts'),
         margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
@@ -523,6 +523,7 @@ class _Shortcuts extends ConsumerWidget {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           height: 1.25,
+                                          letterSpacing: 0,
                                           fontWeight: FontWeight.w600,
                                           color: MmColors.ink,
                                         ),
@@ -617,16 +618,19 @@ class _FlashStripState extends State<FlashStrip> {
               children: [
                 const Icon(Icons.bolt, color: MmColors.highlight, size: 22),
                 const SizedBox(width: 4),
-                const Flexible(
-                  child: Text(
-                    'Ventes flash',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: MmFonts.heading,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
-                      color: MmColors.highlight,
+                Flexible(
+                  flex: mmBigText(context) ? 2 : 1,
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Ventes flash',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: MmFonts.heading,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        color: MmColors.highlight,
+                      ),
                     ),
                   ),
                 ),
@@ -638,7 +642,17 @@ class _FlashStripState extends State<FlashStrip> {
                           spacing: 3,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: left.inDays >= 1
-                              ? [Text('Fin dans ${left.inDays} j', style: white)]
+                              ? [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'Fin dans ${left.inDays}\u00A0j',
+                                      textScaler: TextScaler.noScaling,
+                                      maxLines: 1,
+                                      style: white,
+                                    ),
+                                  ),
+                                ]
                               : [
                                   chip(two(left.inHours % 24)),
                                   chip(two(left.inMinutes % 60)),
@@ -650,7 +664,11 @@ class _FlashStripState extends State<FlashStrip> {
                   key: const ValueKey('see-all-Ventes flash'),
                   onPressed: widget.onSeeAll,
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  child: const Text('Tout voir', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: Text(
+                    'Tout voir',
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),

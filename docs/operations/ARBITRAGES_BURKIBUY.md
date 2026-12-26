@@ -84,6 +84,11 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B60 | Reprise de l'ancien burkibuy.com | Les boutiques qui ont des articles sont reprises : FS SHOP (5 articles) et la boutique officielle BurkiBuy (4). Stock 25 quand l'ancien site n'en donnait pas. Remplace « rien à reprendre » du 25/12/2026 (demande du 26/12/2026 à 00:49) | Non |
 | B61 | Note, avis et ventes d'un article | Fiche : étoiles, nombre d'avis, nombre de ventes. Accueil : étoiles et ventes, sans le nombre d'avis. Affichés même à zéro (« Aucun avis », « 0 vendu ») ; description juste après la quantité (26/12/2026 à 01:48) | Oui (`shop.sales_badge_min` : 0 = toujours, cartes et fiche) |
 | B62 | Modifier depuis la fiche | Crayon à côté du nom : le vendeur sur ses articles, l'équipe du catalogue sur ceux de la boutique BurkiBuy, site et application (26/12/2026 à 01:48) | Par les droits |
+| B63 | Audit de l'application | Les 15 points sont corrigés sans maquette, à la demande du client (26/12/2026 à 08:13). « Nouvel article » : photos, nom, prix, catégorie, marque, description, stock, tailles, couleurs, promotion ; photos choisies avant la création | Non |
+| B64 | Réponses aux avis | Signées par la boutique ou par BurkiBuy. Le vendeur répond aux avis de ses articles, sauf si BurkiBuy a déjà répondu | Oui : Place de marché, « Ils répondent aux avis » |
+| B65 | Un seul style | Filtres arrondis et verts, texte blanc ; boutons au même arrondi ; prix en « F » ; ventes flash en rouge ; vert de succès = vert de la marque (#306E35), application et console | Non |
+| B66 | Frais de livraison sur la fiche | Montant affiché dès que la ville est connue, même sans compte (`delivery_fee_for`) | Par les frais de livraison |
+| B67 | Taille de l'APK | Téléphones ARM 32 et 64 bits seulement : pas d'émulateur PC | Non |
 
 ### Points ouverts
 
@@ -218,6 +223,15 @@ test `88`). Maquettes V-Retour…, C-Retour…, A-Retour…, B-Retours, B-M-Reto
 Conditions d'utilisation, version 2026-12-26 : « si votre retour est accepté, le transport de l'article rendu est à votre charge »
 (B58, phrase approuvée le 26/12/2026 à 01:48). La ligne sur l'article défectueux disait l'inverse : « frais de retour » y est retiré,
 le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste (O11).
+
+**Audit de l'application corrigé le 26/12/2026** (B63 à B67, migration 20261226200000).
+
+- Panier : le même article ajouté deux fois augmente la quantité au lieu de créer une deuxième ligne (site et application).
+- Ordre des listes : `supabase-dart` trie du plus grand au plus petit par défaut ; `ascending: true` est obligatoire sur les listes ordonnées.
+- Réseau coupé : deux nouvelles tentatives, puis « Pas de connexion » et « Réessayer », jamais de message technique.
+- Accueil de l'équipe : « À confirmer, boutique BurkiBuy » et « À confirmer par les vendeurs » sont comptés séparément.
+- Réglage « Messages WhatsApp » retiré des préférences du client tant qu'aucun fournisseur n'envoie ces messages.
+- Non traités : e-mails (compte Brevo) et notifications sur le téléphone (compte Firebase) ; contrôle fait dans un navigateur, pas sur un téléphone.
 
 **Fiche article complétée le 26/12/2026** (B61, B62, migration 20261226100000). La fonction `product_sales_counts` cachait
 toujours les articles sous 10 ventes, quel que soit le réglage : corrigé. La livraison du jour passe sur la photo des cartes.

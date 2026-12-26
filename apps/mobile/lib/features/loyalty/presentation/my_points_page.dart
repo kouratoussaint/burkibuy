@@ -6,6 +6,7 @@ import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/loyalty_repository.dart';
+import '../../../design_system/components/mm_v2.dart';
 
 const _months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 String _day(DateTime d) => '${d.toLocal().day} ${_months[d.toLocal().month - 1]}';
@@ -41,11 +42,12 @@ class MyPointsPage extends ConsumerWidget {
           onRefresh: () => ref.refresh(myLoyaltyProvider.future),
           child: _Body(s: value),
         ),
-        AsyncError(:final error) => Padding(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(kind: MmBannerKind.error, message: error.toString()),
+        AsyncError(:final error) => MmErrorState(
+          message: mmErrorMessage(error, 'Chargement de vos points impossible.'),
+          offline: mmIsOffline(error),
+          onRetry: () => ref.invalidate(myLoyaltyProvider),
         ),
-        _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+        _ => const MmListSkeleton(rows: 3, thumbnail: false),
       },
     );
   }
@@ -106,7 +108,7 @@ class _Body extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: '= ${fcfa(s.balance < 0 ? 0 : s.balance * c.pointValue)}',
-                        style: const TextStyle(color: MmColors.primary, fontWeight: FontWeight.w700),
+                        style: const TextStyle(color: MmColors.highlight, fontWeight: FontWeight.w700),
                       ),
                       const TextSpan(text: ' de réduction'),
                     ],

@@ -31,6 +31,20 @@ abstract final class MmTheme {
       borderSide: const BorderSide(color: MmColors.border),
     );
 
+    final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md));
+    final chipLabel = TextStyle(
+      fontFamily: MmFonts.body,
+      fontSize: MmFontSizes.body,
+      fontWeight: FontWeight.w600,
+      color: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.disabled)
+            ? MmColors.disabled
+            : s.contains(WidgetState.selected)
+            ? MmColors.onPrimary
+            : MmColors.ink,
+      ),
+    );
+
     return base.copyWith(
       scaffoldBackgroundColor: MmColors.background,
       textTheme: TextTheme(
@@ -56,6 +70,23 @@ abstract final class MmTheme {
         overlayColor: Color(0x29306E35),
         valueIndicatorColor: MmColors.ink,
       ),
+      dividerTheme: const DividerThemeData(color: MmColors.border, thickness: 1),
+      // Filtres : une seule forme, vert plein et texte blanc pour le choix fait.
+      chipTheme: ChipThemeData(
+        backgroundColor: MmColors.tile,
+        selectedColor: MmColors.primary,
+        showCheckmark: false,
+        side: WidgetStateBorderSide.resolveWith(
+          (s) => BorderSide(color: s.contains(WidgetState.selected) ? MmColors.primary : MmColors.border),
+        ),
+        shape: const StadiumBorder(),
+        labelStyle: chipLabel,
+        secondaryLabelStyle: chipLabel,
+      ),
+      // Boutons : même arrondi que [MmButton].
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: buttonShape)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: buttonShape)),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: buttonShape)),
       appBarTheme: const AppBarTheme(
         backgroundColor: MmColors.background,
         foregroundColor: MmColors.ink,

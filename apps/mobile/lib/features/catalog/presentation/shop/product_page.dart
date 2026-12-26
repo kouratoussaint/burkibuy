@@ -37,6 +37,7 @@ import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import 'product_share.dart';
 import 'product_v2_widgets.dart';
+import '../../../home/presentation/home_shell_page.dart';
 
 /// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
 /// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
@@ -612,7 +613,13 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           if (template == null)
             Padding(
               padding: const EdgeInsets.only(top: MmSpace.s2),
-              child: ProductReviewsSection(productId: product.id),
+              child: ProductReviewsSection(
+                productId: product.id,
+                canReply:
+                    seller != null &&
+                    ref.watch(myShopProvider).value?.id == seller.id &&
+                    (ref.watch(marketplaceInfoProvider).value?.reviewReplies ?? false),
+              ),
             ),
           if (catalog.value != null)
             SimilarProductsStrip(
@@ -837,19 +844,15 @@ class FavoritesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Favoris')),
       body: products.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(MmSpace.s6),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.favorite_border, size: 40, color: MmColors.disabled),
-                  const SizedBox(height: MmSpace.s3),
-                  Text(
-                    'Touchez le cœur d\'un produit pour le retrouver ici.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ],
+          ? Center(
+              child: SingleChildScrollView(
+                child: MmEmptyState(
+                  icon: Icons.favorite_border,
+                  title: 'Aucun favori pour le moment',
+                  message: 'Touchez le cœur d’un article pour le retrouver ici.',
+                  actionLabel: 'Voir les produits',
+                  onAction: () => openProducts(context, ref),
+                ),
               ),
             )
           : CustomScrollView(

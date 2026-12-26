@@ -8,6 +8,7 @@ import '../../design_system/components/mm_toast.dart';
 import '../../design_system/tokens.g.dart';
 import '../pricing/data/pricing_repository.dart' show fcfa;
 import 'cash_repository.dart';
+import '../../design_system/components/mm_v2.dart';
 
 String _at(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} '
@@ -118,7 +119,8 @@ class AdminCashPage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           children: [
-            if (data.hasError) MmBanner(kind: MmBannerKind.error, message: data.error.toString()),
+            if (data.hasError)
+              MmBanner(kind: MmBannerKind.error, message: mmErrorMessage(data.error!, 'Chargement impossible.')),
             if (o == null && !data.hasError) const Center(child: CircularProgressIndicator(color: MmColors.primary)),
             if (o != null) ...[
               MmTile(

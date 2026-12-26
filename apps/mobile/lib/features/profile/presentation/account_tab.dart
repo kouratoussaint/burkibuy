@@ -517,7 +517,16 @@ class _Stage extends StatelessWidget {
               child: Icon(icon, size: 26, color: MmColors.ink),
             ),
             const SizedBox(height: 6),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, height: 1.2)),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1),
+              style: TextStyle(
+                fontSize: MediaQuery.sizeOf(context).width < 350 ? 10 : 11,
+                height: 1.2,
+                letterSpacing: 0,
+              ),
+            ),
           ],
         ),
       ),

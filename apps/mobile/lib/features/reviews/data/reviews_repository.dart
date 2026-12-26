@@ -5,6 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../catalog/data/catalog_repository.dart';
 
+/// Réponse de l'équipe BurkiBuy (et non du vendeur).
+bool replyFromBurkiBuy(String? by) => by == null || by == 'BurkiBuy';
+
+/// « Réponse de BurkiBuy » ou « Réponse de la boutique Awa Mode ».
+String replyTitle(String? by) => replyFromBurkiBuy(by) ? 'Réponse de BurkiBuy' : 'Réponse de la boutique $by';
+
 /// Photos d'un avis (R2) : 8 au plus, bucket privé `review-photos`, lues par liens signés.
 const reviewPhotosBucket = 'review-photos';
 const maxReviewPhotos = 8;
@@ -64,6 +70,7 @@ class ReviewItem {
     this.variant,
     this.reply,
     this.repliedAt,
+    this.replyBy,
     this.photos = const [],
   });
 
@@ -71,6 +78,7 @@ class ReviewItem {
     photos: _photos(j['photos']),
     reply: j['reply'] as String?,
     repliedAt: DateTime.tryParse(j['replied_at'] as String? ?? ''),
+    replyBy: j['reply_by'] as String?,
     id: j['id'] as String,
     rating: (j['rating'] as num).toInt(),
     comment: j['comment'] as String?,
@@ -91,6 +99,9 @@ class ReviewItem {
   /// Réponse publique de la boutique (P2-A, C11).
   final String? reply;
   final DateTime? repliedAt;
+
+  /// Qui a répondu : le nom de la boutique, ou BurkiBuy.
+  final String? replyBy;
 
   /// Photos en ligne de l'avis (R2).
   final List<ReviewPhoto> photos;
@@ -153,6 +164,7 @@ class AdminReview {
     this.order = const {},
     this.reply,
     this.repliedAt,
+    this.replyBy,
     this.photos = const [],
   });
 
@@ -160,6 +172,7 @@ class AdminReview {
     photos: _photos(j['photos']),
     reply: j['reply'] as String?,
     repliedAt: DateTime.tryParse(j['replied_at'] as String? ?? ''),
+    replyBy: j['reply_by'] as String?,
     thumb: j['thumb'] as String?,
     customer: (j['customer'] as Map?)?.cast<String, dynamic>() ?? const {},
     order: (j['order'] as Map?)?.cast<String, dynamic>() ?? const {},
@@ -194,6 +207,9 @@ class AdminReview {
   /// Réponse publique de la boutique (P2-A, C11).
   final String? reply;
   final DateTime? repliedAt;
+
+  /// Qui a répondu : le nom de la boutique, ou BurkiBuy.
+  final String? replyBy;
 
   /// Toutes les photos de l'avis, masquées comprises (R2).
   final List<ReviewPhoto> photos;
@@ -262,7 +278,7 @@ class ReviewsRepository {
         .from('review_photos')
         .select('id, path, status, hidden_reason')
         .eq('review_id', reviewId)
-        .order('position');
+        .order('position', ascending: true);
     return [for (final r in rows) ReviewPhoto.fromJson(r)];
   });
 
@@ -329,6 +345,14 @@ class ReviewsRepository {
   Future<void> reply(String reviewId, String text) => _guard(
     () async => _client.rpc<dynamic>(
       'admin_review_reply',
+      params: {'p_review_id': reviewId, 'p_reply': text.trim().isEmpty ? null : text.trim()},
+    ),
+  );
+
+  /// Réponse du vendeur à un avis de ses articles ; vide : sa réponse est supprimée.
+  Future<void> sellerReply(String reviewId, String text) => _guard(
+    () async => _client.rpc<dynamic>(
+      'seller_review_reply',
       params: {'p_review_id': reviewId, 'p_reply': text.trim().isEmpty ? null : text.trim()},
     ),
   );

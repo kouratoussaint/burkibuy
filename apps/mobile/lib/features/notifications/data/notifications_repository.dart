@@ -115,7 +115,11 @@ class NotificationsRepository {
       _guard(() async => _client.rpc<dynamic>('mark_notifications_read', params: {'p_ids': ids}));
 
   Future<List<NotificationTemplate>> templates() => _guard(() async {
-    final rows = await _client.from('notification_templates').select().order('audience').order('code');
+    final rows = await _client
+        .from('notification_templates')
+        .select()
+        .order('audience', ascending: true)
+        .order('code', ascending: true);
     return [for (final r in rows) NotificationTemplate.fromJson(r)];
   });
 

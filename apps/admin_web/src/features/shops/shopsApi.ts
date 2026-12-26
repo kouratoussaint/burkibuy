@@ -194,6 +194,8 @@ export interface MarketSettings {
   maxProducts: string
   maxPhotos: string
   brandProposals: boolean
+  /** Les vendeurs répondent aux avis de leurs articles. */
+  reviewReplies: boolean
   brandAuto: boolean
   brandPendingMax: string
   invitationDays: string
@@ -289,6 +291,7 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     maxProducts: n(v['marketplace.max_products'], 0),
     maxPhotos: n(v['marketplace.max_photos'], 10),
     brandProposals: v['marketplace.brand_proposals'] !== false,
+    reviewReplies: v['marketplace.review_replies'] !== false,
     brandAuto: v['marketplace.brand_auto'] === true,
     brandPendingMax: n(v['marketplace.brand_pending_max'], 10),
     invitationDays: n(v['team.invitation_days'], 7),
@@ -366,6 +369,7 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.max_products': int('Articles par boutique', s.maxProducts, 0, 100000),
       'marketplace.max_photos': int('Photos par article', s.maxPhotos, 1, 50),
       'marketplace.brand_proposals': s.brandProposals,
+      'marketplace.review_replies': s.reviewReplies,
       'marketplace.brand_auto': s.brandAuto,
       'marketplace.brand_pending_max': int('Marques en attente par boutique', s.brandPendingMax, 1, 200),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),

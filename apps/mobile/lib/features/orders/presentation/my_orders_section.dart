@@ -17,6 +17,7 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
+import '../../home/presentation/home_shell_page.dart';
 
 /// « Mes commandes » (onglet Commandes) : liste et statut ; une commande ouvre son suivi.
 /// Étapes des commandes (compte v2, lot 10.7).
@@ -98,10 +99,12 @@ class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
             offline: mmIsOffline(error),
             onRetry: () => ref.invalidate(myOrdersProvider),
           ),
-          AsyncData(:final value) when value.isEmpty => const MmEmptyState(
+          AsyncData(:final value) when value.isEmpty => MmEmptyState(
             icon: Icons.inventory_2_outlined,
             title: 'Aucune commande pour le moment',
             message: 'Vos commandes et leur suivi apparaîtront ici.',
+            actionLabel: 'Voir les produits',
+            onAction: () => openProducts(context, ref),
           ),
           AsyncData(:final value) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,9 +123,6 @@ class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
                               : '$label (${value.where((o) => statuses.contains(o.status)).length})',
                         ),
                         selected: _stage == code,
-                        showCheckmark: false,
-                        selectedColor: MmColors.ink,
-                        labelStyle: TextStyle(color: _stage == code ? Colors.white : MmColors.ink),
                         onSelected: (_) => setState(() => _stage = code),
                       ),
                     if (_stage == 'topay' || value.any(orderToPay))
@@ -130,9 +130,6 @@ class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
                         key: const ValueKey('stage-topay'),
                         label: Text('À payer (${value.where(orderToPay).length})'),
                         selected: _stage == 'topay',
-                        showCheckmark: false,
-                        selectedColor: MmColors.ink,
-                        labelStyle: TextStyle(color: _stage == 'topay' ? Colors.white : MmColors.ink),
                         onSelected: (_) => setState(() => _stage = 'topay'),
                       ),
                     for (final (code, label, statuses) in orderStages.skip(1))
@@ -144,9 +141,6 @@ class _MyOrdersSectionState extends ConsumerState<MyOrdersSection> {
                               : '$label (${value.where((o) => statuses.contains(o.status)).length})',
                         ),
                         selected: _stage == code,
-                        showCheckmark: false,
-                        selectedColor: MmColors.ink,
-                        labelStyle: TextStyle(color: _stage == code ? Colors.white : MmColors.ink),
                         onSelected: (_) => setState(() => _stage = code),
                       ),
                   ],
@@ -209,6 +203,19 @@ class MyOrderCard extends ConsumerWidget {
         ('Noter', Icons.star_outline_rounded, false, open),
       if (done || o.status == 'cancelled') ('Racheter', Icons.replay, false, () => _reorder(context, ref)),
     ];
+    // Grand texte : le montant passe sous les photos au lieu d'écraser les informations.
+    final big = mmBigText(context);
+    final price = Text(
+      fcfa(o.totalFcfa),
+      style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 15),
+    );
+    final state = Text(
+      payText,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: payColor),
+    );
+    final amount = big
+        ? Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, children: [price, state])
+        : Column(crossAxisAlignment: CrossAxisAlignment.end, children: [price, state]);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
@@ -226,11 +233,13 @@ class MyOrderCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
-                          Expanded(
-                            child: Text(o.number, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                          ),
+                          Text(o.number, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                           MmStatusPill(label: orderStatusLabel(o.status), kind: _pill(o.status)),
                         ],
                       ),
@@ -313,25 +322,10 @@ class MyOrderCard extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                fcfa(o.totalFcfa),
-                                style: const TextStyle(
-                                  fontFamily: MmFonts.heading,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Text(
-                                payText,
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: payColor),
-                              ),
-                            ],
-                          ),
+                          if (!big) amount,
                         ],
                       ),
+                      if (big) ...[const SizedBox(height: 6), amount],
                       if (step != null) ...[
                         const SizedBox(height: 10),
                         Row(
@@ -367,7 +361,7 @@ class MyOrderCard extends ConsumerWidget {
                                           minimumSize: const Size.fromHeight(40),
                                         ),
                                         icon: Icon(icon, size: 16),
-                                        label: Text(label),
+                                        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
                                       )
                                     : OutlinedButton.icon(
                                         onPressed: onTap,
@@ -376,7 +370,7 @@ class MyOrderCard extends ConsumerWidget {
                                           minimumSize: const Size.fromHeight(40),
                                         ),
                                         icon: Icon(icon, size: 16),
-                                        label: Text(label),
+                                        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
                                       ),
                               ),
                             ],

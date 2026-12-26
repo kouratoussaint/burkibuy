@@ -260,6 +260,7 @@ class MarketSettings {
     'marketplace.reports_enabled': true,
     'marketplace.staff_edits_products': false,
     'marketplace.brand_proposals': true,
+    'marketplace.review_replies': true,
     'marketplace.brand_auto': false,
     'site.empty_types': true,
     'returns.client_pays': true,
@@ -344,7 +345,7 @@ class MarketAdminRepository {
         .select('id, name, price_fcfa, product_media(kind, path, position)')
         .eq('shop_id', shopId)
         .eq('status', 'published')
-        .order('name')
+        .order('name', ascending: true)
         .limit(200);
     return [
       for (final r in rows)
