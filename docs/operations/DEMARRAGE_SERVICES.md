@@ -71,6 +71,8 @@ Activé le 26/12/2026 (expéditeur `contact@burkibuy.com`, domaine authentifié)
 inconnues reste désactivé pour l'API et pour SMTP : les serveurs de GitHub et de Supabase changent d'adresse. Après un
 changement de clé : mettre à jour le secret, puis lancer le workflow `deploy`, cible `database`.
 
+E-mails en attente : workflow `mail-check` (nombres et codes seulement, sans adresse ni clé) ; `relance` réveille l'expéditeur.
+
 ## 6. Premier administrateur (après le premier déploiement)
 
 1. Supabase › Authentication › Users › Add user : votre e-mail, un mot de passe, « Auto Confirm User » coché.

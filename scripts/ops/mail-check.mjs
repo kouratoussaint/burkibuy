@@ -16,9 +16,9 @@ async function query(sql, readOnly = true) {
 }
 
 /** Seuls un nombre, un oui/non ou un état connu passent ; tout autre texte est remplacé. */
-const states = ['pending', 'sent', 'failed', 'skipped', 'ok']
+const states = ['pending', 'sent', 'failed', 'skipped']
 const safe = (v) =>
-  v === null || typeof v === 'boolean' || Number.isFinite(Number(v)) || states.includes(v) || /^[0-9A-Z]{5}$/.test(v) ? String(v) : '(masqué)'
+  v === null || typeof v === 'boolean' || Number.isFinite(Number(v)) || states.includes(v) ? String(v) : '(masqué)'
 async function show(title, sql, readOnly = true) {
   console.log(`== ${title}`)
   try {
@@ -32,29 +32,8 @@ async function show(title, sql, readOnly = true) {
 
 if (process.env.RELANCE === '1') {
   // Même appel que private.wake_url, mais le code d'erreur est rendu au lieu d'être ignoré.
-  // Trois appels : celui de la base avec le code d'erreur rendu, puis le même depuis un compte connecté (comme la console),
-  // puis private.wake_url tel quel. « file » compte les appels mis en file par chacun.
-  await show('Réveil', `
-    begin;
-    create or replace function pg_temp.mail_wake() returns text language plpgsql security definer set search_path = '' as $f$
-    begin
-      perform net.http_post(url := (select value #>> '{}' from public.app_settings where key = 'admin_email.sender_url'), body := '{}'::jsonb,
-        headers := jsonb_build_object('Content-Type', 'application/json', 'x-mm-wake', (select value from private.security_secrets where name = 'wake')));
-      return 'ok';
-    exception when others then return sqlstate;
-    end $f$;
-    create temp table t_wake (ordre int, resultat text, file int) on commit drop;
-    grant all on t_wake to public;
-    insert into t_wake select 1, pg_temp.mail_wake(), 0;
-    update t_wake set file = (select count(*) from net.http_request_queue) where ordre = 1;
-    set local role authenticated;
-    insert into t_wake select 2, pg_temp.mail_wake(), 0;
-    reset role;
-    update t_wake set file = (select count(*) from net.http_request_queue) where ordre = 2;
-    insert into t_wake select 3, coalesce(private.wake_url((select value #>> '{}' from public.app_settings where key = 'admin_email.sender_url'))::text, 'ok'), 0;
-    update t_wake set resultat = 'ok', file = (select count(*) from net.http_request_queue) where ordre = 3;
-    select * from t_wake order by ordre;
-    `, false)
+  await query("select private.wake_url((select value #>> '{}' from public.app_settings where key = 'admin_email.sender_url'))", false)
+  console.log('Expéditeur réveillé.')
   await new Promise((r) => setTimeout(r, 15_000))
 }
 
@@ -63,9 +42,9 @@ await show('Réglages', `select ${set('admin_email.sender')} as expediteur, ${se
   (select jsonb_array_length(value) from public.app_settings where key = 'admin_email.recipients') as destinataires,
   exists (select 1 from private.security_secrets where name = 'wake') as secret_reveil,
   exists (select 1 from pg_extension where extname = 'pg_net') as pg_net`)
-for (const t of ['admin_email_outbox', 'client_email_outbox'])
-  await show(`File ${t}`, `select status, attempts as essais, count(*)::int as nombre, count(last_error)::int as avec_erreur,
-    max(substring(last_error from '^Brevo ([0-9]{3})'))::int as code_brevo,
+for (const [t, erreur] of [['admin_email_outbox', 'last_error'], ['client_email_outbox', 'reason']])
+  await show(`File ${t}`, `select status, attempts as essais, count(*)::int as nombre, count(${erreur})::int as avec_erreur,
+    max(substring(${erreur} from '^Brevo ([0-9]{3})'))::int as code_brevo,
     round(extract(epoch from now() - max(created_at)) / 60)::int as dernier_il_y_a_min
     from private.${t} group by 1, 2 order by 1, 2`)
 await show('Réponses de la fonction', `select status_code as code, coalesce(timed_out, false) as delai_depasse,

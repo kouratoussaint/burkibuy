@@ -1,9 +1,7 @@
 name: mail-check
 
-# État de l'envoi des e-mails : nombres et codes seulement (lancement manuel, ou poussée sur ops/mail-check).
+# État de l'envoi des e-mails : nombres et codes seulement (lancement manuel).
 on:
-  push:
-    branches: ['ops/mail-check']
   workflow_dispatch:
     inputs:
       relance:
@@ -28,4 +26,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-          RELANCE: ${{ (inputs.relance || github.ref_name == 'ops/mail-check') && '1' || '' }}
+          RELANCE: ${{ inputs.relance && '1' || '' }}

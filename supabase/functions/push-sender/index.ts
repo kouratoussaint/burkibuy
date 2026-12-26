@@ -20,7 +20,9 @@ async function rpc<T>(name: string, args: unknown): Promise<T> {
     body: JSON.stringify(args),
   })
   if (!res.ok) throw new Error(`${name} : ${res.status} ${await res.text()}`)
-  return (await res.json()) as T
+  // Une fonction sans résultat (« …_done ») répond sans contenu.
+  const text = await res.text()
+  return (text ? JSON.parse(text) : null) as T
 }
 
 const b64url = (data: ArrayBuffer | string) =>
