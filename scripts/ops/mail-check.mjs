@@ -1,0 +1,46 @@
+// État de l'envoi des e-mails, en lecture seule. Le dépôt est public : on n'affiche que des nombres, des oui/non et
+// des codes de réponse. Jamais d'adresse, de clé, d'objet, de message d'erreur ni d'extrait de journal.
+const ref = process.env.SUPABASE_PROJECT_REF
+const token = process.env.SUPABASE_ACCESS_TOKEN
+if (!ref || !token) throw new Error('SUPABASE_PROJECT_REF et SUPABASE_ACCESS_TOKEN sont requis.')
+
+async function query(sql) {
+  const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: sql, read_only: true }),
+  })
+  if (!res.ok) throw new Error(`Lecture refusée (${res.status}).`)
+  return res.json()
+}
+
+/** Seuls un nombre, un oui/non ou un état connu passent ; tout autre texte est remplacé. */
+const states = ['pending', 'sent', 'failed', 'skipped']
+const safe = (v) =>
+  v === null || typeof v === 'boolean' || Number.isFinite(Number(v)) || states.includes(v) ? String(v) : '(masqué)'
+async function show(title, sql) {
+  console.log(`== ${title}`)
+  try {
+    const rows = await query(sql)
+    for (const r of rows) console.log(Object.entries(r).map(([k, v]) => `${k}=${safe(v)}`).join(' | '))
+    if (!rows.length) console.log('(rien)')
+  } catch {
+    console.log('indisponible')
+  }
+}
+
+const set = (key) => `coalesce((select nullif(value #>> '{}', '') is not null from public.app_settings where key = '${key}'), false)`
+await show('Réglages', `select ${set('admin_email.sender')} as expediteur, ${set('admin_email.sender_url')} as adresse_fonction,
+  (select jsonb_array_length(value) from public.app_settings where key = 'admin_email.recipients') as destinataires,
+  exists (select 1 from private.security_secrets where name = 'wake') as secret_reveil,
+  exists (select 1 from pg_extension where extname = 'pg_net') as pg_net`)
+for (const t of ['admin_email_outbox', 'client_email_outbox'])
+  await show(`File ${t}`, `select status, attempts as essais, count(*)::int as nombre, count(last_error)::int as avec_erreur,
+    max(substring(last_error from '^Brevo ([0-9]{3})'))::int as code_brevo,
+    round(extract(epoch from now() - max(created_at)) / 60)::int as dernier_il_y_a_min
+    from private.${t} group by 1, 2 order by 1, 2`)
+await show('Réponses de la fonction', `select status_code as code, coalesce(timed_out, false) as delai_depasse,
+  error_msg is not null as erreur_reseau, coalesce(content like '%"configured":true%', false) as configuree,
+  coalesce(content like '%unauthorized%', false) as refusee, round(extract(epoch from now() - created) / 60)::int as il_y_a_min
+  from net._http_response order by created desc limit 8`)
+await show('Appels en attente', 'select count(*)::int as nombre from net.http_request_queue')
