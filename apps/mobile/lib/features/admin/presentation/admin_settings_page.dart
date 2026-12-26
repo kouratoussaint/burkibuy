@@ -901,7 +901,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                   children: [
                     MmTextField(
                       key: const ValueKey('sales-min'),
-                      label: 'Afficher « N vendus » à partir de (ventes)',
+                      label: 'Afficher « N vendus » à partir de (0 : toujours)',
                       controller: _salesMin,
                       keyboardType: TextInputType.number,
                       showLabelAbove: true,

@@ -74,16 +74,41 @@ export function Rating({ value, count, big }: { value: number | null; count: num
   )
 }
 
+/** Note et ventes d'un article : étoiles vides sans avis ; [reviews] : avec le nombre d'avis ; ventes null = masquées (réglage). */
+export function Score({ rating, reviews, sold, big }: { rating: number | null; reviews?: number; sold: number | null; big?: boolean }) {
+  return (
+    <span className={big ? 's-rate s-rate--big' : 's-rate'}>
+      {rating == null ? (
+        <span className="s-stars" role="img" aria-label="Pas encore noté">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Star key={n} on={false} size={big ? 17 : 11} />
+          ))}
+        </span>
+      ) : (
+        <>
+          {big ? <Stars value={rating} size={17} /> : <Star />}
+          <b>{decimal(rating)}</b>
+        </>
+      )}
+      {big && <span>{reviews ? plural(reviews, 'avis', 'avis') : 'Aucun avis'}</span>}
+      {!big && reviews ? <span>({reviews})</span> : null}
+      {sold != null && <span className="s-sold">{plural(sold, 'vendu')}</span>}
+    </span>
+  )
+}
+
 /**
  * Carte d'un article, peu haute (demande du 25/12/2026 à 22:19) : photo 4/3 avec le cœur et le panier dessus,
- * marque et nom ensemble, prix sur une ligne, avis et livraison sur la même ligne. [rank] : place au classement.
+ * marque et nom ensemble, prix sur une ligne, note, ventes et livraison sur la même ligne ; livraison du jour et
+ * « Épuisé » sur la photo. [rank] : place au classement.
  */
-/** [plain] : sans cœur ni panier sur la photo (accueil, B59). */
+/** [plain] : accueil, sans cœur ni panier sur la photo (B59) ni nombre d'avis (B61). */
 export function ProductCard({ card, rank, plain }: { card: Card; rank?: number; plain?: boolean }) {
   const { favorites, toggleFavorite, quickAdd, adding } = useSite()
   const off = discountPercent(card.price, card.regular)
   const fav = favorites.has(card.id)
   const day = arrivalDay(card.lead_hours)
+  const when = day.charAt(0).toUpperCase() + day.slice(1)
   const sold = card.ends_at ? card.sold_percent : null
   return (
     <article className="s-card">
@@ -116,6 +141,17 @@ export function ProductCard({ card, rank, plain }: { card: Card; rank?: number; 
             </span>
           </button>
         )}
+        {!card.in_stock ? (
+          <span className="s-onpic s-ship--out">Épuisé</span>
+        ) : (
+          card.today && (
+            <span className="s-onpic s-ship--today">
+              <span className="s-hidden">Livré </span>
+              <SiteIcon name="truck" size={14} />
+              {when}
+            </span>
+          )
+        )}
         {sold != null && <i className="s-soldbar" style={{ width: `${sold}%` }} />}
       </div>
       <Link to={`/article/${card.slug}`} className="s-card__name">
@@ -128,15 +164,18 @@ export function ProductCard({ card, rank, plain }: { card: Card; rank?: number; 
         {off > 0 && <s>{money(card.regular)}</s>}
       </div>
       <div className="s-card__meta">
-        {sold != null ? <span className="s-soldtext">{sold > 75 ? 'Bientôt épuisé' : `${sold} % vendus`}</span> : card.reviews > 0 && <Rating value={card.rating} count={card.reviews} />}
-        {card.in_stock ? (
-          <span className={card.today ? 's-ship s-ship--today' : 's-ship'}>
-            <span className="s-hidden">Livré </span>
-            <SiteIcon name="truck" size={14} />
-            {day.charAt(0).toUpperCase() + day.slice(1)}
-          </span>
+        <Score rating={card.rating} reviews={plain ? undefined : card.reviews} sold={card.sold} />
+        {sold != null && sold > 75 ? (
+          <span className="s-soldtext">Bientôt épuisé</span>
         ) : (
-          <span className="s-ship s-ship--out">Épuisé</span>
+          card.in_stock &&
+          !card.today && (
+            <span className="s-ship">
+              <span className="s-hidden">Livré </span>
+              <SiteIcon name="truck" size={14} />
+              {when}
+            </span>
+          )
         )}
       </div>
     </article>

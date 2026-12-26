@@ -10,11 +10,11 @@ final reviewsRepositoryProvider = Provider<ReviewsRepository>(
 );
 
 /// Moyennes de tous les articles (cartes) ; vide hors connexion ou en cas d'erreur.
-final ratingSummariesProvider = FutureProvider<Map<String, RatingSummary>>((ref) async {
+final ratingSummariesProvider = FutureProvider<Map<String, RatingSummary>?>((ref) async {
   try {
     return await ref.watch(reviewsRepositoryProvider).summaries();
   } catch (_) {
-    return const <String, RatingSummary>{};
+    return null;
   }
 });
 
@@ -23,6 +23,9 @@ final productReviewsProvider = FutureProvider.autoDispose.family<ProductReviews,
 );
 
 const reviewStarColor = Color(0xFFF59E0B);
+
+/// Article sans avis : cinq étoiles vides.
+const RatingSummary noRating = (average: 0, count: 0);
 
 String formatAverage(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
 
@@ -35,7 +38,7 @@ class RatingStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Note ${formatAverage(rating)} sur 5',
+    label: rating == 0 ? 'Pas encore noté' : 'Note ${formatAverage(rating)} sur 5',
     excludeSemantics: true,
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -71,7 +74,9 @@ class RatingBadge extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           large
-              ? '${formatAverage(summary.average)} · ${summary.count} avis'
+              ? summary.count == 0
+                    ? 'Aucun avis'
+                    : '${formatAverage(summary.average)} · ${summary.count} avis'
               : '${formatAverage(summary.average)} (${summary.count})',
           style: (large ? text.bodyMedium : text.bodySmall)?.copyWith(color: MmColors.ink),
         ),

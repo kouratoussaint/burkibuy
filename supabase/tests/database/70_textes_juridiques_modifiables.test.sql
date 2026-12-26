@@ -19,8 +19,8 @@ select is((select version from public.legal_documents where id = 'confidentialit
 select is((select array_agg(version order by published_at) from public.legal_versions where document_id = 'confidentialite'),
   array['2026-12-16', '2026-12-17', '2026-12-17', '2026-12-25', '2026-12-25.2'],
   'Historique : 16/12, 17/12, sa correction mineure du 19/12 (photos dans les avis, R2), puis 25/12 (B26, B30)');
-select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.3',
-  'Version à accepter : 2026-12-25.3');
+select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-26',
+  'Version à accepter : 2026-12-26');
 select ok((select body like '%Responsable du traitement%' and body not like '# %' from public.legal_documents
            where id = 'confidentialite'), 'Texte repris de docs/legal, sans le titre');
 
@@ -52,22 +52,22 @@ select is((select body from public.legal_documents where id = 'cgu') <> 'Nouveau
   'Le brouillon ne change pas le texte publié');
 
 -- Correction mineure : même version, pas de nouvelle acceptation.
-select is(public.admin_legal_publish('cgu', true, 'Faute de frappe') ->> 'version', '2026-12-25.3',
+select is(public.admin_legal_publish('cgu', true, 'Faute de frappe') ->> 'version', '2026-12-26',
   'Correction mineure : version inchangée');
-select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.3',
+select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-26',
   'Correction mineure : aucune nouvelle acceptation');
 select ok(not exists (select 1 from public.legal_drafts where document_id = 'cgu'), 'Brouillon effacé après publication');
 
 -- Nouvelle version : datée, unique, nouvelle acceptation.
 select public.admin_legal_save_draft('cgu', 'Conditions générales', 'Deuxième texte.');
 select is(public.admin_legal_publish('cgu', false) ->> 'version',
-  (select case when d = '2026-12-25' then d || '.4' when d in ('2026-12-16', '2026-12-17') then d || '.2' else d end
+  (select case when d = '2026-12-25' then d || '.4' when d in ('2026-12-16', '2026-12-17', '2026-12-26') then d || '.2' else d end
    from to_char(now() at time zone 'Africa/Ouagadougou', 'YYYY-MM-DD') d),
   'Nouvelle version datée du jour, suffixe .2 si la date est déjà prise');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'),
   (select version from public.legal_documents where id = 'cgu'), 'Nouvelle version : à accepter de nouveau');
-select is(jsonb_array_length(public.admin_legal_get('cgu') -> 'versions'), 7,
-  'Historique : départ, correction mineure R2 (photos dans les avis), B26, place de marché, B30, correction, version');
+select is(jsonb_array_length(public.admin_legal_get('cgu') -> 'versions'), 8,
+  'Historique : départ, correction mineure R2 (photos dans les avis), B26, place de marché, B30, B59, correction, version');
 
 -- Suppression de compte : nouvelle version sans nouvelle acceptation.
 select public.admin_legal_save_draft('suppression-compte', 'Supprimer votre compte', 'Texte.');

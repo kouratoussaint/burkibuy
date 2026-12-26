@@ -191,11 +191,12 @@ class ProductCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final price = showPrice ? product.fromPrice(DateTime.now()) : null;
-    final rating = ref.watch(ratingSummariesProvider).value?[product.id];
+    final ratings = ref.watch(ratingSummariesProvider).value;
+    final rating = ratings?[product.id];
     final display = shopDisplay(ref);
-    final sold = display.soldShown(ref.watch(salesCountsProvider).value?[product.id], product: false);
+    final sold = display.soldShown(soldOf(ref, product.id), product: false);
     final discount = price == null ? null : display.discountLabel(price.current, price.regular);
-    // Arrivée dans la ville du client ; livraison rapide en vert, sinon les ventes passent devant.
+    // Arrivée dans la ville du client : livraison rapide sur la photo, sinon sur la dernière ligne si elle est libre.
     final city = ref.watch(deliveryCityProvider);
     final lead = city == null ? null : ref.watch(deliveryLeadProvider).value;
     final hours = lead == null || !product.hasAvailableVariant ? null : leadHoursFor(lead, city, product.seller?.city);
@@ -248,7 +249,9 @@ class ProductCard extends ConsumerWidget {
                             left: 6,
                             bottom: 6,
                             child: MmStatusPill(label: 'Indisponible', kind: MmPillKind.mute),
-                          ),
+                          )
+                        else if (fast && arrival != null)
+                          Positioned(left: 6, bottom: 6, child: _FastPill(label: arrival)),
                       ],
                     ),
                   ),
@@ -302,27 +305,14 @@ class ProductCard extends ConsumerWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: MmRatingLine(
-                                  average: rating?.average,
-                                  count: arrival == null ? null : rating?.count,
-                                  sold: arrival == null ? sold : null,
-                                ),
+                                child: MmRatingLine(average: rating?.average, sold: sold, stars: ratings != null),
                               ),
-                              if (arrival != null) ...[
-                                Icon(
-                                  Icons.local_shipping_outlined,
-                                  size: 13,
-                                  color: fast ? MmColors.successInk : MmColors.inkMuted,
-                                ),
+                              if (arrival != null && !fast) ...[
+                                const Icon(Icons.local_shipping_outlined, size: 13, color: MmColors.inkMuted),
                                 const SizedBox(width: 3),
                                 Text(
                                   arrival,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    height: 1.3,
-                                    fontWeight: fast ? FontWeight.w600 : null,
-                                    color: fast ? MmColors.successInk : MmColors.inkMuted,
-                                  ),
+                                  style: const TextStyle(fontSize: 11.5, height: 1.3, color: MmColors.inkMuted),
                                 ),
                               ],
                             ],
@@ -339,6 +329,30 @@ class ProductCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Livraison rapide, sur la photo : la dernière ligne de la carte reste à la note et aux ventes.
+class _FastPill extends StatelessWidget {
+  const _FastPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .94), borderRadius: BorderRadius.circular(999)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.local_shipping_outlined, size: 13, color: MmColors.successInk),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w600, color: MmColors.successInk),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Squelette d'une carte v2, de la même hauteur (chargement des grilles).
@@ -423,75 +437,6 @@ class ProductGridDelegate extends SliverGridDelegate {
   @override
   bool shouldRelayout(ProductGridDelegate oldDelegate) =>
       oldDelegate.scaler != scaler || oldDelegate.spacing != spacing || oldDelegate.columns != columns;
-}
-
-/// Hauteur de la petite carte des ventes flash pour une largeur donnée.
-double flashCardExtent(TextScaler scaler, double width) =>
-    width * .8 + 4 + scaler.scale(12) * 1.3 + scaler.scale(14) * 1.2 + scaler.scale(12) * 1.3 + 2;
-
-/// Petite carte des ventes flash : photo avec la remise dessus, nom sur une ligne, prix, ancien prix dessous.
-class FlashProductCard extends ConsumerWidget {
-  const FlashProductCard({super.key, required this.product, required this.onTap});
-
-  final ShopProduct product;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final price = product.fromPrice(DateTime.now());
-    final discount = price == null ? null : shopDisplay(ref).discountLabel(price.current, price.regular);
-    final scaler = MediaQuery.textScalerOf(context);
-    return Semantics(
-      button: true,
-      label: product.name,
-      child: InkWell(
-        onTap: () {
-          MmOpenFrom.capture(context);
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 1.25,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(
-                      color: MmColors.surfaceMuted,
-                      child: CatalogImage(path: product.thumbPath, decodeWidth: 300, fit: BoxFit.contain),
-                    ),
-                    if (discount != null) Positioned(top: 4, left: 4, child: MmDiscountChip(label: discount)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            SizedBox(
-              height: scaler.scale(12) * 1.3,
-              child: Text(
-                product.name,
-                style: const TextStyle(fontSize: 12, height: 1.3, color: MmColors.ink),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                semanticsLabel: discount == null ? null : '${product.name}, remise $discount',
-              ),
-            ),
-            if (price != null)
-              MmPrice(
-                current: price.current,
-                regular: price.regular,
-                fromPrefix: product.hasVariablePrice,
-                size: MmPriceSize.small,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class ColorDot extends StatelessWidget {

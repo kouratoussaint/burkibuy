@@ -71,6 +71,9 @@ void main() {
       expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' 4,6 · 120 vendus'));
       await pumpLine(tester, const MmRatingLine(average: 4.6));
       expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' 4,6'));
+      await pumpLine(tester, const MmRatingLine(sold: 1, stars: true));
+      expect(_plain(tester, find.byType(MmRatingLine)), endsWith(' · 1 vendu'));
+      expect(find.byIcon(Icons.star_outline_rounded), findsNWidgets(5), reason: 'sans note : étoiles vides');
       await pumpLine(tester, const MmRatingLine());
       expect(find.byType(Text), findsNothing);
       expect(tester.getSize(find.byType(MmRatingLine)).height, greaterThan(0), reason: 'hauteur réservée');
@@ -127,7 +130,8 @@ void main() {
         expect(cards, findsNWidgets(2));
         expect(tester.getSize(cards.at(0)).height, tester.getSize(cards.at(1)).height);
         expect(find.textContaining('120 vendus', findRichText: true), findsOneWidget);
-        expect(find.textContaining('4 vendus', findRichText: true), findsNothing);
+        expect(find.textContaining('4 vendus', findRichText: true), findsOneWidget);
+        expect(find.textContaining('(38)', findRichText: true), findsNothing, reason: 'pas de nombre d’avis');
       });
     }
   });

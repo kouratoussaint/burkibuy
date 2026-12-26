@@ -1132,6 +1132,26 @@
   font-size: 12px;
   gap: 2px;
 }
+.s-rate .s-stars {
+  gap: 0;
+}
+.s-rate--big b + span::before,
+.s-sold::before {
+  content: '·';
+  margin: 0 3px 0 1px;
+}
+.s-onpic {
+  position: absolute;
+  left: 6px;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgb(255 255 255 / 94%);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+}
 .s-ship--today {
   color: var(--ok);
   font-weight: 600;
@@ -1977,8 +1997,42 @@
 .s-product {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 310px;
+  grid-template-rows: auto 1fr;
   gap: 14px;
   align-items: start;
+}
+@media (min-width: 1181px) {
+  .s-product > .s-gallery {
+    grid-area: 1 / 1 / span 2;
+  }
+  .s-product > .s-pinfo {
+    grid-area: 1 / 2;
+  }
+  .s-product > .s-buy {
+    grid-area: 1 / 3 / span 2;
+  }
+  .s-product > .s-pdesc {
+    grid-area: 2 / 2;
+  }
+}
+.s-pinfo__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.s-pinfo__title h1 {
+  flex: 1;
+}
+.site .s-edit {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--g);
+  color: var(--yt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .s-gallery__main {
   position: relative;
@@ -3126,6 +3180,10 @@
   }
   .s-product {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+  .s-product > .s-pdesc {
+    grid-column: 1 / -1;
   }
   .s-buy {
     grid-column: 1 / -1;
@@ -3494,9 +3552,15 @@
   .s-results > aside.s-stack {
     order: 2;
   }
+  /* Photo, choix, quantité, description, puis la boutique. */
   .s-buy {
-    display: flex;
-    align-items: stretch;
+    display: contents;
+  }
+  .s-product > .s-pdesc {
+    order: 1;
+  }
+  .s-buy > .s-seller {
+    order: 2;
   }
   .s-buy__btns {
     display: none;

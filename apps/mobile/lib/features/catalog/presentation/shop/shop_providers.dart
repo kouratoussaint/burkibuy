@@ -100,13 +100,19 @@ final shopSearchFocusProvider = NotifierProvider<ShopSearchFocusNotifier, int>(S
 
 /// Meilleures ventes (90 jours) ; liste vide hors connexion ou en cas d'erreur.
 /// Ventes affichées sur les cartes (« 120 vendus ») ; vide hors connexion ou en cas d'erreur.
-final salesCountsProvider = FutureProvider<Map<String, int>>((ref) async {
+final salesCountsProvider = FutureProvider<Map<String, int>?>((ref) async {
   try {
     return await ref.watch(shopRepositoryProvider).salesCounts();
   } catch (_) {
-    return const <String, int>{};
+    return null;
   }
 });
+
+/// Ventes d'un article : 0 s'il n'en a pas encore, null tant que le nombre est inconnu (chargement, hors connexion).
+int? soldOf(WidgetRef ref, String productId) {
+  final counts = ref.watch(salesCountsProvider).value;
+  return counts == null ? null : counts[productId] ?? 0;
+}
 
 final bestSellersProvider = FutureProvider.autoDispose<List<String>>((ref) async {
   try {

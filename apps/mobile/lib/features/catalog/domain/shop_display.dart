@@ -5,7 +5,7 @@ import '../../../design_system/components/mm_v2.dart' show mmAmount;
 class ShopDisplay {
   const ShopDisplay({
     this.discountAsAmount = true,
-    this.salesBadgeMin = 10,
+    this.salesBadgeMin = 0,
     this.salesOnCards = true,
     this.salesOnProduct = true,
     this.shareMessage = defaultShareMessage,
@@ -90,7 +90,7 @@ class ShopDisplay {
     String text(String k, String d) => v[k] is String && (v[k]! as String).trim().isNotEmpty ? v[k]! as String : d;
     return ShopDisplay(
       discountAsAmount: flag('shop.discount_as_amount', true),
-      salesBadgeMin: count('shop.sales_badge_min', 10),
+      salesBadgeMin: count('shop.sales_badge_min', 0),
       salesOnCards: flag('shop.sales_badge_cards', true),
       salesOnProduct: flag('shop.sales_badge_product', true),
       shareMessage: text('share.message', defaultShareMessage),
@@ -230,7 +230,7 @@ class ShopDisplay {
     return '−${((regular - current) * 100 / regular).round()} %';
   }
 
-  /// Ventes affichées si elles atteignent le seuil.
+  /// Ventes affichées si elles atteignent le seuil (0 : toujours) ; null si le réglage les masque.
   int? soldShown(int? sold, {required bool product}) {
     if (sold == null || !(product ? salesOnProduct : salesOnCards)) return null;
     return sold >= salesBadgeMin ? sold : null;

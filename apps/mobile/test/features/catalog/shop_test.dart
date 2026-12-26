@@ -22,6 +22,9 @@ import 'package:burkibuy/features/catalog/presentation/shop/product_share.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_tab.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart';
+import 'package:burkibuy/core/supabase/providers.dart' show myPermissionsProvider;
+import 'package:burkibuy/features/reviews/presentation/review_widgets.dart';
+import 'package:burkibuy/features/shops/shops.dart';
 import 'package:burkibuy/features/personalization/data/templates_repository.dart';
 import 'package:burkibuy/features/personalization/presentation/templates_providers.dart';
 
@@ -585,6 +588,64 @@ void main() {
         await tester.pump();
       }
       expect(find.text('3'), findsNothing, reason: 'la quantité ne dépasse pas le stock');
+    });
+
+    testWidgets('Fiche : note, avis, ventes, description sous la quantité ; « Modifier » pour qui en a le droit', (
+      tester,
+    ) async {
+      void soldBy({required bool platform}) {
+        final c = shopCatalogJson;
+        final seller = {'id': 's1', 'name': 'FS SHOP', 'city': 'Bobo-Dioulasso', 'is_platform': platform};
+        when(repo.fetchCatalog).thenAnswer(
+          (_) async => ShopCatalog.fromJson({
+            ...c,
+            'products': [
+              for (final p in c['products']! as List) {...p as Map<String, dynamic>, 'shops': seller},
+            ],
+          }),
+        );
+      }
+
+      MyShop shop(String id) => MyShop(
+        id: id,
+        name: 'FS SHOP',
+        type: SellerType.individual,
+        city: 'Bobo-Dioulasso',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 26),
+      );
+      Future<void> open({MyShop? mine, Set<String> rights = const {}}) async {
+        await tester.pumpWidget(const SizedBox());
+        await pump(
+          tester,
+          const SizedBox(),
+          location: ProductPage.routeFor('p-ts'),
+          extra: [
+            myShopProvider.overrideWith((_) async => mine),
+            myPermissionsProvider.overrideWith((_) async => rights),
+            salesCountsProvider.overrideWith((_) async => {'p-mug': 3}),
+            ratingSummariesProvider.overrideWith((_) async => {}),
+          ],
+        );
+      }
+
+      final edit = find.byKey(const ValueKey('edit-product'));
+      soldBy(platform: false);
+      await open(mine: shop('autre'), rights: {'catalog.manage'});
+      expect(edit, findsNothing, reason: 'article d’un autre vendeur');
+      expect(find.text('Aucun avis'), findsOneWidget);
+      expect(find.text(' · 0 vendu'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Description'), 200, scrollable: find.byType(Scrollable).first);
+      expect(tester.getTopLeft(find.text('Description')).dy, greaterThan(tester.getTopLeft(find.text('Quantité')).dy));
+      expect(find.text('Une question ?'), findsNothing, reason: 'livraison et questions viennent après');
+
+      await open(mine: shop('s1'));
+      expect(edit, findsOneWidget, reason: 'mon article');
+      soldBy(platform: true);
+      await open();
+      expect(edit, findsNothing);
+      await open(rights: {'catalog.manage'});
+      expect(edit, findsOneWidget, reason: 'l’équipe modifie les articles de BurkiBuy');
     });
 
     testWidgets('Fiche produit (lot F1) : article épuisé → « Me prévenir du retour »', (tester) async {

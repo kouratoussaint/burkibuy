@@ -1,7 +1,7 @@
 -- Site Web des clients : rayons, marques, recherche et filtres, accueil, fiche article, boutiques.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select plan(68);
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
   ('00000000-0000-0000-0000-0000000000c1', 'kadi@test.bf', now()),
@@ -101,6 +101,7 @@ select is((select string_agg(e ->> 'slug', '>' order by o) from jsonb_array_elem
 select is(public.site_product(pg_temp.slug('Baskets de course légères')) #>> '{same_shop,0,name}', 'Casque sans fil', 'fiche : même boutique');
 select is(public.site_product(pg_temp.slug('Baskets de course légères')) #>> '{similar,0,name}', 'Robe longue brodée', 'fiche : articles proches d''autres vendeurs');
 select is(public.site_product(pg_temp.slug('Baskets de course légères')) ->> 'delivery_fee', '1000', 'fiche : frais de livraison');
+select is(public.site_product(pg_temp.slug('Baskets de course légères')) ->> 'sold', '0', 'fiche : ventes montrées même à zéro');
 select throws_ok($$select public.site_product(pg_temp.slug('Ballon caché'))$$, 'P0002', null, 'un brouillon n''a pas de fiche');
 select ok(public.site_product(pg_temp.slug('Baskets de course légères'))::text !~ '22670000001', 'le numéro du vendeur ne sort jamais');
 
@@ -116,6 +117,7 @@ select pg_temp.as_user('c3');
 select lives_ok($$select public.add_to_cart(pg_temp.prod('Casque sans fil'), (select jsonb_build_array(jsonb_build_object('variant_id', id, 'quantity', 2)) from public.product_variants where product_id = pg_temp.prod('Casque sans fil')))$$, 'ajout au panier');
 select lives_ok($$select public.place_order(gen_random_uuid(), 'delivery', '70000000-0000-4000-8000-000000000001')$$, 'commande');
 select is(public.site_home('Ouagadougou') #>> '{best,0,name}', 'Casque sans fil', 'accueil : meilleures ventes');
+select is(public.site_home('Ouagadougou') #>> '{best,0,sold}', '2', 'carte : nombre de ventes');
 select is(public.site_home('Ouagadougou') #>> '{flash,0,name}', 'Baskets de course légères', 'accueil : ventes flash');
 select is((select count(*)::integer from jsonb_array_elements(public.site_home() -> 'reco') e where e ->> 'name' = 'Savon noir'), 0, 'accueil : pas d''article épuisé');
 select is(jsonb_array_length(public.site_home() -> 'blocks'), 2, 'accueil : un bloc par rayon rempli');
@@ -125,6 +127,9 @@ select is((select string_agg(e ->> 'name', ', ' order by o) from jsonb_array_ele
 -- 7. Une boutique suspendue ou une marque masquée disparaît du site ; les réglages se changent dans la console.
 select pg_temp.as_user('a1');
 select lives_ok($$select public.admin_update_settings('{"site.flash_days": 1, "site.rayon_blocks": 1}')$$, 'réglages du site depuis la console');
+select lives_ok($$select public.admin_update_settings('{"shop.sales_badge_min": 5, "shop.sales_badge_cards": false}')$$, 'réglage des ventes affichées');
+select is(public.site_products(array[pg_temp.prod('Casque sans fil')]) #>> '{0,sold}', null, 'carte : ventes masquées par le réglage');
+select is(public.site_product(pg_temp.slug('Casque sans fil')) ->> 'sold', null, 'fiche : 2 ventes sous le seuil de 5');
 select is(jsonb_array_length(public.site_home() -> 'flash') || '/' || jsonb_array_length(public.site_home() -> 'blocks'), '0/1', 'réglages appliqués');
 reset role;
 update public.brands set status = 'draft' where slug = 'zindo';

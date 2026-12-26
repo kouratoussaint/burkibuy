@@ -9,7 +9,7 @@ void main() {
     test('valeurs des maquettes par défaut ; réglages lus de la console', () {
       const d = ShopDisplay();
       expect(d.discountAsAmount, isTrue);
-      expect(d.salesBadgeMin, 10);
+      expect(d.salesBadgeMin, 0);
       final s = ShopDisplay.fromSettings({
         'shop.discount_as_amount': false,
         'shop.sales_badge_min': 5,
@@ -37,6 +37,8 @@ void main() {
       expect(d.soldShown(12, product: true), 12);
       expect(d.soldShown(9, product: true), isNull);
       expect(d.soldShown(120, product: false), isNull, reason: 'pas sur les cartes');
+      expect(const ShopDisplay().soldShown(0, product: true), 0, reason: 'seuil 0 : toujours affiché');
+      expect(const ShopDisplay().soldShown(null, product: true), isNull, reason: 'nombre inconnu');
     });
 
     test('quantité maximale : stock disponible et maximum par article', () {

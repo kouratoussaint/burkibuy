@@ -1,7 +1,7 @@
 ---
 id: cgu
 title: Conditions générales d'utilisation et de vente
-version: 2026-12-25.3
+version: 2026-12-26
 ---
 
 # Conditions générales d'utilisation et de vente
@@ -75,7 +75,8 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 - **Motifs acceptés** : article défectueux, article non conforme à la commande (modèle, couleur, taille), taille qui ne convient pas.
 - **État de l'article** : non porté, non lavé, avec ses étiquettes et, le cas échéant, son emballage.
 - **Exclusions** : pour des raisons d'hygiène, les sous-vêtements, maillots de bain et articles portés près du corps dont l'emballage a été ouvert ne sont ni repris ni échangés, sauf défaut. Les articles personnalisés ne sont repris qu'en cas de défaut.
-- **Article défectueux ou non conforme** : échange ou remboursement au choix, frais de retour et de nouvel envoi à la charge de la boutique.
+- **Article défectueux ou non conforme** : échange ou remboursement au choix, nouvel envoi à la charge de la boutique.
+- **Transport de l'article rendu** : si votre retour est accepté, le transport de l'article rendu est à votre charge.
 - **Échange de taille** : gratuit si l'article est rapporté à la boutique ; en cas de livraison, les frais du nouvel envoi sont à votre charge.
 - **Remboursement** : par le moyen de paiement utilisé (espèces, Orange Money ou Moov Money), dans les 7 jours suivant la réception et le contrôle de l'article retourné.
 - **Réclamation** : la boutique répond à toute demande dans les 48 heures ouvrées. Contact : WhatsApp au +226 65 25 82 01 ou contact@burkibuy.com, avec votre numéro de commande.

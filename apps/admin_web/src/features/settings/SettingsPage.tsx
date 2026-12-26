@@ -374,7 +374,7 @@ function ShopDisplaySettings({ form, set }: { form: ShopSettings; set: (patch: P
           <span>Sur les cartes</span>
         </label>
         <p className="mm-muted">
-          Compté sur les commandes réelles non annulées. En dessous du seuil, rien n’est affiché.
+          Compté sur les commandes réelles non annulées. 0 : toujours affiché. En dessous du seuil, rien n’est affiché.
         </p>
       </div>
 

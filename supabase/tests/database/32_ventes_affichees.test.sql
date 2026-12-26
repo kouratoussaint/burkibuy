@@ -1,7 +1,7 @@
--- Lot 10.1 : nombre de ventes public, à partir de 10, commandes annulées exclues.
+-- Lot 10.1 : nombre de ventes public, commandes annulées exclues ; seuil réglé dans la console (0 au départ).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(3);
+select plan(4);
 -- Stock non testé ici : la limite de quantité au stock (lot F1) est vérifiée dans 51_fiche_v6.
 update public.app_settings set value = 'false' where key = 'orders.limit_qty_to_stock';
 
@@ -32,8 +32,13 @@ set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 select is((select sold from public.product_sales_counts() where product_id = '20000000-0000-0000-0000-000000000001'), 12::bigint,
   'Visiteur : 12 vendus affichés');
+select is((select sold from public.product_sales_counts() where product_id = '20000000-0000-0000-0000-000000000002'), 9::bigint,
+  'Commande annulée non comptée : 9');
+reset role;
+update public.app_settings set value = '10' where key = 'shop.sales_badge_min';
+set local role anon;
 select is((select count(*)::int from public.product_sales_counts() where product_id = '20000000-0000-0000-0000-000000000002'), 0,
-  'Moins de 10 hors annulées (9) : non affiché');
+  'Seuil réglé à 10 : 9 ventes ne s''affichent pas');
 reset role;
 update public.products set status = 'archived' where id = '20000000-0000-0000-0000-000000000001';
 set local role anon;

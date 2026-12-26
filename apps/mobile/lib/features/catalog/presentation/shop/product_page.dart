@@ -20,11 +20,13 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../../core/supabase/providers.dart' show myPermissionsProvider;
 import '../../../personalization/data/templates_repository.dart';
 import '../../../personalization/presentation/creation_thumbnail.dart';
 import '../../../personalization/presentation/editor/design_editor_page.dart';
 import '../../../personalization/presentation/templates_providers.dart';
 import '../../domain/shop_models.dart';
+import '../admin/admin_product_editor_page.dart';
 import '../../../shops/presentation/public_shop_page.dart';
 import '../../../shops/presentation/report_page.dart';
 import '../../../shops/presentation/shop_widgets.dart';
@@ -182,7 +184,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     final soldOut = available != null && available <= 0;
     final quantity = _quantity.clamp(1, maxQty < 1 ? 1 : maxQty);
     final atMax = forSale && maxQty < 999 && quantity >= maxQty && !soldOut;
-    final sold = display.soldShown(ref.watch(salesCountsProvider).value?[product.id], product: true);
+    final sold = display.soldShown(soldOf(ref, product.id), product: true);
     final discount = shownPrice == null ? null : display.discountLabel(shownPrice.current, shownPrice.regular);
     final unavailableSizes = [
       if (color != null)
@@ -234,7 +236,17 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       }
     }
 
-    final rating = ref.watch(ratingSummariesProvider).value?[product.id];
+    final ratings = ref.watch(ratingSummariesProvider).value;
+    final rating = ratings?[product.id];
+    // « Modifier » : le vendeur sur ses articles, l'équipe du catalogue sur ceux de la boutique BurkiBuy.
+    final seller = product.seller;
+    final editRoute = seller == null || template != null
+        ? null
+        : ref.watch(myShopProvider).value?.id == seller.id
+        ? AdminProductEditorPage.sellerRouteFor(product.id)
+        : seller.isPlatform && (ref.watch(myPermissionsProvider).value?.contains('catalog.manage') ?? false)
+        ? AdminProductEditorPage.routeFor(product.id)
+        : null;
     final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
     final whatsapp = ref.watch(supportWhatsappProvider).value;
     Widget section(List<Widget> children, {Key? key}) => Container(
@@ -376,15 +388,35 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 key: const ValueKey('product-brand'),
                 style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, fontWeight: FontWeight.w600),
               ),
-            Text(product.name, style: text.titleLarge?.copyWith(height: 1.3)),
-            if (rating != null || sold != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Text(product.name, style: text.titleLarge?.copyWith(height: 1.3))),
+                if (editRoute != null) ...[
+                  const SizedBox(width: MmSpace.s2),
+                  IconButton.filled(
+                    key: const ValueKey('edit-product'),
+                    tooltip: 'Modifier cet article',
+                    style: IconButton.styleFrom(
+                      backgroundColor: MmColors.primary,
+                      foregroundColor: MmColors.highlight,
+                      minimumSize: const Size.square(MmSizes.touchTarget),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 22),
+                    onPressed: () => context.push(editRoute),
+                  ),
+                ],
+              ],
+            ),
+            if (template == null && (ratings != null || sold != null))
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (rating != null) RatingBadge(summary: rating, large: true),
+                  if (ratings != null)
+                    RatingBadge(key: const ValueKey('product-rating'), summary: rating ?? noRating, large: true),
                   if (sold != null)
                     Text(
-                      '${rating != null ? ' · ' : ''}${mmAmount(sold)} vendus',
+                      '${ratings != null ? ' · ' : ''}${mmSold(sold)}',
                       key: const ValueKey('product-sold'),
                       style: text.bodyMedium?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w700),
                     ),
@@ -540,6 +572,16 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ),
               ),
           ]),
+          // Description juste après la quantité (demande du 26/12/2026).
+          if (product.description != null && product.description!.isNotEmpty)
+            section([
+              Text('Description', style: text.titleMedium),
+              MmRichText(
+                product.description!,
+                style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, height: 1.45),
+                onLink: (u) => ref.read(externalLinkLauncherProvider)(u),
+              ),
+            ]),
           if (forSale)
             section([
               DeliveryEstimateRow(seller: product.seller),
@@ -566,15 +608,6 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                     trailing: Icon(Icons.chevron_right, color: MmColors.inkMuted),
                   ),
                 ),
-            ]),
-          if (product.description != null && product.description!.isNotEmpty)
-            section([
-              Text('Description', style: text.titleMedium),
-              MmRichText(
-                product.description!,
-                style: text.bodyMedium?.copyWith(color: MmColors.inkMuted, height: 1.45),
-                onLink: (u) => ref.read(externalLinkLauncherProvider)(u),
-              ),
             ]),
           if (template == null)
             Padding(
