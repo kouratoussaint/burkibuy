@@ -32,15 +32,29 @@ async function show(title, sql, readOnly = true) {
 
 if (process.env.RELANCE === '1') {
   // Même appel que private.wake_url, mais le code d'erreur est rendu au lieu d'être ignoré.
+  // Trois appels : celui de la base avec le code d'erreur rendu, puis le même depuis un compte connecté (comme la console),
+  // puis private.wake_url tel quel. « file » compte les appels mis en file par chacun.
   await show('Réveil', `
-    create or replace function pg_temp.mail_wake() returns text language plpgsql set search_path = '' as $f$
+    begin;
+    create or replace function pg_temp.mail_wake() returns text language plpgsql security definer set search_path = '' as $f$
     begin
       perform net.http_post(url := (select value #>> '{}' from public.app_settings where key = 'admin_email.sender_url'), body := '{}'::jsonb,
         headers := jsonb_build_object('Content-Type', 'application/json', 'x-mm-wake', (select value from private.security_secrets where name = 'wake')));
       return 'ok';
     exception when others then return sqlstate;
     end $f$;
-    select pg_temp.mail_wake() as resultat`, false)
+    create temp table t_wake (ordre int, resultat text, file int) on commit drop;
+    grant all on t_wake to public;
+    insert into t_wake select 1, pg_temp.mail_wake(), 0;
+    update t_wake set file = (select count(*) from net.http_request_queue) where ordre = 1;
+    set local role authenticated;
+    insert into t_wake select 2, pg_temp.mail_wake(), 0;
+    reset role;
+    update t_wake set file = (select count(*) from net.http_request_queue) where ordre = 2;
+    insert into t_wake select 3, coalesce(private.wake_url((select value #>> '{}' from public.app_settings where key = 'admin_email.sender_url'))::text, 'ok'), 0;
+    update t_wake set resultat = 'ok', file = (select count(*) from net.http_request_queue) where ordre = 3;
+    select * from t_wake order by ordre;
+    `, false)
   await new Promise((r) => setTimeout(r, 15_000))
 }
 
