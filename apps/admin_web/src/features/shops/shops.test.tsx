@@ -228,6 +228,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       brandAuto: false,
       brandPendingMax: '10',
       invitationDays: '7',
+      invitationMessage: '',
       defaultCarrier: 'seller',
       cityCarriers: [],
       cities: ['Banfora', 'Koudougou'],

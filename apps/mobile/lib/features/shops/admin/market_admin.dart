@@ -281,6 +281,9 @@ class MarketSettings {
   };
   static const blockedWords = 'marketplace.blocked_words';
 
+  /// Message envoyé à une personne invitée ; vide : le texte de départ.
+  static const invitationMessage = 'team.invitation_message';
+
   final Map<String, dynamic> values;
 
   /// Commission générale ; null tant qu'elle n'est pas réglée.
@@ -288,6 +291,7 @@ class MarketSettings {
 
   bool isOn(String key) => values[key] is bool ? values[key] as bool : switches[key]!;
   int number(String key) => (values[key] as num?)?.toInt() ?? numbers[key]!.$2;
+  String get invitation => values[invitationMessage] as String? ?? '';
   List<String> get words => [
     for (final w in (values[blockedWords] as List? ?? const []))
       if (w is String) w,

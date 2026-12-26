@@ -74,6 +74,7 @@ import '../../features/payments/admin_payment_proofs_page.dart';
 import '../../features/returns/admin_faq_page.dart';
 import '../../features/returns/returns_widgets.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
+import '../../features/admin/presentation/team_invite_pages.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/onboarding_page.dart';
 import '../../features/auth/presentation/reset_password_page.dart';
@@ -250,6 +251,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
       GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
+      GoRoute(
+        path: TeamInvitePage.route,
+        builder: (_, state) => TeamInvitePage(email: state.extra is String ? state.extra! as String : null),
+      ),
+      GoRoute(
+        path: TeamInvitationPage.route,
+        builder: (_, state) => TeamInvitationPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: TeamNotifyPage.route,
+        builder: (_, state) => TeamNotifyPage(id: state.pathParameters['id']!),
+      ),
       GoRoute(path: AdminBrandsPage.route, builder: (_, _) => const AdminBrandsPage()),
       GoRoute(
         path: AdminCatalogPage.route,

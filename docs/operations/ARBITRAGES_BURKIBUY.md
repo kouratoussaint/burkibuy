@@ -89,6 +89,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B65 | Un seul style | Filtres arrondis et verts, texte blanc ; boutons au même arrondi ; prix en « F » ; ventes flash en rouge ; vert de succès = vert de la marque (#306E35), application et console | Non |
 | B66 | Frais de livraison sur la fiche | Montant affiché dès que la ville est connue, même sans compte (`delivery_fee_for`) | Par les frais de livraison |
 | B67 | Taille de l'APK | Téléphones ARM 32 et 64 bits seulement : pas d'émulateur PC | Non |
+| B68 | Inviter l'équipe depuis l'application | Liste des invitations, inviter, prévenir par WhatsApp ou copie, renvoyer, annuler (maquettes V5-A-Equipe, Inviter, Prevenir et Invitation validées le 26/12/2026 à 10:31). La personne accepte dans Compte. On ne donne que les rôles dont on a tous les droits | Durée et message : Place de marché, Équipe |
 
 ### Points ouverts
 
@@ -129,7 +130,7 @@ Demande de fusion Dependabot n° 1 fusionnée le 25/12/2026 après contrôle com
 `20261225160000_console_android.sql`, test `82`) : groupe « Place de marché » dans le menu Plus avec compteurs, vendeurs, fiche
 (commission, retrait d'un article, suspension), signalements regroupés par article et historique, demandes de badge, réglages
 (aussi dans Paramètres). Un premier rôle ne se donne plus directement, ni dans l'application ni par la base : il faut une
-invitation acceptée (B20). L'invitation s'envoie depuis la console Web ; l'écran Android correspondant demande une maquette.
+invitation acceptée (B20). L'invitation s'envoie depuis la console Web ou l'application (B68).
 Le délai de livraison court jour et nuit : pas d'heures de livraison (réponse du 25/12/2026 à 12:37). RCCM et IFU plus tard (O9).
 
 **Commandes par vendeur livré le 25/12/2026** (dix maquettes V2 validées à 14:05, `20261225170000_commandes_vendeurs.sql`,
@@ -223,6 +224,11 @@ test `88`). Maquettes V-Retour…, C-Retour…, A-Retour…, B-Retours, B-M-Reto
 Conditions d'utilisation, version 2026-12-26 : « si votre retour est accepté, le transport de l'article rendu est à votre charge »
 (B58, phrase approuvée le 26/12/2026 à 01:48). La ligne sur l'article défectueux disait l'inverse : « frais de retour » y est retiré,
 le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste (O11).
+
+**Invitations de l'équipe dans l'application le 26/12/2026** (B68, migration 20261226300000).
+
+- Compteurs par rôle retirés du haut de « Équipe et rôles », comme sur la maquette ; chaque ligne montre les rôles de la personne.
+- Aucun e-mail ne part tant que Brevo n'est pas relié : on prévient la personne par WhatsApp ou en copiant le message.
 
 **Audit de l'application corrigé le 26/12/2026** (B63 à B67, migration 20261226200000).
 

@@ -65,6 +65,105 @@ class AdminRole {
   final String? description;
 }
 
+/// Rôle proposé à une personne invitée.
+class TeamRole {
+  const TeamRole({
+    required this.code,
+    required this.name,
+    this.description,
+    this.locked = false,
+    this.grantable = true,
+    this.rights = 0,
+  });
+
+  final String code;
+  final String name;
+  final String? description;
+
+  /// Administrateur : seul un administrateur le donne.
+  final bool locked;
+
+  /// On ne donne qu'un rôle dont on a tous les droits (règle vérifiée aussi par la base).
+  final bool grantable;
+
+  /// Nombre de droits : les rôles s'affichent du plus simple au plus étendu.
+  final int rights;
+}
+
+/// Rôles actifs et durée d'une invitation (RPC admin_roles).
+class TeamRoles {
+  const TeamRoles({required this.roles, this.invitationDays = 7});
+
+  factory TeamRoles.fromJson(Map<String, dynamic> j) {
+    final admin = j['is_admin'] == true;
+    final mine = {
+      for (final p in (j['permissions'] as List? ?? const []).cast<Map<String, dynamic>>())
+        if (p['mine'] == true) p['code'] as String,
+    };
+    final roles = [
+      for (final r in (j['roles'] as List? ?? const []).cast<Map<String, dynamic>>())
+        if (r['active'] == true)
+          TeamRole(
+            code: r['code'] as String,
+            name: r['name'] as String,
+            description: r['description'] as String?,
+            locked: r['locked'] == true,
+            grantable:
+                admin ||
+                (r['locked'] != true && List<String>.from(r['permissions'] as List? ?? const []).every(mine.contains)),
+            rights: (r['permissions'] as List? ?? const []).length,
+          ),
+    ];
+    roles.sort((a, b) {
+      if (a.locked != b.locked) return a.locked ? 1 : -1;
+      return a.rights == b.rights ? a.name.compareTo(b.name) : a.rights.compareTo(b.rights);
+    });
+    return TeamRoles(roles: roles, invitationDays: (j['invitation_days'] as num?)?.toInt() ?? 7);
+  }
+
+  final List<TeamRole> roles;
+  final int invitationDays;
+
+  String names(List<String> codes) =>
+      [for (final c in codes) roles.where((r) => r.code == c).firstOrNull?.name ?? c].join(', ');
+}
+
+/// Invitation en attente de réponse, ou expirée (RPC admin_team_invitations).
+class SentInvitation {
+  const SentInvitation({
+    required this.id,
+    required this.email,
+    required this.roles,
+    required this.createdAt,
+    required this.expiresAt,
+    required this.message,
+    this.expired = false,
+    this.invitedBy,
+  });
+
+  factory SentInvitation.fromJson(Map<String, dynamic> j) => SentInvitation(
+    id: j['id'] as String,
+    email: j['email'] as String,
+    roles: List<String>.from(j['roles'] as List? ?? const []),
+    createdAt: DateTime.parse(j['created_at'] as String),
+    expiresAt: DateTime.parse(j['expires_at'] as String),
+    expired: j['expired'] == true,
+    invitedBy: j['invited_by'] as String?,
+    message: j['message'] as String? ?? '',
+  );
+
+  final String id;
+  final String email;
+  final List<String> roles;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final bool expired;
+  final String? invitedBy;
+
+  /// Texte à envoyer à la personne (réglable : Place de marché, Équipe).
+  final String message;
+}
+
 /// Erreur présentée à l'équipe, en français, sans détail technique.
 class AdminFailure implements Exception {
   const AdminFailure(this.message);
@@ -132,6 +231,22 @@ class AdminUsersRepository {
         .order('name', ascending: true);
     return rows.map(AdminRole.fromJson).toList();
   });
+
+  Future<TeamRoles> teamRoles() =>
+      _guard(() async => TeamRoles.fromJson(await _client.rpc<Map<String, dynamic>>('admin_roles')));
+
+  Future<List<SentInvitation>> invitations() => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('admin_team_invitations');
+    return [for (final r in rows.cast<Map<String, dynamic>>()) SentInvitation.fromJson(r)];
+  });
+
+  /// Invite, ou renvoie l'invitation de cette adresse avec ces rôles et une nouvelle durée.
+  Future<void> invite(String email, List<String> roleCodes) => _guard(
+    () async => _client.rpc<dynamic>('invite_team_member', params: {'p_email': email, 'p_role_codes': roleCodes}),
+  );
+
+  Future<void> cancelInvitation(String id) =>
+      _guard(() async => _client.rpc<dynamic>('cancel_team_invitation', params: {'p_id': id}));
 
   Future<void> setUserRoles(String userId, List<String> roleCodes) => _guard(() async {
     await _client.rpc<dynamic>('set_user_roles', params: {'p_user_id': userId, 'p_role_codes': roleCodes});
