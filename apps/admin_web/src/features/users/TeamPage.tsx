@@ -68,6 +68,13 @@ export function TeamPage() {
   )
 }
 
+/** Ce qui est arrivé à l'e-mail d'invitation (rien quand l'envoi par e-mail est coupé). */
+const mailLabel: Record<string, string> = {
+  sent: 'E-mail envoyé',
+  pending: 'E-mail en cours d’envoi',
+  failed: 'E-mail non envoyé : prévenez la personne',
+}
+
 const roleNames = (data: TeamRoles, codes: string[]) =>
   codes.map((c) => data.roles.find((r) => r.code === c)?.name ?? c).join(', ')
 
@@ -136,6 +143,7 @@ function PeopleTab({ data }: { data: TeamRoles }) {
                         <span>
                           <strong>{i.email}</strong>
                           <span className="mm-muted mm-block">Invitation du {dateTime(i.created_at)}</span>
+                          {mailLabel[i.email_status ?? ''] && <span className="mm-muted mm-block">{mailLabel[i.email_status ?? '']}</span>}
                         </span>
                       </span>
                     </td>
@@ -214,7 +222,7 @@ function PeopleTab({ data }: { data: TeamRoles }) {
         <InviteCard
           data={data}
           onSent={(email) => {
-            setMessage(`Invitation enregistrée pour ${email}. Prévenez la personne : elle l’accepte dans l’application.`)
+            setMessage(`Invitation enregistrée pour ${email}. Elle l’accepte dans l’application, page Compte.`)
             void refresh()
           }}
         />

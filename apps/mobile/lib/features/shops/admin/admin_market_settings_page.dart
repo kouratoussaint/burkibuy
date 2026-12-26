@@ -319,6 +319,12 @@ class _FormState extends ConsumerState<_Form> {
             children: [
               _number('team.invitation_days', 'Durée d’une invitation', unit: 'jours'),
               const MmSettingDivider(),
+              _switch(
+                'team.invitation_email',
+                'Envoyer l’invitation par e-mail',
+                'Coupé : à prévenir par WhatsApp ou en copiant le message',
+              ),
+              const MmSettingDivider(),
               const Text('Message à la personne invitée', style: TextStyle(fontWeight: FontWeight.w600)),
               TextField(
                 key: const ValueKey('team.invitation_message'),

@@ -162,7 +162,10 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
             pill: i.expired
                 ? const MmStatusPill(label: 'Expirée', kind: MmPillKind.mute)
                 : const MmStatusPill(label: 'Invitation envoyée', kind: MmPillKind.warn),
-            note: i.expired ? 'Envoyée le ${mmDate(i.createdAt)}' : 'Valable jusqu’au ${mmDate(i.expiresAt)}',
+            note: [
+              i.expired ? 'Envoyée le ${mmDate(i.createdAt)}' : 'Valable jusqu’au ${mmDate(i.expiresAt)}',
+              ?i.emailLabel,
+            ].join('\n'),
           ),
         ),
     ];

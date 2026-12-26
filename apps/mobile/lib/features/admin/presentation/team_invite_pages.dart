@@ -211,6 +211,7 @@ class TeamNotifyPage extends ConsumerWidget {
               title: 'Prévenez ${i.email}',
               text: 'La personne accepte dans l’application, page Compte, avant le ${mmDate(i.expiresAt)}.',
             ),
+            if (_mailNote(i) case final note?) ShopNote(icon: Icons.mail_outline, text: note),
             MmTile(
               title: 'Votre message',
               icon: Icons.chat_bubble_outline,
@@ -402,6 +403,7 @@ class _InvitationFormState extends ConsumerState<_InvitationForm> {
                 _Line('Envoyée le', mmDateTime(i.createdAt)),
                 _Line(i.expired ? 'Expirée le' : 'Valable jusqu’au', mmDateTime(i.expiresAt)),
                 if (i.invitedBy case final by?) _Line('Invitée par', by),
+                if (i.emailLabel case final mail?) _Line('E-mail', mail.replaceFirst('E-mail ', '')),
               ],
             ),
             _RolesTile(
@@ -457,6 +459,14 @@ class _InvitationFormState extends ConsumerState<_InvitationForm> {
     );
   }
 }
+
+/// Ce qui est arrivé à l'e-mail d'invitation ; null quand l'envoi par e-mail est coupé.
+String? _mailNote(SentInvitation i) => switch (i.emailStatus) {
+  'sent' => 'Un e-mail lui a aussi été envoyé.',
+  'pending' => 'Un e-mail part aussi vers cette adresse.',
+  'failed' => 'L’e-mail n’a pas pu partir : envoyez-lui ce message.',
+  _ => null,
+};
 
 String _days(int n) => n > 1 ? '$n jours' : '$n jour';
 

@@ -199,6 +199,8 @@ export interface MarketSettings {
   brandAuto: boolean
   brandPendingMax: string
   invitationDays: string
+  /** E-mail automatique à la personne invitée. */
+  invitationEmail: boolean
   /** {{roles}}, {{email}}, {{date}} remplacés ; vide : texte de départ. */
   invitationMessage: string
   blockedWords: string[]
@@ -297,6 +299,7 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     brandAuto: v['marketplace.brand_auto'] === true,
     brandPendingMax: n(v['marketplace.brand_pending_max'], 10),
     invitationDays: n(v['team.invitation_days'], 7),
+    invitationEmail: v['team.invitation_email'] !== false,
     invitationMessage: typeof v['team.invitation_message'] === 'string' ? v['team.invitation_message'] : '',
     blockedWords: Array.isArray(words) ? words.filter((w): w is string => typeof w === 'string') : [],
     defaultCarrier: v['delivery.default_carrier'] === 'platform' ? 'platform' : 'seller',
@@ -376,6 +379,7 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.brand_auto': s.brandAuto,
       'marketplace.brand_pending_max': int('Marques en attente par boutique', s.brandPendingMax, 1, 200),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
+      'team.invitation_email': s.invitationEmail,
       'team.invitation_message': s.invitationMessage.trim(),
       'delivery.default_carrier': s.defaultCarrier,
       'delivery.city_carriers': Object.fromEntries(s.cityCarriers.filter((c) => c.city).map((c) => [c.city, c.carrier])),

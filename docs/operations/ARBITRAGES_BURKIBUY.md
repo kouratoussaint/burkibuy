@@ -92,6 +92,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B68 | Inviter l'équipe depuis l'application | Liste des invitations, inviter, prévenir par WhatsApp ou copie, renvoyer, annuler (maquettes V5-A-Equipe, Inviter, Prevenir et Invitation validées le 26/12/2026 à 10:31). La personne accepte dans Compte. On ne donne que les rôles dont on a tous les droits | Durée et message : Place de marché, Équipe |
 | B69 | APK plus léger | Moteurs compressés dans l'APK et symboles de débogage gardés à part (demande du client, 26/12/2026 à 22:24). Mêmes téléphones, même lien | Non |
 | B70 | Notifications sur le téléphone | Firebase, configuré par deux secrets GitHub (`GOOGLE_SERVICES_JSON`, `FIREBASE_SERVICE_ACCOUNT`), rien dans le dépôt. Icône sac, vert BurkiBuy, catégorie Android « Commandes et messages » avec son. Prêt le 26/12/2026, actif dès que les secrets sont saisis | Par canal et par type, console ; par personne, préférences |
+| B71 | E-mail d'invitation de l'équipe | Inviter ou renvoyer envoie un e-mail à la personne : objet « BurkiBuy vous invite dans son équipe », texte du réglage « Message à la personne invitée », sans bouton (l'application n'est pas encore sur le Play Store). Envoyé avec les e-mails de commande, dans le quota du jour. Annuler retire l'e-mail pas encore parti. État de l'e-mail visible dans la liste et sur l'invitation | Oui : Place de marché, Équipe, « Envoyer l'invitation par e-mail » |
 
 ### Points ouverts
 
@@ -236,8 +237,7 @@ le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste
 **Invitations de l'équipe dans l'application le 26/12/2026** (B68, migration 20261226300000).
 
 - Compteurs par rôle retirés du haut de « Équipe et rôles », comme sur la maquette ; chaque ligne montre les rôles de la personne.
-- Pas encore d'e-mail d'invitation : on prévient la personne par WhatsApp ou en copiant le message. Brevo est relié
-  depuis le 26/12/2026 à 12:50 (e-mails de compte et à l'administrateur) ; le modèle d'invitation reste à faire.
+- E-mail d'invitation automatique depuis le 27/12/2026 (B71) ; WhatsApp et la copie du message restent proposés.
 
 **Audit de l'application corrigé le 26/12/2026** (B63 à B67, migration 20261226200000).
 

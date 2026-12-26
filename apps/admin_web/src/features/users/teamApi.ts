@@ -37,6 +37,8 @@ const invitationSchema = z.object({
   roles: z.array(z.string()),
   created_at: z.string(),
   expired: z.boolean(),
+  /** E-mail d'invitation : pending, sent, failed ; null quand l'envoi par e-mail est coupé. */
+  email_status: z.string().nullable().optional(),
 })
 export type Invitation = z.infer<typeof invitationSchema>
 export const fetchInvitations = async () => z.array(invitationSchema).parse(await call('admin_team_invitations'))
