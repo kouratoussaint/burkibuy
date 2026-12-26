@@ -81,6 +81,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B57 | Contester un refus | Après le refus d'un retour par le vendeur, le client a 3 jours pour demander l'avis de BurkiBuy ; l'argent de la vente reste bloqué pendant ce temps (25/12/2026 à 22:45) | Oui (`returns.contest_days`) |
 | B58 | Transport d'un article rendu | À la charge du client, affiché au client et au vendeur (25/12/2026 à 22:45) | Oui (`returns.client_pays`) |
 | B59 | Articles de l'accueil | Ni cœur ni panier sur les cartes de l'accueil, site et application ; ils restent dans les listes et la recherche du site (25/12/2026 à 22:45) | Non |
+| B60 | Reprise de l'ancien burkibuy.com | Les boutiques qui ont des articles sont reprises : FS SHOP (5 articles) et la boutique officielle BurkiBuy (4). Stock 25 quand l'ancien site n'en donnait pas. Remplace « rien à reprendre » du 25/12/2026 (demande du 26/12/2026 à 00:49) | Non |
 
 ### Points ouverts
 
@@ -213,6 +214,13 @@ test `88`). Maquettes V-Retour…, C-Retour…, A-Retour…, B-Retours, B-M-Reto
   `returns.client_pays`.
 
 Reste : phrase des conditions d'utilisation sur le transport d'un article rendu (B58), à valider avant de l'écrire.
+
+**Articles de l'ancien burkibuy.com repris le 26/12/2026** (B60, `scripts/seed/burkibuy`, workflow `reprise-boutiques`, sans doublon si on le relance).
+
+- Corrigé : « Ordinateur SONY 2000 » devient « Ordinateur portable HP 2000 » (photo et fichier d'origine), « 126 Gb » devient 128 Go,
+  accents, stock du tee-shirt (3 000) ramené à 25. Atiéké vendu en 1 kg seulement : les prix des 2 et 5 kg manquent.
+- iPhone, sac et tee-shirt : dessin « Photo à venir » en attendant les photos.
+- Conditions des vendeurs : l'accord de FS SHOP n'est pas inscrit, il revient au vendeur. Vendeurs sans article non repris.
 
 Le catalogue de l'application charge 500 articles au plus : à revoir avant cette limite.
 
