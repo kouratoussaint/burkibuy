@@ -14,16 +14,10 @@ const here = dirname(fileURLToPath(import.meta.url))
 const data = JSON.parse(await readFile(join(here, 'articles.json'), 'utf8'))
 const template = await readFile(join(here, 'import.sql'), 'utf8')
 
-// WhatsApp affiché par la boutique sur l'ancien site, utilisé seulement si le profil du vendeur n'en a pas.
-let whatsapp = ''
-try {
-  const stores = await (await fetch('https://burkibuy.com/wp-json/dokan/v1/stores?per_page=100')).json()
-  const digits = String(stores.find((s) => s.store_name === data.boutique.nom)?.phone ?? '').replace(/\D/g, '')
-  if (digits.length >= 8) whatsapp = `+226${digits.slice(-8)}`
-  if (whatsapp) console.log(`::add-mask::${whatsapp}`)
-} catch {
-  console.log('Ancien site injoignable : le WhatsApp du profil sera utilisé.')
-}
+// Numéro de la boutique sur l'ancien site, utilisé seulement si le profil du vendeur n'en a pas.
+const digits = String(inputs.whatsapp ?? '').replace(/\D/g, '')
+const whatsapp = digits.length >= 8 ? `+226${digits.slice(-8)}` : ''
+if (whatsapp) console.log(`::add-mask::${whatsapp}`)
 
 const api = (path, init = {}) =>
   fetch(`https://api.supabase.com/v1/projects/${ref}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })

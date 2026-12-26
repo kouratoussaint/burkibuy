@@ -2,7 +2,7 @@ name: reprise-boutiques
 
 # Reprise des boutiques et articles de l'ancien burkibuy.com (demande du 26/12/2026). Lancement manuel seulement.
 # « verifier » ne change rien ; « importer » crée ce qui manque et peut être relancé sans doublon.
-# L'e-mail du vendeur est lu dans l'événement par le script et masqué : ne pas le passer par « env ».
+# L'e-mail et le numéro sont lus dans l'événement par le script et masqués : ne pas les passer par « env ».
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +14,9 @@ on:
       vendeur:
         description: E-mail du compte vendeur (jamais affiché)
         required: true
+      whatsapp:
+        description: WhatsApp de la boutique, si le profil du vendeur n'en a pas (jamais affiché)
+        required: false
 
 permissions:
   contents: read
