@@ -1,5 +1,5 @@
 -- Reprise des articles de l'ancien site (demande du 26/12/2026 à 00:49). DONNEES : articles.json, e-mail et
--- WhatsApp du vendeur, action (verifier, importer ou publier). Rejouable : rien n'est créé deux fois.
+-- WhatsApp du vendeur, action (verifier, importer, publier ou accord). Rejouable : rien n'est créé deux fois.
 create function pg_temp.act_as(p uuid) returns void language sql as
 $f$ select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true) $f$;
 
@@ -27,6 +27,12 @@ begin
   end if;
   if v_owner is null then raise exception 'Compte du vendeur introuvable.'; end if;
   if v_admin is null then raise exception 'Aucun super administrateur.'; end if;
+  -- Accord du vendeur aux conditions, donné par lui à BurkiBuy : inscrit une fois, jamais remplacé.
+  if d ->> 'action' = 'accord' then
+    update public.shop_private set terms_accepted_at = now()
+     where shop_id = v_shop.id and lower(v_shop.name) = lower(d #>> '{boutique,nom}') and terms_accepted_at is null;
+    return jsonb_build_object('boutique', v_shop.name, 'accord_du', (select terms_accepted_at from public.shop_private where shop_id = v_shop.id));
+  end if;
 
   if d ->> 'action' = 'importer' then
     if v_shop.id is null then

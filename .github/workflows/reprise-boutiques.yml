@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Vérifier ou importer
+        description: Vérifier, importer, ou inscrire l'accord du vendeur aux conditions
         type: choice
-        options: [verifier, importer]
+        options: [verifier, importer, accord]
         default: verifier
       vendeur:
         description: E-mail du compte vendeur (jamais affiché)

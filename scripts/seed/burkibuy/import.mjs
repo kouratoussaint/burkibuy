@@ -29,6 +29,7 @@ async function run(action) {
 }
 
 console.log('Vérification :', JSON.stringify(await run('verifier')))
+if (inputs.action === 'accord') console.log('Accord :', JSON.stringify(await run('accord')))
 if (inputs.action !== 'importer') process.exit(0)
 
 const articles = await run('importer')
