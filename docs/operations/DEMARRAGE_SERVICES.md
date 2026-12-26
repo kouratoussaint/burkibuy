@@ -52,13 +52,13 @@ Les accès FTP sont ceux de l’hébergement de burkibuy.com (B22).
 
 ## 4. Notifications push (facultatif au départ)
 
-1. console.firebase.google.com › nouveau projet `burkibuy` › ajouter une application Android
+1. console.firebase.google.com › nouveau projet « BurkiBuy » › ajouter une application Android
    `com.fasosoft.burkibuy` › télécharger `google-services.json`.
-2. Envoyer à Claude les valeurs **publiques** de ce fichier (`mobilesdk_app_id`, `project_number`, `project_id`,
-   `storage_bucket`, `current_key`) : elles vont dans `apps/mobile/lib/core/push/firebase_options.dart`.
-3. Paramètres du projet › Comptes de service › Générer une clé privée : coller tout le JSON dans le secret
-   `FIREBASE_SERVICE_ACCOUNT`.
-4. Google Cloud › API et services › Identifiants : restreindre la clé API à l'application Android (nom du paquet et
+2. Paramètres du projet › Comptes de service › Générer une nouvelle clé privée : second fichier JSON, secret.
+3. GitHub › Settings › Environments › `staging` : `GOOGLE_SERVICES_JSON` (contenu de `google-services.json`) et
+   `FIREBASE_SERVICE_ACCOUNT` (contenu de la clé privée). Rien ne va dans le dépôt ni dans une discussion.
+4. Lancer `deploy` (cible `database`), construire un nouvel APK, puis tester avec le workflow `push-test`.
+5. Google Cloud › API et services › Identifiants : restreindre la clé API à l'application Android (nom du paquet et
    empreinte SHA-1 de la clé de signature).
 
 ## 5. E-mails (facultatif au départ)

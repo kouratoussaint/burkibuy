@@ -68,6 +68,10 @@ jobs:
             echo "::error::Secrets ANDROID_* absents : la clé de signature BurkiBuy est obligatoire (lot S1)."
             exit 1
           fi
+      - name: Configuration Firebase (notifications sur le téléphone)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: node ../../scripts/deploy/firebase-app.mjs "$RUNNER_TEMP/firebase.json" android/app/src/main/res
       - name: Build APK
         env:
           URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -79,6 +83,7 @@ jobs:
           # Symboles de débogage hors de l'APK, gardés à côté pour lire un rapport d'erreur (flutter symbolize).
           flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }} \
             --split-debug-info=build/symboles \
+            --dart-define-from-file="$RUNNER_TEMP/firebase.json" \
             --dart-define=SUPABASE_URL="$URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY" \
             --dart-define=SHOW_ERROR_DETAILS=true
