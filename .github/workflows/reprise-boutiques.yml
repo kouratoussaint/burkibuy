@@ -1,0 +1,36 @@
+name: reprise-boutiques
+
+# Reprise des boutiques et articles de l'ancien burkibuy.com (demande du 26/12/2026). Lancement manuel seulement.
+# « verifier » ne change rien ; « importer » crée ce qui manque et peut être relancé sans doublon.
+# L'e-mail du vendeur est lu dans l'événement par le script et masqué : ne pas le passer par « env ».
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Vérifier ou importer
+        type: choice
+        options: [verifier, importer]
+        default: verifier
+      vendeur:
+        description: E-mail du compte vendeur (jamais affiché)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: reprise-boutiques
+
+jobs:
+  reprise:
+    name: Reprise des articles
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/seed/burkibuy/import.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}

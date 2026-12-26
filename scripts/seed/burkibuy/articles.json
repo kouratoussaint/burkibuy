@@ -1,0 +1,38 @@
+{
+  "boutique": {
+    "nom": "FS SHOP",
+    "type": "individual",
+    "ville": "Bobo-Dioulasso",
+    "quartier": "Belle-Ville"
+  },
+  "articles": [
+    { "boutique": "FS SHOP", "nom": "Chemise homme faso danfani", "type": "vetements-homme", "prix": 15000, "promo": 12500, "stock": 25,
+      "description": "Chemise en faso danfani, manches longues, plusieurs motifs.\n\nÉcrivez votre taille et le motif choisi dans la note de votre commande.",
+      "photos": ["danfani-1", "danfani-2", "danfani-3", "danfani-4"] },
+    { "boutique": "FS SHOP", "nom": "Chemise homme bôgôlan", "type": "vetements-homme", "prix": 7500, "stock": 25,
+      "description": "Chemise en bôgôlan, manches longues.\n\nÉcrivez votre taille dans la note de votre commande.",
+      "photos": ["bogolan-1"] },
+    { "boutique": "FS SHOP", "nom": "Chemise homme kôkô donda", "type": "vetements-homme", "prix": 5000, "stock": 8,
+      "description": "Chemise en kôkô donda, manches longues.",
+      "tailles": ["S", "L", "XL", "XXL"],
+      "couleurs": [{ "name": "Blanc", "hex": "#FFFFFF" }, { "name": "Rouge", "hex": "#CA0B0B" }, { "name": "Vert", "hex": "#306E35" }],
+      "photos": ["koko-donda-1"] },
+    { "boutique": "FS SHOP", "nom": "Atiéké conservé, 1 kg", "type": "riz-cereales-et-farines", "marque": "Nanattiéké", "prix": 2500, "stock": 25,
+      "description": "Couscous de manioc séché, prêt en 15 minutes.",
+      "photos": ["atieke-1", "atieke-2", "atieke-3"] },
+    { "boutique": "FS SHOP", "nom": "Farine infantile Tilgré, 250 g", "type": "repas-du-bebe", "marque": "Tilgré", "prix": 2500, "promo": 2000, "stock": 50,
+      "description": "Farine infantile au manioc et au pain de singe, à partir de 6 mois (indiqué sur la boîte).\n\nÀ conserver dans un endroit aéré et sec.",
+      "photos": ["tilgre-1"] },
+    { "boutique": "BurkiBuy", "nom": "Ordinateur portable HP 2000", "type": "ordinateurs", "marque": "HP", "prix": 200000, "stock": 25,
+      "description": "- Mémoire : 16 Go\n- Disque dur : 512 Go\n- Année : 2012",
+      "photos": ["hp2000-1"] },
+    { "boutique": "BurkiBuy", "nom": "iPhone 13 Pro Max, 128 Go (USA)", "type": "smartphones", "marque": "Apple", "prix": 350000, "promo": 325000, "stock": 25,
+      "description": "Version américaine.",
+      "photos": ["iphone-a-venir"] },
+    { "boutique": "BurkiBuy", "nom": "Sac à main", "type": "sacs", "prix": 10000, "promo": 9500, "stock": 98,
+      "photos": ["sac-a-venir"] },
+    { "boutique": "BurkiBuy", "nom": "Tee-shirt Captain Africa", "type": "vetements-homme", "prix": 10000, "promo": 9400, "stock": 25,
+      "description": "Un tee-shirt de qualité pour une Afrique unie. Disponible en plusieurs couleurs.\n\nÉcrivez votre taille et votre couleur dans la note de votre commande.",
+      "photos": ["tee-shirt-a-venir"] }
+  ]
+}
