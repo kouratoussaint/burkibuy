@@ -67,6 +67,10 @@ Brevo (même compte possible) : vérifier une adresse d'expéditeur BurkiBuy, pu
 `BREVO_SMTP_KEY`. Sans eux, le service par défaut de Supabase n'envoie qu'aux adresses des membres de l'organisation
 Supabase, en très petit nombre : les autres testeurs ne peuvent pas confirmer leur compte.
 
+Activé le 26/12/2026 (expéditeur `contact@burkibuy.com`, domaine authentifié). Dans Brevo, le blocage des adresses IP
+inconnues reste désactivé pour l'API et pour SMTP : les serveurs de GitHub et de Supabase changent d'adresse. Après un
+changement de clé : mettre à jour le secret, puis lancer le workflow `deploy`, cible `database`.
+
 ## 6. Premier administrateur (après le premier déploiement)
 
 1. Supabase › Authentication › Users › Add user : votre e-mail, un mot de passe, « Auto Confirm User » coché.

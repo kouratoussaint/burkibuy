@@ -228,7 +228,8 @@ le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste
 **Invitations de l'équipe dans l'application le 26/12/2026** (B68, migration 20261226300000).
 
 - Compteurs par rôle retirés du haut de « Équipe et rôles », comme sur la maquette ; chaque ligne montre les rôles de la personne.
-- Aucun e-mail ne part tant que Brevo n'est pas relié : on prévient la personne par WhatsApp ou en copiant le message.
+- Pas encore d'e-mail d'invitation : on prévient la personne par WhatsApp ou en copiant le message. Brevo est relié
+  depuis le 26/12/2026 à 12:50 (e-mails de compte et à l'administrateur) ; le modèle d'invitation reste à faire.
 
 **Audit de l'application corrigé le 26/12/2026** (B63 à B67, migration 20261226200000).
 
