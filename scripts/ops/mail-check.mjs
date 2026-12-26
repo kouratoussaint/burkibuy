@@ -44,3 +44,13 @@ await show('Réponses de la fonction', `select status_code as code, coalesce(tim
   coalesce(content like '%unauthorized%', false) as refusee, round(extract(epoch from now() - created) / 60)::int as il_y_a_min
   from net._http_response order by created desc limit 8`)
 await show('Appels en attente', 'select count(*)::int as nombre from net.http_request_queue')
+await show('Réveil par la base', `select
+  exists (select 1 from pg_trigger where tgrelid = 'private.admin_email_outbox'::regclass and not tgisinternal and tgenabled <> 'D') as declencheur,
+  (select pg_get_userbyid(proowner) = 'postgres' from pg_proc where oid = 'private.wake_url(text)'::regprocedure) as proprietaire_postgres,
+  has_schema_privilege('postgres', 'net', 'usage') as acces_schema,
+  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'net' and proname = 'http_post') as fonctions_http_post,
+  (select bool_and(has_function_privilege('postgres', p.oid, 'execute')) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'net' and proname = 'http_post') as droit_http_post,
+  (select bool_and(prosecdef) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'net' and proname = 'http_post') as http_post_definer,
+  has_table_privilege('postgres', 'net.http_request_queue', 'insert') as droit_file,
+  (select count(*)::int from pg_stat_activity where backend_type like 'pg_net%') as processus_pg_net,
+  (select (string_to_array(extversion, '.'))[2]::int from pg_extension where extname = 'pg_net') as version_mineure`)
