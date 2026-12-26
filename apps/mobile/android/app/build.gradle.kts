@@ -33,6 +33,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // APK deux fois plus léger à télécharger : les moteurs (Dart et Flutter) sont compressés dans le fichier, et le
+    // téléphone n'extrait que le sien à l'installation. Sans effet sur le Play Store, qui compresse déjà.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     // Lot S1 (F7) : en intégration continue, jamais d'APK de diffusion signé avec la clé de débogage.
     if (releaseKeystore == null && System.getenv("CI") == "true" &&
         gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }

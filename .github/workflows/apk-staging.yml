@@ -76,7 +76,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           # Téléphones seulement (ARM 32 et 64 bits) : 30 Mo de moins à télécharger.
+          # Symboles de débogage hors de l'APK, gardés à côté pour lire un rapport d'erreur (flutter symbolize).
           flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }} \
+            --split-debug-info=build/symboles \
             --dart-define=SUPABASE_URL="$URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY" \
             --dart-define=SHOW_ERROR_DETAILS=true
@@ -96,6 +98,11 @@ jobs:
           name: BURKIBUY-staging-apk
           path: apps/mobile/build/BURKIBUY-staging-*.apk
           retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BURKIBUY-staging-symboles
+          path: apps/mobile/build/symboles
+          retention-days: 90
       - name: Lien direct de téléchargement
         env:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
