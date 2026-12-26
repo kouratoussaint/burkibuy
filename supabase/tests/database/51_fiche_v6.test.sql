@@ -23,7 +23,7 @@ select is((select count(*)::int from public.app_settings where key in ('shop.dis
   'shop.sales_badge_cards', 'shop.sales_badge_product', 'share.message', 'share.app_url', 'orders.limit_qty_to_stock',
   'orders.max_qty_per_item', 'product.low_stock_note')), 9, 'les 9 réglages d''affichage sont publics');
 select is((select value from public.app_settings where key = 'shop.discount_as_amount'), 'true'::jsonb, 'remise en montant par défaut');
-select is((select value from public.app_settings where key = 'shop.sales_badge_min'), '10'::jsonb, 'ventes affichées à partir de 10');
+select is((select value from public.app_settings where key = 'shop.sales_badge_min'), '0'::jsonb, 'ventes toujours affichées');
 select is(public.product_available('20000000-0000-0000-0000-000000000001'), 3, 'stock disponible : en stock − réservé');
 select is(public.product_available('20000000-0000-0000-0000-000000000002'), null, 'article non publié : rien n''est dit');
 reset role;

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions, private;
-select plan(12);
+select plan(13);
 
 select is((select commission_rate from private.marketplace), 5.00, 'commission générale : 5 %');
 select is(private.delivery_lead_hours('ouagadougou'), 6, 'Ouagadougou : 6 h');
@@ -19,7 +19,9 @@ select ok((select body ~ '6 heures à Ouagadougou, 24 heures dans les autres vil
 select is((select count(*)::integer from public.app_settings where is_public and value::text ~ 'KOURA|67402044|71222228'), 0,
   'plus aucun ancien numéro ni titulaire');
 select is((select array_agg(version order by id) from public.legal_documents where id in ('cgu', 'confidentialite')),
-  array['2026-12-25.3', '2026-12-25.2'], 'versions des textes');
-select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.3', 'version à accepter');
+  array['2026-12-26', '2026-12-25.2'], 'versions des textes');
+select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-26', 'version à accepter');
+select ok((select body ~ 'le transport de l''article rendu est à votre charge' and body !~ 'frais de retour et de nouvel envoi'
+           from public.legal_documents where id = 'cgu'), 'CGU : transport de l''article rendu');
 select * from finish();
 rollback;

@@ -82,6 +82,8 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B58 | Transport d'un article rendu | À la charge du client, affiché au client et au vendeur (25/12/2026 à 22:45) | Oui (`returns.client_pays`) |
 | B59 | Articles de l'accueil | Ni cœur ni panier sur les cartes de l'accueil, site et application ; ils restent dans les listes et la recherche du site (25/12/2026 à 22:45) | Non |
 | B60 | Reprise de l'ancien burkibuy.com | Les boutiques qui ont des articles sont reprises : FS SHOP (5 articles) et la boutique officielle BurkiBuy (4). Stock 25 quand l'ancien site n'en donnait pas. Remplace « rien à reprendre » du 25/12/2026 (demande du 26/12/2026 à 00:49) | Non |
+| B61 | Note, avis et ventes d'un article | Fiche : étoiles, nombre d'avis, nombre de ventes. Accueil : étoiles et ventes, sans le nombre d'avis. Affichés même à zéro (« Aucun avis », « 0 vendu ») ; description juste après la quantité (26/12/2026 à 01:48) | Oui (`shop.sales_badge_min` : 0 = toujours, cartes et fiche) |
+| B62 | Modifier depuis la fiche | Crayon à côté du nom : le vendeur sur ses articles, l'équipe du catalogue sur ceux de la boutique BurkiBuy, site et application (26/12/2026 à 01:48) | Par les droits |
 
 ### Points ouverts
 
@@ -213,7 +215,12 @@ test `88`). Maquettes V-Retour…, C-Retour…, A-Retour…, B-Retours, B-M-Reto
 - Réglages des retours (Place de marché, Web et Android) : `returns.seller_hours`, `returns.remind_hours`, `returns.contest_days`,
   `returns.client_pays`.
 
-Reste : phrase des conditions d'utilisation sur le transport d'un article rendu (B58), à valider avant de l'écrire.
+Conditions d'utilisation, version 2026-12-26 : « si votre retour est accepté, le transport de l'article rendu est à votre charge »
+(B58, phrase approuvée le 26/12/2026 à 01:48). La ligne sur l'article défectueux disait l'inverse : « frais de retour » y est retiré,
+le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste (O11).
+
+**Fiche article complétée le 26/12/2026** (B61, B62, migration 20261226100000). La fonction `product_sales_counts` cachait
+toujours les articles sous 10 ventes, quel que soit le réglage : corrigé. La livraison du jour passe sur la photo des cartes.
 
 **Articles de l'ancien burkibuy.com repris le 26/12/2026** (B60, `scripts/seed/burkibuy`, workflow `reprise-boutiques`, sans doublon si on le relance).
 

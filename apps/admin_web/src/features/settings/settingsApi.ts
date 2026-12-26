@@ -121,7 +121,7 @@ export async function getSettings(): Promise<ShopSettings> {
     digits: typeof v['orders.number_digits'] === 'number' ? (v['orders.number_digits'] as number) : 6,
     cities: Array.isArray(v['address.cities']) ? (v['address.cities'] as string[]) : [],
     discountAsAmount: v['shop.discount_as_amount'] !== false,
-    salesMin: typeof v['shop.sales_badge_min'] === 'number' ? String(v['shop.sales_badge_min']) : '10',
+    salesMin: typeof v['shop.sales_badge_min'] === 'number' ? String(v['shop.sales_badge_min']) : '0',
     salesOnCards: v['shop.sales_badge_cards'] !== false,
     salesOnProduct: v['shop.sales_badge_product'] !== false,
     shareMessage: typeof v['share.message'] === 'string' ? (v['share.message'] as string) : DEFAULT_SHARE_MESSAGE,

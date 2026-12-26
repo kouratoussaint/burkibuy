@@ -1,7 +1,7 @@
 {
   "id": "cgu",
   "title": "Conditions générales d'utilisation et de vente",
-  "version": "2026-12-25.3",
+  "version": "2026-12-26",
   "blocks": [
     {
       "type": "p",
@@ -194,7 +194,10 @@
           "text": "**Exclusions** : pour des raisons d'hygiène, les sous-vêtements, maillots de bain et articles portés près du corps dont l'emballage a été ouvert ne sont ni repris ni échangés, sauf défaut. Les articles personnalisés ne sont repris qu'en cas de défaut."
         },
         {
-          "text": "**Article défectueux ou non conforme** : échange ou remboursement au choix, frais de retour et de nouvel envoi à la charge de la boutique."
+          "text": "**Article défectueux ou non conforme** : échange ou remboursement au choix, nouvel envoi à la charge de la boutique."
+        },
+        {
+          "text": "**Transport de l'article rendu** : si votre retour est accepté, le transport de l'article rendu est à votre charge."
         },
         {
           "text": "**Échange de taille** : gratuit si l'article est rapporté à la boutique ; en cas de livraison, les frais du nouvel envoi sont à votre charge."

@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import type { Card, Menu } from './api'
 import { CartPage } from './pages/CartPage'
 import { HomePage } from './pages/HomePage'
+import { ProductPage } from './pages/ProductPage'
 import { SearchPage } from './pages/SearchPage'
 import { SiteLayout } from './SiteLayout'
 
@@ -97,6 +98,37 @@ describe('Site des clients', () => {
     expect(db.rpc).toHaveBeenCalledWith('add_to_cart', { p_product_id: 'p1', p_lines: [{ variant_id: 'v1', quantity: 1 }] })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter Savon noir aux favoris' }))
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Créer un compte' })).toBeInTheDocument()
+  })
+
+  it('accueil : note et ventes sur la carte, sans le nombre d’avis', async () => {
+    open('/', <HomePage />, { site_home: { ...empty, total: 2, reco: [card({ sold: 0, rating: null, reviews: 0 }), card({ id: 'p2', slug: 'robe', name: 'Robe', sold: 3 })] } })
+    const [first, second] = [await screen.findByText('Savon noir'), await screen.findByText('Robe')].map((e) => e.closest('article')!)
+    expect(within(first!).getByRole('img', { name: 'Pas encore noté' })).toBeInTheDocument()
+    expect(first).toHaveTextContent('0 vendu')
+    expect(second).toHaveTextContent('4,53 vendus')
+    expect(second).not.toHaveTextContent('(12)')
+  })
+
+  it('fiche : note, avis, ventes, description après la quantité ; « Modifier » pour le vendeur de l’article seulement', async () => {
+    const product = {
+      ...card({ sold: 7 }), description: 'Savon au karité.', brand_slug: null, available: 5, published_at: null, path: [], media: [], size_guide: null,
+      variants: [{ id: 'v1', size: null, color: null, hex: null, material: null, available: true, regular: 3900, price: 3000 }],
+      seller: { id: 's1', name: 'Karité du Nord', logo_path: null, city: 'Ouagadougou', district: null, rating: null, reviews: 0, is_platform: false },
+      return_days: 7, pickup: false, delivery_fee: 1000, same_shop: [], similar: [],
+    }
+    open('/article/savon', <ProductPage />, { site_product: product })
+    expect(await screen.findByText('12 avis')).toBeInTheDocument()
+    expect(screen.getByText('7 vendus')).toBeInTheDocument()
+    expect(screen.getByText('Savon au karité.').compareDocumentPosition(screen.getByText('Payez à la livraison')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Modifier cet article' })).not.toBeInTheDocument()
+    cleanup()
+    who.session = { user: { id: 'u1' } }
+    open('/article/savon', <ProductPage />, { site_product: product, my_shop: { id: 's1', name: 'Karité du Nord' } })
+    expect(await screen.findByRole('link', { name: 'Modifier cet article' })).toHaveAttribute('href', '/ma-boutique/articles/p1')
+    cleanup()
+    who.permissions = new Set(['catalog.manage'])
+    open('/article/savon', <ProductPage />, { site_product: { ...product, seller: { ...product.seller, is_platform: true } }, my_shop: null })
+    expect(await screen.findByRole('link', { name: 'Modifier cet article' })).toHaveAttribute('href', '/catalogue/produits/p1')
   })
 
   it('un article à options ouvre sa fiche au lieu d’être ajouté', async () => {

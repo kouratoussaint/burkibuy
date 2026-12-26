@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useSession } from '../../app/session-context'
+import { useMyShop } from '../../boutique/api'
+import { Icon } from '../../ui/Icon'
 import { RichText } from '../../ui/RichText'
 import { addToCart, getProduct, getReviews, type ProductData, rpc } from '../api'
 import { cities, markSeen, mobileMoney, searchPath, setting, useSite, whatsappUrl } from '../context'
 import { arrivalLabel, dateOnly, decimal, discountPercent, money, plural } from '../format'
-import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Star, Stars, Verified } from '../parts'
+import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Score, Star, Stars, Verified } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
 import { colorsOf, pickVariant, same, sizesOf } from '../variants'
 import { usePageTitle } from '../usePageTitle'
@@ -58,6 +61,10 @@ function Product({ p }: { p: ProductData }) {
   const max = Math.max(1, limit > 0 ? Math.min(limit, p.available) : p.available)
   const soldOut = !p.in_stock || (variant != null && !variant.available)
   const fav = favorites.has(p.id)
+  const { permissions } = useSession()
+  const mine = useMyShop().data?.id === p.shop_id
+  // « Modifier » : le vendeur sur ses articles, l'équipe du catalogue sur ceux de la boutique BurkiBuy.
+  const edit = mine ? `/ma-boutique/articles/${p.id}` : p.seller.is_platform && permissions.has('catalog.manage') ? `/catalogue/produits/${p.id}` : null
   const reviews = useQuery({ queryKey: ['site', 'reviews', p.id], queryFn: () => getReviews(p.id) })
 
   const add = useMutation({
@@ -158,13 +165,17 @@ function Product({ p }: { p: ProductData }) {
             {p.brand && p.brand_slug && <Link to={searchPath({ marque: p.brand_slug })}>{p.brand}</Link>}
             {p.path.length > 0 && <span className="s-muted">{p.path[p.path.length - 1]!.name}</span>}
           </div>
-          <h1>{p.name}</h1>
-          <div className="s-pinfo__meta">
-            <a href="#avis">
-              <Rating value={p.rating} count={p.reviews} big />
-            </a>
-            {p.sold != null && <span className="s-muted">{plural(p.sold, 'vendu')}</span>}
+          <div className="s-pinfo__title">
+            <h1>{p.name}</h1>
+            {edit && (
+              <Link to={edit} className="s-edit" aria-label="Modifier cet article" title="Modifier cet article">
+                <Icon name="edit" size={20} />
+              </Link>
+            )}
           </div>
+          <a href="#avis" className="s-pinfo__meta">
+            <Score rating={p.rating} reviews={p.reviews} sold={p.sold} big />
+          </a>
           {p.ends_at && off > 0 && (
             <div className="s-flashline">
               <b>
@@ -293,12 +304,15 @@ function Product({ p }: { p: ProductData }) {
             </div>
           </div>
         </aside>
+        <section className="s-box s-pdesc">
+          <h2 className="s-h3">Description</h2>
+          {p.description ? <RichText source={p.description} /> : <p className="s-muted">Le vendeur n’a pas encore décrit cet article.</p>}
+        </section>
       </div>
 
       <nav aria-label="Dans cette page" className="s-anchors">
         {(
           [
-            ['desc', 'Description'],
             ['fiche', 'Caractéristiques'],
             ['avis', `Avis (${p.reviews})`],
             ['livraison', 'Livraison et retours'],
@@ -312,10 +326,6 @@ function Product({ p }: { p: ProductData }) {
       <div className="s-two">
         <div className="s-stack">
           <section className="s-box">
-            <h2 id="desc" className="s-h3">
-              Description
-            </h2>
-            {p.description ? <RichText source={p.description} /> : <p className="s-muted">Le vendeur n’a pas encore décrit cet article.</p>}
             <h2 id="fiche" className="s-h3">
               Caractéristiques
             </h2>

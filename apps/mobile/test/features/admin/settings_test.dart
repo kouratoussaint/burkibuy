@@ -59,7 +59,7 @@ void main() {
     expect(v['orders.pickup_place'], isNull);
     expect(_initial.exampleNumber, 'BB-000001');
     expect(v['shop.discount_as_amount'], isTrue, reason: 'boutique en ligne enregistrée avec le reste (lot F1)');
-    expect(v['shop.sales_badge_min'], 10);
+    expect(v['shop.sales_badge_min'], 0);
     expect(v['orders.limit_qty_to_stock'], isTrue);
   });
 

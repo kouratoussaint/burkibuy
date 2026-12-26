@@ -19,7 +19,7 @@ set local request.jwt.claims = '{"role":"anon"}';
 select is((select title from public.legal_documents where id = 'vendeurs'), 'Conditions des vendeurs', 'conditions des vendeurs publiques');
 select ok(not (select requires_acceptance from public.legal_documents where id = 'vendeurs'), 'les clients n''ont pas à les accepter');
 select ok((select body !~ 'seul vendeur' and body ~ 'place de marché' from public.legal_documents where id = 'cgu'), 'CGU : plusieurs vendeurs');
-select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-25.3', 'nouvelle version des CGU à accepter');
+select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-26', 'nouvelle version des CGU à accepter');
 select throws_ok($$select public.marketplace_info()$$, '42501', null, 'options : connexion demandée');
 reset role;
 

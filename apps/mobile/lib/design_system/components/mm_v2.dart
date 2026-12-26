@@ -191,8 +191,11 @@ class MmDiscountChip extends StatelessWidget {
 }
 
 /// « ★ 4,6 · 120 vendus » ; vide (mais de même hauteur) quand il n'y a ni note ni ventes affichables.
+/// « 0 vendu », « 12 vendus ».
+String mmSold(int n) => '${mmAmount(n)} vendu${n > 1 ? 's' : ''}';
+
 class MmRatingLine extends StatelessWidget {
-  const MmRatingLine({super.key, this.average, this.count, this.sold, this.reserve = true});
+  const MmRatingLine({super.key, this.average, this.count, this.sold, this.reserve = true, this.stars = false});
 
   final double? average;
 
@@ -202,6 +205,9 @@ class MmRatingLine extends StatelessWidget {
   /// Ventes déjà filtrées par le réglage de la boutique (seuil, cartes ou fiche) ; null : non affichées.
   final int? sold;
   final bool reserve;
+
+  /// Sans note : cinq étoiles vides, au lieu de rien.
+  final bool stars;
 
   static double extent(BuildContext context) => mmLineHeight(context, 12);
 
@@ -223,9 +229,24 @@ class MmRatingLine extends StatelessWidget {
           ),
         );
       if (count != null) parts.add(TextSpan(text: ' ($count)'));
+    } else if (stars) {
+      parts.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Semantics(
+            label: 'Pas encore noté',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 5; i++) const Icon(Icons.star_outline_rounded, size: 13, color: MmColors.rating),
+              ],
+            ),
+          ),
+        ),
+      );
     }
     if (sold != null) {
-      parts.add(TextSpan(text: '${parts.isEmpty ? '' : ' · '}${mmAmount(sold!)} vendus'));
+      parts.add(TextSpan(text: '${parts.isEmpty ? '' : ' · '}${mmSold(sold!)}'));
     }
     if (parts.isEmpty) return reserve ? SizedBox(height: extent(context)) : const SizedBox.shrink();
     final line = Text.rich(
