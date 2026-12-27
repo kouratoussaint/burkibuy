@@ -14,8 +14,9 @@ import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
 
-/// « Tous les articles », concept A du design mixte (maquette KM-Articles, 27/12/2026) : en-tête vert avec titre,
-/// recherche, filtres et panier ; pastilles de tri et de catégories ; grille qui s'allonge au fil du défilement.
+/// « Tous les articles », concept C (maquette KC-Articles, retenue le 27/12/2026 à 22:54) : en-tête blanc avec titre,
+/// recherche, filtres et panier ; pastilles de tri et de catégories ; une ligne par article, la liste s'allonge au fil
+/// du défilement.
 /// Recherche et filtres appliqués sur le téléphone : ils fonctionnent aussi hors connexion.
 class ShopTab extends ConsumerStatefulWidget {
   const ShopTab({super.key, this.onSearch, this.onBack});
@@ -81,24 +82,31 @@ class _ShopTabState extends ConsumerState<ShopTab> {
         ? 0
         : filter.apply(c, forSaleOnly: !personalizationEnabled(ref), popularity: popularity).length;
     Widget pill(String label, {required bool on, VoidCallback? onTap, IconData? icon, String? tooltip}) {
+      final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: on ? MmColors.primary : _pillBorder),
+      );
       final chip = Material(
-        color: on ? MmColors.brandYellow : MmColors.tile,
-        shape: const StadiumBorder(),
+        color: on ? MmColors.primary : MmColors.tile,
+        shape: shape,
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          customBorder: shape,
           onTap: onTap,
           child: Container(
-            height: 38,
+            height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                if (icon != null) Icon(icon, size: 18, color: MmColors.ink),
+                if (icon != null) Icon(icon, size: 18, color: on ? MmColors.onPrimary : MmColors.ink),
                 Text(
                   label,
-                  style: text.labelLarge?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w600),
+                  style: text.labelLarge?.copyWith(
+                    color: on ? MmColors.onPrimary : MmColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -134,13 +142,8 @@ class _ShopTabState extends ConsumerState<ShopTab> {
             slivers: [
               SliverToBoxAdapter(
                 child: Container(
-                  color: MmColors.primary,
-                  padding: EdgeInsets.fromLTRB(
-                    widget.onBack == null ? 16 : 4,
-                    MediaQuery.paddingOf(context).top + 6,
-                    4,
-                    12,
-                  ),
+                  color: MmColors.tile,
+                  padding: EdgeInsets.fromLTRB(widget.onBack == null ? 16 : 4, 8, 4, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -150,7 +153,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                             IconButton(
                               key: const ValueKey('articles-back'),
                               tooltip: 'Retour',
-                              icon: const Icon(Icons.arrow_back, color: MmColors.onPrimary),
+                              icon: const Icon(Icons.arrow_back, color: MmColors.ink),
                               onPressed: widget.onBack,
                             ),
                           Expanded(
@@ -161,9 +164,9 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontFamily: MmFonts.heading,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w600,
-                                color: MmColors.onPrimary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: MmColors.ink,
                               ),
                             ),
                           ),
@@ -171,7 +174,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                             IconButton(
                               key: const ValueKey('articles-search'),
                               tooltip: 'Rechercher',
-                              icon: const Icon(Icons.search, color: MmColors.onPrimary),
+                              icon: const Icon(Icons.search, color: MmColors.ink),
                               onPressed: widget.onSearch,
                             ),
                           IconButton(
@@ -181,11 +184,11 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                               label: Text('${filter.extraFilterCount}'),
                               backgroundColor: MmColors.brandYellow,
                               textColor: MmColors.ink,
-                              child: const Icon(Icons.tune, color: MmColors.onPrimary),
+                              child: const Icon(Icons.tune, color: MmColors.ink),
                             ),
                             onPressed: c != null ? () => _openFilters(c, filter) : null,
                           ),
-                          const CartButton(),
+                          const CartButton(color: MmColors.ink),
                         ],
                       ),
                       if (widget.onSearch == null)
@@ -200,7 +203,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                               hintText: 'Article, marque ou boutique',
                               isDense: true,
                               filled: true,
-                              fillColor: MmColors.tile,
+                              fillColor: MmColors.surfaceMuted,
                               prefixIcon: const Icon(Icons.search, color: MmColors.inkMuted),
                               suffixIcon: _search.text.isEmpty
                                   ? null
@@ -347,12 +350,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                     ),
                   ),
                 ],
-                _ => [
-                  const SliverPadding(
-                    padding: EdgeInsets.all(MmSizes.pageGutter),
-                    sliver: ProductGridSkeleton(count: 6, sliver: true),
-                  ),
-                ],
+                _ => [const SliverPadding(padding: EdgeInsets.all(MmSizes.pageGutter), sliver: ProductListSkeleton())],
               },
             ],
           ),
@@ -430,7 +428,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
     return [
       SliverPadding(
         padding: EdgeInsets.fromLTRB(12, 0, 12, _more ? 0 : MmSpace.s6),
-        sliver: ProductGrid(
+        sliver: ProductList(
           products: _more ? products.take(_shown).toList() : products,
           onOpen: (p) => context.push(ProductPage.routeFor(p.id)),
         ),
@@ -470,7 +468,10 @@ class _ShopTabState extends ConsumerState<ShopTab> {
   }
 }
 
-/// Type d'une catégorie (deuxième rangée de pastilles, sur le vert).
+/// Bordure des pastilles du concept C.
+const _pillBorder = Color(0xFFD1D5DB);
+
+/// Type d'une catégorie (deuxième rangée de pastilles).
 class _TypeChip extends StatelessWidget {
   const _TypeChip({required this.label, required this.on, required this.onTap});
 
@@ -479,31 +480,37 @@ class _TypeChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: on,
-    button: true,
-    child: Material(
-      color: on ? MmColors.highlight : Colors.transparent,
-      shape: StadiumBorder(side: BorderSide(color: on ? MmColors.highlight : MmColors.onPrimary)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: on ? MmColors.ink : MmColors.onPrimary,
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(color: on ? MmColors.primary : MmColors.border),
+    );
+    return Semantics(
+      selected: on,
+      button: true,
+      child: Material(
+        color: on ? MmColors.iconTint : MmColors.surfaceMuted,
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: onTap,
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: on ? MmColors.primary : MmColors.ink,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _FilterSheet extends StatefulWidget {

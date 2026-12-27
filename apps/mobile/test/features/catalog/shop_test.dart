@@ -240,6 +240,9 @@ void main() {
       await pump(tester, const ShopTab());
       expect(find.byKey(const ValueKey('shop-search')), findsOneWidget);
       expect(find.text('Tous les articles'), findsOneWidget);
+      // Concept C : une ligne par article, plus de grille.
+      expect(find.byType(ProductListTile), findsWidgets);
+      expect(find.byType(ProductCard), findsNothing);
       expect(find.textContaining(RegExp(r'^\d+ articles')), findsOneWidget);
       expect(find.text('Tous'), findsOneWidget);
       expect(nameText('T-shirt unisexe'), findsOneWidget);
