@@ -331,6 +331,190 @@ class ProductCard extends ConsumerWidget {
   }
 }
 
+/// Ligne d'article du concept C (maquette KC-Articles, retenue pour « Tous les articles » le 27/12/2026) : photo à
+/// gauche, boutique en vert, nom, prix et ancien prix, note et ventes.
+class ProductListTile extends ConsumerWidget {
+  const ProductListTile({super.key, required this.product, required this.onTap});
+
+  final ShopProduct product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final price = product.fromPrice(DateTime.now());
+    final ratings = ref.watch(ratingSummariesProvider).value;
+    final rating = ratings?[product.id];
+    final display = shopDisplay(ref);
+    final sold = display.soldShown(soldOf(ref, product.id), product: false);
+    final discount = price == null ? null : display.discountLabel(price.current, price.regular);
+    final city = ref.watch(deliveryCityProvider);
+    final lead = city == null ? null : ref.watch(deliveryLeadProvider).value;
+    final hours = lead == null || !product.hasAvailableVariant ? null : leadHoursFor(lead, city, product.seller?.city);
+    final fast = hours != null && hours < lead!.fallback;
+    final arrival = fast ? arrivalDay(hours, DateTime.now()) : null;
+    final unavailable = !product.hasAvailableVariant && product.variants.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        button: true,
+        label: discount == null ? product.name : '${product.name}, remise $discount',
+        excludeSemantics: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: MmColors.tile,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: MmShadows.light,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: ValueKey('article-${product.id}'),
+              onTap: () {
+                MmOpenFrom.capture(context);
+                onTap();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox.square(
+                        dimension: 92,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ColoredBox(
+                              color: MmColors.surfaceMuted,
+                              child: CatalogImage(path: product.thumbPath, decodeWidth: 280, fit: BoxFit.contain),
+                            ),
+                            if (discount != null)
+                              Positioned(
+                                top: 4,
+                                left: 4,
+                                child: MmDiscountChip(label: discount, color: MmColors.discount),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 3,
+                        children: [
+                          if (product.seller?.name case final shop? when shop.isNotEmpty)
+                            Text(
+                              shop,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: MmColors.primary,
+                              ),
+                            ),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                if (product.brand case final b?)
+                                  TextSpan(
+                                    text: '$b ',
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                TextSpan(text: product.name),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3, color: MmColors.ink),
+                          ),
+                          if (price == null)
+                            const Text(
+                              'Prix bientôt disponible',
+                              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                            )
+                          else
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: MmPrice(
+                                current: price.current,
+                                regular: price.regular,
+                                fromPrefix: product.hasVariablePrice,
+                                inline: true,
+                              ),
+                            ),
+                          MmRatingLine(average: rating?.average, sold: sold, stars: ratings != null),
+                          if (unavailable)
+                            const MmStatusPill(label: 'Indisponible', kind: MmPillKind.mute)
+                          else if (arrival != null)
+                            _FastPill(label: arrival),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Liste d'articles du concept C (une ligne par article).
+class ProductList extends StatelessWidget {
+  const ProductList({super.key, required this.products, required this.onOpen});
+
+  final List<ShopProduct> products;
+  final ValueChanged<ShopProduct> onOpen;
+
+  @override
+  Widget build(BuildContext context) => SliverList.builder(
+    itemCount: products.length,
+    itemBuilder: (_, i) => ProductListTile(product: products[i], onTap: () => onOpen(products[i])),
+  );
+}
+
+/// Chargement de la liste du concept C : lignes squelettes de la même hauteur.
+class ProductListSkeleton extends StatelessWidget {
+  const ProductListSkeleton({super.key, this.count = 5});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => SliverList.builder(
+    itemCount: count,
+    itemBuilder: (_, _) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+        child: const Padding(
+          padding: EdgeInsets.all(10),
+          child: Row(
+            children: [
+              MmSkeleton(width: 92, height: 92, radius: 12),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [MmSkeleton(width: 80), MmSkeleton(width: 170), MmSkeleton(width: 100, height: 16)],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Livraison rapide, sur la photo : la dernière ligne de la carte reste à la note et aux ventes.
 class _FastPill extends StatelessWidget {
   const _FastPill({required this.label});

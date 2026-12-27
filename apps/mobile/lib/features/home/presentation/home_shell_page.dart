@@ -211,8 +211,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       _ => _ProfileTab(onOpenOrders: () => openMyOrders(context)),
     };
 
-    // En-tête vert jusque sous l'heure du téléphone, sauf Boutiques (en-tête blanc).
-    final green = _tab != homeShopsTab;
+    // En-tête vert jusque sous l'heure du téléphone, sauf Articles et Boutiques (en-têtes blancs).
+    final green = _tab != homeShopsTab && _tab != homeShopTab;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
