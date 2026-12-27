@@ -400,57 +400,10 @@ export function TextSettings({ form, set }: Props) {
 
 // ------------------------------------------------------------------ Catalogue et clients
 export function CatalogClientSettings({ form, set }: Props) {
-  const [size, setSize] = useState('')
+  // Tailles : proposées par le type de produit depuis B72 (Catalogue › Catégories) ; réglage enregistré gardé.
   const [hex, setHex] = useState('#306E35')
-  const addSize = () => {
-    const v = size.trim().toUpperCase()
-    if (v && v.length <= 20 && !form.sizes.includes(v)) set({ sizes: [...form.sizes, v] })
-    setSize('')
-  }
   return (
     <div className="st-settings-grid">
-      <div className="mm-tile mm-stack">
-        <h2>Tailles proposées</h2>
-        <p className="mm-muted">Fiche article de la console. Les articles gardent leurs tailles déjà enregistrées.</p>
-        <div className="st-chips">
-          {form.sizes.map((s, i) => (
-            <span key={s} className="st-chip">
-              <button
-                type="button"
-                className="st-chip__move"
-                aria-label={`Avancer ${s}`}
-                onClick={() => set({ sizes: moved(form.sizes, i, -1) })}
-              >
-                ‹
-              </button>
-              {s}
-              <button
-                type="button"
-                className="st-chip__x"
-                aria-label={`Retirer la taille ${s}`}
-                onClick={() => set({ sizes: without(form.sizes, i) })}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-        <div className="st-list-row">
-          <input
-            className="mm-input"
-            aria-label="Nouvelle taille"
-            placeholder="Nouvelle taille (ex. 38)"
-            maxLength={20}
-            value={size}
-            onChange={(e) => setSize(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addSize()}
-          />
-          <button type="button" className="mm-button mm-button--secondary" onClick={addSize}>
-            Ajouter
-          </button>
-        </div>
-      </div>
-
       <div className="mm-tile mm-stack">
         <h2>Teintes proposées pour les couleurs</h2>
         <div className="st-chips">

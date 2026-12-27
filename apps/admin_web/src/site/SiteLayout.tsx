@@ -307,7 +307,7 @@ function AccountMenu() {
           )}
           {(
             [
-              ...(member ? ([['box', 'Mes commandes', '/compte/commandes'], ['heart', 'Mes favoris', '/compte/favoris'], ['user', 'Mon profil', '/compte/profil']] as const) : []),
+              ...(member ? ([['home', 'Mon compte', '/compte'], ['box', 'Mes commandes', '/compte/commandes'], ['heart', 'Mes favoris', '/compte/favoris']] as const) : []),
               ...(member ? [] : ([['box', 'Retrouver ma commande', '/suivi']] as const)),
             ] as const
           ).map(([icon, label, to]) => (

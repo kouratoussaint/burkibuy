@@ -284,11 +284,6 @@ class ConsoleMorePage extends ConsumerWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Voir la boutique',
-                  onPressed: () => context.go(Routes.home),
-                  icon: const Icon(Icons.storefront_outlined, color: Colors.white),
-                ),
               ],
             ),
           ),

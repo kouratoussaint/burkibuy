@@ -37,7 +37,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     anyOf: ['stats.read', 'orders.read'],
   },
   { path: '/depenses', label: 'Dépenses', group: 'Pilotage', icon: 'wallet', anyOf: ['expenses.manage'] },
-  { path: '/vendeurs', label: 'Vendeurs', group: 'Place de marché', icon: 'bag', anyOf: ['shops.read'] },
+  { path: '/vendeurs', label: 'Boutiques', group: 'Place de marché', icon: 'bag', anyOf: ['shops.read'] },
   {
     path: '/signalements',
     label: 'Signalements',
@@ -125,14 +125,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/promotions', label: 'Promotions et codes', group: 'Boutique', icon: 'tag', anyOf: ['catalog.manage'] },
   { path: '/notifications', label: 'Notifications', group: 'Boutique', icon: 'bell', anyOf: ['notifications.manage'] },
   { path: '/utilisateurs', label: 'Équipe et rôles', group: 'Administration', icon: 'user', anyOf: ['users.manage', 'roles.manage'] },
-  {
-    path: '/statistiques',
-    label: 'Statistiques & Rapports',
-    group: 'Pilotage',
-    icon: 'chart',
-    anyOf: ['stats.read'],
-    milestone: 'J7',
-  },
   {
     path: '/fichiers',
     label: 'Fichiers de production',

@@ -100,14 +100,28 @@ void main() {
     expect(find.text('1\u202f250'), findsWidgets);
     expect(find.text('Points · 12\u202f500 F'), findsOneWidget);
     expect(find.text('Espace équipe'), findsOneWidget);
-    expect(find.text('MES ACHATS'), findsOneWidget);
     expect(find.text('Écrire à BurkiBuy'), findsOneWidget);
+    // Une seule entrée par page (correction du 27/12/2026).
+    for (final t in [
+      'Favoris et alertes de prix',
+      'Mes points',
+      'Retours et échanges',
+      'Notifications',
+      'Supprimer mon compte',
+    ]) {
+      expect(find.text(t), findsNothing, reason: '$t : déjà en compteur, dans « Mes commandes » ou dans Réglages');
+    }
+    expect(find.byKey(const ValueKey('counter-addresses')), findsOneWidget);
+    expect(find.text('Se déconnecter'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('stage-shortcut-delivery')));
     await tester.pump();
     expect((stage, openedOrders), ('delivery', 1));
     await tester.tap(find.byKey(const ValueKey('account-settings')));
     await tester.pumpAndSettle();
     expect(find.text('Animations et sons'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Supprimer mon compte'), findsOneWidget);
+    expect(find.text('Se déconnecter'), findsNothing, reason: 'déjà sur « Mon compte »');
     await tester.tap(find.text('Animations et sons'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('fx-sounds')), findsOneWidget);

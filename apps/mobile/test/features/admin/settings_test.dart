@@ -120,7 +120,7 @@ void main() {
     expect(saved.toValues()['share.app_url'], 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy');
   });
 
-  testWidgets('Lot F2 : délai de retour, messages rapides, tailles, identité', (tester) async {
+  testWidgets('Lot F2 : délai de retour, messages rapides, catalogue, identité', (tester) async {
     await pump(tester, {'settings.manage'});
     await open(tester, SettingsSection.orders);
     await tester.enterText(
@@ -147,13 +147,12 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
     await open(tester, SettingsSection.catalog);
-    await tester.enterText(find.byKey(const ValueKey('new-size')), '38');
-    await tester.tap(find.text('Ajouter'));
-    await tester.pump();
+    expect(find.text('Tailles proposées'), findsNothing, reason: 'les tailles viennent du type de produit (B72)');
+    final sizes = _initial.sizes;
     await tester.tap(find.text('Enregistrer les paramètres'));
     await tester.pumpAndSettle();
     saved = verify(() => repo.save(captureAny())).captured.single as ShopSettings;
-    expect(saved.sizes.last, '38');
+    expect(saved.sizes, sizes, reason: 'tailles enregistrées gardées');
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
