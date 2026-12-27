@@ -6,7 +6,14 @@ import '../../pricing/data/quote_repository.dart';
 
 /// Quantité d'une variante dans une ligne du panier (répartition par tailles, M3).
 class CartLine {
-  const CartLine({required this.variantId, required this.quantity, this.size, this.colorName, this.colorHex});
+  const CartLine({
+    required this.variantId,
+    required this.quantity,
+    this.size,
+    this.colorName,
+    this.colorHex,
+    this.choiceLabel,
+  });
 
   factory CartLine.fromJson(Map<String, dynamic> j) => CartLine(
     variantId: j['variant_id'] as String,
@@ -14,6 +21,7 @@ class CartLine {
     size: j['size'] as String?,
     colorName: j['color_name'] as String?,
     colorHex: j['color_hex'] as String?,
+    choiceLabel: j['label'] as String?,
   );
 
   final String variantId;
@@ -22,7 +30,11 @@ class CartLine {
   final String? colorName;
   final String? colorHex;
 
+  /// Libellé de la combinaison (« 512 Go · 12 Go · Noir », B72).
+  final String? choiceLabel;
+
   String get label {
+    if (choiceLabel != null && choiceLabel!.isNotEmpty) return choiceLabel!;
     final parts = [size, colorName].whereType<String>().where((s) => s.isNotEmpty).toList();
     return parts.isEmpty ? 'Article' : parts.join(' · ');
   }

@@ -2,6 +2,10 @@
 /// Mêmes règles que l'admin Web (`apps/admin_web/src/features/catalog/helpers.ts`).
 library;
 
+import 'product_choices.dart';
+
+export 'product_choices.dart';
+
 enum PublicationStatus {
   draft('Brouillon'),
   published('Publié'),
@@ -126,6 +130,9 @@ class ProductOptions {
     this.onHand = 0,
     this.reserved = 0,
     this.threshold = 0,
+    this.choices = const [],
+    this.prices = const [],
+    this.features = const [],
   });
 
   factory ProductOptions.fromJson(Map<String, dynamic> j) {
@@ -139,8 +146,18 @@ class ProductOptions {
       onHand: (st['on_hand'] as num? ?? 0).toInt(),
       reserved: (st['reserved'] as num? ?? 0).toInt(),
       threshold: (st['reorder_threshold'] as num? ?? 0).toInt(),
+      choices: [for (final c in (j['choices'] as List? ?? const [])) ProductChoice.fromJson(c as Map<String, dynamic>)],
+      prices: [for (final c in (j['prices'] as List? ?? const [])) ComboPrice.fromJson(c as Map<String, dynamic>)],
+      features: [
+        for (final f in (j['features'] as List? ?? const [])) ProductFeature.fromJson(f as Map<String, dynamic>),
+      ],
     );
   }
+
+  /// Choix du client, prix par combinaison et caractéristiques (B72).
+  final List<ProductChoice> choices;
+  final List<ComboPrice> prices;
+  final List<ProductFeature> features;
 
   final List<ColorOption> colors;
   final List<String> sizes;

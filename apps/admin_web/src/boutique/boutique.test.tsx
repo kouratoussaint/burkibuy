@@ -156,9 +156,13 @@ describe('Ma boutique', () => {
   })
 
   it('publie un article : gain affiché, photos envoyées avant la mise en vente', async () => {
-    const router = open('/ma-boutique/articles/nouveau', { create_product_full: { id: 'p1' } })
+    const router = open('/ma-boutique/articles/nouveau', {
+      create_product_full: { id: 'p1' },
+      category_template: { inherited_from: null, choices: [{ name: 'Taille', values: ['S', 'M', 'L'] }], features: [{ name: 'Matière', list: false, required: false, values: [] }] },
+    })
     await screen.findByLabelText('Nom de l’article')
     await screen.findByText(/2 photos au plus/)
+    expect(screen.getByText('Aucun choix proposé pour ce type : l’article se vend tel quel.')).toBeInTheDocument()
     click('Publier')
     expect(await screen.findByRole('alert')).toHaveTextContent('Donnez un nom')
     type('Nom de l’article', 'Robe')
@@ -168,17 +172,33 @@ describe('Ma boutique', () => {
     type(/Prix promo/, '18000')
     expect(screen.getByText('17 100 F')).toBeInTheDocument()
     type('Produits', 'c1')
-    type('Type', 'c2')
+    type('Type de produit', 'c2')
     type('Quantité disponible', '8')
     const file = (n: string) => new File(['x'], n, { type: 'image/png' })
     fireEvent.change(screen.getByTestId('Ajouter des photos'), { target: { files: [file('a.png'), file('b.png'), file('c.png')] } })
     expect(screen.getAllByAltText(/^Photo/)).toHaveLength(2)
-    fireEvent.click(screen.getByLabelText('M'))
+    fireEvent.click(await screen.findByLabelText('M'))
+    type('Matière (facultatif)', 'Coton')
     click('Publier')
     await waitFor(() => expect(router.state.location.pathname).toBe('/ma-boutique/articles'))
     const calls = db.rpc.mock.calls.map((c) => c[0] as string).filter((n) => ['create_product_full', 'save_shop_product'].includes(n))
     expect(calls).toEqual(['create_product_full', 'save_shop_product'])
-    expect(db.rpc).toHaveBeenCalledWith('create_product_full', expect.objectContaining({ p_product: expect.objectContaining({ name: 'Robe', shop_id: 's1', category_id: 'c2', price_fcfa: 22500, promo_price_fcfa: 18000 }), p_sizes: ['M'], p_stock: 8 }))
+    expect(db.rpc).toHaveBeenCalledWith(
+      'create_product_full',
+      expect.objectContaining({
+        p_product: expect.objectContaining({
+          name: 'Robe',
+          shop_id: 's1',
+          category_id: 'c2',
+          price_fcfa: 22500,
+          promo_price_fcfa: 18000,
+          choices: [{ name: 'Taille', color: false, price: false, values: [{ value: 'M', hex: null }] }],
+          prices: [],
+          features: [{ name: 'Matière', value: 'Coton' }],
+        }),
+        p_stock: 8,
+      }),
+    )
     expect(db.rpc).toHaveBeenCalledWith('save_shop_product', { p_product_id: 'p1', p_changes: { status: 'published' } })
     expect(db.insert).toHaveBeenCalledTimes(2)
   })

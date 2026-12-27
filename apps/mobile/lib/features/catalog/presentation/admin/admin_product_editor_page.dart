@@ -22,6 +22,7 @@ import '../../domain/catalog_helpers.dart';
 import 'admin_catalog_page.dart';
 import 'brand_field.dart';
 import 'catalog_admin_providers.dart';
+import 'choices_editor.dart';
 import 'category_items.dart';
 import 'admin_stock_list.dart' show StockBoxes, StockSheet;
 import '../../../purchases/presentation/product_cost_tile.dart';
@@ -101,17 +102,16 @@ class _EditorState extends ConsumerState<_Editor> {
   bool _saving = false;
   String? _error;
 
-  /// Couleurs (nom, teinte, nom enregistré pour suivre un renommage), tailles, prix par taille (D73).
-  late final List<_ColorRow> _colors = [
-    for (final c in widget.options?.colors ?? const <ColorOption>[])
-      _ColorRow(TextEditingController(text: c.name), c.hex ?? '#111827', c.name, c.photos),
-  ];
-  late final List<String> _sizes = [...?widget.options?.sizes];
-  late final Map<String, TextEditingController> _sizePrices = {
-    for (final e in (widget.options?.sizePrices ?? const <String, int>{}).entries)
-      e.key: TextEditingController(text: '${e.value}'),
-  };
-  final _customSize = TextEditingController();
+  /// Choix du client, prix par combinaison et caractéristiques selon le type de produit (B72, maquettes V6).
+  late final ChoicesController _choices = ChoicesController(widget.options)..addListener(_onChoices);
+
+  /// Type de produit dont le modèle a été appliqué.
+  String? _templateFor;
+
+  void _onChoices() {
+    if (mounted) setState(() {});
+  }
+
   final _startStock = TextEditingController();
   final _startThreshold = TextEditingController();
   final _scroll = ScrollController();
@@ -136,13 +136,9 @@ class _EditorState extends ConsumerState<_Editor> {
 
   @override
   void dispose() {
-    for (final c in _colors) {
-      c.name.dispose();
-    }
-    for (final c in _sizePrices.values) {
-      c.dispose();
-    }
-    _customSize.dispose();
+    _choices
+      ..removeListener(_onChoices)
+      ..dispose();
     _startStock.dispose();
     _startThreshold.dispose();
     _scroll.dispose();
@@ -251,21 +247,18 @@ class _EditorState extends ConsumerState<_Editor> {
   Future<void> _save() async {
     if (!_valid()) return;
     final repo = ref.read(catalogRepositoryProvider);
-    final named = [
-      for (final c in _colors)
-        if (c.name.text.trim().isNotEmpty) c,
-    ];
-    if ({for (final c in named) c.name.text.trim().toLowerCase()}.length != named.length) {
-      _fail('Deux couleurs portent le même nom.');
+    final missing = _choices.missingRequired;
+    if (missing != null) {
+      _fail('Indiquez « $missing » : obligatoire pour ce type de produit.');
       return;
     }
-    final colors = [
-      for (final c in named) ColorOption(name: c.name.text.trim(), hex: normalizeHex(c.hex), from: c.saved),
-    ];
-    final prices = <String, int>{
-      for (final s in _sizes)
-        if (parseFcfa(_sizePrices[s]?.text ?? '') != null) s: parseFcfa(_sizePrices[s]!.text)!,
-    };
+    if (_choices.combinationCount > 300) {
+      _fail('Trop de combinaisons : 300 au plus. Retirez des valeurs.');
+      return;
+    }
+    final choices = _choices.choicesForSave();
+    final prices = _choices.pricesForSave();
+    final features = _choices.featuresForSave();
     final canStock = _canStock(ref.read(myPermissionsProvider).value);
     final shop = _seller ? await ref.read(myShopProvider.future).then((s) => s, onError: (_) => null) : null;
     if (_seller && shop == null) {
@@ -277,9 +270,9 @@ class _EditorState extends ConsumerState<_Editor> {
       if (_product == null) {
         final id = await repo.createProductFull(
           _draft(),
-          colors: colors,
-          sizes: _sizes,
-          sizePrices: prices,
+          choices: choices,
+          prices: prices,
+          features: features,
           stock: canStock ? int.tryParse(_startStock.text.trim()) ?? 0 : 0,
           threshold: canStock ? int.tryParse(_startThreshold.text.trim()) ?? 0 : 0,
           shopId: shop?.id,
@@ -301,12 +294,8 @@ class _EditorState extends ConsumerState<_Editor> {
         _seller
             ? await repo.saveShopProduct(_product!.id, _draft())
             : await repo.updateProduct(_product!.id, _draft().toRow());
-        await repo.setProductOptions(_product!.id, colors: colors, sizes: _sizes, sizePrices: prices);
-        setState(() {
-          for (final c in named) {
-            c.saved = c.name.text.trim();
-          }
-        });
+        await repo.setProductChoices(_product!.id, choices: choices, prices: prices);
+        await repo.setProductFeatures(_product!.id, features);
         ref
           ..invalidate(adminProductProvider(_product!.id))
           ..invalidate(adminOptionsProvider(_product!.id))
@@ -410,10 +399,7 @@ class _EditorState extends ConsumerState<_Editor> {
             )
           else
             _hint('Le stock se saisit dans Stock (permission « Stock »). L’article démarre à 0.'),
-          _hint(
-            'Un seul stock pour l’article : chaque commande retire sa quantité, quelle que soit la couleur ou '
-            'la taille choisie par le client.',
-          ),
+          _hint('Un seul stock pour l’article : chaque commande retire sa quantité, quel que soit le choix du client.'),
         ],
       );
     }
@@ -462,214 +448,21 @@ class _EditorState extends ConsumerState<_Editor> {
           icon: Icon(canStock ? Icons.add : Icons.history, size: 18),
           label: Text(canStock ? 'Réception, inventaire, seuil' : 'Historique'),
         ),
-        _hint(
-          'Un seul stock pour l’article : chaque commande retire sa quantité, quelle que soit la couleur ou la '
-          'taille choisie par le client.',
-        ),
+        _hint('Un seul stock pour l’article : chaque commande retire sa quantité, quel que soit le choix du client.'),
       ],
     );
-  }
-
-  Widget _colorsTile() {
-    final named = _colors.where((c) => c.name.text.trim().isNotEmpty).length;
-    return MmTile(
-      title: 'Couleurs ($named)',
-      icon: Icons.palette_outlined,
-      trailing: TextButton.icon(
-        key: const ValueKey('add-color'),
-        onPressed: () => setState(() => _colors.add(_ColorRow(TextEditingController(), '#FFFFFF', null, 0))),
-        icon: const Icon(Icons.add, size: 18),
-        label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Ajouter', maxLines: 1)),
-      ),
-      children: [
-        if (_colors.isEmpty) _hint('Aucune couleur : article d’une seule couleur.'),
-        for (var i = 0; i < _colors.length; i++)
-          Row(
-            children: [
-              Semantics(
-                button: true,
-                label: 'Teinte de la couleur ${i + 1}',
-                child: InkWell(
-                  key: ValueKey('color-hex-$i'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _pickHex(_colors[i]),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: _hexColor(_colors[i].hex),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: MmColors.border),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: MmSpace.s2),
-              Expanded(
-                child: TextField(
-                  key: ValueKey('color-name-$i'),
-                  controller: _colors[i].name,
-                  maxLength: 40,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(hintText: 'Nom (ex. Noir)', counterText: '', isDense: true),
-                ),
-              ),
-              if (_colors[i].photos > 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: _hint('${_colors[i].photos} photo${_colors[i].photos > 1 ? 's' : ''}'),
-                ),
-              IconButton(
-                tooltip: 'Retirer la couleur',
-                onPressed: () => setState(() => _colors.removeAt(i).name.dispose()),
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _sizesTile() {
-    // Tailles proposées : Paramètres › Catalogue et clients (lot F2).
-    final offered = consoleSettings(ref).sizes;
-    final all = [...offered, ..._sizes.where((x) => !offered.contains(x))];
-    void addCustom() {
-      final v = _customSize.text.trim().toUpperCase();
-      if (v.isNotEmpty && v.length <= 20 && !_sizes.contains(v)) setState(() => _sizes.add(v));
-      _customSize.clear();
-    }
-
-    return MmTile(
-      title: 'Tailles (${_sizes.length})',
-      icon: Icons.straighten,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final z in all)
-              FilterChip(
-                key: ValueKey('size-$z'),
-                label: Text(z),
-                selected: _sizes.contains(z),
-                onSelected: (_) => setState(() {
-                  if (_sizes.contains(z)) {
-                    _sizes.remove(z);
-                  } else {
-                    _sizes.add(z);
-                    _sizes.sort((a, b) => all.indexOf(a).compareTo(all.indexOf(b)));
-                  }
-                }),
-              ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const ValueKey('custom-size'),
-                controller: _customSize,
-                maxLength: 20,
-                decoration: const InputDecoration(hintText: 'Autre taille (ex. 38)', counterText: '', isDense: true),
-                onSubmitted: (_) => addCustom(),
-              ),
-            ),
-            TextButton(onPressed: addCustom, child: const Text('Ajouter')),
-          ],
-        ),
-        _hint('Aucune taille cochée : article sans taille (sac, accessoire…).'),
-      ],
-    );
-  }
-
-  Widget _sizePricesBlock() {
-    final base = parseFcfa(_price.text);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(),
-        const Text('Prix par taille', style: TextStyle(fontWeight: FontWeight.w700)),
-        _hint('Laissé vide : prix de l’article.'),
-        if (_sizes.isEmpty) _hint('Cochez des tailles pour leur donner un prix propre.'),
-        for (final z in _sizes)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 64,
-                  child: Text(z, style: const TextStyle(fontWeight: FontWeight.w700)),
-                ),
-                Expanded(
-                  child: TextField(
-                    key: ValueKey('size-price-$z'),
-                    controller: _sizePrices.putIfAbsent(z, TextEditingController.new),
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.right,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: base == null ? 'Prix de l’article' : '$base F (prix de l’article)',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _pickHex(_ColorRow row) async {
-    final hex = TextEditingController(text: row.hex);
-    final picked = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Teinte de la couleur'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final h in consoleSettings(ref).palette)
-                  InkWell(
-                    onTap: () => Navigator.pop(ctx, h),
-                    customBorder: const CircleBorder(),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: _hexColor(h),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: MmColors.border),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: hex,
-              decoration: const InputDecoration(labelText: 'Code #RRGGBB'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-          TextButton(onPressed: () => Navigator.pop(ctx, normalizeHex(hex.text)), child: const Text('Choisir')),
-        ],
-      ),
-    );
-    hex.dispose();
-    if (picked != null) setState(() => row.hex = picked);
   }
 
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(adminCategoriesProvider).value ?? const <CatalogCategory>[];
     final p = _product;
+    // Modèle du type de produit : choix et caractéristiques proposés (B72).
+    final template = _categoryId == null ? TypeTemplate.empty : ref.watch(categoryTemplateProvider(_categoryId!)).value;
+    if (template != null && _templateFor != (_categoryId ?? '')) {
+      _choices.applyTemplate(template, replace: p == null);
+      _templateFor = _categoryId ?? '';
+    }
     if (_seller) ref.watch(myShopProvider); // garde la boutique lue pendant la saisie
     return Scaffold(
       appBar: AppBar(
@@ -741,13 +534,14 @@ class _EditorState extends ConsumerState<_Editor> {
                   DropdownButtonFormField<String?>(
                     initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Catégorie'),
+                    decoration: const InputDecoration(labelText: 'Type de produit'),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('Sans catégorie')),
                       ...categoryItems(categories, status: true),
                     ],
                     onChanged: (v) => setState(() => _categoryId = v),
                   ),
+                  _hint('Le type décide des choix et des caractéristiques proposés plus bas.'),
                   BrandField(
                     brand: _brand,
                     canPropose: _seller && (ref.watch(marketplaceInfoProvider).value?.brandProposals ?? false),
@@ -781,12 +575,17 @@ class _EditorState extends ConsumerState<_Editor> {
               const SizedBox(height: MmSpace.s4),
               _stockTile(p),
               const SizedBox(height: MmSpace.s4),
-              _sizesTile(),
+              ChoicesTile(
+                controller: _choices,
+                basePrice: parseFcfa(_price.text),
+                palette: consoleSettings(ref).palette,
+              ),
               const SizedBox(height: MmSpace.s4),
-              _colorsTile(),
-              const SizedBox(height: MmSpace.s4),
+              FeaturesTile(controller: _choices),
+              if (_choices.template.features.isNotEmpty || _choices.extraFeatures.isNotEmpty)
+                const SizedBox(height: MmSpace.s4),
               MmTile(
-                title: 'Promotion et prix par taille',
+                title: 'Promotion',
                 icon: Icons.sell_outlined,
                 children: [
                   MmTextField(
@@ -840,7 +639,6 @@ class _EditorState extends ConsumerState<_Editor> {
                         child: const Text('Retirer les dates'),
                       ),
                     ),
-                  _sizePricesBlock(),
                 ],
               ),
               if (p != null && !_seller) ...[
@@ -1594,18 +1392,3 @@ int? parseFcfa(String input) {
 }
 
 String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-
-/// Couleur en cours d'édition : nom, teinte, nom enregistré (null = nouvelle), photos rattachées.
-class _ColorRow {
-  _ColorRow(this.name, this.hex, this.saved, this.photos);
-
-  final TextEditingController name;
-  String hex;
-  String? saved;
-  final int photos;
-}
-
-Color _hexColor(String hex) {
-  final h = normalizeHex(hex);
-  return h == null ? MmColors.background : Color(int.parse('FF${h.substring(1)}', radix: 16));
-}

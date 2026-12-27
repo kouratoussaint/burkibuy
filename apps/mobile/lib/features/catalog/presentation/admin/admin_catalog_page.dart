@@ -16,6 +16,7 @@ import '../../domain/catalog_helpers.dart';
 import '../../../../core/supabase/providers.dart';
 import 'admin_product_editor_page.dart';
 import 'admin_stock_list.dart';
+import 'category_template_page.dart';
 import 'catalog_admin_providers.dart';
 import '../../../exports/export_document.dart';
 import '../../../exports/export_widgets.dart';
@@ -683,6 +684,17 @@ Future<void> showCategorySheet(
   // Depuis une catégorie : ouvrir un de ses types, ou en ajouter un.
   if (saved is CatalogCategory) return showCategorySheet(context, ref, saved);
   if (saved == _addType) return showCategorySheet(context, ref, null, parent: category);
+  if (saved == _template && category != null) {
+    final parent = (ref.read(adminCategoriesProvider).value ?? const <CatalogCategory>[])
+        .where((c) => c.id == category.parentId)
+        .firstOrNull;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryTemplatePage(category: category, parentName: parent?.name),
+      ),
+    );
+    return;
+  }
   if (saved == true) {
     ref.invalidate(adminCategoriesProvider);
     if (context.mounted) MmToast.show(context, 'Catégorie enregistrée', kind: MmBannerKind.success);
@@ -690,6 +702,7 @@ Future<void> showCategorySheet(
 }
 
 const _addType = 'type';
+const _template = 'template';
 
 class _CategorySheet extends ConsumerStatefulWidget {
   const _CategorySheet({required this.category, this.parent});
@@ -816,6 +829,15 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
               ),
               const SizedBox(height: MmSpace.s4),
               MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
+              if (widget.category != null) ...[
+                const SizedBox(height: MmSpace.s2),
+                OutlinedButton.icon(
+                  key: const ValueKey('category-template'),
+                  onPressed: () => Navigator.pop(context, _template),
+                  icon: const Icon(Icons.tune, size: 18),
+                  label: const Text('Choix et caractéristiques proposés'),
+                ),
+              ],
               if (widget.category case final c? when c.parentId == null) ...[
                 const SizedBox(height: MmSpace.s5),
                 Text('Types de produits', style: Theme.of(context).textTheme.titleMedium),

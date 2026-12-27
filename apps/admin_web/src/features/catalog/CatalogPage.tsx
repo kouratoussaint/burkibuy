@@ -1,3 +1,4 @@
+import { TemplateDialog } from './TemplateDialog'
 import { BulkBar } from './BulkBar'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
@@ -390,6 +391,7 @@ function CategoriesTab() {
   const queryClient = useQueryClient()
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: listCategories })
   const [editing, setEditing] = useState<Category | { parent: Category } | 'new' | null>(null)
+  const [template, setTemplate] = useState<Category | null>(null)
   const changeStatus = useMutation({
     mutationFn: (c: Category) => saveCategory({ ...c, status: c.status === 'published' ? 'draft' : 'published' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['catalog'] }),
@@ -465,6 +467,9 @@ function CategoriesTab() {
                   <button type="button" className="mm-button mm-button--secondary" onClick={() => setEditing(c)}>
                     Modifier
                   </button>
+                  <button type="button" className="mm-button mm-button--ghost" onClick={() => setTemplate(c)} aria-label={`Choix et caractéristiques de ${c.name}`}>
+                    Choix et caractéristiques
+                  </button>
                   {c.status === 'draft' && (
                     <button
                       type="button"
@@ -490,6 +495,7 @@ function CategoriesTab() {
           onClose={() => setEditing(null)}
         />
       )}
+      {template && <TemplateDialog category={template} parent={template.parent_id ? (byId.get(template.parent_id) ?? null) : null} onClose={() => setTemplate(null)} />}
     </>
   )
 }

@@ -537,12 +537,68 @@ class CatalogRepository {
     return ProductOptions.fromJson(r);
   });
 
-  /// Nouvel article (brouillon) avec couleurs, tailles, prix par taille et stock de départ, en une transaction.
+  /// Choix du client et prix par combinaison (B72) ; le serveur tient les combinaisons.
+  Future<ProductOptions> setProductChoices(
+    String productId, {
+    required List<ProductChoice> choices,
+    required List<ComboPrice> prices,
+  }) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'set_product_choices',
+      params: {
+        'p_product_id': productId,
+        'p_choices': [for (final c in choices) c.toJson()],
+        'p_prices': [for (final c in prices) c.toJson()],
+      },
+    );
+    return ProductOptions.fromJson(r);
+  });
+
+  /// Caractéristiques affichées sur la fiche (B72).
+  Future<void> setProductFeatures(String productId, List<ProductFeature> features) => _guard(
+    () => _client.rpc<dynamic>(
+      'set_product_features',
+      params: {
+        'p_product_id': productId,
+        'p_features': [for (final f in features) f.toJson()],
+      },
+    ),
+  );
+
+  /// Modèle d'un type de produit : choix et caractéristiques proposés (B72).
+  Future<TypeTemplate> categoryTemplate(String categoryId) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('category_template', params: {'p_category_id': categoryId});
+    return TypeTemplate.fromJson(r);
+  });
+
+  /// Console : enregistre le modèle d'un type de produit.
+  Future<TypeTemplate> saveCategoryTemplate(String categoryId, TypeTemplate t) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_save_category_template',
+      params: {'p_category_id': categoryId, 'p_template': t.toJson()},
+    );
+    return TypeTemplate.fromJson(r);
+  });
+
+  /// Console : le type reprend le modèle de sa catégorie.
+  Future<TypeTemplate> resetCategoryTemplate(String categoryId) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_reset_category_template',
+      params: {'p_category_id': categoryId},
+    );
+    return TypeTemplate.fromJson(r);
+  });
+
+  /// Nouvel article (brouillon) avec choix, prix par combinaison, caractéristiques et stock de départ, en une
+  /// transaction. [colors], [sizes] et [sizePrices] : saisie d'avant B72.
   Future<String> createProductFull(
     ProductDetail p, {
-    required List<ColorOption> colors,
-    required List<String> sizes,
-    required Map<String, int> sizePrices,
+    List<ColorOption> colors = const [],
+    List<String> sizes = const [],
+    Map<String, int> sizePrices = const {},
+    List<ProductChoice>? choices,
+    List<ComboPrice> prices = const [],
+    List<ProductFeature>? features,
     int stock = 0,
     int threshold = 0,
     String? shopId,
@@ -551,7 +607,12 @@ class CatalogRepository {
       'create_product_full',
       params: {
         // Vendeur : sa boutique ; l'adresse web est alors choisie par le serveur.
-        'p_product': shopId == null ? p.toRow() : ({...p.toRow(), 'shop_id': shopId}..remove('slug')),
+        'p_product': {
+          ...(shopId == null ? p.toRow() : ({...p.toRow(), 'shop_id': shopId}..remove('slug'))),
+          if (choices != null) 'choices': [for (final c in choices) c.toJson()],
+          if (choices != null) 'prices': [for (final c in prices) c.toJson()],
+          if (features != null) 'features': [for (final f in features) f.toJson()],
+        },
         'p_colors': [for (final c in colors) c.toJson()],
         'p_sizes': sizes,
         'p_size_prices': sizePrices,

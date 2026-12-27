@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import { type Choice, choiceSchema, type ComboPrice, comboPriceSchema, type Feature, featureSchema, templateSchema, type TypeTemplate } from '../features/catalog/choices'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../app/session-context'
 import { supabase } from '../lib/supabase'
@@ -275,6 +277,10 @@ export interface ProductDetail {
   sizes: string[]
   size_prices: Record<string, number>
   stock: { on_hand: number; reserved: number; available: number; reorder_threshold: number }
+  /** Choix du client, prix par combinaison et caractéristiques (B72). */
+  choices: Choice[]
+  prices: ComboPrice[]
+  features: Feature[]
 }
 export async function getMyProduct(id: string): Promise<ProductDetail> {
   const [row, media, options] = await Promise.all([
@@ -284,12 +290,24 @@ export async function getMyProduct(id: string): Promise<ProductDetail> {
       .eq('id', id)
       .maybeSingle(),
     supabase.from('product_media').select('id, path').eq('product_id', id).eq('kind', 'photo').order('position').order('created_at'),
-    rpc<Pick<ProductDetail, 'colors' | 'sizes' | 'size_prices' | 'stock'>>('product_options', { p_product_id: id }),
+    rpc<Pick<ProductDetail, 'colors' | 'sizes' | 'size_prices' | 'stock' | 'choices' | 'prices' | 'features'>>('product_options', { p_product_id: id }),
   ])
   if (row.error) throw siteError(row.error)
   if (media.error) throw siteError(media.error)
   if (!row.data) throw new SiteError('Article introuvable.')
-  return { ...(row.data as unknown as Omit<ProductDetail, 'photos' | 'colors' | 'sizes' | 'size_prices' | 'stock'>), photos: (media.data ?? []) as ProductPhoto[], ...options }
+  return {
+    ...(row.data as unknown as Omit<ProductDetail, 'photos' | 'colors' | 'sizes' | 'size_prices' | 'stock' | 'choices' | 'prices' | 'features'>),
+    photos: (media.data ?? []) as ProductPhoto[],
+    ...options,
+    choices: z.array(choiceSchema).parse(options.choices ?? []),
+    prices: z.array(comboPriceSchema).parse(options.prices ?? []),
+    features: z.array(featureSchema).parse(options.features ?? []),
+  }
+}
+
+/** Modèle d'un type de produit : choix et caractéristiques proposés (B72). */
+export async function getTypeTemplate(categoryId: string): Promise<TypeTemplate> {
+  return templateSchema.parse(await rpc('category_template', { p_category_id: categoryId }))
 }
 export async function addPhoto(productId: string, file: File, position: number): Promise<string> {
   const path = await sendImage('catalog-public', `products/${productId}`, file)

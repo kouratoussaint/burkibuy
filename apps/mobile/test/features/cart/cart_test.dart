@@ -275,8 +275,8 @@ void main() {
     );
     await tester.tap(find.text('Blanc · M'));
     await tester.pumpAndSettle();
-    expect(find.text('L indisponible en Blanc'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('edit-color-Noir')));
+    expect(find.bySemanticsLabel('Taille L, indisponible'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('edit-couleur-Noir')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('edit-save')));
     await tester.pumpAndSettle();

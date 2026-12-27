@@ -11,7 +11,9 @@ vi.mock('../../app/session-context', () => ({
 vi.mock('../../lib/features', () => ({ usePersonalizationEnabled: () => false }))
 const api = vi.hoisted(() => ({
   createProductFull: vi.fn(),
-  setProductOptions: vi.fn(),
+  setProductChoices: vi.fn(),
+  setProductFeatures: vi.fn(),
+  getTypeTemplate: vi.fn(),
   updateProduct: vi.fn(),
   getProduct: vi.fn(),
   getProductOptions: vi.fn(),
@@ -37,11 +39,26 @@ function renderAt(path: string) {
   )
 }
 
-describe('Fiche article : stock global, couleurs, tailles, prix par taille (D73)', () => {
+describe('Fiche article : stock global, choix du client selon le type, prix par combinaison (D73, B72)', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
-    api.listCategories.mockResolvedValue([])
+    api.listCategories.mockResolvedValue([
+      { id: 'c-tel', parent_id: null, slug: 'telephone', name: 'Téléphone', description: null, position: 1, status: 'published', image_path: null },
+      { id: 'c-phone', parent_id: 'c-tel', slug: 'smartphones', name: 'Smartphones', description: null, position: 1, status: 'published', image_path: null },
+    ])
+    api.getTypeTemplate.mockResolvedValue({
+      inherited_from: null,
+      choices: [
+        { name: 'Stockage', color: false, price: true, values: [{ value: '256 Go', hex: null }, { value: '512 Go', hex: null }] },
+        { name: 'RAM', color: false, price: true, values: [{ value: '8 Go', hex: null }, { value: '12 Go', hex: null }] },
+        { name: 'Couleur', color: true, price: false, values: [{ value: 'Noir', hex: '#111827' }] },
+      ],
+      features: [
+        { name: 'État', list: true, required: true, values: ['Neuf', 'Reconditionné', 'Occasion'] },
+        { name: 'Garantie', list: false, required: false, values: [] },
+      ],
+    })
     api.listMedia.mockResolvedValue([])
     api.listVariants.mockResolvedValue([])
     api.createProductFull.mockResolvedValue('p-new')
@@ -62,68 +79,96 @@ describe('Fiche article : stock global, couleurs, tailles, prix par taille (D73)
       published_at: null,
     })
     api.getProductOptions.mockResolvedValue({
-      colors: [
-        { name: 'Noir', hex: '#111827', photos: 2 },
-        { name: 'Blanc', hex: '#FFFFFF', photos: 0 },
-      ],
+      colors: [{ name: 'Noir', hex: '#111827', photos: 2 }],
       sizes: ['M', 'XXL'],
       size_prices: { XXL: 5500 },
       stock: { on_hand: 42, reserved: 3, available: 39, reorder_threshold: 5 },
+      choices: [
+        { name: 'Taille', color: false, price: true, values: [{ value: 'M', hex: null }, { value: 'XXL', hex: null }] },
+        { name: 'Couleur', color: true, price: false, values: [{ value: 'Noir', hex: '#111827' }] },
+      ],
+      prices: [
+        { values: ['M'], price: null, available: true },
+        { values: ['XXL'], price: 5500, available: true },
+      ],
+      features: [],
     })
-    api.setProductOptions.mockResolvedValue(undefined)
+    api.setProductChoices.mockResolvedValue(undefined)
+    api.setProductFeatures.mockResolvedValue(undefined)
   })
 
-  it('création : couleurs, tailles, prix par taille et stock de départ en une fois', async () => {
+  it('création : choix proposés par le type, prix par combinaison, caractéristique obligatoire, stock de départ', async () => {
     permissions.add('catalog.manage').add('stock.manage')
     renderAt('/catalogue/produits/nouveau')
-    fireEvent.change(screen.getByLabelText('Nom du produit'), { target: { value: 'T-shirt Faso' } })
-    fireEvent.change(screen.getByLabelText('Prix de l’article (FCFA)'), { target: { value: '5000' } })
-    fireEvent.click(screen.getByRole('button', { name: 'M' }))
-    fireEvent.click(screen.getByRole('button', { name: 'XXL' }))
-    fireEvent.change(screen.getByLabelText('Prix de la taille XXL'), { target: { value: '5500' } })
-    fireEvent.click(screen.getByRole('button', { name: /Ajouter une couleur/ }))
-    fireEvent.change(screen.getByLabelText('Nom de la couleur 1'), { target: { value: 'Noir' } })
+    expect(await screen.findByText('Aucun choix proposé pour ce type : l’article se vend tel quel.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Nom du produit'), { target: { value: 'Samsung Galaxy S22 Ultra' } })
+    fireEvent.change(screen.getByLabelText('Prix de l’article (FCFA)'), { target: { value: '250000' } })
+    await screen.findByRole('option', { name: /Smartphones/ })
+    fireEvent.change(screen.getByLabelText('Type de produit'), { target: { value: 'c-phone' } })
+    fireEvent.click(await screen.findByLabelText('512 Go'))
+    fireEvent.click(screen.getByLabelText('8 Go'))
+    fireEvent.click(screen.getByLabelText('12 Go'))
+    fireEvent.click(screen.getByLabelText('Noir'))
+    fireEvent.change(screen.getByLabelText('Prix 512 Go + 12 Go'), { target: { value: '340 000' } })
+    fireEvent.change(screen.getByLabelText('Prix 512 Go + 8 Go'), { target: { value: '300000' } })
+    expect(screen.getByRole('alert').textContent).toContain('Indiquez « État » : obligatoire pour ce type de produit.')
+    fireEvent.click(screen.getByLabelText('Neuf'))
     fireEvent.change(screen.getByLabelText('Stock de départ'), { target: { value: '30' } })
     fireEvent.change(screen.getByLabelText('Seuil d’alerte'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: /Créer le produit/ }))
     await waitFor(() => expect(api.createProductFull).toHaveBeenCalled())
-    const [product, colors, sizes, prices, stock, threshold] = api.createProductFull.mock.calls[0]!
-    expect(product).toMatchObject({ name: 'T-shirt Faso', slug: 't-shirt-faso', status: 'draft', price_fcfa: 5000 })
-    expect(colors).toEqual([{ name: 'Noir', hex: '#FFFFFF', from: null }])
-    expect(sizes).toEqual(['M', 'XXL'])
-    expect(prices).toEqual({ XXL: 5500 })
+    const [product, choices, stock, threshold] = api.createProductFull.mock.calls[0]!
+    expect(product).toMatchObject({ name: 'Samsung Galaxy S22 Ultra', category_id: 'c-phone', status: 'draft', price_fcfa: 250000 })
+    expect(choices.choices.map((c: { name: string; values: { value: string }[] }) => `${c.name}: ${c.values.map((v) => v.value).join(', ')}`)).toEqual([
+      'Stockage: 512 Go',
+      'RAM: 8 Go, 12 Go',
+      'Couleur: Noir',
+    ])
+    expect(choices.prices).toEqual([
+      { values: ['512 Go', '8 Go'], price: 300000, available: true },
+      { values: ['512 Go', '12 Go'], price: 340000, available: true },
+    ])
+    expect(choices.features).toEqual([{ name: 'État', value: 'Neuf' }])
     expect([stock, threshold]).toEqual([30, 5])
   })
 
-  it('modification : stock de l’article, couleur renommée (ses photos la suivent), taille retirée', async () => {
+  it('modification : choix repris, combinaison coupée, valeur ajoutée', async () => {
     permissions.add('catalog.manage').add('stock.manage')
     renderAt(`/catalogue/produits/${P}`)
     expect(await screen.findByText('39')).toBeTruthy()
-    expect(screen.getByText('2 photos')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Réception/ })).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Nom de la couleur 1'), { target: { value: 'Noir mat' } })
-    fireEvent.click(screen.getByRole('button', { name: 'M' }))
+    fireEvent.click(screen.getAllByRole('button', { name: '+ Autre' })[0]!)
+    fireEvent.change(screen.getByLabelText('Autre valeur pour Taille'), { target: { value: 'L' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+    fireEvent.click(screen.getAllByLabelText('En vente')[0]!)
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }))
-    await waitFor(() => expect(api.setProductOptions).toHaveBeenCalled())
-    expect(api.setProductOptions).toHaveBeenCalledWith(
-      P,
-      [
-        { name: 'Noir mat', hex: '#111827', from: 'Noir' },
-        { name: 'Blanc', hex: '#FFFFFF', from: 'Blanc' },
-      ],
-      ['XXL'],
-      { XXL: 5500 },
-    )
+    await waitFor(() => expect(api.setProductChoices).toHaveBeenCalled())
+    const [id, choices, prices] = api.setProductChoices.mock.calls[0]!
+    expect(id).toBe(P)
+    expect(choices.map((c: { name: string; values: { value: string }[] }) => `${c.name}: ${c.values.map((v) => v.value).join(', ')}`)).toEqual(['Taille: M, XXL, L', 'Couleur: Noir'])
+    expect(prices).toEqual([
+      { values: ['M'], price: null, available: false },
+      { values: ['XXL'], price: 5500, available: true },
+      { values: ['L'], price: null, available: true },
+    ])
+    expect(api.setProductFeatures).toHaveBeenCalledWith(P, [])
   })
 
-  it('deux couleurs du même nom : enregistrement bloqué', async () => {
+  it('trop de combinaisons : enregistrement bloqué ; sans stock.manage : stock en lecture seule', async () => {
     permissions.add('catalog.manage')
+    api.getProductOptions.mockResolvedValue({
+      colors: [],
+      sizes: [],
+      size_prices: {},
+      stock: { on_hand: 42, reserved: 3, available: 39, reorder_threshold: 5 },
+      choices: ['A', 'B', 'C', 'D', 'E'].map((n) => ({ name: n, color: false, price: false, values: ['1', '2', '3', '4'].map((value) => ({ value, hex: null })) })),
+      prices: [],
+      features: [],
+    })
     renderAt(`/catalogue/produits/${P}`)
     await screen.findByText('39')
-    fireEvent.change(screen.getByLabelText('Nom de la couleur 2'), { target: { value: 'noir' } })
-    expect(screen.getByRole('alert').textContent).toContain('Deux couleurs portent le même nom.')
+    expect(screen.getByRole('alert').textContent).toContain('Trop de combinaisons : 300 au plus.')
     expect((screen.getByRole('button', { name: /Enregistrer/ }) as HTMLButtonElement).disabled).toBe(true)
-    // Sans stock.manage : stock en lecture seule.
     expect(screen.queryByRole('button', { name: /Réception/ })).toBeNull()
   })
 })
@@ -165,7 +210,7 @@ describe('Photos : sélection multiple et glisser-déposer', () => {
       promo_ends_at: null,
       published_at: null,
     })
-    api.getProductOptions.mockResolvedValue({ colors: [], sizes: [], size_prices: {}, stock: null })
+    api.getProductOptions.mockResolvedValue({ colors: [], sizes: [], size_prices: {}, stock: null, choices: [], prices: [], features: [] })
     api.deleteMediaMany.mockResolvedValue(2)
     api.reorderMedia.mockResolvedValue(undefined)
   })

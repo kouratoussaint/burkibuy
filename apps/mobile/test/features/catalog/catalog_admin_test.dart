@@ -215,15 +215,44 @@ void main() {
       verify(() => repo.listProducts(search: '', status: PublicationStatus.draft)).called(1);
     });
 
-    testWidgets('« + » ouvre la création ; stock, couleurs, tailles et prix par taille saisis avec l\'article (D73)', (
+    testWidgets('« + » ouvre la création ; choix du type, prix par combinaison, caractéristiques et stock (B72)', (
       tester,
     ) async {
+      when(() => repo.listCategories()).thenAnswer(
+        (_) async => const [
+          CatalogCategory(id: 'c-tel', slug: 'telephone', name: 'Téléphone', status: PublicationStatus.published),
+          CatalogCategory(
+            id: 'c-phone',
+            slug: 'smartphones',
+            name: 'Smartphones',
+            status: PublicationStatus.published,
+            parentId: 'c-tel',
+          ),
+        ],
+      );
+      when(() => repo.categoryTemplate('c-phone')).thenAnswer(
+        (_) async => const TypeTemplate(
+          choices: [
+            ProductChoice(name: 'Stockage', price: true, values: [ChoiceValue('256 Go'), ChoiceValue('512 Go')]),
+            ProductChoice(name: 'RAM', price: true, values: [ChoiceValue('8 Go'), ChoiceValue('12 Go')]),
+            ProductChoice(
+              name: 'Couleur',
+              color: true,
+              values: [ChoiceValue('Noir', hex: '#111827')],
+            ),
+          ],
+          features: [
+            TemplateFeature(name: 'État', list: true, required: true, values: ['Neuf', 'Reconditionné', 'Occasion']),
+            TemplateFeature(name: 'Garantie'),
+          ],
+        ),
+      );
       when(
         () => repo.createProductFull(
           any(),
-          colors: any(named: 'colors'),
-          sizes: any(named: 'sizes'),
-          sizePrices: any(named: 'sizePrices'),
+          choices: any(named: 'choices'),
+          prices: any(named: 'prices'),
+          features: any(named: 'features'),
           stock: any(named: 'stock'),
           threshold: any(named: 'threshold'),
         ),
@@ -231,8 +260,8 @@ void main() {
       when(() => repo.getProduct('p9')).thenAnswer(
         (_) async => const ProductDetail(
           id: 'p9',
-          slug: 'casquette-faso',
-          name: 'Casquette Faso',
+          slug: 'samsung-galaxy-s22-ultra',
+          name: 'Samsung Galaxy S22 Ultra',
           status: PublicationStatus.draft,
         ),
       );
@@ -240,11 +269,12 @@ void main() {
       when(() => repo.listVariants('p9')).thenAnswer((_) async => const []);
       when(() => repo.listMedia('p9')).thenAnswer((_) async => const []);
       await pump(tester, AdminCatalogPage.route);
-      await tester.binding.setSurfaceSize(const Size(360, 3600));
+      await tester.binding.setSurfaceSize(const Size(360, 4200));
       await tester.tap(find.byTooltip('Ajouter un produit'));
       await tester.pumpAndSettle();
       expect(find.text('Nouveau produit'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextFormField, 'Ex. Robe longue brodée'), 'Casquette Faso');
+      expect(find.text('Aucun choix proposé pour ce type : l’article se vend tel quel.'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Ex. Robe longue brodée'), 'Samsung Galaxy S22 Ultra');
       await tester.enterText(
         find.descendant(of: find.byKey(const ValueKey('start-stock')), matching: find.byType(TextField)),
         '20',
@@ -253,33 +283,53 @@ void main() {
         find.descendant(of: find.byKey(const ValueKey('start-threshold')), matching: find.byType(TextField)),
         '4',
       );
-      await tester.tap(find.byKey(const ValueKey('add-color')));
+      await tester.tap(find.text('Sans catégorie'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('color-name-0')), 'Noir');
-      await tester.tap(find.byKey(const ValueKey('size-M')));
-      await tester.tap(find.byKey(const ValueKey('size-L')));
+      await tester.tap(find.text('Smartphones').last);
       await tester.pumpAndSettle();
-      expect(find.text('Couleurs (1)'), findsOneWidget);
-      expect(find.text('Tailles (2)'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('size-price-L')), '6000');
+      expect(find.text('Stockage'), findsOneWidget, reason: 'choix proposés pour les smartphones');
+      expect(find.text('Taille'), findsNothing, reason: 'plus de taille imposée');
+      await tester.tap(find.byKey(const ValueKey('value-stockage-512 Go')));
+      await tester.tap(find.byKey(const ValueKey('value-ram-8 Go')));
+      await tester.tap(find.byKey(const ValueKey('value-ram-12 Go')));
+      await tester.tap(find.byKey(const ValueKey('value-couleur-Noir')));
+      await tester.pumpAndSettle();
+      expect(find.text('512 Go + 12 Go'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('combo-price-512 go|12 go')), '340000');
+      await tester.enterText(find.byKey(const ValueKey('combo-price-512 go|8 go')), '300 000');
+      await tester.tap(find.text('Créer le produit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Indiquez « État » : obligatoire pour ce type de produit.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('feature-État-Neuf')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Créer le produit'));
       await tester.pumpAndSettle();
       final captured = verify(
         () => repo.createProductFull(
           captureAny(),
-          colors: captureAny(named: 'colors'),
-          sizes: captureAny(named: 'sizes'),
-          sizePrices: captureAny(named: 'sizePrices'),
-          stock: captureAny(named: 'stock'),
-          threshold: captureAny(named: 'threshold'),
+          choices: captureAny(named: 'choices'),
+          prices: captureAny(named: 'prices'),
+          features: captureAny(named: 'features'),
+          stock: 20,
+          threshold: 4,
         ),
       ).captured;
-      expect((captured[0] as ProductDetail).slug, 'casquette-faso');
-      expect([for (final c in captured[1] as List<ColorOption>) (c.name, c.hex, c.from)], [('Noir', '#FFFFFF', null)]);
-      expect(captured[2], ['M', 'L']);
-      expect(captured[3], {'L': 6000});
-      expect(captured[4], 20);
-      expect(captured[5], 4);
+      expect(captured.whereType<ProductDetail>().single.categoryId, 'c-phone');
+      expect(
+        [
+          for (final c in captured.whereType<List<ProductChoice>>().single)
+            (c.name, c.price, c.values.map((v) => v.value).join(', ')),
+        ],
+        [('Stockage', true, '512 Go'), ('RAM', true, '8 Go, 12 Go'), ('Couleur', false, 'Noir')],
+      );
+      expect(
+        [for (final p in captured.whereType<List<ComboPrice>>().single) (p.values.join(' + '), p.price, p.available)],
+        [('512 Go + 8 Go', 300000, true), ('512 Go + 12 Go', 340000, true)],
+      );
+      expect(
+        [for (final f in captured.whereType<List<ProductFeature>>().single) (f.name, f.value)],
+        [('État', 'Neuf')],
+      );
       expect(find.text('Publier'), findsOneWidget);
       expect(find.text('Seuil d’alerte : 4'), findsOneWidget);
     });
@@ -289,9 +339,9 @@ void main() {
       when(
         () => repo.createProductFull(
           any(),
-          colors: any(named: 'colors'),
-          sizes: any(named: 'sizes'),
-          sizePrices: any(named: 'sizePrices'),
+          choices: any(named: 'choices'),
+          prices: any(named: 'prices'),
+          features: any(named: 'features'),
           stock: any(named: 'stock'),
           threshold: any(named: 'threshold'),
         ),
@@ -357,7 +407,9 @@ void main() {
       expect(find.textContaining('L’article démarre à 0'), findsOneWidget);
     });
 
-    testWidgets('fiche article : stock global, couleurs renommées, tailles et prix par taille', (tester) async {
+    testWidgets('fiche article : stock global, choix repris, valeur ajoutée, prix par taille gardé (B72)', (
+      tester,
+    ) async {
       when(() => repo.getProduct('p1')).thenAnswer(
         (_) async => const ProductDetail(
           id: 'p1',
@@ -370,8 +422,18 @@ void main() {
       when(() => repo.productOptions('p1')).thenAnswer(
         (_) async => const ProductOptions(
           colors: [ColorOption(name: 'Blanc', hex: '#FFFFFF', photos: 2)],
-          sizes: ['M', 'L'],
-          sizePrices: {'L': 5500},
+          choices: [
+            ProductChoice(name: 'Taille', price: true, values: [ChoiceValue('M'), ChoiceValue('L')]),
+            ProductChoice(
+              name: 'Couleur',
+              color: true,
+              values: [ChoiceValue('Blanc', hex: '#FFFFFF')],
+            ),
+          ],
+          prices: [
+            ComboPrice(values: ['M']),
+            ComboPrice(values: ['L'], price: 5500),
+          ],
           onHand: 8,
           reserved: 2,
           threshold: 5,
@@ -381,36 +443,43 @@ void main() {
       when(() => repo.listMedia('p1')).thenAnswer((_) async => const []);
       when(() => repo.updateProduct(any(), any())).thenAnswer((_) async {});
       when(
-        () => repo.setProductOptions(
+        () => repo.setProductChoices(
           any(),
-          colors: any(named: 'colors'),
-          sizes: any(named: 'sizes'),
-          sizePrices: any(named: 'sizePrices'),
+          choices: any(named: 'choices'),
+          prices: any(named: 'prices'),
         ),
       ).thenAnswer((_) async => const ProductOptions());
+      when(() => repo.setProductFeatures(any(), any())).thenAnswer((_) async {});
       await pump(tester, AdminProductEditorPage.routeFor('p1'));
       await tester.binding.setSurfaceSize(const Size(360, 3600));
       await tester.pumpAndSettle();
       expect(find.text('En stock'), findsOneWidget);
       expect(find.text('6'), findsOneWidget, reason: '8 en stock − 2 réservés');
-      expect(find.text('2 photos'), findsOneWidget);
-      expect(find.byType(Switch), findsNothing, reason: 'plus de variantes à gérer');
-      await tester.enterText(find.byKey(const ValueKey('color-name-0')), 'Blanc cassé');
-      await tester.tap(find.byKey(const ValueKey('size-XL')));
+      await tester.tap(find.byKey(const ValueKey('other-taille')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('other-value')), 'XL');
+      await tester.tap(find.text('Ajouter').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('combo-on-m')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
       final captured = verify(
-        () => repo.setProductOptions(
+        () => repo.setProductChoices(
           'p1',
-          colors: captureAny(named: 'colors'),
-          sizes: captureAny(named: 'sizes'),
-          sizePrices: captureAny(named: 'sizePrices'),
+          choices: captureAny(named: 'choices'),
+          prices: captureAny(named: 'prices'),
         ),
       ).captured;
-      expect([for (final c in captured[0] as List<ColorOption>) (c.name, c.from)], [('Blanc cassé', 'Blanc')]);
-      expect(captured[1], ['M', 'L', 'XL']);
-      expect(captured[2], {'L': 5500});
+      expect(
+        [for (final c in captured[0] as List<ProductChoice>) (c.name, c.values.map((v) => v.value).join(', '))],
+        [('Taille', 'M, L, XL'), ('Couleur', 'Blanc')],
+      );
+      expect(
+        [for (final p in captured[1] as List<ComboPrice>) (p.values.single, p.price, p.available)],
+        [('M', null, false), ('L', 5500, true), ('XL', null, true)],
+      );
+      verify(() => repo.setProductFeatures('p1', const [])).called(1);
     });
 
     testWidgets('photos : sélection de plusieurs photos à supprimer, glisser-déposer pour l\'ordre', (tester) async {

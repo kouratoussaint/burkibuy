@@ -56,3 +56,8 @@ final stockHistoryProvider = FutureProvider.autoDispose.family<List<StockMovemen
 final adminOptionsProvider = FutureProvider.autoDispose.family<ProductOptions, String>(
   (ref, productId) => ref.watch(catalogRepositoryProvider).productOptions(productId),
 );
+
+/// Modèle d'un type de produit (choix et caractéristiques proposés, B72).
+final categoryTemplateProvider = FutureProvider.autoDispose.family<TypeTemplate, String>(
+  (ref, categoryId) => ref.watch(catalogRepositoryProvider).categoryTemplate(categoryId),
+);

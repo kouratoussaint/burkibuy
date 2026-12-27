@@ -189,10 +189,10 @@ class ShopRepository {
       final products = await _client
           .from('products')
           .select(
-            'id, slug, name, description, category_id, position, '
+            'id, slug, name, description, category_id, position, choices, features, '
             'price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, published_at, '
             'product_variants(id, sku, size, color_name, color_hex, material, availability, position, archived_at, '
-            'price_fcfa, promo_price_fcfa), '
+            'price_fcfa, promo_price_fcfa, options, label), '
             'product_media(id, variant_id, kind, path, alt_text, position), '
             'brands(name, logo_path, status), shops!products_shop_id_fkey(${ShopSeller.columns})',
           )

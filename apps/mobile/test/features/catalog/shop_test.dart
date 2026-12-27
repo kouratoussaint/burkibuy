@@ -661,7 +661,7 @@ void main() {
       await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts'));
       await tester.tap(find.text('Commander'));
       await tester.pump();
-      expect(find.text('Choisissez une taille.'), findsOneWidget);
+      expect(find.text('Choisissez : taille.'), findsOneWidget);
       MmToast.hide(); // le message en haut d'écran ne doit pas masquer les tailles
       await tester.pump();
       await tester.ensureVisible(find.bySemanticsLabel('Taille M'));

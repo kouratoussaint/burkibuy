@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/domain/shop_models.dart';
+import '../../catalog/presentation/shop/choice_picker.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_widgets.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
@@ -24,8 +25,9 @@ class ItemEditRemove extends ItemEdit {
   const ItemEditRemove();
 }
 
-/// « Couleur · Taille » d'une ligne (maquettes VC : « Noir · M ») ; vide pour un article sans option.
-String colorSizeLabel(CartLine l) => [l.colorName, l.size].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+/// Libellé des choix d'une ligne (« 512 Go · 12 Go · Noir », « Noir · M ») ; vide pour un article sans option.
+String colorSizeLabel(CartLine l) =>
+    l.choiceLabel ?? [l.colorName, l.size].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
 
 /// Ouvre la feuille « Modifier l'article » (maquette VC-M-Modifier) pour un article de la boutique à une seule
 /// combinaison. Null : feuille fermée sans changement.
@@ -50,15 +52,18 @@ class ItemEditSheet extends ConsumerStatefulWidget {
 }
 
 class _ItemEditSheetState extends ConsumerState<ItemEditSheet> {
-  late String? _color = widget.item.lines.first.colorName;
-  late String? _size = widget.item.lines.first.size;
+  /// Valeurs de la ligne, reprises de sa combinaison (B72).
+  late Map<String, String> _chosen = () {
+    final id = widget.item.lines.first.variantId;
+    final v = widget.product.variants.where((v) => v.id == id).firstOrNull;
+    return v == null ? <String, String>{} : widget.product.selectionOf(v);
+  }();
   late int _qty = widget.item.quantity;
 
   ShopVariant? get _variant {
     final p = widget.product;
-    final colors = p.colors;
-    final sizes = p.sizes;
-    return p.variantFor(color: colors.isEmpty ? null : _color, size: sizes.isEmpty ? null : _size);
+    final sel = defaultChoices(p, _chosen);
+    return missingChoice(p, sel) == null ? p.variantForChoices(sel) : null;
   }
 
   @override
@@ -75,10 +80,6 @@ class _ItemEditSheetState extends ConsumerState<ItemEditSheet> {
     final usable = variant != null && variant.available;
     final price = variant == null ? null : p.priceOf(variant, now);
     final qty = _qty.clamp(1, maxQty < 1 ? 1 : maxQty);
-    final unavailable = [
-      for (final s in p.sizes)
-        if (!p.isSizeAvailable(s, color: p.colors.isEmpty ? null : _color)) s,
-    ];
     return Padding(
       padding: EdgeInsets.fromLTRB(
         MmSizes.pageGutter,
@@ -143,98 +144,15 @@ class _ItemEditSheetState extends ConsumerState<ItemEditSheet> {
                 IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
               ],
             ),
-            if (p.colors.isNotEmpty) ...[
+            if (p.choiceList.isNotEmpty) ...[
               const SizedBox(height: MmSpace.s3),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(
-                      text: 'Couleur',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(text: ' : ${_color ?? ''}'),
-                  ],
-                ),
+              ChoicePicker(
+                product: p,
+                selection: defaultChoices(p, _chosen),
+                keyPrefix: 'edit',
+                swatchNames: true,
+                onChanged: (next) => setState(() => _chosen = next),
               ),
-              const SizedBox(height: MmSpace.s2),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  for (final c in p.colors)
-                    Semantics(
-                      button: true,
-                      selected: c.name == _color,
-                      label: 'Couleur ${c.name}',
-                      excludeSemantics: true,
-                      child: InkWell(
-                        key: ValueKey('edit-color-${c.name}'),
-                        customBorder: const CircleBorder(),
-                        onTap: () => setState(() {
-                          _color = c.name;
-                          // Taille gardée si elle existe dans la nouvelle couleur, sinon la première disponible.
-                          if (_size != null && !p.isSizeAvailable(_size!, color: c.name)) {
-                            _size = p.sizes.where((s) => p.isSizeAvailable(s, color: c.name)).firstOrNull ?? _size;
-                          }
-                        }),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: c.name == _color ? MmColors.primary : MmColors.border,
-                                  width: c.name == _color ? 2 : 1,
-                                ),
-                              ),
-                              child: ColorDot(hex: c.hex, size: 36),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(c.name, style: const TextStyle(fontSize: 11)),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            if (p.sizes.isNotEmpty) ...[
-              const SizedBox(height: MmSpace.s3),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(
-                      text: 'Taille',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(text: ' : ${_size ?? ''}'),
-                  ],
-                ),
-              ),
-              const SizedBox(height: MmSpace.s2),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in p.sizes)
-                    _SizeChoice(
-                      key: ValueKey('edit-size-$s'),
-                      label: s,
-                      selected: s == _size,
-                      available: !unavailable.contains(s),
-                      onTap: () => setState(() => _size = s),
-                    ),
-                ],
-              ),
-              if (unavailable.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  '${unavailable.join(', ').replaceFirst(RegExp(r', (?=[^,]*$)'), ' et ')} '
-                  'indisponible${unavailable.length > 1 ? 's' : ''}${_color != null ? ' en $_color' : ''}',
-                  style: muted,
-                ),
-              ],
             ],
             const SizedBox(height: MmSpace.s3),
             Row(
@@ -290,49 +208,4 @@ class _ItemEditSheetState extends ConsumerState<ItemEditSheet> {
       ),
     );
   }
-}
-
-class _SizeChoice extends StatelessWidget {
-  const _SizeChoice({
-    required this.label,
-    required this.selected,
-    required this.available,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final bool available;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    enabled: available,
-    label: available ? 'Taille $label' : 'Taille $label, indisponible',
-    excludeSemantics: true,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(MmRadius.md),
-      onTap: available ? onTap : null,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 52, minHeight: 42),
-        padding: const EdgeInsets.symmetric(horizontal: MmSpace.s3),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? MmColors.ink : (available ? MmColors.tile : MmColors.surfaceMuted),
-          borderRadius: BorderRadius.circular(MmRadius.md),
-          border: Border.all(color: selected ? MmColors.ink : (available ? MmColors.border : MmColors.surfaceMuted)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : (available ? MmColors.ink : MmColors.disabled),
-          ),
-        ),
-      ),
-    ),
-  );
 }
