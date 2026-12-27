@@ -40,6 +40,8 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
   late bool _enabled = widget.initial.enabled;
   late bool _attach = widget.initial.attachReceipt;
   late final _replyTo = TextEditingController(text: widget.initial.replyTo ?? '');
+  late final _buttonLabel = TextEditingController(text: widget.initial.buttonLabel);
+  late final _buttonUrl = TextEditingController(text: widget.initial.buttonUrl ?? '');
   late final _limit = TextEditingController(text: '${widget.initial.dailyLimit}');
   late final _events = {for (final e in widget.initial.events) e.code: e.enabled};
   bool _saving = false;
@@ -48,6 +50,8 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
   @override
   void dispose() {
     _replyTo.dispose();
+    _buttonLabel.dispose();
+    _buttonUrl.dispose();
     _limit.dispose();
     super.dispose();
   }
@@ -65,7 +69,15 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
     try {
       await ref
           .read(clientEmailRepositoryProvider)
-          .save(enabled: _enabled, replyTo: _replyTo.text, attachReceipt: _attach, dailyLimit: limit, events: _events);
+          .save(
+            enabled: _enabled,
+            replyTo: _replyTo.text,
+            attachReceipt: _attach,
+            buttonUrl: _buttonUrl.text,
+            buttonLabel: _buttonLabel.text,
+            dailyLimit: limit,
+            events: _events,
+          );
       ref.invalidate(clientEmailProvider);
       ref.invalidate(clientEmailTemplatesProvider);
       if (mounted) MmToast.show(context, 'Réglages des e-mails aux clients enregistrés.', kind: MmBannerKind.success);
@@ -138,6 +150,24 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
               controller: _replyTo,
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(labelText: 'Répondre à (facultatif)', hintText: 'contact@burkibuy.com'),
+            ),
+            const SizedBox(height: MmSpace.s2),
+            TextField(
+              key: const ValueKey('cmail-button-label'),
+              controller: _buttonLabel,
+              maxLength: 40,
+              decoration: const InputDecoration(labelText: 'Texte du bouton', counterText: ''),
+            ),
+            const SizedBox(height: MmSpace.s2),
+            TextField(
+              key: const ValueKey('cmail-button-url'),
+              controller: _buttonUrl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(labelText: 'Lien du bouton', hintText: 'https://…'),
+            ),
+            Text(
+              'Par défaut, le téléchargement de l’APK Android. Vide : le lien de l’application (Partage).',
+              style: muted,
             ),
           ],
         ),

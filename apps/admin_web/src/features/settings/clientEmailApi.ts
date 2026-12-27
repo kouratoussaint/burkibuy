@@ -9,6 +9,8 @@ const schema = z.object({
   sender: z.string().nullable(),
   reply_to: z.string().nullable(),
   attach_receipt: z.boolean(),
+  button_url: z.string().nullable().optional().default(null),
+  button_label: z.string().optional().default('Ouvrir l’application'),
   daily_limit: z.number(),
   usage: z.object({
     limit: z.number(),
@@ -30,6 +32,9 @@ export interface ClientEmailDraft {
   enabled: boolean
   replyTo: string
   attachReceipt: boolean
+  /** Bouton des e-mails (B73) : lien (vide : celui de l'application) et texte. */
+  buttonUrl: string
+  buttonLabel: string
   dailyLimit: string
   events: Record<string, boolean>
 }
@@ -38,6 +43,8 @@ export const toClientDraft = (s: ClientEmailSettings): ClientEmailDraft => ({
   enabled: s.enabled,
   replyTo: s.reply_to ?? '',
   attachReceipt: s.attach_receipt,
+  buttonUrl: s.button_url ?? '',
+  buttonLabel: s.button_label,
   dailyLimit: String(s.daily_limit),
   events: Object.fromEntries(s.events.map((e) => [e.code, e.enabled])),
 })
@@ -59,6 +66,8 @@ export async function saveClientEmail(d: ClientEmailDraft): Promise<void> {
       enabled: d.enabled,
       reply_to: d.replyTo.trim() || null,
       attach_receipt: d.attachReceipt,
+      button_url: d.buttonUrl.trim(),
+      button_label: d.buttonLabel.trim(),
       daily_limit: limit,
       events: d.events,
     },

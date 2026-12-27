@@ -162,6 +162,23 @@ function ClientEmailPanel() {
                 Adresse qui reçoit les réponses des clients. Vide : pas de réponse possible.
               </small>
             </label>
+            <label className="mm-field">
+              <span>Texte du bouton</span>
+              <input className="mm-input" maxLength={40} value={form.buttonLabel} onChange={(e) => set({ buttonLabel: e.target.value })} />
+            </label>
+            <label className="mm-field">
+              <span>Lien du bouton</span>
+              <input
+                className="mm-input"
+                inputMode="url"
+                value={form.buttonUrl}
+                placeholder="https://…"
+                onChange={(e) => set({ buttonUrl: e.target.value })}
+              />
+              <small className="mm-muted">
+                Par défaut, le téléchargement de l’APK Android. Vide : le lien de l’application (Paramètres › Partage).
+              </small>
+            </label>
           </section>
 
           <section className="v3-card mm-stack" aria-label="Ce que reçoivent les clients">

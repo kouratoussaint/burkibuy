@@ -45,6 +45,8 @@ type ClientClaim = {
   logo: string | null
   receipt_logo: string | null
   shop: string | null
+  /** Texte du bouton des e-mails aux clients (B73). */
+  button?: string | null
   items: ClientItem[]
 }
 type Result = { id: number; status: 'sent' | 'failed' | 'pending'; error: string | null }
@@ -112,7 +114,7 @@ async function sendClients(key: string, category: 'orders' | 'promotions', left:
         continue
       }
       try {
-        const content = { ...item, button: 'Ouvrir l’application', logo: claim.logo, shop: claim.shop }
+        const content = { ...item, button: claim.button || 'Ouvrir l’application', logo: claim.logo, shop: claim.shop }
         const error = await brevo(key, {
           sender: { name: claim.shop || 'BurkiBuy', email: claim.sender },
           to: item.to.map((email) => ({ email })),

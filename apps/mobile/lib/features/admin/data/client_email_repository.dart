@@ -11,6 +11,8 @@ class ClientEmailSettings {
     required this.sender,
     required this.replyTo,
     required this.attachReceipt,
+    this.buttonUrl,
+    this.buttonLabel = 'Ouvrir l’application',
     required this.dailyLimit,
     required this.usage,
     required this.accountSmtp,
@@ -28,6 +30,8 @@ class ClientEmailSettings {
       sender: j['sender'] as String?,
       replyTo: j['reply_to'] as String?,
       attachReceipt: j['attach_receipt'] as bool? ?? true,
+      buttonUrl: j['button_url'] as String?,
+      buttonLabel: j['button_label'] as String? ?? 'Ouvrir l’application',
       dailyLimit: n(j, 'daily_limit'),
       usage: (account: n(u, 'account'), orders: n(u, 'orders'), promotions: n(u, 'promotions'), team: n(u, 'team')),
       accountSmtp: j['account_smtp'] as bool? ?? false,
@@ -50,6 +54,10 @@ class ClientEmailSettings {
   final String? sender;
   final String? replyTo;
   final bool attachReceipt;
+
+  /// Bouton des e-mails (B73) : lien (null : celui de l'application) et texte.
+  final String? buttonUrl;
+  final String buttonLabel;
   final int dailyLimit;
   final ({int account, int orders, int promotions, int team}) usage;
   final bool accountSmtp;
@@ -127,6 +135,8 @@ class ClientEmailRepository {
     required bool enabled,
     required String replyTo,
     required bool attachReceipt,
+    String? buttonUrl,
+    String? buttonLabel,
     required int dailyLimit,
     required Map<String, bool> events,
   }) => _guard(
@@ -137,6 +147,8 @@ class ClientEmailRepository {
           'enabled': enabled,
           'reply_to': replyTo.trim().isEmpty ? null : replyTo.trim(),
           'attach_receipt': attachReceipt,
+          'button_url': ?buttonUrl?.trim(),
+          'button_label': ?buttonLabel?.trim(),
           'daily_limit': dailyLimit,
           'events': events,
         },

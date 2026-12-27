@@ -201,7 +201,7 @@ export function EmailTemplatesEditor({ api }: { api: TemplatesApi }) {
         articles: preview.data.articles,
         footer: preview.data.footer,
         link: form.showButton ? (preview.data.link ?? '#') : null,
-        button: api.button,
+        button: preview.data.button || api.button,
         notice: preview.data.notice ?? null,
         unsubscribe: preview.data.unsubscribe ? 'https://exemple/desabonnement' : null,
         logo: logoUrl(),

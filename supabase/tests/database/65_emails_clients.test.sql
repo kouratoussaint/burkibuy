@@ -53,8 +53,8 @@ select is((select j -> 'items' -> 0 ->> 'subject' from c), 'Votre commande BB-00
 select ok((select j -> 'items' -> 0 ->> 'body' from c) like E'Bonjour \uE000Awa\uE001,%[[articles]]%',
   'texte : prénom (valeur protégée) et tableau des articles');
 select is((select jsonb_array_length(j -> 'items' -> 0 -> 'articles') from c), 1, 'articles joints');
-select is((select j -> 'items' -> 0 ->> 'link' from c), 'https://play.google.com/store/apps/details?id=com.fasosoft.burkibuy',
-  'bouton « Ouvrir l''application » : lien du Play Store');
+select is((select j -> 'items' -> 0 ->> 'link' from c), 'https://github.com/kouratoussaint/burkibuy/releases/download/apk-staging/BURKIBUY-staging.apk',
+  'bouton : lien de l''APK (B73)');
 select is((select j -> 'items' -> 0 -> 'unsubscribe' from c), 'null'::jsonb, 'e-mail de commande : pas de lien de désabonnement');
 select is((select j ->> 'reply_to' from c), 'contact@burkibuy.com', 'adresse de réponse transmise');
 select lives_ok($$select public.client_email_done(jsonb_build_array(jsonb_build_object('id', (select (j -> 'items' -> 0 ->> 'id')::bigint from c), 'status', 'sent')))$$,

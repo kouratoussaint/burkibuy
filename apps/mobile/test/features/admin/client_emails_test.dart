@@ -19,6 +19,8 @@ ClientEmailSettings _settings() => ClientEmailSettings.fromJson({
   'sender': 'notifications@burkibuy.com',
   'reply_to': null,
   'attach_receipt': true,
+  'button_url': 'https://exemple.bf/burkibuy.apk',
+  'button_label': 'Télécharger l’application',
   'daily_limit': 300,
   'usage': {'limit': 300, 'team': 0, 'orders': 61, 'promotions': 25, 'account': 26},
   'account_smtp': false,
@@ -58,6 +60,8 @@ void main() {
         enabled: any(named: 'enabled'),
         replyTo: any(named: 'replyTo'),
         attachReceipt: any(named: 'attachReceipt'),
+        buttonUrl: any(named: 'buttonUrl'),
+        buttonLabel: any(named: 'buttonLabel'),
         dailyLimit: any(named: 'dailyLimit'),
         events: any(named: 'events'),
       ),
@@ -82,6 +86,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('cmail-event-promo.announcement')));
     await tester.pump();
     await tester.enterText(find.byKey(const ValueKey('cmail-reply')), 'contact@burkibuy.com');
+    expect(find.text('https://exemple.bf/burkibuy.apk'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('cmail-button-label')), 'Télécharger BurkiBuy');
     await tester.tap(find.byKey(const ValueKey('cmail-save')));
     await tester.pumpAndSettle();
     verify(
@@ -89,6 +95,8 @@ void main() {
         enabled: true,
         replyTo: 'contact@burkibuy.com',
         attachReceipt: true,
+        buttonUrl: 'https://exemple.bf/burkibuy.apk',
+        buttonLabel: 'Télécharger BurkiBuy',
         dailyLimit: 300,
         events: {'order.received': true, 'payment.received': true, 'promo.announcement': true},
       ),
