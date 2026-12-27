@@ -8,35 +8,43 @@ import '../../../../core/features.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../domain/shop_models.dart';
+import '../../../../features/cart/presentation/cart_page.dart' show CartButton;
 import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
 
-/// Boutique, design A (D21) : recherche toujours visible, onglets de catégories, pastilles de tri et de
-/// filtres (promotion, taille, couleur), nombre d'articles, grille sur fond gris clair. Recherche et filtres
-/// appliqués sur le téléphone : ils fonctionnent aussi hors connexion.
+/// « Tous les articles », concept A du design mixte (maquette KM-Articles, 27/12/2026) : en-tête vert avec titre,
+/// recherche, filtres et panier ; pastilles de tri et de catégories ; grille qui s'allonge au fil du défilement.
+/// Recherche et filtres appliqués sur le téléphone : ils fonctionnent aussi hors connexion.
 class ShopTab extends ConsumerStatefulWidget {
-  const ShopTab({super.key, this.onSearch, this.onCategories});
+  const ShopTab({super.key, this.onSearch, this.onBack});
 
   /// Ouvre la recherche plein écran (lot 10.3) ; sans elle, le champ se tape directement.
   final VoidCallback? onSearch;
 
-  /// Revient à la page des catégories.
-  final VoidCallback? onCategories;
+  /// Revient à l'écran d'avant (une catégorie, une marque…) ; absent quand l'onglet est ouvert par la barre.
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<ShopTab> createState() => _ShopTabState();
 }
 
 class _ShopTabState extends ConsumerState<ShopTab> {
-  late final _search = TextEditingController(text: ref.read(shopFilterProvider).query);
+  // Créé dès l'ouverture : avec la recherche plein écran le champ n'est pas affiché, mais il est libéré à la fermeture.
+  late final TextEditingController _search;
   final _searchFocus = FocusNode();
   Timer? _debounce;
+
+  /// Articles affichés : la grille s'allonge de [_page] au fil du défilement (maquette KM-Articles).
+  static const _page = 24;
+  int _shown = _page;
+  bool _more = false;
 
   @override
   void initState() {
     super.initState();
+    _search = TextEditingController(text: ref.read(shopFilterProvider).query);
     // Ouverte depuis la recherche de l'accueil : curseur dans le champ.
     if (ref.read(shopSearchFocusProvider) > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -64,6 +72,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
     // Terme choisi dans la recherche plein écran : affiché dans le champ.
     ref.listen(shopFilterProvider, (_, f) {
       if (_search.text != f.query) _search.text = f.query;
+      setState(() => _shown = _page);
     });
 
     final c = catalog.value;
@@ -71,28 +80,26 @@ class _ShopTabState extends ConsumerState<ShopTab> {
     final count = c == null
         ? 0
         : filter.apply(c, forSaleOnly: !personalizationEnabled(ref), popularity: popularity).length;
-    Widget pill(String label, {required bool on, VoidCallback? onTap, bool dropdown = false, String? tooltip}) {
+    Widget pill(String label, {required bool on, VoidCallback? onTap, IconData? icon, String? tooltip}) {
       final chip = Material(
-        color: on ? MmColors.ink : MmColors.tile,
-        shape: StadiumBorder(side: BorderSide(color: on ? MmColors.ink : MmColors.border)),
+        color: on ? MmColors.brandYellow : MmColors.tile,
+        shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              spacing: 6,
               children: [
+                if (icon != null) Icon(icon, size: 18, color: MmColors.ink),
                 Text(
                   label,
-                  style: text.labelLarge?.copyWith(
-                    color: on ? Colors.white : MmColors.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: text.labelLarge?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w600),
                 ),
-                if (dropdown) Icon(Icons.expand_more, size: 18, color: on ? Colors.white : MmColors.ink),
               ],
             ),
           ),
@@ -104,37 +111,90 @@ class _ShopTabState extends ConsumerState<ShopTab> {
       );
     }
 
+    final title = switch (filter) {
+      ShopFilter(:final query) when query.trim().isNotEmpty => '« ${query.trim()} »',
+      ShopFilter(:final categoryId?) when c?.categoryById(categoryId) != null => c!.categoryById(categoryId)!.name,
+      ShopFilter(:final brand?) => brand,
+      _ => 'Tous les articles',
+    };
+    final root = c?.rootOf(filter.categoryId);
+    final types = root == null || c == null ? const <ShopCategory>[] : c.usedTypes(root.id);
+
     return ColoredBox(
       color: MmColors.surfaceMuted,
       child: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () => ref.read(shopCatalogProvider.notifier).refresh(),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Container(
-                color: MmColors.tile,
-                padding: EdgeInsets.fromLTRB(widget.onCategories == null ? 12 : 0, MmSpace.s2, 4, MmSpace.s2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        if (widget.onCategories != null)
-                          IconButton(
-                            key: const ValueKey('back-categories'),
-                            tooltip: 'Catégories',
-                            icon: const Icon(Icons.arrow_back, color: MmColors.ink),
-                            onPressed: widget.onCategories,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.extentAfter < 600 && _more) setState(() => _shown += _page);
+            return false;
+          },
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Container(
+                  color: MmColors.primary,
+                  padding: EdgeInsets.fromLTRB(
+                    widget.onBack == null ? 16 : 4,
+                    MediaQuery.paddingOf(context).top + 6,
+                    4,
+                    12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          if (widget.onBack != null)
+                            IconButton(
+                              key: const ValueKey('articles-back'),
+                              tooltip: 'Retour',
+                              icon: const Icon(Icons.arrow_back, color: MmColors.onPrimary),
+                              onPressed: widget.onBack,
+                            ),
+                          Expanded(
+                            child: Text(
+                              title,
+                              key: const ValueKey('articles-title'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: MmFonts.heading,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w600,
+                                color: MmColors.onPrimary,
+                              ),
+                            ),
                           ),
-                        Expanded(
+                          if (widget.onSearch != null)
+                            IconButton(
+                              key: const ValueKey('articles-search'),
+                              tooltip: 'Rechercher',
+                              icon: const Icon(Icons.search, color: MmColors.onPrimary),
+                              onPressed: widget.onSearch,
+                            ),
+                          IconButton(
+                            tooltip: 'Filtres',
+                            icon: Badge(
+                              isLabelVisible: filter.hasExtraFilters,
+                              label: Text('${filter.extraFilterCount}'),
+                              backgroundColor: MmColors.brandYellow,
+                              textColor: MmColors.ink,
+                              child: const Icon(Icons.tune, color: MmColors.onPrimary),
+                            ),
+                            onPressed: c != null ? () => _openFilters(c, filter) : null,
+                          ),
+                          const CartButton(),
+                        ],
+                      ),
+                      if (widget.onSearch == null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 6, 12, 0),
                           child: TextField(
                             key: const ValueKey('shop-search'),
                             controller: _search,
                             focusNode: _searchFocus,
-                            // Recherche plein écran (10.3) quand la coque la fournit.
-                            readOnly: widget.onSearch != null,
-                            onTap: widget.onSearch,
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
                               hintText: 'Article, marque ou boutique',
@@ -153,13 +213,9 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                                         setState(() {});
                                       },
                                     ),
-                              enabledBorder: OutlineInputBorder(
+                              border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(999),
-                                borderSide: const BorderSide(color: MmColors.primary, width: 2),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(999),
-                                borderSide: const BorderSide(color: MmColors.primary, width: 2),
+                                borderSide: BorderSide.none,
                               ),
                             ),
                             onChanged: (v) {
@@ -172,127 +228,134 @@ class _ShopTabState extends ConsumerState<ShopTab> {
                             },
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Filtres',
-                          icon: Badge(
-                            isLabelVisible: filter.hasExtraFilters,
-                            label: Text('${filter.extraFilterCount}'),
-                            backgroundColor: MmColors.brandYellow,
-                            textColor: MmColors.ink,
-                            child: const Icon(Icons.tune, color: MmColors.ink),
+                      if (c != null) ...[
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          key: const ValueKey('article-pills'),
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.only(left: widget.onBack == null ? 0 : 12),
+                          child: Row(
+                            children: [
+                              pill(
+                                filter.sort == ShopSort.relevance ? 'Trier' : 'Tri : ${filter.sort.label}',
+                                on: filter.sort != ShopSort.relevance,
+                                icon: Icons.swap_vert,
+                                tooltip: 'Trier',
+                                onTap: () => _openSort(filter),
+                              ),
+                              if (filter.query.trim().isNotEmpty && widget.onSearch != null)
+                                pill(
+                                  '${filter.query.trim()}  ×',
+                                  on: true,
+                                  tooltip: 'Effacer la recherche',
+                                  onTap: () => _update(filter.copyWith(query: '')),
+                                ),
+                              if (filter.brand case final b?)
+                                pill(
+                                  '$b  ×',
+                                  on: true,
+                                  tooltip: 'Retirer la marque',
+                                  onTap: () => _update(filter.copyWith(brand: () => null)),
+                                ),
+                              if (filter.city case final city?)
+                                pill(
+                                  'Livré vite à $city  ×',
+                                  on: true,
+                                  tooltip: 'Retirer',
+                                  onTap: () => _update(filter.copyWith(city: () => null)),
+                                ),
+                              if (filter.maxPrice != null || filter.minPrice != null)
+                                pill(
+                                  filter.minPrice == null ? 'Moins de ${mmAmount(filter.maxPrice!)} F  ×' : 'Prix  ×',
+                                  on: true,
+                                  tooltip: 'Retirer le prix',
+                                  onTap: () => _update(filter.copyWith(minPrice: () => null, maxPrice: () => null)),
+                                ),
+                              pill(
+                                'Tous',
+                                on: filter.categoryId == null,
+                                onTap: () => _update(filter.copyWith(categoryId: () => null)),
+                              ),
+                              for (final r in c.usedRoots)
+                                pill(
+                                  r.name,
+                                  on: r == root,
+                                  onTap: () => _update(filter.copyWith(categoryId: () => r.id)),
+                                ),
+                            ],
                           ),
-                          onPressed: c != null ? () => _openFilters(c, filter) : null,
+                        ),
+                        if (types.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: SingleChildScrollView(
+                              key: const ValueKey('types'),
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.only(left: widget.onBack == null ? 0 : 12),
+                              child: Row(
+                                spacing: 6,
+                                children: [
+                                  for (final t in types)
+                                    _TypeChip(
+                                      label: t.name,
+                                      on: filter.categoryId == t.id,
+                                      onTap: () => _update(
+                                        filter.copyWith(categoryId: () => filter.categoryId == t.id ? root!.id : t.id),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (c != null)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, MmSpace.s3, 14, MmSpace.s2),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (c.fromCache) ...[OfflineBanner(catalog: c), const SizedBox(height: MmSpace.s2)],
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '$count article${count > 1 ? 's' : ''}',
+                                style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
+                              ),
+                              if (filter.query.trim().isNotEmpty) TextSpan(text: ' pour « ${filter.query.trim()} »'),
+                            ],
+                          ),
+                          style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
                         ),
                       ],
                     ),
-                    if (c != null) ...[
-                      const SizedBox(height: MmSpace.s1),
-                      _CategoryChips(
-                        catalog: c,
-                        selected: filter.categoryId,
-                        onSelect: (id) => _update(filter.copyWith(categoryId: () => id)),
-                      ),
-                      const SizedBox(height: MmSpace.s2),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            if (filter.brand case final b?)
-                              pill(
-                                '$b  ×',
-                                on: true,
-                                tooltip: 'Retirer la marque',
-                                onTap: () => _update(filter.copyWith(brand: () => null)),
-                              ),
-                            if (filter.city case final c?)
-                              pill(
-                                'Livré vite à $c  ×',
-                                on: true,
-                                tooltip: 'Retirer',
-                                onTap: () => _update(filter.copyWith(city: () => null)),
-                              ),
-                            if (filter.maxPrice != null || filter.minPrice != null)
-                              pill(
-                                filter.minPrice == null ? 'Moins de ${mmAmount(filter.maxPrice!)} F  ×' : 'Prix  ×',
-                                on: true,
-                                tooltip: 'Retirer le prix',
-                                onTap: () => _update(filter.copyWith(minPrice: () => null, maxPrice: () => null)),
-                              ),
-                            pill(
-                              filter.sort == ShopSort.relevance ? 'Trier' : 'Tri : ${filter.sort.label}',
-                              on: filter.sort != ShopSort.relevance,
-                              dropdown: true,
-                              tooltip: 'Trier',
-                              onTap: () => _openSort(filter),
-                            ),
-                            pill(
-                              'En promotion',
-                              on: filter.promoOnly,
-                              onTap: () => _update(filter.copyWith(promoOnly: !filter.promoOnly)),
-                            ),
-                            pill(
-                              filter.size == null ? 'Taille' : 'Taille : ${filter.size}',
-                              on: filter.size != null,
-                              dropdown: true,
-                              onTap: () => _openFilters(c, filter),
-                            ),
-                            pill(
-                              filter.color == null ? 'Couleur' : 'Couleur : ${filter.color}',
-                              on: filter.color != null,
-                              dropdown: true,
-                              onTap: () => _openFilters(c, filter),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (c != null)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(14, MmSpace.s3, 14, MmSpace.s2),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (c.fromCache) ...[OfflineBanner(catalog: c), const SizedBox(height: MmSpace.s2)],
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '$count article${count > 1 ? 's' : ''}',
-                              style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
-                            ),
-                            if (filter.query.trim().isNotEmpty) TextSpan(text: ' pour « ${filter.query.trim()} »'),
-                          ],
-                        ),
-                        style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
-                      ),
-                    ],
                   ),
                 ),
-              ),
-            ...switch (catalog) {
-              AsyncData(:final value) => _results(context, value, filter),
-              AsyncError(:final error) => [
-                SliverToBoxAdapter(
-                  child: MmErrorState(
-                    message: mmErrorMessage(error, 'Catalogue indisponible.'),
-                    offline: mmIsOffline(error),
-                    onRetry: () => ref.invalidate(shopCatalogProvider),
+              ...switch (catalog) {
+                AsyncData(:final value) => _results(context, value, filter),
+                AsyncError(:final error) => [
+                  SliverToBoxAdapter(
+                    child: MmErrorState(
+                      message: mmErrorMessage(error, 'Catalogue indisponible.'),
+                      offline: mmIsOffline(error),
+                      onRetry: () => ref.invalidate(shopCatalogProvider),
+                    ),
                   ),
-                ),
-              ],
-              _ => [
-                const SliverPadding(
-                  padding: EdgeInsets.all(MmSizes.pageGutter),
-                  sliver: ProductGridSkeleton(count: 6, sliver: true),
-                ),
-              ],
-            },
-          ],
+                ],
+                _ => [
+                  const SliverPadding(
+                    padding: EdgeInsets.all(MmSizes.pageGutter),
+                    sliver: ProductGridSkeleton(count: 6, sliver: true),
+                  ),
+                ],
+              },
+            ],
+          ),
         ),
       ),
     );
@@ -363,11 +426,35 @@ class _ShopTabState extends ConsumerState<ShopTab> {
         ),
       ];
     }
+    _more = products.length > _shown;
     return [
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, MmSpace.s6),
-        sliver: ProductGrid(products: products, onOpen: (p) => context.push(ProductPage.routeFor(p.id))),
+        padding: EdgeInsets.fromLTRB(12, 0, 12, _more ? 0 : MmSpace.s6),
+        sliver: ProductGrid(
+          products: _more ? products.take(_shown).toList() : products,
+          onOpen: (p) => context.push(ProductPage.routeFor(p.id)),
+        ),
       ),
+      if (_more)
+        const SliverToBoxAdapter(
+          child: Padding(
+            key: ValueKey('articles-more'),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 10,
+              children: [
+                SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: MmColors.primary),
+                ),
+                Flexible(
+                  child: Text('Chargement de la suite…', style: TextStyle(color: MmColors.inkMuted)),
+                ),
+              ],
+            ),
+          ),
+        ),
     ];
   }
 
@@ -383,65 +470,40 @@ class _ShopTabState extends ConsumerState<ShopTab> {
   }
 }
 
-class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({required this.catalog, required this.selected, required this.onSelect});
+/// Type d'une catégorie (deuxième rangée de pastilles, sur le vert).
+class _TypeChip extends StatelessWidget {
+  const _TypeChip({required this.label, required this.on, required this.onTap});
 
-  final ShopCatalog catalog;
-  final String? selected;
-  final ValueChanged<String?> onSelect;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    Widget tab(String label, String? id, {bool? active}) {
-      final on = active ?? selected == id;
-      return Semantics(
-        selected: on,
-        button: true,
-        child: InkWell(
-          onTap: () => onSelect(id),
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: on ? MmColors.primary : Colors.transparent, width: 3)),
-            ),
-            child: Text(
-              label,
-              style: text.bodyMedium?.copyWith(
-                color: on ? MmColors.ink : MmColors.inkMuted,
-                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-              ),
+  Widget build(BuildContext context) => Semantics(
+    selected: on,
+    button: true,
+    child: Material(
+      color: on ? MmColors.highlight : Colors.transparent,
+      shape: StadiumBorder(side: BorderSide(color: on ? MmColors.highlight : MmColors.onPrimary)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: on ? MmColors.ink : MmColors.onPrimary,
             ),
           ),
         ),
-      );
-    }
-
-    final root = catalog.rootOf(selected);
-    final types = root == null ? const <ShopCategory>[] : catalog.usedTypes(root.id);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              tab('Tous', null),
-              for (final c in catalog.usedRoots) tab(c.name, c.id, active: c == root),
-            ],
-          ),
-        ),
-        if (types.isNotEmpty)
-          SingleChildScrollView(
-            key: const ValueKey('types'),
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [for (final c in types) tab(c.name, c.id)]),
-          ),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }
 
 class _FilterSheet extends StatefulWidget {

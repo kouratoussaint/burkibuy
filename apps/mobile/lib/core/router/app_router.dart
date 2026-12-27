@@ -57,6 +57,7 @@ import '../../features/orders/data/print_docs.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/order_group_page.dart';
 import '../../features/orders/presentation/checkout_page.dart';
+import '../../features/orders/presentation/my_orders_section.dart';
 import '../../features/cart/presentation/cart_page.dart';
 import '../../features/pricing/presentation/admin_pricing_page.dart';
 import '../../features/profile/presentation/credits_page.dart';
@@ -340,7 +341,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return AdminPrintPage(ids: e?.ids, kind: e?.kind ?? PrintKind.slips);
         },
       ),
-      GoRoute(path: AccountSettingsPage.route, builder: (_, _) => const AccountSettingsPage()),
+      GoRoute(path: MyOrdersPage.route, builder: (_, _) => const MyOrdersPage()),
       GoRoute(path: FeedbackSettingsPage.route, builder: (_, _) => const FeedbackSettingsPage()),
       GoRoute(path: MyReturnsPage.route, builder: (_, _) => const MyReturnsPage()),
       GoRoute(

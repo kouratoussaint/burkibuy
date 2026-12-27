@@ -526,6 +526,131 @@ class MmBottomNav extends StatelessWidget {
   );
 }
 
+/// Barre du bas du design mixte (maquettes KM, validées le 27/12/2026) : cinq entrées, celle du milieu en gros bouton
+/// rond vert à icône jaune, posé au-dessus de la barre. L'entrée active est en vert.
+class MmCenterNav extends StatelessWidget {
+  const MmCenterNav({super.key, required this.items, required this.selectedIndex, required this.onSelected});
+
+  /// Cinq entrées ; la troisième est le bouton central.
+  final List<MmNavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final small = MediaQuery.sizeOf(context).width < 350;
+    final center = items.length ~/ 2;
+    Widget entry(int i) {
+      final d = items[i];
+      final on = i == selectedIndex;
+      final label = Text(
+        d.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: small ? 10 : 11.5,
+          letterSpacing: 0,
+          fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+          color: on ? MmColors.primary : MmColors.inkMuted,
+        ),
+      );
+      if (i == center) {
+        return Expanded(
+          child: Semantics(
+            button: true,
+            selected: on,
+            label: d.label,
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: ValueKey('nav-$i'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(i),
+              child: SizedBox(
+                height: 60,
+                child: OverflowBox(
+                  maxHeight: 100,
+                  alignment: Alignment.bottomCenter,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: MmColors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: MmColors.surface, width: 4),
+                          boxShadow: const [BoxShadow(color: Color(0x59306E35), blurRadius: 12, offset: Offset(0, 4))],
+                        ),
+                        child: Icon(on ? d.selected : d.icon, size: 26, color: MmColors.highlight),
+                      ),
+                      const SizedBox(height: 3),
+                      label,
+                      const SizedBox(height: 7),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      final icon = Icon(on ? d.selected : d.icon, size: 24, color: on ? MmColors.primary : MmColors.inkMuted);
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          label: d.badge > 0 ? '${d.label}, ${d.badge}' : d.label,
+          excludeSemantics: true,
+          child: InkResponse(
+            key: ValueKey('nav-$i'),
+            onTap: () => onSelected(i),
+            child: SizedBox(
+              height: 60,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 4,
+                children: [
+                  d.badge > 0
+                      ? Badge(
+                          label: Text('${d.badge > 99 ? '99+' : d.badge}'),
+                          backgroundColor: MmColors.brandYellow,
+                          textColor: MmColors.ink,
+                          child: icon,
+                        )
+                      : icon,
+                  label,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: MmColors.surface,
+          border: Border(top: BorderSide(color: MmColors.border)),
+          boxShadow: [BoxShadow(color: Color(0x0F111827), blurRadius: 14, offset: Offset(0, -4))],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (var i = 0; i < items.length; i++) entry(i)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// État d'erreur v2 : message clair et « Réessayer » (connexion, serveur).
 class MmErrorState extends StatelessWidget {
   const MmErrorState({super.key, required this.message, this.onRetry, this.offline = false});

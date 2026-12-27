@@ -159,6 +159,10 @@ void main() {
           builder: (_, _) => Scaffold(body: ListView(children: const [SellCard()])),
         ),
         GoRoute(
+          path: '/compte',
+          builder: (_, _) => Scaffold(body: ListView(children: const [SellCard(offer: false)])),
+        ),
+        GoRoute(
           path: '/accueil',
           builder: (_, _) => const Scaffold(body: Text('accueil')),
         ),
@@ -276,6 +280,21 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await pump(tester, '/', mine: _shop());
     expect(find.byKey(const ValueKey('account-shop')), findsOneWidget);
+  });
+
+  testWidgets('Compte (design mixte) : bouton « Ma boutique » pour un vendeur, aucune invitation à vendre', (
+    tester,
+  ) async {
+    when(() => shops.info()).thenAnswer((_) async => const MarketplaceInfo());
+    await pump(tester, '/compte');
+    expect(find.text('Vendez sur BurkiBuy'), findsNothing);
+    expect(find.byKey(const ValueKey('open-shop')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, '/compte', mine: _shop());
+    expect(find.byKey(const ValueKey('account-shop')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('account-shop')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyShopPage), findsOneWidget);
   });
 
   testWidgets('Ma boutique : démarrage, à traiter, boutique suspendue', (tester) async {

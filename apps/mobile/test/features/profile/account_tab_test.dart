@@ -35,7 +35,9 @@ OrderSummary _o(String id, String status, {int paid = 0, bool reviewed = false})
 });
 
 void main() {
-  testWidgets('Mon compte (variante A) : compteurs, commandes par étape, groupes, réglages', (tester) async {
+  testWidgets('Mon compte (design mixte) : compteurs, commandes par étape, réglages sur la page, panier', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 3400);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
@@ -54,7 +56,6 @@ void main() {
             ),
           ),
         ),
-        GoRoute(path: AccountSettingsPage.route, builder: (_, _) => const AccountSettingsPage()),
         GoRoute(path: FeedbackSettingsPage.route, builder: (_, _) => const FeedbackSettingsPage()),
       ],
     );
@@ -101,27 +102,28 @@ void main() {
     expect(find.text('Points · 12\u202f500 F'), findsOneWidget);
     expect(find.text('Espace équipe'), findsOneWidget);
     expect(find.text('Écrire à BurkiBuy'), findsOneWidget);
-    // Une seule entrée par page (correction du 27/12/2026).
-    for (final t in [
-      'Favoris et alertes de prix',
-      'Mes points',
-      'Retours et échanges',
-      'Notifications',
-      'Supprimer mon compte',
-    ]) {
-      expect(find.text(t), findsNothing, reason: '$t : déjà en compteur, dans « Mes commandes » ou dans Réglages');
+    // Une seule entrée par page ; réglages sortis de la roue (design mixte, 27/12/2026).
+    for (final t in ['Favoris et alertes de prix', 'Mes points', 'Retours et échanges', 'Ouvrir ma boutique']) {
+      expect(find.text(t), findsNothing, reason: '$t : déjà en compteur ou dans « Mes commandes »');
     }
+    for (final t in [
+      'Mes informations',
+      'Mot de passe',
+      'Notifications',
+      'Animations et sons',
+      'Conditions et confidentialité',
+      'Supprimer mon compte',
+      'Se déconnecter',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.byKey(const ValueKey('account-settings')), findsNothing, reason: 'plus de roue');
+    expect(find.byKey(const ValueKey('cart-button')), findsOneWidget);
     expect(find.byKey(const ValueKey('counter-addresses')), findsOneWidget);
-    expect(find.text('Se déconnecter'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('stage-shortcut-delivery')));
     await tester.pump();
     expect((stage, openedOrders), ('delivery', 1));
-    await tester.tap(find.byKey(const ValueKey('account-settings')));
-    await tester.pumpAndSettle();
-    expect(find.text('Animations et sons'), findsOneWidget);
-    expect(find.text('Notifications'), findsOneWidget);
-    expect(find.text('Supprimer mon compte'), findsOneWidget);
-    expect(find.text('Se déconnecter'), findsNothing, reason: 'déjà sur « Mon compte »');
+    await tester.ensureVisible(find.text('Animations et sons'));
     await tester.tap(find.text('Animations et sons'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('fx-sounds')), findsOneWidget);

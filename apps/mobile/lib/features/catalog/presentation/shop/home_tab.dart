@@ -10,6 +10,8 @@ import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_logo.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../cart/presentation/cart_page.dart' show CartButton;
+import '../../../home/presentation/home_shell_page.dart' show homeShopsTab, homeTabRequestProvider;
 import '../../../loyalty/data/loyalty_repository.dart' show myLoyaltyProvider;
 import '../../../loyalty/presentation/home_points_banner.dart';
 import '../../../loyalty/presentation/my_points_page.dart';
@@ -244,7 +246,7 @@ class _Openers {
   final VoidCallback orders;
 }
 
-/// Bandeau vert : logo, ville, favoris, notifications, recherche ; la commande en cours le chevauche.
+/// Bandeau vert : logo, ville, favoris, notifications, panier, recherche ; la commande en cours le chevauche.
 class _Header extends StatelessWidget {
   const _Header({required this.onSearch, this.order});
 
@@ -292,6 +294,7 @@ class _Header extends StatelessWidget {
                         onPressed: () => context.push(FavoritesPage.route),
                       ),
                       const NotificationBell(color: MmColors.onPrimary),
+                      const CartButton(),
                     ],
                   ),
                 ),
@@ -444,7 +447,12 @@ class _Shortcuts extends ConsumerWidget {
         ),
       if (fast != null && fast < lead!.fallback)
         ('Livré en $fast\u00A0h', Icons.local_shipping_outlined, green, () => open.filter(ShopFilter(city: city))),
-      ('Boutiques', Icons.storefront_outlined, green, () => context.push(ShopsPage.route)),
+      (
+        'Boutiques',
+        Icons.storefront_outlined,
+        green,
+        () => ref.read(homeTabRequestProvider.notifier).open(homeShopsTab),
+      ),
       if (catalog.brands().isNotEmpty) ('Marques', Icons.sell_outlined, green, () => context.push(BrandsPage.route)),
       ('Meilleures ventes', Icons.trending_up, green, () => open.filter(const ShopFilter(sort: ShopSort.popular))),
       (
@@ -828,7 +836,7 @@ class _NearShops extends ConsumerWidget {
         _Title(
           city == null ? 'Boutiques' : 'Boutiques près de vous',
           more: 'Toutes',
-          onSeeAll: () => context.push(ShopsPage.route),
+          onSeeAll: () => ref.read(homeTabRequestProvider.notifier).open(homeShopsTab),
         ),
         SizedBox(
           height: 132 + (scale.scale(14) - 14) * 3,

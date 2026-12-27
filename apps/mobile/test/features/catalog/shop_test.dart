@@ -239,19 +239,23 @@ void main() {
     testWidgets('Boutique : pastilles de catégories et grille', (tester) async {
       await pump(tester, const ShopTab());
       expect(find.byKey(const ValueKey('shop-search')), findsOneWidget);
-      expect(find.textContaining(' articles'), findsOneWidget);
+      expect(find.text('Tous les articles'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^\d+ articles')), findsOneWidget);
       expect(find.text('Tous'), findsOneWidget);
       expect(nameText('T-shirt unisexe'), findsOneWidget);
       expect(nameText('Mug blanc'), findsOneWidget);
       expect(find.text('Indisponible'), findsOneWidget);
       // Catégorie principale d'abord ; ses types apparaissent une fois choisie.
       expect(find.text('T-shirts'), findsNothing);
+      await tester.ensureVisible(find.text('Vêtements'));
       await tester.tap(find.text('Vêtements'));
       await tester.pump();
       expect(nameText('Mug blanc'), findsNothing);
+      await tester.ensureVisible(find.text('T-shirts'));
       await tester.tap(find.text('T-shirts'));
       await tester.pump();
       expect(nameText('T-shirt unisexe'), findsOneWidget);
+      await tester.ensureVisible(find.text('Mugs'));
       await tester.tap(find.text('Mugs'));
       await tester.pump();
       expect(nameText('T-shirt unisexe'), findsNothing);
@@ -418,7 +422,7 @@ void main() {
         ],
       );
       await tester.pumpAndSettle();
-      expect(find.text('Ouahigouya, 1 article'), findsOneWidget);
+      expect(find.text('Ouahigouya · 1 article'), findsOneWidget);
       await tester.ensureVisible(find.text('Vérifiées'));
       await tester.tap(find.text('Vérifiées'));
       await tester.pumpAndSettle();
@@ -429,6 +433,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Karité du Nord'), findsOneWidget);
       expect(find.text('Faso Électro'), findsNothing);
+    });
+
+    testWidgets('Boutiques (concept B) : panier en haut, liste qui s’allonge au défilement', (tester) async {
+      await pump(
+        tester,
+        const ShopsPage(),
+        extra: [
+          shopsListProvider.overrideWith(
+            (_) async => [
+              for (var i = 1; i <= 14; i++) ShopCardInfo(id: 's$i', name: 'Boutique $i', city: 'Ouagadougou'),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('cart-button')), findsOneWidget);
+      // Dix boutiques d'abord (écran assez haut pour toutes les voir) ; les suivantes s'ajoutent en arrivant en bas.
+      await tester.binding.setSurfaceSize(const Size(360, 3200));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const ValueKey('shop-s10')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shop-s11')), findsNothing);
+      expect(find.text('Chargement de la suite…'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const ValueKey('shop-s11')), findsOneWidget);
+      expect(find.text('Chargement de la suite…'), findsNothing);
+      await tester.binding.setSurfaceSize(null);
     });
 
     test('filtres marque et ville ; marques du catalogue ; jour d’arrivée', () {
@@ -503,14 +534,21 @@ void main() {
       expect(find.text('1 article'), findsOneWidget);
     });
 
-    testWidgets('Boutique : pastille « En promotion » et recherche', (tester) async {
+    testWidgets('Boutique : filtre « En promotion » et recherche', (tester) async {
       await pump(tester, const ShopTab());
-      await tester.tap(find.text('En promotion'));
-      await tester.pumpAndSettle();
+      Future<void> promo() async {
+        await tester.tap(find.byTooltip('Filtres'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('En promotion')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Appliquer'));
+        await tester.pumpAndSettle();
+      }
+
+      await promo();
       expect(nameText('Mug blanc'), findsNothing);
       expect(nameText('T-shirt unisexe'), findsOneWidget);
-      await tester.tap(find.text('En promotion'));
-      await tester.pumpAndSettle();
+      await promo();
       await tester.enterText(find.byKey(const ValueKey('shop-search')), 'mug');
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
