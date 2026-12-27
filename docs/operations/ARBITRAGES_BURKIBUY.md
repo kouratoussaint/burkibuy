@@ -93,6 +93,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B69 | APK plus léger | Moteurs compressés dans l'APK et symboles de débogage gardés à part (demande du client, 26/12/2026 à 22:24). Mêmes téléphones, même lien | Non |
 | B70 | Notifications sur le téléphone | Firebase, configuré par deux secrets GitHub (`GOOGLE_SERVICES_JSON`, `FIREBASE_SERVICE_ACCOUNT`), rien dans le dépôt. Icône sac, vert BurkiBuy, catégorie Android « Commandes et messages » avec son. Prêt le 26/12/2026, actif dès que les secrets sont saisis | Par canal et par type, console ; par personne, préférences |
 | B71 | E-mail d'invitation de l'équipe | Inviter ou renvoyer envoie un e-mail à la personne : objet « BurkiBuy vous invite dans son équipe », texte du réglage « Message à la personne invitée », sans bouton (l'application n'est pas encore sur le Play Store). Envoyé avec les e-mails de commande, dans le quota du jour. Annuler retire l'e-mail pas encore parti. État de l'e-mail visible dans la liste et sur l'invitation | Oui : Place de marché, Équipe, « Envoyer l'invitation par e-mail » |
+| B72 | Choix et caractéristiques selon le type de produit | Plus de tailles et couleurs imposées. Chaque type de produit a un modèle : choix du client (Stockage, RAM, Couleur, Taille, Pointure, Poids, Contenance, Puissance…) et caractéristiques (État, Garantie, Écran, Origine…), en liste ou texte libre, éventuellement obligatoires. Choix sans limite (300 combinaisons au plus), valeurs libres du vendeur, prix par combinaison des choix qui changent le prix (ex. S22 Ultra 512 Go + 12 Go à 340 000 F, 512 Go + 8 Go à 300 000 F), combinaison « Indisponible ». Stock global conservé (D73). Modèles de départ pour les 73 types (validés le 27/12/2026) : Stockage + RAM + Couleur pour smartphones, tablettes et ordinateurs, État obligatoire en électronique. Articles d'avant : tailles et couleurs reprises en choix « Taille » et « Couleur » | Oui : Catalogue, Catégories, « Choix et caractéristiques » de chaque catégorie ou type |
 
 ### Points ouverts
 
@@ -238,6 +239,18 @@ le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste
 
 - Compteurs par rôle retirés du haut de « Équipe et rôles », comme sur la maquette ; chaque ligne montre les rôles de la personne.
 - E-mail d'invitation automatique depuis le 27/12/2026 (B71) ; WhatsApp et la copie du message restent proposés.
+
+**Choix et caractéristiques selon le type de produit le 27/12/2026** (B72, maquettes V6 validées à 00:15, migration
+20261227100000, test 93).
+
+- Base : table `category_attributes` (modèle d'un type ; à défaut, celui de sa catégorie), colonnes `products.choices`,
+  `products.features`, `product_variants.options` et `label`, `order_item_lines.label`. Fonctions `set_product_choices`,
+  `set_product_features`, `category_template`, `admin_save_category_template`, `admin_reset_category_template` ;
+  `create_product_full` accepte `choices`, `prices` et `features`.
+- `size` et `color_name` restent remplis (valeur du choix couleur ; autres valeurs jointes par « · ») : paniers, commandes,
+  retours, impressions et anciennes versions de l'application continuent de marcher. `set_product_options` reste pour elles.
+- Application, « Ma boutique » et console : blocs « Choix du client » et « Caractéristiques » des maquettes ; fiche du client
+  et feuille du panier avec un choix par ligne, cases avec prix quand le prix change, pastilles pour les couleurs.
 
 **Audit de l'application corrigé le 26/12/2026** (B63 à B67, migration 20261226200000).
 

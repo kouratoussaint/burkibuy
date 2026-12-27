@@ -1,3 +1,5 @@
+import 'choice_picker.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,8 +82,9 @@ class _ProductPageState extends ConsumerState<ProductPage> {
   final _addKey = GlobalKey();
   final _cartKey = GlobalKey();
   int _page = 0;
-  String? _color;
-  String? _size;
+
+  /// Valeurs choisies par le client (clé : nom du choix en minuscules, B72).
+  Map<String, String> _chosen = const {};
   int _quantity = 1;
   bool _buying = false;
 
@@ -114,22 +117,20 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       );
     }
 
-    final colors = product.colors;
-    final sizes = product.sizes;
-    // Première couleur proposée par défaut : la fiche montre tout de suite ses photos.
-    final color = _color ?? (colors.isEmpty ? null : colors.first.name);
-    final variant = product.variantFor(color: color, size: _size);
+    // Choix à une seule valeur et première couleur pris d'office : la fiche montre tout de suite ses photos.
+    final selection = defaultChoices(product, _chosen);
+    final variant = product.variantForChoices(selection);
     final images = product.imagesFor(variant?.id);
-    final selectedComplete = (sizes.isEmpty || _size != null) && (colors.isEmpty || color != null);
-    final selectedVariant = selectedComplete ? product.variantFor(color: color, size: _size) : null;
+    final missing = missingChoice(product, selection);
+    final selectedVariant = missing == null ? variant : null;
     final text = Theme.of(context).textTheme;
     final templates = widget.templateId == null ? null : ref.watch(templateCatalogProvider);
     final template = templates?.value?.byId(widget.templateId!);
 
     /// Variante choisie, prête à personnaliser ou commander ; sinon message et null.
     ShopVariant? chosenVariant() {
-      if (sizes.isNotEmpty && _size == null) {
-        MmToast.show(context, 'Choisissez une taille.', kind: MmBannerKind.warning);
+      if (missing != null) {
+        MmToast.show(context, 'Choisissez : ${missing.name.toLowerCase()}.', kind: MmBannerKind.warning);
         return null;
       }
       final chosen = selectedVariant ?? variant;
@@ -175,7 +176,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     // Boutique (D20) : l'article lui-même, à son prix, dans la variante choisie.
     final personalization = personalizationEnabled(ref);
     final now = DateTime.now();
-    final shownVariant = selectedVariant ?? (sizes.isEmpty ? variant : null);
+    final shownVariant = selectedVariant;
     final shownPrice = shownVariant == null ? product.fromPrice(now) : product.priceOf(shownVariant, now);
     final forSale = template == null && product.isForSale;
     final display = shopDisplay(ref);
@@ -187,11 +188,6 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     final atMax = forSale && maxQty < 999 && quantity >= maxQty && !soldOut;
     final sold = display.soldShown(soldOf(ref, product.id), product: true);
     final discount = shownPrice == null ? null : display.discountLabel(shownPrice.current, shownPrice.regular);
-    final unavailableSizes = [
-      if (color != null)
-        for (final s in sizes)
-          if (!product.isSizeAvailable(s, color: color)) s,
-    ];
     Future<void> buy({required bool checkout}) async {
       final v = chosenVariant();
       if (v == null) return;
@@ -436,93 +432,22 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   : _TemplateTile(template: template),
             ),
           section([
-            if (colors.isNotEmpty) ...[
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(
-                      text: 'Couleur',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    if (color != null) TextSpan(text: ' : $color'),
-                  ],
-                ),
-                style: text.bodyMedium,
+            if (product.choiceList.isNotEmpty)
+              ChoicePicker(
+                product: product,
+                selection: selection,
+                onChanged: (next) => setState(() {
+                  if (next.entries.any(
+                    (e) => product.choiceList.any((c) => c.color && c.key == e.key) && selection[e.key] != e.value,
+                  )) {
+                    _page = 0;
+                  }
+                  _chosen = next;
+                }),
+                trailing: (c) => catalog.value != null && (c.key == 'taille' || c.key == 'pointure')
+                    ? SizeGuideLink(product: product, catalog: catalog.value!)
+                    : null,
               ),
-              Wrap(
-                spacing: MmSpace.s2,
-                runSpacing: MmSpace.s2,
-                children: [
-                  for (final c in colors)
-                    Semantics(
-                      button: true,
-                      selected: c.name == color,
-                      label: c.name,
-                      excludeSemantics: true,
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => setState(() {
-                          _color = c.name;
-                          _page = 0;
-                          if (_size != null && !product.isSizeAvailable(_size!, color: c.name)) _size = null;
-                        }),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: c.name == color ? MmColors.primary : MmColors.border,
-                              width: c.name == color ? 2 : 1,
-                            ),
-                          ),
-                          child: ColorDot(hex: c.hex, size: 36),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            if (sizes.isNotEmpty) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(
-                            text: 'Taille',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          if (_size != null) TextSpan(text: ' : $_size'),
-                        ],
-                      ),
-                      style: text.bodyMedium,
-                    ),
-                  ),
-                  if (catalog.value != null) SizeGuideLink(product: product, catalog: catalog.value!),
-                ],
-              ),
-              Wrap(
-                spacing: MmSpace.s2,
-                runSpacing: MmSpace.s2,
-                children: [
-                  for (final s in sizes)
-                    _SizeChip(
-                      label: s,
-                      selected: _size == s,
-                      available: product.isSizeAvailable(s, color: color),
-                      onTap: () => setState(() => _size = _size == s ? null : s),
-                    ),
-                ],
-              ),
-              if (unavailableSizes.isNotEmpty && unavailableSizes.length < sizes.length)
-                Text(
-                  '${_joinFr(unavailableSizes)} indisponible${unavailableSizes.length > 1 ? 's' : ''} en $color',
-                  style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
-                ),
-            ],
             if (forSale && display.lowStockNote && !atMax)
               LowStockNote(productId: product.id, variantId: selectedVariant?.id),
             if (variant?.material != null) Text('Matière : ${variant!.material}', style: text.bodySmall),
@@ -574,6 +499,11 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               ),
           ]),
           // Description juste après la quantité (demande du 26/12/2026).
+          if (product.features.isNotEmpty)
+            section([
+              Text('Caractéristiques', style: text.titleMedium),
+              FeatureRows(features: product.features, brand: product.brand),
+            ]),
           if (product.description != null && product.description!.isNotEmpty)
             section([
               Text('Description', style: text.titleMedium),
@@ -737,10 +667,6 @@ class _SellerRow extends ConsumerWidget {
   }
 }
 
-/// « XL », « XL et XXL », « L, XL et XXL ».
-String _joinFr(List<String> items) =>
-    items.length < 2 ? items.join() : '${items.sublist(0, items.length - 1).join(', ')} et ${items.last}';
-
 /// Modèle choisi : aperçu de la version publiée, nom, réglage D12.
 class _TemplateTile extends StatelessWidget {
   const _TemplateTile({required this.template});
@@ -776,55 +702,6 @@ class _TemplateTile extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _SizeChip extends StatelessWidget {
-  const _SizeChip({required this.label, required this.selected, required this.available, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final bool available;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: available,
-      label: available ? 'Taille $label' : 'Taille $label, indisponible',
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(MmRadius.md),
-        onTap: available ? onTap : null,
-        child: Container(
-          constraints: const BoxConstraints(minWidth: MmSizes.touchTarget, minHeight: MmSizes.touchTarget - 8),
-          padding: const EdgeInsets.symmetric(horizontal: MmSpace.s3),
-          // Indisponible : grisée, sans rayure (maquette FP-M-Fiche).
-          decoration: BoxDecoration(
-            color: selected ? MmColors.ink : (available ? MmColors.tile : MmColors.surfaceMuted),
-            borderRadius: BorderRadius.circular(MmRadius.md),
-            border: Border.all(color: selected ? MmColors.ink : (available ? MmColors.border : MmColors.surfaceMuted)),
-          ),
-          // Center à facteurs 1 : la pastille garde la taille de son texte (pas toute la largeur).
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? Colors.white : (available ? MmColors.ink : MmColors.disabled),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import type { Choice, Feature, VariantOption } from '../features/catalog/choices'
 import { supabase } from '../lib/supabase'
 
 /** Accès du site des clients : pages prêtes à afficher (fonctions `site_*`), panier, commandes, compte. */
@@ -140,8 +141,14 @@ export interface Variant {
   available: boolean
   regular: number
   price: number
+  /** Combinaison des choix (B72) et son libellé « 512 Go · 12 Go · Noir ». */
+  options?: VariantOption[]
+  label?: string | null
 }
 export interface ProductData extends Card {
+  /** Choix du client et caractéristiques (B72). */
+  choices?: Choice[]
+  features?: Feature[]
   description: string | null
   brand_slug: string | null
   available: number

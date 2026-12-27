@@ -2165,6 +2165,27 @@
   text-decoration: line-through;
   background: var(--soft);
 }
+.s-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.s-pricebtn {
+  min-width: 132px;
+  min-height: 58px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.s-pricebtn small {
+  font-weight: 500;
+  color: #4b5563;
+}
+.s-colorbtn.is-off {
+  opacity: 0.45;
+}
 .s-buy {
   display: flex;
   flex-direction: column;

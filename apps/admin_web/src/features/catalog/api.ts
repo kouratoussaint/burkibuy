@@ -1,3 +1,4 @@
+import { type Choice, choiceSchema, type ComboPrice, comboPriceSchema, type Feature, featureSchema, templateSchema, type TypeTemplate } from './choices'
 import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
@@ -302,6 +303,9 @@ export const optionsSchema = z.object({
   sizes: z.array(z.string()),
   size_prices: z.record(z.string(), z.number()),
   stock: z.object({ on_hand: z.number(), reserved: z.number(), available: z.number(), reorder_threshold: z.number() }),
+  choices: z.array(choiceSchema).default([]),
+  prices: z.array(comboPriceSchema).default([]),
+  features: z.array(featureSchema).default([]),
 })
 export type ProductOptions = z.infer<typeof optionsSchema>
 export interface ColorInput {
@@ -333,20 +337,49 @@ export async function setProductOptions(
   return optionsSchema.parse(data)
 }
 
-/** Nouvel article (brouillon) avec couleurs, tailles, prix par taille et stock de départ, en une transaction. */
+/** Choix du client et prix par combinaison (B72) ; le serveur tient les combinaisons. */
+export async function setProductChoices(productId: string, choices: Choice[], prices: ComboPrice[]): Promise<ProductOptions> {
+  const { data, error } = await supabase.rpc('set_product_choices', { p_product_id: productId, p_choices: choices, p_prices: prices })
+  if (error) throw new Error(toFrench(error))
+  return optionsSchema.parse(data)
+}
+
+/** Caractéristiques affichées sur la fiche (B72). */
+export async function setProductFeatures(productId: string, features: Feature[]): Promise<void> {
+  const { error } = await supabase.rpc('set_product_features', { p_product_id: productId, p_features: features })
+  if (error) throw new Error(toFrench(error))
+}
+
+/** Modèle d'un type de produit : choix et caractéristiques proposés (B72). */
+export async function getTypeTemplate(categoryId: string): Promise<TypeTemplate> {
+  const { data, error } = await supabase.rpc('category_template', { p_category_id: categoryId })
+  if (error) throw new Error(toFrench(error))
+  return templateSchema.parse(data)
+}
+
+/** Console : enregistre le modèle d'un type de produit. */
+export async function saveTypeTemplate(categoryId: string, t: Pick<TypeTemplate, 'choices' | 'features'>): Promise<TypeTemplate> {
+  const { data, error } = await supabase.rpc('admin_save_category_template', { p_category_id: categoryId, p_template: t })
+  if (error) throw new Error(toFrench(error))
+  return templateSchema.parse(data)
+}
+
+/** Console : le type reprend le modèle de sa catégorie. */
+export async function resetTypeTemplate(categoryId: string): Promise<TypeTemplate> {
+  const { data, error } = await supabase.rpc('admin_reset_category_template', { p_category_id: categoryId })
+  if (error) throw new Error(toFrench(error))
+  return templateSchema.parse(data)
+}
+
+/** Nouvel article (brouillon) avec choix, prix par combinaison, caractéristiques et stock de départ, en une transaction. */
 export async function createProductFull(
   product: ProductInput,
-  colors: ColorInput[],
-  sizes: string[],
-  sizePrices: Record<string, number>,
+  choices: { choices: Choice[]; prices: ComboPrice[]; features: Feature[] },
   stock: number,
   threshold: number,
 ): Promise<string> {
   const { data, error } = await supabase.rpc('create_product_full', {
-    p_product: product,
-    p_colors: colors,
-    p_sizes: sizes,
-    p_size_prices: sizePrices,
+    p_product: { ...product, ...choices },
     p_stock: stock,
     p_threshold: threshold,
   })

@@ -315,9 +315,9 @@ void main() {
     when(
       () => catalog.createProductFull(
         any(),
-        colors: any(named: 'colors'),
-        sizes: any(named: 'sizes'),
-        sizePrices: any(named: 'sizePrices'),
+        choices: any(named: 'choices'),
+        prices: any(named: 'prices'),
+        features: any(named: 'features'),
         stock: any(named: 'stock'),
         threshold: any(named: 'threshold'),
         shopId: any(named: 'shopId'),
@@ -333,9 +333,9 @@ void main() {
     verify(
       () => catalog.createProductFull(
         any(),
-        colors: any(named: 'colors'),
-        sizes: any(named: 'sizes'),
-        sizePrices: any(named: 'sizePrices'),
+        choices: any(named: 'choices'),
+        prices: any(named: 'prices'),
+        features: any(named: 'features'),
         stock: 8,
         shopId: _shopId,
       ),

@@ -10,7 +10,8 @@ import { cities, markSeen, mobileMoney, searchPath, setting, useSite, whatsappUr
 import { arrivalLabel, dateOnly, decimal, discountPercent, money, plural } from '../format'
 import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Score, Star, Stars, Verified } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
-import { colorsOf, pickVariant, same, sizesOf } from '../variants'
+import { choiceAvailable, choiceList, choicePrice, defaultSelection, missingChoice, pickChoice, type Selection, variantFor } from '../../features/catalog/choices'
+import { same } from '../variants'
 import { usePageTitle } from '../usePageTitle'
 
 
@@ -42,16 +43,19 @@ function Product({ p }: { p: ProductData }) {
   const { menu, city, setCity, cart, favorites, toggleFavorite, notify, needAccount } = useSite()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const colors = colorsOf(p.variants)
-  const sizes = sizesOf(p.variants)
-  const [color, setColor] = useState<string | null>((p.variants.find((v) => v.available) ?? p.variants[0])?.color ?? null)
-  const [size, setSize] = useState<string | null>(sizes.length === 1 ? sizes[0]! : null)
+  // Choix du client (B72) : Stockage, RAM, Couleur, Taille, Poids… selon l'article.
+  const choices = choiceList(p.choices, p.variants)
+  const [chosen, setChosen] = useState<Selection>({})
+  const selection = defaultSelection(choices, p.variants, chosen)
+  const lacking = missingChoice(choices, selection)
+  const colorChoice = choices.find((c) => c.color)
+  const color = colorChoice ? (selection[colorChoice.name.toLowerCase()] ?? null) : null
   const [qty, setQty] = useState(1)
   const [shot, setShot] = useState(0)
   const [missing, setMissing] = useState(false)
   const [guide, setGuide] = useState(false)
   const [report, setReport] = useState(false)
-  const variant = pickVariant(p.variants, color, size)
+  const variant = lacking ? null : variantFor(p.variants, selection)
   const shown = variant ?? p
   const off = discountPercent(shown.price, shown.regular)
   const own = p.media.filter((m) => m.color && same(m.color, color))
@@ -78,7 +82,7 @@ function Product({ p }: { p: ProductData }) {
   const buy = (now: boolean) => {
     if (!variant) {
       setMissing(true)
-      document.getElementById('taille')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      document.getElementById('choix')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
     add.mutate(now)
@@ -98,9 +102,9 @@ function Product({ p }: { p: ProductData }) {
   const pay = ['Espèces', ...mobileMoney(menu).map((m) => m.label)].join(', ')
   const specs: [string, string][] = [
     ...(p.brand ? [['Marque', p.brand] as [string, string]] : []),
+    ...(p.features ?? []).filter((f) => f.name.toLowerCase() !== 'marque').map((f) => [f.name, f.value] as [string, string]),
     ...(p.variants[0]?.material ? [['Matière', p.variants[0].material] as [string, string]] : []),
-    ...(colors.length ? [['Couleurs', colors.map((c) => c.color).join(', ')] as [string, string]] : []),
-    ...(sizes.length ? [['Tailles', sizes.join(', ')] as [string, string]] : []),
+    ...choices.map((c) => [c.name, c.values.map((v) => v.value).join(', ')] as [string, string]),
     ['Vendu par', p.shop],
   ]
   const buttons = soldOut ? (
@@ -194,69 +198,69 @@ function Product({ p }: { p: ProductData }) {
               </>
             )}
           </div>
-          {colors.length > 0 && (
-            <div className="s-choice">
-              <span>
-                Couleur : <b>{color}</b>
-              </span>
-              <div>
-                {colors.map((c) => {
-                  const pic = p.media.find((m) => same(m.color, c.color))
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={same(c.color, color)}
-                      aria-label={c.color ?? ''}
-                      title={c.color ?? ''}
-                      className="s-colorbtn"
-                      onClick={() => {
-                        setColor(c.color)
-                        setShot(0)
-                      }}
-                    >
-                      {pic ? <Photo path={pic.path} /> : <i style={{ background: c.hex ?? '#E5E7EB' }} />}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-          {sizes.length > 0 && (
-            <div className="s-choice" id="taille">
-              <span className="s-choice__line">
-                <span>
-                  Taille : <b>{size ?? 'à choisir'}</b>
-                </span>
-                {p.size_guide && (
-                  <button type="button" className="s-textbtn" onClick={() => setGuide(true)}>
-                    Guide des tailles
-                  </button>
-                )}
-              </span>
-              <div>
-                {sizes.map((z) => {
-                  const ok = p.variants.some((v) => v.available && same(v.size, z) && (!color || same(v.color, color)))
-                  return (
-                    <button
-                      key={z}
-                      type="button"
-                      className="s-sizebtn"
-                      aria-pressed={same(z, size)}
-                      disabled={!ok}
-                      onClick={() => {
-                        setSize(z)
-                        setMissing(false)
-                      }}
-                    >
-                      {z}
-                    </button>
-                  )
-                })}
-              </div>
-              {missing && <Notice>Choisissez une taille.</Notice>}
-            </div>
-          )}
+          <div id="choix" className="s-choices">
+            {choices.map((c) => {
+              const k = c.name.toLowerCase()
+              const prices = c.values.map((v) => choicePrice(p.variants, c.name, v.value, selection))
+              const priced = c.price && new Set(prices.filter((x) => x != null)).size > 1
+              const pick = (value: string) => {
+                setChosen(pickChoice(choices, p.variants, selection, c, value))
+                setMissing(false)
+                if (c.color) setShot(0)
+              }
+              return (
+                <div key={c.name} className="s-choice">
+                  <span className="s-choice__line">
+                    <span>
+                      {c.name} : <b>{selection[k] ?? 'à choisir'}</b>
+                    </span>
+                    {p.size_guide && (k === 'taille' || k === 'pointure') && (
+                      <button type="button" className="s-textbtn" onClick={() => setGuide(true)}>
+                        Guide des tailles
+                      </button>
+                    )}
+                  </span>
+                  <div>
+                    {c.values.map((v, i) => {
+                      const ok = choiceAvailable(p.variants, c.name, v.value, {})
+                      const fits = choiceAvailable(p.variants, c.name, v.value, selection)
+                      if (c.color) {
+                        const pic = p.media.find((m) => same(m.color, v.value))
+                        return (
+                          <button
+                            key={v.value}
+                            type="button"
+                            aria-pressed={same(v.value, selection[k] ?? null)}
+                            aria-label={fits ? v.value : `${v.value}, indisponible`}
+                            title={v.value}
+                            className={fits ? 's-colorbtn' : 's-colorbtn is-off'}
+                            disabled={!ok}
+                            onClick={() => pick(v.value)}
+                          >
+                            {pic ? <Photo path={pic.path} /> : <i style={{ background: v.hex ?? '#E5E7EB' }} />}
+                          </button>
+                        )
+                      }
+                      return (
+                        <button
+                          key={v.value}
+                          type="button"
+                          className={priced ? 's-sizebtn s-pricebtn' : 's-sizebtn'}
+                          aria-pressed={same(v.value, selection[k] ?? null)}
+                          disabled={!ok || !fits}
+                          onClick={() => pick(v.value)}
+                        >
+                          {v.value}
+                          {priced && <small>{prices[i] == null ? 'Indisponible' : money(prices[i]!)}</small>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+            {missing && lacking && <Notice>Choisissez : {lacking.name.toLowerCase()}.</Notice>}
+          </div>
         </div>
 
         <aside className="s-buy">

@@ -1,0 +1,206 @@
+/* Choix du client et caractéristiques (B72) : partagé par « Ma boutique » et la console. */
+.ch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ch-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mm-color-ink-muted);
+  line-height: 1.4;
+}
+.ch-error {
+  margin: 0;
+  color: var(--mm-color-discount);
+  font-weight: 600;
+}
+.ch-draft {
+  margin: 0;
+  border: 1px solid var(--mm-color-border);
+  border-radius: 12px;
+  padding: 6px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ch-draft__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ch-draft__head b {
+  flex: 1;
+  font-size: 15px;
+}
+.ch-remove,
+.ch-btn--plain {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--mm-color-discount);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ch-btn--plain {
+  color: var(--mm-color-ink-muted);
+}
+.ch-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ch-val {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid #d1d5db;
+  background: #fff;
+  color: var(--mm-color-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  position: relative;
+}
+.ch-val.is-on {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary);
+  color: #fff;
+}
+.ch-val--add {
+  border-style: dashed;
+  border-color: #9ca3af;
+}
+.ch-val i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 24, 39, 0.2);
+}
+.ch-val:focus-within,
+.ch-val:focus-visible {
+  outline: 3px solid var(--mm-color-accent);
+  outline-offset: 2px;
+}
+.ch-hidden {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.ch-add {
+  min-height: 48px;
+  border: 1.5px dashed #9ca3af;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--mm-color-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ch-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ch-inline input:not([type]),
+.ch-combo input,
+.ch-field > input {
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--mm-color-border);
+  border-radius: 10px;
+  background: var(--mm-color-field-on-tile);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+}
+.ch-inline input:not([type]) {
+  flex: 1 1 180px;
+}
+.ch-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--mm-color-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ch-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.ch-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--mm-color-primary);
+}
+.ch-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.ch-palette button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--mm-color-border);
+  cursor: pointer;
+}
+.ch-palette button[aria-pressed='true'] {
+  outline: 3px solid var(--mm-color-primary);
+  outline-offset: 2px;
+}
+.ch-box {
+  border: 1px solid var(--mm-color-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ch-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ch-req {
+  color: var(--mm-color-discount);
+}
+.ch-opt {
+  font-weight: 400;
+  color: var(--mm-color-ink-muted);
+}
+.ch-combo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ch-combo > span {
+  flex: 1 1 140px;
+  font-weight: 600;
+}
+.ch-combo input {
+  width: 140px;
+  text-align: right;
+}
+.ch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

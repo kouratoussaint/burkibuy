@@ -37,6 +37,8 @@ class ShopVariant {
     this.position = 0,
     this.priceFcfa,
     this.promoPriceFcfa,
+    this.options = const [],
+    this.label,
   });
 
   factory ShopVariant.fromJson(Map<String, dynamic> j) => ShopVariant(
@@ -50,10 +52,16 @@ class ShopVariant {
     position: (j['position'] as num?)?.toInt() ?? 0,
     priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
     promoPriceFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
+    options: parseVariantOptions(j['options']),
+    label: j['label'] as String?,
   );
 
   final String id;
   final String sku;
+
+  /// Combinaison des choix (B72) : « Stockage : 512 Go », « RAM : 12 Go »… et son libellé « 512 Go · 12 Go ».
+  final List<VariantOption> options;
+  final String? label;
   final String? size;
   final String? colorName;
   final String? colorHex;
@@ -76,7 +84,23 @@ class ShopVariant {
     'position': position,
     'price_fcfa': priceFcfa,
     'promo_price_fcfa': promoPriceFcfa,
+    'options': variantOptionsJson(options),
+    'label': label,
   };
+
+  /// Valeur de la combinaison pour un choix ; articles d'avant B72 : taille et couleur.
+  String? optionOf(String choice) {
+    final k = choice.toLowerCase();
+    for (final o in options) {
+      if (o.name.toLowerCase() == k) return o.value;
+    }
+    if (options.isNotEmpty) return null;
+    return switch (k) {
+      'taille' => size,
+      'couleur' => colorName,
+      _ => null,
+    };
+  }
 }
 
 /// Prix affiché d'une variante : normal, actuel (promotion comprise), promotion en cours.
@@ -207,6 +231,8 @@ class ShopProduct {
     this.promoEndsAt,
     this.publishedAt,
     this.seller,
+    this.choices = const [],
+    this.features = const [],
   });
 
   factory ShopProduct.fromJson(Map<String, dynamic> j) {
@@ -240,6 +266,11 @@ class ShopProduct {
       promoEndsAt: j['promo_ends_at'] == null ? null : DateTime.parse(j['promo_ends_at'] as String),
       publishedAt: j['published_at'] == null ? null : DateTime.parse(j['published_at'] as String),
       seller: j['shops'] is Map<String, dynamic> ? ShopSeller.fromJson(j['shops'] as Map<String, dynamic>) : null,
+      choices: [for (final c in (j['choices'] as List? ?? const [])) ProductChoice.fromJson(c as Map<String, dynamic>)],
+      features: [
+        for (final f in (j['features'] as List? ?? const []))
+          if (f is Map<String, dynamic>) ProductFeature.fromJson(f),
+      ],
     );
   }
 
@@ -267,6 +298,87 @@ class ShopProduct {
 
   /// Boutique qui vend l'article.
   final ShopSeller? seller;
+
+  /// Choix du client et caractéristiques (B72).
+  final List<ProductChoice> choices;
+  final List<ProductFeature> features;
+
+  /// Choix proposés : ceux de l'article ; à défaut, déduits des combinaisons (articles d'avant, catalogue en cache).
+  List<ProductChoice> get choiceList {
+    if (choices.isNotEmpty) return choices;
+    final order = <String>[];
+    final byName = <String, ({String name, bool color, List<ChoiceValue> values})>{};
+    void add(String name, String value, String? hex, bool color) {
+      final k = name.toLowerCase();
+      final c = byName.putIfAbsent(k, () {
+        order.add(k);
+        return (name: name, color: color, values: <ChoiceValue>[]);
+      });
+      if (!c.values.any((v) => v.value.toLowerCase() == value.toLowerCase())) {
+        c.values.add(ChoiceValue(value, hex: hex));
+      }
+    }
+
+    for (final v in variants) {
+      if (v.options.isNotEmpty) {
+        for (final o in v.options) {
+          add(o.name, o.value, o.hex, o.color);
+        }
+      } else {
+        if (v.size != null && v.size!.isNotEmpty) add('Taille', v.size!, null, false);
+        if (v.colorName != null && v.colorName!.isNotEmpty) add('Couleur', v.colorName!, v.colorHex, true);
+      }
+    }
+    return [
+      for (final k in order) ProductChoice(name: byName[k]!.name, color: byName[k]!.color, values: byName[k]!.values),
+    ];
+  }
+
+  bool _matches(ShopVariant v, Map<String, String> selection, {String? except}) {
+    for (final e in selection.entries) {
+      if (e.key == except) continue;
+      if ((v.optionOf(e.key) ?? '').toLowerCase() != e.value.toLowerCase()) return false;
+    }
+    return true;
+  }
+
+  /// Combinaison correspondant aux valeurs choisies (clé : nom du choix en minuscules).
+  ShopVariant? variantForChoices(Map<String, String> selection) {
+    for (final v in variants) {
+      if (_matches(v, selection)) return v;
+    }
+    return null;
+  }
+
+  /// La valeur [value] du choix [choice] est proposable avec les autres valeurs déjà choisies.
+  bool choiceAvailable(String choice, String value, Map<String, String> selection) {
+    final k = choice.toLowerCase();
+    return variants.any(
+      (v) =>
+          v.available &&
+          (v.optionOf(k) ?? '').toLowerCase() == value.toLowerCase() &&
+          _matches(v, selection, except: k),
+    );
+  }
+
+  /// Prix le plus bas d'une valeur, avec les autres valeurs déjà choisies (null : aucun).
+  ShopPrice? choicePrice(String choice, String value, Map<String, String> selection, DateTime at) {
+    final k = choice.toLowerCase();
+    ShopPrice? best;
+    for (final v in variants) {
+      if (!v.available || (v.optionOf(k) ?? '').toLowerCase() != value.toLowerCase()) continue;
+      if (!_matches(v, selection, except: k)) continue;
+      final p = priceOf(v, at);
+      if (p != null && (best == null || p.current < best.current)) best = p;
+    }
+    return best;
+  }
+
+  /// Valeurs choisies d'une combinaison (pour reprendre une ligne du panier).
+  Map<String, String> selectionOf(ShopVariant v) => {
+    for (final c in choiceList)
+      if (v.optionOf(c.name) != null) c.key: v.optionOf(c.name)!,
+  };
 
   /// Une variante disponible est en promotion à l'instant [at].
   bool onPromo(DateTime at) => variants.any((v) => v.available && (priceOf(v, at)?.onPromo ?? false));
@@ -331,7 +443,8 @@ class ShopProduct {
     final seen = <String>{};
     return [
       for (final v in variants)
-        if (v.size != null && v.size!.isNotEmpty && seen.add(v.size!.toLowerCase())) v.size!,
+        for (final s in [v.optionOf('taille') ?? v.optionOf('pointure')])
+          if (s != null && s.isNotEmpty && seen.add(s.toLowerCase())) s,
     ];
   }
 
@@ -391,6 +504,8 @@ class ShopProduct {
     'promo_ends_at': promoEndsAt?.toIso8601String(),
     'published_at': publishedAt?.toIso8601String(),
     'shops': seller?.toJson(),
+    'choices': [for (final c in choices) c.toJson()],
+    'features': [for (final f in features) f.toJson()],
   };
 }
 

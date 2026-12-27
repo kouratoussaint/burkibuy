@@ -1,5 +1,4 @@
 import { RichTextEditor } from '../../ui/RichText'
-import { usePublicSettings } from '../../lib/publicSettings'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -23,25 +22,28 @@ import {
   listVariants,
   parseFcfa,
   publicUrl,
+  getTypeTemplate,
   setMediaColor,
-  setProductOptions,
+  setProductChoices,
+  setProductFeatures,
   updateMedia,
   updateProduct,
   uploadMedia,
-  type ColorInput,
   type Media,
   type Product,
   type ProductOptions,
 } from './api'
-import { MEDIA_KIND_LABELS, normalizeHex, prepareImage, slugify, STATUS_LABELS, type MediaKind } from './helpers'
+import { MEDIA_KIND_LABELS, prepareImage, slugify, STATUS_LABELS, type MediaKind } from './helpers'
+import { applyTemplate, choicesError, choicesForSave, EMPTY_TEMPLATE, extraFeatures, featuresForSave, stateFromOptions } from './choices'
+import { ChoicesEditor, FeaturesEditor } from './ChoicesEditor'
 import { CategoryOptions } from './CategoryOptions'
 import { HistoryDialog, StockDialog } from './StocksTab'
 import { ProductCostCard, ProductReceiptsCard } from '../purchases/ProductCostCard'
 
 /**
- * Fiche article (maquette SG-W-Article, D73) : un article a un stock global, des couleurs, des tailles et, si besoin,
- * un prix par taille ; une photo peut être rattachée à une couleur. Le serveur tient les combinaisons couleur × taille
- * (panier, commandes, reçus) ; l'équipe ne les voit plus une à une.
+ * Fiche article (maquette SG-W-Article, D73 ; choix et caractéristiques B72) : un article a un stock global, les choix
+ * du client proposés par son type de produit (Stockage, RAM, Couleur, Taille, Poids…), un prix par combinaison si
+ * besoin et ses caractéristiques ; une photo peut être rattachée à une couleur. Le serveur tient les combinaisons.
  */
 export function ProductEditorPage() {
   const { id } = useParams()
@@ -65,24 +67,12 @@ export function ProductEditorPage() {
   )
 }
 
-interface ColorRow {
-  key: number
-  name: string
-  hex: string
-  /** Nom enregistré (null = couleur nouvelle) : sert à suivre un renommage. */
-  saved: string | null
-  photos: number
-}
-
 const STOCK_TONE: Record<string, Tone> = { ok: 'ok', reorder: 'warn', out: 'bad', shortage: 'bad' }
 const STOCK_LABEL: Record<string, string> = { ok: 'OK', reorder: 'Stock bas', out: 'Épuisé', shortage: 'À commander' }
 const stockAlert = (s: ProductOptions['stock']) =>
   s.available < 0 ? 'shortage' : s.available === 0 ? 'out' : s.available <= s.reorder_threshold ? 'reorder' : 'ok'
 
-let colorKey = 0
-
 function Editor({ product, options }: { product: Product | null; options: ProductOptions | null }) {
-  const shopSettings = usePublicSettings()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { permissions } = useSession()
@@ -101,20 +91,22 @@ function Editor({ product, options }: { product: Product | null; options: Produc
   const [promo, setPromo] = useState(product?.promo_price_fcfa?.toString() ?? '')
   const [promoStart, setPromoStart] = useState(instantToDay(product?.promo_starts_at ?? null, false))
   const [promoEnd, setPromoEnd] = useState(instantToDay(product?.promo_ends_at ?? null, true))
-  const [colors, setColors] = useState<ColorRow[]>(() =>
-    (options?.colors ?? []).map((c) => ({
-      key: ++colorKey,
-      name: c.name,
-      hex: c.hex ?? '#111827',
-      saved: c.name,
-      photos: c.photos ?? 0,
-    })),
-  )
-  const [sizes, setSizes] = useState<string[]>(options?.sizes ?? [])
-  const [customSize, setCustomSize] = useState('')
-  const [sizePrices, setSizePrices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(options?.size_prices ?? {}).map(([k, v]) => [k, String(v)])),
-  )
+  // Choix du client, prix par combinaison et caractéristiques selon le type de produit (B72).
+  const [choices, setChoices] = useState(() => stateFromOptions(options))
+  const templateQuery = useQuery({
+    queryKey: ['catalog', 'template', categoryId],
+    queryFn: () => getTypeTemplate(categoryId),
+    enabled: Boolean(categoryId),
+    staleTime: 300_000,
+  })
+  const template = categoryId ? (templateQuery.data ?? EMPTY_TEMPLATE) : EMPTY_TEMPLATE
+  const appliedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (categoryId && !templateQuery.data) return
+    if (appliedFor.current === categoryId) return
+    appliedFor.current = categoryId
+    setChoices((s) => applyTemplate(s, categoryId ? templateQuery.data! : EMPTY_TEMPLATE, !product))
+  }, [categoryId, templateQuery.data, product])
   const [startStock, setStartStock] = useState('')
   const [startThreshold, setStartThreshold] = useState('')
   const [stockAction, setStockAction] = useState<'receive' | 'count' | 'threshold' | 'history' | null>(null)
@@ -129,20 +121,7 @@ function Editor({ product, options }: { product: Product | null; options: Produc
     : promoValue !== null && priceValue !== null && !Number.isNaN(priceValue) && promoValue >= priceValue
       ? 'Inférieur au prix de vente.'
       : null
-  const named = colors.filter((c) => c.name.trim())
-  const dupColor = new Set(named.map((c) => c.name.trim().toLowerCase())).size !== named.length
-  const sizePriceErrors = sizes.filter((s) => sizePrices[s]?.trim() && Number.isNaN(parseFcfa(sizePrices[s]!)))
-  // Tailles et teintes proposées : Paramètres › Catalogue et clients (lot F2).
-  const allSizes = [...shopSettings.sizes, ...sizes.filter((s) => !shopSettings.sizes.includes(s))]
-  const formError = priceError
-    ? 'Prix : ' + priceError
-    : promoError
-      ? 'Promotion : ' + promoError
-      : dupColor
-        ? 'Deux couleurs portent le même nom.'
-        : sizePriceErrors.length
-          ? `Prix de la taille ${sizePriceErrors[0]} : montant en FCFA.`
-          : null
+  const formError = priceError ? 'Prix : ' + priceError : promoError ? 'Promotion : ' + promoError : choicesError(choices, template)
 
   const fields = () => ({
     name: name.trim(),
@@ -157,28 +136,20 @@ function Editor({ product, options }: { product: Product | null; options: Produc
     promo_starts_at: dayToInstant(promoStart, false),
     promo_ends_at: dayToInstant(promoEnd, true),
   })
-  const colorInputs = (): ColorInput[] =>
-    named.map((c) => ({ name: c.name.trim(), hex: normalizeHex(c.hex), from: c.saved }))
-  const pricesInput = () =>
-    Object.fromEntries(
-      sizes.flatMap((s) => {
-        const v = sizePrices[s]?.trim() ? parseFcfa(sizePrices[s]!) : null
-        return v === null || Number.isNaN(v) ? [] : [[s, v]]
-      }),
-    ) as Record<string, number>
 
   const save = useMutation({
     mutationFn: async () => {
+      const chosen = choicesForSave(choices)
+      const features = featuresForSave(choices, template)
       if (product) {
         await updateProduct(product.id, fields())
-        await setProductOptions(product.id, colorInputs(), sizes, pricesInput())
+        await setProductChoices(product.id, chosen.choices, chosen.prices)
+        await setProductFeatures(product.id, features)
         return product.id
       }
       return createProductFull(
         { ...fields(), status: 'draft' },
-        colorInputs(),
-        sizes,
-        pricesInput(),
+        { ...chosen, features },
         canStock ? Number(startStock || 0) : 0,
         canStock ? Number(startThreshold || 0) : 0,
       )
@@ -202,13 +173,6 @@ function Editor({ product, options }: { product: Product | null; options: Produc
 
   const error = save.error ?? publish.error
   const stock = options?.stock
-  const addSize = () => {
-    const s = customSize.trim().toUpperCase()
-    if (s && s.length <= 20 && !sizes.includes(s)) setSizes([...sizes, s])
-    setCustomSize('')
-  }
-  const toggleSize = (s: string) =>
-    setSizes(sizes.includes(s) ? sizes.filter((x) => x !== s) : allSizes.filter((x) => x === s || sizes.includes(x)))
 
   return (
     <form
@@ -289,7 +253,7 @@ function Editor({ product, options }: { product: Product | null; options: Produc
                 />
               </label>
               <label className="mm-field">
-                <span>Catégorie</span>
+                <span>Type de produit</span>
                 <select className="mm-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                   <option value="">Sans catégorie</option>
                   <CategoryOptions list={categories.data} />
@@ -378,30 +342,6 @@ function Editor({ product, options }: { product: Product | null; options: Produc
             <p className="v3-hint">
               Sans prix, l’article n’est pas en vente. Dates vides : promotion immédiate et sans fin.
             </p>
-            <div className="sg-sizeprices">
-              <div className="sg-sizeprices__head">
-                <b>Prix par taille</b>
-                <span className="v3-hint">Laissez vide pour garder le prix de l’article</span>
-              </div>
-              {sizes.length === 0 && <p className="v3-hint">Cochez des tailles pour leur donner un prix propre.</p>}
-              {sizes.map((s) => (
-                <label key={s} className="sg-sizeprice">
-                  <b>{s}</b>
-                  <input
-                    className="mm-input"
-                    inputMode="numeric"
-                    aria-label={`Prix de la taille ${s}`}
-                    placeholder={
-                      priceValue && !Number.isNaN(priceValue)
-                        ? `${priceValue.toLocaleString('fr-FR')} F (prix de l’article)`
-                        : 'Prix de l’article'
-                    }
-                    value={sizePrices[s] ?? ''}
-                    onChange={(e) => setSizePrices({ ...sizePrices, [s]: e.target.value })}
-                  />
-                </label>
-              ))}
-            </div>
           </Card>
           {product && <ProductCostCard productId={product.id} />}
         </div>
@@ -490,102 +430,26 @@ function Editor({ product, options }: { product: Product | null; options: Produc
               <p className="v3-hint">Le stock se saisit dans Stock (permission « Stock »). L’article démarre à 0.</p>
             )}
             <p className="v3-hint sg-note">
-              Un seul stock pour l’article : chaque commande retire sa quantité, quelle que soit la couleur ou la taille
-              choisie par le client.
+              Un seul stock pour l’article : chaque commande retire sa quantité, quel que soit le choix du client.
             </p>
           </Card>
           {product && <ProductReceiptsCard productId={product.id} />}
 
           <Card>
-            <CardTitle icon="spark" right={<span className="v3-hint">{named.length}</span>}>
-              Couleurs disponibles
-            </CardTitle>
-            <datalist id="mm-palette">
-              {shopSettings.palette.map((h) => (
-                <option key={h} value={h.toLowerCase()} />
-              ))}
-            </datalist>
-            {colors.length === 0 && <p className="v3-hint">Aucune couleur : article d’une seule couleur.</p>}
-            {colors.map((c, i) => (
-              <div key={c.key} className="sg-color">
-                <input
-                  type="color"
-                  list="mm-palette"
-                  aria-label={`Teinte de la couleur ${c.name || i + 1}`}
-                  value={normalizeHex(c.hex) ?? '#111827'}
-                  onChange={(e) => setColors(colors.map((x) => (x.key === c.key ? { ...x, hex: e.target.value } : x)))}
-                />
-                <input
-                  className="mm-input"
-                  maxLength={40}
-                  placeholder="Nom (ex. Noir)"
-                  aria-label={`Nom de la couleur ${i + 1}`}
-                  value={c.name}
-                  onChange={(e) => setColors(colors.map((x) => (x.key === c.key ? { ...x, name: e.target.value } : x)))}
-                />
-                <span className="v3-hint sg-color__photos">
-                  {c.photos ? `${c.photos} photo${c.photos > 1 ? 's' : ''}` : ''}
-                </span>
-                <button
-                  type="button"
-                  className="v3-iconbtn"
-                  aria-label={`Retirer la couleur ${c.name || i + 1}`}
-                  onClick={() => setColors(colors.filter((x) => x.key !== c.key))}
-                >
-                  <Icon name="trash" size={18} />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="v3-btn v3-btn--sm"
-              onClick={() =>
-                setColors([...colors, { key: ++colorKey, name: '', hex: '#FFFFFF', saved: null, photos: 0 }])
-              }
-            >
-              <Icon name="plus" size={14} />
-              Ajouter une couleur
-            </button>
+            <CardTitle icon="list">Choix du client</CardTitle>
+            <ChoicesEditor
+              state={choices}
+              onChange={setChoices}
+              template={template}
+              basePrice={priceValue === null || Number.isNaN(priceValue) ? null : priceValue}
+            />
           </Card>
-
-          <Card>
-            <CardTitle icon="shirt" right={<span className="v3-hint">{sizes.length}</span>}>
-              Tailles disponibles
-            </CardTitle>
-            <div className="sg-sizes" role="group" aria-label="Tailles">
-              {allSizes.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`sg-size${sizes.includes(s) ? ' is-on' : ''}`}
-                  aria-pressed={sizes.includes(s)}
-                  onClick={() => toggleSize(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            <div className="sg-inline">
-              <input
-                className="mm-input"
-                placeholder="Autre taille (ex. 38)"
-                aria-label="Autre taille"
-                maxLength={20}
-                value={customSize}
-                onChange={(e) => setCustomSize(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    addSize()
-                  }
-                }}
-              />
-              <button type="button" className="v3-btn v3-btn--sm" onClick={addSize}>
-                Ajouter
-              </button>
-            </div>
-            <p className="v3-hint">Aucune taille cochée : article sans taille (sac, accessoire…).</p>
-          </Card>
+          {(template.features.length > 0 || extraFeatures(choices, template).length > 0) && (
+            <Card>
+              <CardTitle icon="edit">Caractéristiques</CardTitle>
+              <FeaturesEditor state={choices} onChange={setChoices} template={template} />
+            </Card>
+          )}
         </div>
       </div>
 

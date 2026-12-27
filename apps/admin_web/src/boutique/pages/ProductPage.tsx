@@ -2,14 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useParams } from 'react-router'
 import { closeNames, slugify } from '../../features/catalog/helpers'
-import { AUTO_SIZES, dayToInstant, instantToDay, parseFcfa } from '../../features/catalog/api'
+import { dayToInstant, instantToDay, parseFcfa } from '../../features/catalog/api'
+import { applyTemplate, choicesError, choicesForSave, EMPTY_TEMPLATE, extraFeatures, featuresForSave, stateFromOptions } from '../../features/catalog/choices'
+import { ChoicesEditor, FeaturesEditor } from '../../features/catalog/ChoicesEditor'
 import { imageUrl, rpc, SiteError } from '../../site/api'
 import { childrenOf, rootCategories, useSite } from '../../site/context'
 import { discountPercent, money } from '../../site/format'
 import { Failed, Loading, Notice } from '../../site/parts'
 import { SiteIcon } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
-import { addPhoto, type BrandChoice, deletePhotos, getBrands, getMyProduct, KEY, type ProductDetail, setProductStatus, setStock, useMarketInfo } from '../api'
+import { addPhoto, type BrandChoice, deletePhotos, getBrands, getMyProduct, getTypeTemplate, KEY, type ProductDetail, setProductStatus, setStock, useMarketInfo } from '../api'
 import { useShop } from '../BoutiqueLayout'
 import { currentPrice, earnings, moved, rate } from '../logic'
 import { Box, Confirm, Field, Head, Line, PickImage, Two } from '../parts'
@@ -30,11 +32,6 @@ interface PhotoItem {
   url: string
   id?: string
   file?: File
-}
-interface Color {
-  name: string
-  hex: string | null
-  from?: string
 }
 const digits = (s: string, max: number) => (/^\d+$/.test(s.trim()) && Number(s) <= max ? Number(s) : null)
 
@@ -61,9 +58,18 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
   const [stock, setStockText] = useState(p ? String(Math.max(p.stock.available, 0)) : '')
   const [threshold, setThreshold] = useState(p ? String(p.stock.reorder_threshold) : '')
   const [photos, setPhotos] = useState<PhotoItem[]>(() => p?.photos.map((x) => ({ key: x.id, id: x.id, url: imageUrl(x.path) })) ?? [])
-  const [colors, setColors] = useState<Color[]>(() => p?.colors.map((c) => ({ name: c.name, hex: c.hex, from: c.name })) ?? [])
-  const [sizes, setSizes] = useState<string[]>(p?.sizes ?? [])
-  const [sizePrices, setSizePrices] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(p?.size_prices ?? {}).map(([k, v]) => [k, String(v)])))
+  // Choix du client, prix par combinaison et caractéristiques selon le type de produit (B72).
+  const [choices, setChoices] = useState(() => stateFromOptions(p))
+  const typeId = type || root || ''
+  const templateQuery = useQuery({ queryKey: [KEY, 'template', typeId], queryFn: () => getTypeTemplate(typeId), enabled: Boolean(typeId), staleTime: 300_000 })
+  const template = typeId ? (templateQuery.data ?? EMPTY_TEMPLATE) : EMPTY_TEMPLATE
+  const appliedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (typeId && !templateQuery.data) return
+    if (appliedFor.current === typeId) return
+    appliedFor.current = typeId
+    setChoices((s) => applyTemplate(s, typeId ? templateQuery.data! : EMPTY_TEMPLATE, !p))
+  }, [typeId, templateQuery.data, p])
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
@@ -103,15 +109,12 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
     if (!name.trim()) return 'Donnez un nom à votre article.'
     if (Number.isNaN(priceN)) return 'Prix de vente : des chiffres seulement.'
     if (Number.isNaN(promoN)) return 'Prix promo : des chiffres seulement.'
-    if (publish && priceN == null && !Object.values(sizePrices).some((v) => parseFcfa(v))) return 'Indiquez un prix pour mettre l’article en vente.'
+    if (publish && priceN == null && !Object.values(choices.prices).some((v) => parseFcfa(v))) return 'Indiquez un prix pour mettre l’article en vente.'
     if (promoN != null && (priceN == null || promoN >= priceN)) return 'Le prix promo doit être plus bas que le prix de vente.'
     if (start && end && end < start) return 'La promotion finit avant de commencer.'
     if (stock.trim() && digits(stock, 100_000) == null) return 'Quantité disponible : un nombre entre 0 et 100 000.'
     if (threshold.trim() && digits(threshold, 100_000) == null) return 'Alerte de stock : un nombre entre 0 et 100 000.'
-    if (colors.some((c) => !c.name.trim())) return 'Donnez un nom à chaque couleur.'
-    if (new Set(colors.map((c) => c.name.trim().toLowerCase())).size !== colors.length) return 'Deux couleurs portent le même nom.'
-    if (sizes.some((s) => sizePrices[s]?.trim() && !parseFcfa(sizePrices[s]))) return 'Prix par taille : des chiffres seulement.'
-    return null
+    return choicesError(choices, template)
   }
 
   const save = useMutation({
@@ -131,19 +134,21 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
         promo_starts_at: promoN == null ? null : dayToInstant(start, false),
         promo_ends_at: promoN == null ? null : dayToInstant(end, true),
       }
-      const options = {
-        p_colors: colors.map((c) => ({ name: c.name.trim(), hex: c.hex, ...(c.from ? { from: c.from } : {}) })),
-        p_sizes: sizes,
-        p_size_prices: Object.fromEntries(sizes.flatMap((s) => (parseFcfa(sizePrices[s] ?? '') ? [[s, parseFcfa(sizePrices[s]!)]] : []))),
-      }
+      const chosen = choicesForSave(choices)
+      const features = featuresForSave(choices, template)
       let id = p?.id
       if (!p) {
-        const r = await rpc<{ id: string }>('create_product_full', { p_product: { ...fields, shop_id: shop.id }, ...options, p_stock: digits(stock, 100_000) ?? 0, p_threshold: digits(threshold, 100_000) ?? 0 })
+        const r = await rpc<{ id: string }>('create_product_full', {
+          p_product: { ...fields, shop_id: shop.id, choices: chosen.choices, prices: chosen.prices, features },
+          p_stock: digits(stock, 100_000) ?? 0,
+          p_threshold: digits(threshold, 100_000) ?? 0,
+        })
         id = r.id
       } else {
         // Une fiche en vente garde son état jusqu'au bout : on ne publie ou retire qu'à la fin.
         await rpc('save_shop_product', { p_product_id: p.id, p_changes: fields })
-        await rpc('set_product_options', { p_product_id: p.id, ...options })
+        await rpc('set_product_choices', { p_product_id: p.id, p_choices: chosen.choices, p_prices: chosen.prices })
+        await rpc('set_product_features', { p_product_id: p.id, p_features: features })
         const n = digits(stock, 100_000)
         if (n != null && n !== p.stock.available) await setStock(p.id, n)
         const t = digits(threshold, 100_000) ?? 0
@@ -267,7 +272,7 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
                   )}
                 </Field>
                 {types.length > 0 && (
-                  <Field label="Type">
+                  <Field label="Type de produit">
                     {(id) => (
                       <select id={id} value={type} onChange={(e) => edit(setPicked)({ root, type: e.target.value })}>
                         <option value="">Choisir</option>
@@ -286,7 +291,14 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
                 </Field>
               </div>
             </Box>
-            <Options colors={colors} setColors={edit(setColors)} sizes={sizes} setSizes={edit(setSizes)} prices={sizePrices} setPrices={edit(setSizePrices)} />
+            <Box title="Choix du client">
+              <ChoicesEditor state={choices} onChange={edit(setChoices)} template={template} basePrice={Number.isNaN(priceN) ? null : priceN} />
+            </Box>
+            {(template.features.length > 0 || extraFeatures(choices, template).length > 0) && (
+              <Box title="Caractéristiques">
+                <FeaturesEditor state={choices} onChange={edit(setChoices)} template={template} />
+              </Box>
+            )}
             <Box title="Stock">
               <div className="b-fields">
                 <Field label="Quantité disponible">{(id) => <input id={id} inputMode="numeric" value={stock} placeholder="0" onChange={(e) => edit(setStockText)(e.target.value)} />}</Field>
@@ -472,140 +484,6 @@ function Photos({ photos, max, onAdd, onChange }: { photos: PhotoItem[]; max: nu
       <small>
         {max > 0 ? `${max} photos au plus. ` : ''}La première est la principale. Glissez-les, ou touchez la flèche, pour changer l’ordre.
       </small>
-    </Box>
-  )
-}
-
-const PALETTE: [string, string][] = [
-  ['Noir', '#111827'],
-  ['Blanc', '#FFFFFF'],
-  ['Gris', '#9CA3AF'],
-  ['Rouge', '#B91C1C'],
-  ['Bleu', '#2F53C3'],
-  ['Vert', '#306E35'],
-  ['Jaune', '#EDC307'],
-  ['Orange', '#EA7317'],
-  ['Marron', '#7C4A21'],
-  ['Beige', '#E7D8B9'],
-  ['Rose', '#F08AB4'],
-  ['Violet', '#6D28D9'],
-]
-function Options({ colors, setColors, sizes, setSizes, prices, setPrices }: { colors: Color[]; setColors: (c: Color[]) => void; sizes: string[]; setSizes: (s: string[]) => void; prices: Record<string, string>; setPrices: (p: Record<string, string>) => void }) {
-  const { notify } = useSite()
-  const [adding, setAdding] = useState<'color' | 'size' | null>(null)
-  const [text, setText] = useState('')
-  const [hex, setHex] = useState('#306E35')
-  const has = (n: string) => colors.some((c) => c.name.toLowerCase() === n.toLowerCase())
-  const addColor = (name: string, h: string) => {
-    const n = name.trim()
-    if (!n) return
-    if (has(n)) return notify('Cette couleur est déjà dans la liste.')
-    if (colors.length >= 20) return notify('20 couleurs au plus.')
-    setColors([...colors, { name: n, hex: h.toUpperCase() }])
-    setText('')
-    setAdding(null)
-  }
-  const addSize = () => {
-    const s = text.trim().toUpperCase()
-    if (!s) return
-    if (!sizes.includes(s)) {
-      if (sizes.length >= 30) return notify('30 tailles au plus.')
-      setSizes([...sizes, s])
-    }
-    setText('')
-  }
-  const listed = [...AUTO_SIZES.slice(0, 5), ...sizes.filter((s) => !(AUTO_SIZES.slice(0, 5) as readonly string[]).includes(s))]
-  const order = (l: string[]) => [...listed.filter((s) => l.includes(s))]
-  return (
-    <Box title="Couleurs et tailles">
-      <span className="b-label">Couleurs</span>
-      <div className="b-chips">
-        {colors.map((c, i) => (
-          <span key={c.from ?? c.name} className="b-chip">
-            <i style={{ background: c.hex ?? 'transparent' }} />
-            {c.name}
-            <button type="button" aria-label={`Retirer ${c.name}`} onClick={() => setColors(colors.filter((_, k) => k !== i))}>
-              <SiteIcon name="x" size={15} />
-            </button>
-          </span>
-        ))}
-        <button type="button" className="b-chip b-chip--add" aria-expanded={adding === 'color'} onClick={() => setAdding(adding === 'color' ? null : 'color')}>
-          <SiteIcon name="plus" size={17} />
-          Couleur
-        </button>
-      </div>
-      {adding === 'color' && (
-        <div className="b-adder">
-          <div className="b-chips">
-            {PALETTE.filter(([n]) => !has(n)).map(([n, h]) => (
-              <button key={n} type="button" className="b-chip" onClick={() => addColor(n, h)}>
-                <i style={{ background: h }} />
-                {n}
-              </button>
-            ))}
-          </div>
-          <form
-            className="b-inline"
-            onSubmit={(e) => {
-              e.preventDefault()
-              addColor(text, hex)
-            }}
-          >
-            <input type="color" aria-label="Teinte" value={hex} onChange={(e) => setHex(e.target.value)} />
-            <input className="s-input" aria-label="Nom de la couleur" placeholder="Autre couleur, ex. Turquoise" maxLength={40} value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="submit" className="s-btn s-btn--soft">
-              Ajouter
-            </button>
-          </form>
-        </div>
-      )}
-      <span className="b-label">Tailles</span>
-      <div className="b-chips">
-        {listed.map((s) => (
-          <label key={s} className={sizes.includes(s) ? 'b-size is-on' : 'b-size'}>
-            <input type="checkbox" className="s-hidden" checked={sizes.includes(s)} onChange={(e) => setSizes(order(e.target.checked ? [...sizes, s] : sizes.filter((x) => x !== s)))} />
-            {s}
-          </label>
-        ))}
-        {adding === 'size' ? (
-          <form
-            className="b-inline"
-            onSubmit={(e) => {
-              e.preventDefault()
-              addSize()
-            }}
-          >
-            <input className="s-input" autoFocus aria-label="Autre taille" placeholder="Ex. 38" maxLength={20} value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="submit" className="s-btn s-btn--soft">
-              Ajouter
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="b-chip b-chip--add"
-            onClick={() => {
-              setText('')
-              setAdding('size')
-            }}
-          >
-            <SiteIcon name="plus" size={17} />
-            Autre
-          </button>
-        )}
-      </div>
-      {sizes.length > 0 && (
-        <details className="b-details" open={Object.keys(prices).some((s) => sizes.includes(s) && prices[s]) || undefined}>
-          <summary>Prix par taille (facultatif)</summary>
-          <div className="b-fields b-fields--small">
-            {sizes.map((s) => (
-              <Field key={s} label={`Taille ${s}`} suffix="F">
-                {(id) => <input id={id} inputMode="numeric" placeholder="Prix de l’article" value={prices[s] ?? ''} onChange={(e) => setPrices({ ...prices, [s]: e.target.value })} />}
-              </Field>
-            ))}
-          </div>
-        </details>
-      )}
     </Box>
   )
 }
