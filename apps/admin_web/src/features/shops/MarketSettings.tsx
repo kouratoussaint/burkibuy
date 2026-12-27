@@ -79,7 +79,7 @@ export function MarketSettingsTab() {
           </SettingRow>
           <SettingRow
             label="Commission générale"
-            hint={canRate ? 'Un taux propre se règle dans Vendeurs' : 'Demande le droit « Régler la commission »'}
+            hint={canRate ? 'Un taux propre se règle dans Boutiques' : 'Demande le droit « Régler la commission »'}
           >
             <span className="set-num" style={{ width: 120 }}>
               <input
@@ -170,7 +170,7 @@ export function MarketSettingsTab() {
               ))}
           </select>
           <p className="mm-muted">
-            Pour un seul vendeur, réglez-le dans Vendeurs. Les frais par ville et les délais annoncés se règlent dans
+            Pour un seul vendeur, réglez-le dans Boutiques. Les frais par ville et les délais annoncés se règlent dans
             « Commandes et livraison » ; les frais sont comptés une fois par vendeur.
           </p>
           <SettingRow label="Frais de livraison pour celui qui livre" hint="Sans commission dessus">

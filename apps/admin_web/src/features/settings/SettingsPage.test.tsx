@@ -180,7 +180,7 @@ describe('Paramètres (lot 8.1)', () => {
     expect(ussdPreview('*144*2*1*{numero}*{montant}#', '+226 67 40 20 44', 12500)).toBe('*144*2*1*67402044*12500#')
   })
 
-  it('Lot F2 : délai de retour, messages rapides, taille ajoutée, identité', async () => {
+  it('Lot F2 : délai de retour, messages rapides, tailles gardées, identité', async () => {
     permissions.add('settings.manage')
     renderPage()
     fireEvent.change(await screen.findByLabelText(/Délai de retour/), { target: { value: '10' } })
@@ -191,8 +191,7 @@ describe('Paramètres (lot 8.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Ajouter' }))
     fireEvent.click(screen.getByRole('button', { name: 'Monter le message 2' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Catalogue et clients' }))
-    fireEvent.change(screen.getByLabelText('Nouvelle taille'), { target: { value: 'xl' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+    expect(screen.queryByText('Tailles proposées')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Identité' }))
     fireEvent.change(screen.getByLabelText('RCCM'), { target: { value: 'BF-OUA-2026-B-1' } })
     expect(screen.getByTestId('receipt-preview')).toHaveTextContent('RCCM BF-OUA-2026-B-1')
@@ -201,7 +200,7 @@ describe('Paramètres (lot 8.1)', () => {
     expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({
       returnDays: '10',
       quickMessages: ['Prêt demain.', 'Votre commande vous attend à la boutique.'],
-      sizes: ['S', 'M', 'L', 'XL'],
+      sizes: ['S', 'M', 'L'],
       identity: { rccm: 'BF-OUA-2026-B-1' },
     })
   })

@@ -235,18 +235,14 @@ class AccountTab extends ConsumerWidget {
                 Row(
                   spacing: 8,
                   children: [
+                    // Une seule entrée par page (correction du 27/12/2026) : points, favoris et adresses ici ;
+                    // commandes et retours dans « Mes commandes » ; le reste dans Réglages.
                     if (points)
                       _Counter(
                         key: const ValueKey('counter-points'),
                         value: _n(loyalty.balance),
                         label: 'Points · ${_n(loyalty.balance * loyalty.config.pointValue)} F',
                         onTap: () => context.push(MyPointsPage.route),
-                      )
-                    else
-                      _Counter(
-                        value: addresses == null ? '–' : '$addresses',
-                        label: 'Adresses',
-                        onTap: () => context.push(Routes.addresses),
                       ),
                     _Counter(
                       key: const ValueKey('counter-favorites'),
@@ -255,10 +251,10 @@ class AccountTab extends ConsumerWidget {
                       onTap: () => context.push(FavoritesPage.route),
                     ),
                     _Counter(
-                      key: const ValueKey('counter-orders'),
-                      value: '${orders.length}',
-                      label: 'Commandes',
-                      onTap: () => openStage('all'),
+                      key: const ValueKey('counter-addresses'),
+                      value: addresses == null ? '–' : '$addresses',
+                      label: 'Adresses',
+                      onTap: () => context.push(Routes.addresses),
                     ),
                   ],
                 ),
@@ -283,6 +279,15 @@ class AccountTab extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right, color: Colors.white),
                   onTap: () => context.push(Routes.admin),
                 ),
+              ),
+            ),
+          if (profile != null && !profile.isComplete)
+            _Card(
+              child: _Row(
+                Icons.badge_outlined,
+                'Mes informations',
+                warn: 'À compléter',
+                onTap: () => context.push(Routes.completeProfile),
               ),
             ),
           TeamInvitationCard(onAccepted: () => ref.invalidate(myPermissionsProvider)),
@@ -334,55 +339,11 @@ class AccountTab extends ConsumerWidget {
               ],
             ),
           ),
-          _Group(
-            title: 'Mes achats',
-            rows: [
-              _Row(
-                Icons.favorite_border,
-                'Favoris et alertes de prix',
-                value: '$favorites',
-                onTap: () => context.push(FavoritesPage.route),
-              ),
-              if (points)
-                _Row(
-                  Icons.stars_outlined,
-                  'Mes points',
-                  value: _n(loyalty.balance),
-                  onTap: () => context.push(MyPointsPage.route),
-                ),
-              _Row(
-                Icons.assignment_return_outlined,
-                'Retours et échanges',
-                value: openReturns == 0 ? null : '$openReturns en cours',
-                onTap: () => context.push(MyReturnsPage.route),
-              ),
-              if (personalizationEnabled(ref))
-                _Row(Icons.brush_outlined, 'Mes créations', onTap: () => context.push(MyCreationsPage.route)),
-            ],
-          ),
-          _Group(
-            title: 'Mon profil',
-            rows: [
-              _Row(
-                Icons.badge_outlined,
-                'Mes informations',
-                warn: profile != null && !profile.isComplete ? 'À compléter' : null,
-                onTap: () => context.push(Routes.completeProfile),
-              ),
-              _Row(
-                Icons.location_on_outlined,
-                'Mes adresses',
-                value: addresses == null ? null : '$addresses',
-                onTap: () => context.push(Routes.addresses),
-              ),
-              _Row(
-                Icons.notifications_none_rounded,
-                'Notifications',
-                value: 'Push, e-mail',
-                onTap: () => context.push(NotificationPreferencesPage.route),
-              ),
-            ],
-          ),
+          if (personalizationEnabled(ref))
+            _Group(
+              title: 'Mes achats',
+              rows: [_Row(Icons.brush_outlined, 'Mes créations', onTap: () => context.push(MyCreationsPage.route))],
+            ),
           _Group(
             title: 'Aide',
             rows: [
@@ -394,11 +355,6 @@ class AccountTab extends ConsumerWidget {
                   value: 'WhatsApp',
                   onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
                 ),
-              _Row(
-                Icons.policy_outlined,
-                'Conditions et confidentialité',
-                onTap: () => context.push(LegalIndexPage.route),
-              ),
             ],
           ),
           _Card(
@@ -413,14 +369,6 @@ class AccountTab extends ConsumerWidget {
           const SizedBox(height: 14),
           const Center(
             child: Text(appVersionLabel, style: TextStyle(fontSize: 12, color: MmColors.inkMuted)),
-          ),
-          Center(
-            child: TextButton(
-              key: const ValueKey('delete-account'),
-              style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
-              onPressed: () => context.push(DeleteAccountPage.route),
-              child: const Text('Supprimer mon compte', style: TextStyle(decoration: TextDecoration.underline)),
-            ),
           ),
           const SizedBox(height: 18),
         ],
@@ -620,17 +568,17 @@ class AccountSettingsPage extends ConsumerWidget {
             rows: [
               _Row(Icons.badge_outlined, 'Mes informations', onTap: () => context.push(Routes.completeProfile)),
               _Row(Icons.lock_outline, 'Mot de passe', onTap: () => context.push(Routes.resetPassword)),
-            ],
-          ),
-          _Group(
-            title: 'Préférences',
-            rows: [
               _Row(
                 Icons.notifications_none_rounded,
                 'Notifications',
                 value: 'Push, e-mail',
                 onTap: () => context.push(NotificationPreferencesPage.route),
               ),
+            ],
+          ),
+          _Group(
+            title: 'Ce téléphone',
+            rows: [
               _Row(
                 Icons.auto_awesome_outlined,
                 'Animations et sons',
@@ -647,26 +595,17 @@ class AccountSettingsPage extends ConsumerWidget {
                 'Conditions et confidentialité',
                 onTap: () => context.push(LegalIndexPage.route),
               ),
-              _Row(Icons.help_outline, 'Centre d’aide', onTap: () => context.push(HelpCenterPage.route)),
               // Crédits des modèles 3D : seulement avec la personnalisation (D20).
               if (personalizationEnabled(ref))
                 _Row(Icons.info_outline, 'Crédits', onTap: () => context.push(CreditsPage.route)),
             ],
           ),
           _Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.logout, color: Color(0xFFB91C1C)),
-                  title: const Text('Se déconnecter', style: TextStyle(color: Color(0xFFB91C1C))),
-                  onTap: () => signOutAndGoHome(context, ref),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Color(0xFFB91C1C)),
-                  title: const Text('Supprimer mon compte', style: TextStyle(color: Color(0xFFB91C1C))),
-                  onTap: () => context.push(DeleteAccountPage.route),
-                ),
-              ],
+            child: ListTile(
+              key: const ValueKey('delete-account'),
+              leading: const Icon(Icons.delete_outline, color: Color(0xFFB91C1C)),
+              title: const Text('Supprimer mon compte', style: TextStyle(color: Color(0xFFB91C1C))),
+              onTap: () => context.push(DeleteAccountPage.route),
             ),
           ),
           const Padding(

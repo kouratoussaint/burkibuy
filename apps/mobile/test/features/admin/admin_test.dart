@@ -35,7 +35,7 @@ void main() {
       expect(visibleAdminModules(all).map((m) => m.label), [
         'Tableau de bord',
         'Commandes',
-        'Vendeurs',
+        'Boutiques',
         'Signalements',
         'Demandes de badge',
         'Versements',
@@ -73,7 +73,7 @@ void main() {
       expect(adminModules.where((m) => m.available).map((m) => m.label), [
         'Tableau de bord',
         'Commandes',
-        'Vendeurs',
+        'Boutiques',
         'Signalements',
         'Demandes de badge',
         'Versements',

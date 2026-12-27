@@ -22,10 +22,8 @@ import '../data/settings_repository.dart';
 
 import 'package:go_router/go_router.dart';
 
-import '../../catalog/presentation/admin/admin_size_guides_page.dart';
 import '../../catalog/presentation/shop/home_v2_widgets.dart' show GuaranteesStrip;
 import '../../payments/admin_mobile_money_settings_page.dart';
-import '../../returns/admin_faq_page.dart' show AdminFaqPage;
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(supabaseClientProvider)),
@@ -39,8 +37,8 @@ enum SettingsSection {
   orders('Commandes et livraison', 'Délais, retours, frais, retrait, annulation', Icons.inventory_2_outlined),
   shop('Boutique en ligne', 'Remise, ventes, partage, quantité', Icons.storefront_outlined),
   payments('Paiements', 'Orange Money, Moov Money, captures', Icons.payments_outlined),
-  texts('Textes et messages', 'Messages rapides, FAQ, garanties, fiche', Icons.chat_bubble_outline),
-  catalog('Catalogue et clients', 'Tailles, teintes, fidélité, rapport', Icons.straighten),
+  texts('Textes et messages', 'Messages rapides, garanties, fiche', Icons.chat_bubble_outline),
+  catalog('Catalogue et clients', 'Teintes, clients, rapport', Icons.straighten),
   identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined),
   loyalty('Fidélité', 'Points gagnés, réductions, expiration, simulateur', Icons.stars_outlined),
   emails('E-mails à l’administrateur', 'Adresses, actions reçues par e-mail', Icons.alternate_email),
@@ -103,7 +101,7 @@ class AdminSettingsPage extends ConsumerWidget {
                       entry(
                         Icons.storefront_outlined,
                         'Place de marché',
-                        'Vendeurs, articles, signalements, commission',
+                        'Boutiques, articles, signalements, commission',
                         key: const ValueKey('settings-market'),
                         () => context.push(AdminMarketSettingsPage.route),
                       ),
@@ -121,13 +119,6 @@ class AdminSettingsPage extends ConsumerWidget {
                         key: const ValueKey('settings-seller-money'),
                         () => context.push(AdminSellerMoneyPage.route),
                       ),
-                      if (perms.contains('catalog.manage'))
-                        entry(
-                          Icons.table_chart_outlined,
-                          'Guides des tailles',
-                          'Tableaux de mesures par article ou catégorie',
-                          () => context.push(AdminSizeGuidesPage.route),
-                        ),
                     ],
                   ),
                 ),
@@ -236,7 +227,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       (title: TextEditingController(text: r.title), subtitle: TextEditingController(text: r.subtitle)),
   ];
   late final List<String> _sizes = [...widget.initial.sizes];
-  final _newSize = TextEditingController();
   late final List<String> _palette = [...widget.initial.palette];
   late final _loyal = TextEditingController(text: '${widget.initial.loyalMin}');
   late final _relaunch = TextEditingController(text: '${widget.initial.relaunchDays}');
@@ -270,7 +260,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       _defaultLead,
       _returnDays,
       _returnCond,
-      _newSize,
       _loyal,
       _relaunch,
       _weekly,
@@ -431,19 +420,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     onChanged: onChanged,
   );
 
-  Widget _link(IconData icon, String title, String subtitle, VoidCallback onTap) => MmTile(
-    children: [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(icon, color: MmColors.ink),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
-        onTap: onTap,
-      ),
-    ],
-  );
-
   Future<void> _addLead() async {
     final result = await showModalBottomSheet<(String, int)>(
       context: context,
@@ -550,10 +526,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       ],
     ),
     const SizedBox(height: MmSpace.s3),
-    _link(Icons.help_outline, 'Questions fréquentes (FAQ)', 'Questions et réponses du centre d’aide', () {
-      context.push(AdminFaqPage.route);
-    }),
-    const SizedBox(height: MmSpace.s3),
     MmTile(
       title: 'Garanties de l’accueil',
       icon: Icons.verified_user_outlined,
@@ -602,53 +574,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   ];
 
   List<Widget> _catalog(TextTheme text, TextStyle? muted) {
-    void addSize() {
-      final v = _newSize.text.trim().toUpperCase();
-      if (v.isNotEmpty && v.length <= 20 && !_sizes.contains(v)) setState(() => _sizes.add(v));
-      _newSize.clear();
-    }
-
     Color hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
     return [
-      MmTile(
-        title: 'Tailles proposées',
-        icon: Icons.straighten,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final z in _sizes)
-                InputChip(
-                  key: ValueKey('size-$z'),
-                  label: Text(z, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  onDeleted: () => setState(() => _sizes.remove(z)),
-                  deleteButtonTooltipMessage: 'Retirer la taille $z',
-                ),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('new-size'),
-                  controller: _newSize,
-                  maxLength: 20,
-                  decoration: const InputDecoration(
-                    hintText: 'Nouvelle taille (ex. 38)',
-                    counterText: '',
-                    isDense: true,
-                  ),
-                  onSubmitted: (_) => addSize(),
-                ),
-              ),
-              TextButton(onPressed: addSize, child: const Text('Ajouter')),
-            ],
-          ),
-          Text('Les articles gardent leurs tailles déjà enregistrées.', style: muted),
-        ],
-      ),
-      const SizedBox(height: MmSpace.s3),
       MmTile(
         title: 'Teintes proposées',
         icon: Icons.palette_outlined,

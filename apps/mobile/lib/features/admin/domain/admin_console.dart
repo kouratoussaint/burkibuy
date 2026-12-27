@@ -55,20 +55,11 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
 /// Tuile « Stock » du menu Plus : ouvre la section Stocks du catalogue.
 const consoleStockRoute = '/admin/catalogue?section=stock';
 
-/// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026).
+/// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026). Une seule entrée par écran
+/// (correction du 27/12/2026) : les réglages (place de marché, argent et livraison des vendeurs, paiement mobile)
+/// sont dans Paramètres, comme sur la console Web.
 const consoleMenuGroups = <(String, List<String>)>[
-  (
-    'Place de marché',
-    [
-      '/admin/vendeurs',
-      '/admin/versements',
-      '/admin/signalements',
-      '/admin/badges',
-      '/admin/livraison-vendeurs',
-      '/admin/argent-vendeurs',
-      '/admin/place-de-marche',
-    ],
-  ),
+  ('Place de marché', ['/admin/vendeurs', '/admin/versements', '/admin/signalements', '/admin/badges']),
   (
     'Ventes',
     [
@@ -96,14 +87,7 @@ const consoleMenuGroups = <(String, List<String>)>[
   ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/promotions', '/admin/faq', '/admin/notifications']),
   (
     'Administration',
-    [
-      '/admin/utilisateurs',
-      '/admin/paiement-mobile',
-      '/admin/parametres',
-      '/admin/textes-juridiques',
-      '/admin/journal',
-      '/admin/donnees-test',
-    ],
+    ['/admin/utilisateurs', '/admin/parametres', '/admin/textes-juridiques', '/admin/journal', '/admin/donnees-test'],
   ),
 ];
 
@@ -139,7 +123,7 @@ const consoleTileLabels = <String, String>{
 
 /// Description courte de chaque entrée du menu « Plus ».
 const consoleMenuHints = <String, String>{
-  '/admin/vendeurs': 'Boutiques, commission, suspension',
+  '/admin/vendeurs': 'Commission, suspension, articles',
   '/admin/signalements': 'Articles et boutiques signalés',
   '/admin/badges': 'Documents à contrôler',
   '/admin/versements': 'Argent à envoyer aux vendeurs',

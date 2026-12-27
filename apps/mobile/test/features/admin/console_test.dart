@@ -65,7 +65,13 @@ void main() {
         'Tableau de bord',
       ]);
       final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage'});
-      expect(all.map((g) => g.$1), ['Place de marché', 'Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
+      expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
+      // Une seule entrée par écran : les réglages de la place de marché et le paiement mobile sont dans Paramètres.
+      expect(
+        all.expand((g) => g.$2).map((m) => m.route),
+        isNot(anyOf(contains('/admin/place-de-marche'), contains('/admin/paiement-mobile'))),
+      );
+      expect(consoleMenuFor({'shops.read'}).single.$2.map((m) => m.label), ['Boutiques', 'Signalements']);
       expect(all.expand((g) => g.$2).map((m) => m.label), isNot(contains('Personnalisation')));
       expect(consoleMenuFor({'zones.manage'}, personalization: true).single.$2.single.label, 'Personnalisation');
       // Tuile « Stock » : ouvre la section Stocks du catalogue pour qui lit le stock.

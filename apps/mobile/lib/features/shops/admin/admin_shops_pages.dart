@@ -99,11 +99,11 @@ class _AdminShopsPageState extends ConsumerState<AdminShopsPage> {
   Widget build(BuildContext context) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     return MarketGate(
-      title: 'Vendeurs',
-      right: 'Voir les vendeurs et les signalements',
+      title: 'Boutiques',
+      right: 'Voir les boutiques et les signalements',
       allowed: perms.contains('shops.read'),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Vendeurs')),
+        appBar: AppBar(title: const Text('Boutiques')),
         body: RefreshIndicator(
           color: MmColors.primary,
           onRefresh: _load,

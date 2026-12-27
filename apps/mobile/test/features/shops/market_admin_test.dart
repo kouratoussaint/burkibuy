@@ -177,11 +177,7 @@ void main() {
     expect(routes({'orders.read'}), isEmpty);
     expect(routes({'shops.read'}), ['/admin/vendeurs', '/admin/signalements']);
     expect(routes({'shops.verify'}), ['/admin/badges']);
-    expect(routes({'settings.manage'}), [
-      '/admin/livraison-vendeurs',
-      '/admin/argent-vendeurs',
-      '/admin/place-de-marche',
-    ]);
+    expect(routes({'settings.manage'}), isEmpty, reason: 'réglages de la place de marché : dans Paramètres');
     expect(routes({'shops.payouts'}), ['/admin/versements']);
   });
 
