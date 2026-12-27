@@ -54,7 +54,10 @@ class AccountTab extends ConsumerWidget {
     final orders = ref.watch(myOrdersProvider).value ?? const <OrderSummary>[];
     final favorites = ref.watch(favoritesProvider).value?.length ?? 0;
     final loyalty = ref.watch(myLoyaltyProvider).value;
-    final addresses = ref.watch(addressesProvider).value?.length;
+    final addressList = ref.watch(addressesProvider).value;
+    final addresses = addressList?.length;
+    // Ville de l'adresse par défaut (maquette KM-Compte : « Ouagadougou · … »).
+    final city = (addressList?.where((a) => a.isDefault).firstOrNull ?? addressList?.firstOrNull)?.city;
     final returns = ref.watch(myReturnsProvider).value ?? const <ReturnInfo>[];
     final openReturns = returns.where((r) => !r.stage.finished).length;
     final loyalMin = ref.watch(consoleSettingsProvider).value?.loyalMin ?? 2;
@@ -95,86 +98,44 @@ class AccountTab extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // En-tête vert : identité, statut, réglages, compteurs.
+          // En-tête vert du concept A (maquette KM-Compte) : identité, modifier, panier, compteurs.
           Container(
             color: MmColors.primary,
-            padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(context).top + 12, 14, 18),
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 12, 16),
             child: Column(
               children: [
                 Row(
                   children: [
-                    // Photo de profil (correction du 19/12/2026) : un toucher l'affiche en grand ; le crayon ouvre
-                    // la modification. Sans photo, les initiales, et un toucher ouvre la modification.
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Semantics(
-                          button: true,
-                          label: avatarUrl == null ? 'Ajouter une photo de profil' : 'Agrandir la photo de profil',
-                          child: InkWell(
-                            key: const ValueKey('account-avatar'),
-                            customBorder: const CircleBorder(),
-                            onTap: () => avatarUrl == null
-                                ? context.push(Routes.completeProfile)
-                                : showMmImageViewer(context, url: avatarUrl, title: 'Photo de profil'),
-                            child: Container(
-                              width: 60,
-                              height: 60,
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.antiAlias,
-                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                              child: avatarUrl == null
-                                  ? Text(
-                                      initials,
-                                      style: const TextStyle(
-                                        fontFamily: MmFonts.heading,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    )
-                                  : Image.network(
-                                      avatarUrl,
-                                      key: const ValueKey('account-avatar-image'),
-                                      width: 60,
-                                      height: 60,
-                                      fit: BoxFit.cover,
-                                      cacheWidth: 180,
-                                      errorBuilder: (_, _, _) => Text(
-                                        initials,
-                                        style: const TextStyle(
-                                          fontFamily: MmFonts.heading,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: -4,
-                          bottom: -4,
-                          child: Semantics(
-                            button: true,
-                            label: 'Modifier mon profil et ma photo',
-                            child: InkWell(
-                              key: const ValueKey('account-avatar-edit'),
-                              customBorder: const CircleBorder(),
-                              onTap: () => context.push(Routes.completeProfile),
-                              child: Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  color: MmColors.ink,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
+                    // Photo de profil (correction du 19/12/2026) : un toucher l'affiche en grand ; sans photo, les
+                    // initiales sur rond jaune, et un toucher ouvre la modification.
+                    Semantics(
+                      button: true,
+                      label: avatarUrl == null ? 'Ajouter une photo de profil' : 'Agrandir la photo de profil',
+                      child: InkWell(
+                        key: const ValueKey('account-avatar'),
+                        customBorder: const CircleBorder(),
+                        onTap: () => avatarUrl == null
+                            ? context.push(Routes.completeProfile)
+                            : showMmImageViewer(context, url: avatarUrl, title: 'Photo de profil'),
+                        child: Container(
+                          width: 60,
+                          height: 60,
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: const BoxDecoration(color: MmColors.brandYellow, shape: BoxShape.circle),
+                          child: avatarUrl == null
+                              ? Text(initials, style: _initialsStyle)
+                              : Image.network(
+                                  avatarUrl,
+                                  key: const ValueKey('account-avatar-image'),
+                                  width: 60,
+                                  height: 60,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 180,
+                                  errorBuilder: (_, _, _) => Text(initials, style: _initialsStyle),
                                 ),
-                                child: const Icon(Icons.edit, size: 12, color: Colors.white),
-                              ),
-                            ),
-                          ),
                         ),
-                      ],
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -193,8 +154,8 @@ class AccountTab extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            profile?.whatsapp == null ? email : _phone(profile!.whatsapp!),
-                            maxLines: 1,
+                            [?city, profile?.whatsapp == null ? email : _phone(profile!.whatsapp!)].join(' · '),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
                           ),
@@ -222,7 +183,15 @@ class AccountTab extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    CartButton(background: Colors.white.withValues(alpha: .16)),
+                    IconButton(
+                      key: const ValueKey('account-avatar-edit'),
+                      tooltip: 'Modifier mon profil',
+                      style: _headerButton,
+                      icon: const Icon(Icons.edit_outlined, color: MmColors.onPrimary),
+                      onPressed: () => context.push(Routes.completeProfile),
+                    ),
+                    const SizedBox(width: 6),
+                    CartButton(background: Colors.white.withValues(alpha: .14)),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -230,7 +199,7 @@ class AccountTab extends ConsumerWidget {
                   spacing: 8,
                   children: [
                     // Une seule entrée par page (correction du 27/12/2026) : points, favoris et adresses ici ;
-                    // commandes et retours dans « Mes commandes » ; le reste dans Réglages.
+                    // commandes et retours dans « Mes commandes ».
                     if (points)
                       _Counter(
                         key: const ValueKey('counter-points'),
@@ -257,7 +226,7 @@ class AccountTab extends ConsumerWidget {
           ),
           if (isStaff)
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
               child: Material(
                 color: MmColors.ink,
                 borderRadius: BorderRadius.circular(14),
@@ -280,7 +249,7 @@ class AccountTab extends ConsumerWidget {
           const SellCard(offer: false),
           // Mes commandes par étape.
           _Card(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+            padding: const EdgeInsets.fromLTRB(10, 4, 6, 14),
             child: Column(
               children: [
                 Row(
@@ -291,14 +260,14 @@ class AccountTab extends ConsumerWidget {
                         child: Text(
                           'Mes commandes',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                          style: TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 16),
                         ),
                       ),
                     ),
                     TextButton(
                       onPressed: () => openStage('all'),
-                      style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
-                      child: const Text('Tout voir ›', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                      style: TextButton.styleFrom(foregroundColor: MmColors.primary),
+                      child: const Text('Tout voir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -415,6 +384,187 @@ class AccountTab extends ConsumerWidget {
   }
 }
 
+const _initialsStyle = TextStyle(
+  fontFamily: MmFonts.heading,
+  fontSize: 21,
+  fontWeight: FontWeight.w700,
+  color: MmColors.ink,
+);
+
+/// Boutons carrés translucides de l'en-tête vert (modifier, panier).
+final _headerButton = IconButton.styleFrom(
+  backgroundColor: Colors.white.withValues(alpha: .14),
+  fixedSize: const Size(44, 44),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+);
+
+/// Compte d'un invité, concept A (correction du 27/12/2026) : en-tête vert sous l'heure du téléphone avec panier,
+/// « Créer un compte » en jaune, « Se connecter » ; mêmes groupes que le compte ; fonctions réservées verrouillées.
+class GuestAccountTab extends ConsumerWidget {
+  const GuestAccountTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fx = ref.watch(feedbackPrefsProvider);
+    final fxLabel = [if (fx.animations) 'Animations', if (fx.sounds) 'sons'].join(', ');
+    return ColoredBox(
+      color: MmColors.surfaceMuted,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Container(
+            color: MmColors.primary,
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 12, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: const BoxDecoration(color: MmColors.brandYellow, shape: BoxShape.circle),
+                      child: const Icon(Icons.person_outline, size: 30, color: MmColors.ink),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bienvenue',
+                            style: TextStyle(
+                              fontFamily: MmFonts.heading,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: MmColors.onPrimary,
+                            ),
+                          ),
+                          Text('Vous commandez sans compte', style: TextStyle(fontSize: 13, color: MmColors.onPrimary)),
+                        ],
+                      ),
+                    ),
+                    CartButton(background: Colors.white.withValues(alpha: .14)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          key: const ValueKey('guest-create-account'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: MmColors.brandYellow,
+                            foregroundColor: MmColors.ink,
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () => context.push(Routes.signUp),
+                          icon: const Icon(Icons.person_add_alt, size: 18),
+                          label: const FittedBox(
+                            child: Text('Créer un compte', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: FilledButton.icon(
+                          key: const ValueKey('guest-sign-in'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(alpha: .14),
+                            foregroundColor: MmColors.onPrimary,
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () => context.push(Routes.signIn),
+                          icon: const Icon(Icons.login, size: 18),
+                          label: const FittedBox(
+                            child: Text('Se connecter', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _Group(
+            title: 'Mes commandes',
+            rows: [_Row(Icons.search, 'Retrouver ma commande', onTap: () => context.push(Routes.findOrder))],
+          ),
+          _Group(
+            title: 'Ce téléphone',
+            rows: [
+              // Notifications : seulement une fois la session invitée ouverte (premier panier).
+              if (ref.watch(currentUserIdProvider) != null)
+                _Row(
+                  Icons.notifications_none_rounded,
+                  'Notifications',
+                  onTap: () => context.push(NotificationPreferencesPage.route),
+                ),
+              _Row(
+                Icons.auto_awesome_outlined,
+                'Animations et sons',
+                value: fxLabel.isEmpty ? 'Coupés' : fxLabel[0].toUpperCase() + fxLabel.substring(1),
+                onTap: () => context.push(FeedbackSettingsPage.route),
+              ),
+            ],
+          ),
+          _Group(
+            title: 'Aide',
+            rows: [
+              _Row(Icons.help_outline, 'Centre d’aide et FAQ', onTap: () => context.push(HelpCenterPage.route)),
+              if (ref.watch(supportWhatsappProvider).value case final wa?)
+                _Row(
+                  Icons.chat_outlined,
+                  'Écrire à BurkiBuy',
+                  value: 'WhatsApp',
+                  onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
+                ),
+              _Row(
+                Icons.policy_outlined,
+                'Conditions et confidentialité',
+                onTap: () => context.push(LegalIndexPage.route),
+              ),
+            ],
+          ),
+          _Group(
+            title: 'Avec un compte',
+            rows: [
+              for (final (icon, label) in const [
+                (Icons.favorite_border, 'Favoris et alertes'),
+                (Icons.star_outline_rounded, 'Mes avis'),
+                (Icons.assignment_return_outlined, 'Retours et échanges'),
+              ])
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  leading: _RowIcon(icon, color: MmColors.inkMuted, tint: MmColors.surfaceMuted),
+                  title: Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
+                  trailing: const Icon(Icons.lock_outline, size: 20, color: MmColors.inkMuted),
+                  onTap: () => context.push(Routes.signUp),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Center(
+            child: Text(
+              '$appVersionLabel · $developedBy',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
+      ),
+    );
+  }
+}
+
 /// « +22670000001 » → « +226 70 00 00 01 ».
 String _phone(String p) {
   final m = RegExp(r'^\+226(\d{2})(\d{2})(\d{2})(\d{2})$').firstMatch(p);
@@ -439,10 +589,13 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
     child: Material(
       color: MmColors.tile,
-      borderRadius: BorderRadius.circular(14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: MmColors.border),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     ),
@@ -459,17 +612,33 @@ class _Counter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Material(
-      color: Colors.white.withValues(alpha: .88),
+      color: Colors.white.withValues(alpha: .12),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.all(10),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
             children: [
-              Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+              Text(
+                // Poppins n'a pas l'espace fine : espace insécable ordinaire entre les milliers.
+                value.replaceAll('\u202f', '\u00a0'),
+                style: const TextStyle(
+                  fontFamily: MmFonts.heading,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  color: MmColors.highlight,
+                ),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: MmColors.onPrimary),
+              ),
             ],
           ),
         ),
@@ -500,7 +669,7 @@ class _Stage extends StatelessWidget {
               label: Text('$count'),
               backgroundColor: MmColors.brandYellow,
               textColor: MmColors.ink,
-              child: Icon(icon, size: 26, color: MmColors.ink),
+              child: Icon(icon, size: 26, color: MmColors.primary),
             ),
             const SizedBox(height: 6),
             Text(

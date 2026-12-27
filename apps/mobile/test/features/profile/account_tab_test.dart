@@ -98,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zongo Awa'), findsOneWidget);
     expect(find.text('Client fidèle'), findsOneWidget, reason: '4 commandes ≥ 2');
-    expect(find.text('1\u202f250'), findsWidgets);
+    expect(find.text('1\u00a0250'), findsWidgets);
     expect(find.text('Points · 12\u202f500 F'), findsOneWidget);
     expect(find.text('Espace équipe'), findsOneWidget);
     expect(find.text('Écrire à BurkiBuy'), findsOneWidget);
@@ -127,6 +127,43 @@ void main() {
     await tester.tap(find.text('Animations et sons'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('fx-sounds')), findsOneWidget);
+  });
+
+  testWidgets('Compte invité (concept A) : en-tête vert sous l’heure, panier, groupes, fonctions verrouillées', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 40);
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: GuestAccountTab()),
+        ),
+        GoRoute(path: '/inscription', builder: (_, _) => const Text('Écran inscription')),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserIdProvider.overrideWithValue(null),
+          supportWhatsappProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Bienvenue')).dy, greaterThan(40), reason: 'pas sous la barre d’état');
+    expect(find.byKey(const ValueKey('cart-button')), findsOneWidget);
+    for (final t in ['Retrouver ma commande', 'Centre d’aide et FAQ', 'Conditions et confidentialité', 'Mes avis']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text('Notifications'), findsNothing, reason: 'pas encore de session invitée');
+    await tester.tap(find.byKey(const ValueKey('guest-create-account')));
+    await tester.pumpAndSettle();
+    expect(find.text('Écran inscription'), findsOneWidget);
   });
 
   test('étapes : à payer, à noter', () {
