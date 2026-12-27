@@ -95,13 +95,14 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B71 | E-mail d'invitation de l'équipe | Inviter ou renvoyer envoie un e-mail à la personne : objet « BurkiBuy vous invite dans son équipe », texte du réglage « Message à la personne invitée », sans bouton (l'application n'est pas encore sur le Play Store). Envoyé avec les e-mails de commande, dans le quota du jour. Annuler retire l'e-mail pas encore parti. État de l'e-mail visible dans la liste et sur l'invitation | Oui : Place de marché, Équipe, « Envoyer l'invitation par e-mail » |
 | B72 | Choix et caractéristiques selon le type de produit | Plus de tailles et couleurs imposées. Chaque type de produit a un modèle : choix du client (Stockage, RAM, Couleur, Taille, Pointure, Poids, Contenance, Puissance…) et caractéristiques (État, Garantie, Écran, Origine…), en liste ou texte libre, éventuellement obligatoires. Choix sans limite (300 combinaisons au plus), valeurs libres du vendeur, prix par combinaison des choix qui changent le prix (ex. S22 Ultra 512 Go + 12 Go à 340 000 F, 512 Go + 8 Go à 300 000 F), combinaison « Indisponible ». Stock global conservé (D73). Modèles de départ pour les 73 types (validés le 27/12/2026) : Stockage + RAM + Couleur pour smartphones, tablettes et ordinateurs, État obligatoire en électronique. Articles d'avant : tailles et couleurs reprises en choix « Taille » et « Couleur » | Oui : Catalogue, Catégories, « Choix et caractéristiques » de chaque catégorie ou type |
 | B73 | Bouton des e-mails aux clients | Mène au téléchargement de l'APK Android (BurkiBuy n'est pas encore sur le Play Store), texte « Télécharger l’application ». Lien vide : celui de l'application (Partage). E-mails aux clients toujours coupés pour l'instant, reçu PDF joint (réponses du 27/12/2026 à 06:05) | Oui : E-mails aux clients, « Texte du bouton » et « Lien du bouton » |
+| B74 | Tâches gardées par Toussaint | Faits à la main par Toussaint, sans lot de développement : activation des e-mails de suivi aux clients (console, E-mails aux clients), IFU et RCCM (Paramètres › Identité), informations des articles repris (photos, tailles, prix de l'atiéké en 2 et 5 kg). Connexion par numéro de téléphone : pas pour le moment (réponses du 27/12/2026 à 06:42 et 06:44) | Oui : console |
 
 ### Points ouverts
 
 | # | Question | Bloque |
 | --- | --- | --- |
 | O2 | Encaissement pour le compte de tiers : confirmation d'un juriste ou de la BCEAO (instruction n° 001-01-2024 sur les services de paiement) | Premier paiement mobile réel |
-| O9 | RCCM et IFU de BURKIBUY, à ajouter aux textes juridiques et dans Paramètres › Identité quand ils sont fournis | Ouverture au public |
+| O9 | RCCM et IFU de BURKIBUY : saisis à la main par Toussaint dans Paramètres › Identité (B74) ; les textes juridiques ne les reprennent pas d'eux-mêmes | Ouverture au public |
 | O11 | Relecture du reste des CGU, encore écrites pour une boutique unique (livraison, retours, paiement) | Ouverture au public |
 
 O1 est réglé par B15, O3 par B18, O4 par B19, O5 par B6, O6 par B17, O7 par B22 et B23, O8 par B24, O10 par B30, O12 par B39, O13 par B40, O14 par B43, O15 par B45 et O16 par B46.
