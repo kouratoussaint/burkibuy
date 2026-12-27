@@ -19,7 +19,22 @@ import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import '../../home/presentation/home_shell_page.dart';
 
-/// « Mes commandes » (onglet Commandes) : liste et statut ; une commande ouvre son suivi.
+/// « Mes commandes », ouverte depuis le Compte (la barre du bas n'a plus d'onglet Commandes depuis le design mixte du
+/// 27/12/2026). L'étape demandée vient de [orderStageRequestProvider].
+class MyOrdersPage extends StatelessWidget {
+  const MyOrdersPage({super.key});
+
+  static const route = '/mes-commandes';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: MmColors.surfaceMuted,
+    appBar: AppBar(title: const Text('Mes commandes')),
+    body: ListView(padding: const EdgeInsets.all(MmSizes.pageGutter), children: const [MyOrdersSection()]),
+  );
+}
+
+/// « Mes commandes » : liste et statut ; une commande ouvre son suivi.
 /// Étapes des commandes (compte v2, lot 10.7).
 const orderStages = <(String, String, Set<String>?)>[
   ('all', 'Toutes', null),

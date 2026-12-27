@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,18 +32,60 @@ final cartProvider = FutureProvider.autoDispose<Cart>((ref) {
   return ref.watch(cartRepositoryProvider).get();
 });
 
-/// Écran Panier (lot 6.3), ouvert après un ajout.
+/// Écran Panier (maquette KM-Panier, 27/12/2026) : ouvert par l'icône du haut de chaque écran ou après un ajout.
 class CartPage extends ConsumerWidget {
   const CartPage({super.key});
 
   static const route = '/panier';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    backgroundColor: MmColors.surfaceMuted,
-    appBar: AppBar(title: const Text('Panier')),
-    body: CartView(onBrowse: () => openProducts(context, ref)),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(cartProvider).value?.items.length ?? 0;
+    return Scaffold(
+      backgroundColor: MmColors.surfaceMuted,
+      appBar: AppBar(
+        title: Text(n == 0 ? 'Panier' : 'Panier ($n)'),
+        backgroundColor: MmColors.primary,
+        foregroundColor: MmColors.onPrimary,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+      ),
+      body: CartView(onBrowse: () => openProducts(context, ref)),
+    );
+  }
+}
+
+/// Icône du panier en haut à droite des écrans principaux, avec le nombre d'articles (design mixte du 27/12/2026).
+class CartButton extends ConsumerWidget {
+  const CartButton({super.key, this.color = MmColors.onPrimary, this.background});
+
+  final Color color;
+
+  /// Fond de l'icône (pastille claire sur un en-tête blanc).
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(cartProvider).value?.items.length ?? 0;
+    return IconButton(
+      key: const ValueKey('cart-button'),
+      tooltip: n == 0 ? 'Panier' : 'Panier, $n article${n > 1 ? 's' : ''}',
+      style: background == null
+          ? null
+          : IconButton.styleFrom(
+              backgroundColor: background,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+      onPressed: () => context.push(CartPage.route),
+      icon: Badge(
+        isLabelVisible: n > 0,
+        label: Text(n > 99 ? '99+' : '$n', style: const TextStyle(fontWeight: FontWeight.w700)),
+        backgroundColor: MmColors.brandYellow,
+        textColor: MmColors.ink,
+        child: Icon(Icons.shopping_cart_outlined, color: color),
+      ),
+    );
+  }
 }
 
 /// Contenu du panier, aussi affiché dans l'onglet Panier. Les prix viennent du serveur.

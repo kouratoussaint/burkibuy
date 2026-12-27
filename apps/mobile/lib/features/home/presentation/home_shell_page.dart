@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/presentation/guest_widgets.dart';
 
-import '../../cart/presentation/cart_page.dart';
 import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
@@ -17,9 +16,8 @@ import '../../catalog/presentation/shop/market_pages.dart';
 import '../../catalog/presentation/shop/product_page.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_tab.dart';
-import '../../orders/presentation/my_orders_section.dart';
+import '../../orders/presentation/my_orders_section.dart' show MyOrdersPage;
 import '../../personalization/presentation/creations_providers.dart';
-import '../../personalization/presentation/my_creations_page.dart';
 import '../../profile/presentation/account_tab.dart';
 import '../../legal/legal_page.dart';
 import '../../legal/terms_update_page.dart';
@@ -30,9 +28,9 @@ import '../../notifications/presentation/notification_preferences_page.dart';
 import '../../catalog/presentation/shop/search_page.dart';
 import '../../returns/returns_widgets.dart';
 
-/// Coquille de l'espace client (v2, D27) : Accueil, Catégories, Panier (avec le nombre d'articles),
-/// Commandes, Compte ; « Créer » seulement si la personnalisation est active (D20).
-/// Bouton retour : double appui pour quitter depuis l'écran principal.
+/// Coquille de l'espace client, design mixte validé le 27/12/2026 (maquettes KM) : Accueil · Catégories ·
+/// Articles (bouton rond central) · Boutiques · Compte. Le panier est l'icône du haut de chaque écran ; les commandes
+/// s'ouvrent depuis le Compte. Bouton retour : double appui pour quitter depuis l'Accueil.
 class HomeShellPage extends ConsumerStatefulWidget {
   const HomeShellPage({super.key});
 
@@ -52,8 +50,13 @@ class HomeTabRequest extends Notifier<int?> {
 
 final homeTabRequestProvider = NotifierProvider<HomeTabRequest, int?>(HomeTabRequest.new);
 
-/// Onglet Boutique de l'accueil.
-const homeShopTab = 1;
+/// Onglets de la barre du bas.
+const homeCategoriesTab = 1;
+
+/// Onglet « Tous les articles » (bouton rond central).
+const homeShopTab = 2;
+const homeShopsTab = 3;
+const homeAccountTab = 4;
 
 /// « Voir les produits » depuis un écran vide.
 void openProducts(BuildContext context, WidgetRef ref) {
@@ -61,14 +64,14 @@ void openProducts(BuildContext context, WidgetRef ref) {
   context.go(Routes.home);
 }
 
+/// Ouvre « Mes commandes » (l'étape éventuelle est demandée par [orderStageRequestProvider]).
+void openMyOrders(BuildContext context) => context.push(MyOrdersPage.route);
+
 class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   int _tab = 0;
-
-  /// Onglet Catégories : la liste des catégories (vrai) ou les articles filtrés (faux).
-  bool _browse = true;
   DateTime? _lastBack;
 
-  /// Onglets quittés par un raccourci du contenu (« Mes commandes » du Compte, « Voir la boutique »…) : le bouton
+  /// Onglets quittés par un raccourci du contenu (une catégorie vers les articles, « Voir la boutique »…) : le bouton
   /// Retour y revient, au lieu de l'Accueil. Un appui sur la barre du bas efface cet historique.
   final _history = <int>[];
 
@@ -80,20 +83,11 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     });
   }
 
-  /// Articles, avec un filtre éventuel ; Retour ramène aux catégories ou à l'écran d'avant.
+  /// Articles, avec un filtre éventuel ; Retour ramène à l'écran d'avant.
   void _openArticles([ShopFilter? filter]) {
     if (filter != null) ref.read(shopFilterProvider.notifier).set(filter);
-    _fromCategories = _tab == homeShopTab && _browse;
-    setState(() => _browse = false);
     _goTab(homeShopTab);
   }
-
-  bool _fromCategories = false;
-
-  void _backToCategories() => setState(() {
-    _browse = true;
-    _fromCategories = false;
-  });
 
   bool _reminderShown = false;
   bool _termsShown = false;
@@ -103,8 +97,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     super.initState();
     final asked = ref.read(homeTabRequestProvider);
     if (asked != null) {
-      _tab = asked;
-      _browse = asked != homeShopTab;
+      _tab = asked.clamp(0, homeAccountTab);
       Future.microtask(() => ref.read(homeTabRequestProvider.notifier).clear());
     }
     // Reprise après fermeture forcée : les brouillons restés sur le téléphone sont renvoyés.
@@ -146,7 +139,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     });
   }
 
-  /// Recherche plein écran : le terme ou la catégorie choisis s'affichent dans l'onglet Catégories.
+  /// Recherche plein écran : le terme ou la catégorie choisis s'affichent dans « Tous les articles ».
   Future<void> _openSearch() async {
     final filter = ref.read(shopFilterProvider);
     final r = await Navigator.of(context).push<SearchResult>(
@@ -167,7 +160,6 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   }
 
   void _onBack() {
-    if (_tab == homeShopTab && !_browse && _fromCategories) return _backToCategories();
     if (_history.isNotEmpty) {
       setState(() => _tab = _history.removeLast());
       return;
@@ -185,84 +177,68 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     MmToast.show(context, 'Appuyez encore pour quitter', duration: const Duration(seconds: 2));
   }
 
+  void _select(int tab) {
+    // « Articles » depuis la barre : tous les articles, en gardant le tri choisi.
+    if (tab == homeShopTab) {
+      ref.read(shopFilterProvider.notifier).set(ShopFilter(sort: ref.read(shopFilterProvider).sort));
+    }
+    setState(() {
+      _history.clear();
+      _tab = tab;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(homeTabRequestProvider, (_, tab) {
       if (tab == null) return;
-      tab == homeShopTab ? _openArticles() : _goTab(tab);
+      tab == homeShopTab ? _openArticles() : _goTab(tab.clamp(0, homeAccountTab));
       ref.read(homeTabRequestProvider.notifier).clear();
     });
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     ref.listen(currentTermsVersionProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
-    // Personnalisation en pause (D20) : onglet « Créer » masqué ; les autres gardent leur rôle.
     final customize = personalizationEnabled(ref);
-    final visible = [0, 1, if (customize) 2, 3, 4, 5];
-    if (!visible.contains(_tab)) _tab = 0;
     final body = switch (_tab) {
       0 => HomeTab(
         onOpenShop: (categoryId) => _openArticles(ShopFilter(categoryId: categoryId)),
         onOpenShopFilter: _openArticles,
         onSearch: _openSearch,
-        onOpenCategories: () {
-          _backToCategories();
-          _goTab(homeShopTab);
-        },
-        onOpenOrders: () => _goTab(homeOrdersTab),
+        onOpenCategories: () => _goTab(homeCategoriesTab),
+        onOpenOrders: () => openMyOrders(context),
         onCreate: () {
           _openArticles();
           if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
         },
       ),
-      1 when _browse => CategoriesView(onOpen: _openArticles, onSearch: _openSearch),
-      1 => ShopTab(onSearch: _openSearch, onCategories: _backToCategories),
-      2 => CreateTab(
-        onCreateFree: () {
-          _openArticles();
-          MmToast.show(context, 'Choisissez l\'article à personnaliser.');
-        },
-      ),
-      3 => CartView(title: 'Panier', onBrowse: () => _openArticles(const ShopFilter())),
-      4 => const _OrdersTab(),
-      _ => _ProfileTab(onOpenOrders: () => _goTab(homeOrdersTab)),
+      homeCategoriesTab => CategoriesView(onOpen: _openArticles, onSearch: _openSearch),
+      homeShopTab => ShopTab(onSearch: _openSearch, onBack: _history.isEmpty ? null : _onBack),
+      homeShopsTab => const ShopsView(),
+      _ => _ProfileTab(onOpenOrders: () => openMyOrders(context)),
     };
 
-    final green = _tab == 0 || (_tab == homeShopTab && _browse);
-    final cartCount = ref.watch(cartProvider).value?.items.length ?? 0;
+    // En-tête vert jusque sous l'heure du téléphone, sauf Boutiques (en-tête blanc).
+    final green = _tab != homeShopsTab;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        // Accueil et Catégories : le bandeau vert monte jusque sous l'heure du téléphone.
         body: AnnotatedRegion<SystemUiOverlayStyle>(
           value: green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           child: SafeArea(
             top: !green,
             child: AnimatedSwitcher(
               duration: MmMotion.transition,
-              child: KeyedSubtree(key: ValueKey((_tab, _tab == homeShopTab && _browse)), child: body),
+              child: KeyedSubtree(key: ValueKey(_tab), child: body),
             ),
           ),
         ),
-        bottomNavigationBar: MmBottomNav(
-          items: [
-            for (final t in visible)
-              (
-                icon: _destinations[t].icon,
-                selected: _destinations[t].selected,
-                label: _destinations[t].label,
-                badge: t == 3 ? cartCount : 0,
-              ),
-          ],
-          selectedIndex: visible.indexOf(_tab),
-          onSelected: (i) => setState(() {
-            _history.clear();
-            _tab = visible[i];
-            _browse = true;
-            _fromCategories = false;
-          }),
+        bottomNavigationBar: MmCenterNav(
+          items: [for (final d in _destinations) (icon: d.icon, selected: d.selected, label: d.label, badge: 0)],
+          selectedIndex: _tab,
+          onSelected: _select,
         ),
       ),
     );
@@ -271,27 +247,14 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
 
 typedef _Destination = ({IconData icon, IconData selected, String label});
 
-// Barre validée (V2, D27) : Accueil · Catégories · Panier · Commandes · Compte (« Créer » si la personnalisation
-// est active).
+// Barre du design mixte (27/12/2026) : Accueil · Catégories · Articles · Boutiques · Compte.
 const _destinations = <_Destination>[
   (icon: Icons.home_outlined, selected: Icons.home, label: 'Accueil'),
-  (icon: Icons.grid_view_outlined, selected: Icons.grid_view_rounded, label: 'Catégories'),
-  (icon: Icons.add_circle_outline, selected: Icons.add_circle, label: 'Créer'),
-  (icon: Icons.shopping_cart_outlined, selected: Icons.shopping_cart, label: 'Panier'),
-  (icon: Icons.inventory_2_outlined, selected: Icons.inventory_2, label: 'Commandes'),
+  (icon: Icons.category_outlined, selected: Icons.category, label: 'Catégories'),
+  (icon: Icons.grid_view_rounded, selected: Icons.grid_view_rounded, label: 'Articles'),
+  (icon: Icons.storefront_outlined, selected: Icons.storefront, label: 'Boutiques'),
   (icon: Icons.person_outline, selected: Icons.person, label: 'Compte'),
 ];
-
-/// Onglet Commandes : suivi des commandes passées.
-class _OrdersTab extends StatelessWidget {
-  const _OrdersTab();
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: MmColors.surfaceMuted,
-    child: ListView(padding: const EdgeInsets.all(MmSizes.pageGutter), children: const [MyOrdersSection()]),
-  );
-}
 
 /// Onglet Compte : « Mon compte » variante A (D109) ; invité : écran dédié.
 class _ProfileTab extends ConsumerWidget {

@@ -13,6 +13,7 @@ import '../../../design_system/components/mm_setting_row.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../admin/data/console_settings.dart';
+import '../../cart/presentation/cart_page.dart' show CartButton;
 import '../../catalog/presentation/shop/product_page.dart' show FavoritesPage;
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../legal/legal_page.dart';
@@ -33,18 +34,15 @@ import 'credits_page.dart';
 import 'delete_account_page.dart';
 import 'profile_providers.dart';
 
-/// Onglet de la barre du bas qui montre les commandes (accueil, boutique, [créer], panier, commandes, compte).
-const homeOrdersTab = 4;
-
 /// Version affichée en bas de « Mon compte ».
 const appVersionLabel = 'BurkiBuy · version 1.0';
 
-/// « Mon compte », variante A « Marché » validée le 17/12/2026 (suite de V2-Compte, D109) : en-tête orange avec
-/// compteurs, espace équipe, commandes par étape, trois groupes, déconnexion en bas ; réglages derrière la roue.
+/// « Mon compte », concept A du design mixte (maquette KM-Compte, 27/12/2026) : en-tête vert avec compteurs et
+/// panier, espace équipe, « Ma boutique » pour un vendeur, commandes par étape, réglages directement sur la page.
 class AccountTab extends ConsumerWidget {
   const AccountTab({super.key, this.onOpenOrders});
 
-  /// Ouvre l'onglet Commandes (l'étape est demandée par [orderStageRequestProvider]).
+  /// Ouvre « Mes commandes » (l'étape est demandée par [orderStageRequestProvider]).
   final VoidCallback? onOpenOrders;
 
   @override
@@ -66,6 +64,8 @@ class AccountTab extends ConsumerWidget {
         ? '?'
         : name.split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
     final points = loyalty != null && loyalty.enabled;
+    final fx = ref.watch(feedbackPrefsProvider);
+    final fxLabel = [if (fx.animations) 'Animations', if (fx.sounds) 'sons'].join(', ');
 
     void openStage(String stage) {
       ref.read(orderStageRequestProvider.notifier).open(stage);
@@ -222,13 +222,7 @@ class AccountTab extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      key: const ValueKey('account-settings'),
-                      tooltip: 'Réglages',
-                      style: IconButton.styleFrom(backgroundColor: Colors.white),
-                      icon: const Icon(Icons.settings_outlined, color: MmColors.ink),
-                      onPressed: () => context.push(AccountSettingsPage.route),
-                    ),
+                    CartButton(background: Colors.white.withValues(alpha: .16)),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -281,17 +275,9 @@ class AccountTab extends ConsumerWidget {
                 ),
               ),
             ),
-          if (profile != null && !profile.isComplete)
-            _Card(
-              child: _Row(
-                Icons.badge_outlined,
-                'Mes informations',
-                warn: 'À compléter',
-                onTap: () => context.push(Routes.completeProfile),
-              ),
-            ),
           TeamInvitationCard(onAccepted: () => ref.invalidate(myPermissionsProvider)),
-          const SellCard(),
+          // Vendeur : bouton « Ma boutique » ; l'invitation à vendre reste sur l'accueil (design mixte, 27/12/2026).
+          const SellCard(offer: false),
           // Mes commandes par étape.
           _Card(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
@@ -344,6 +330,36 @@ class AccountTab extends ConsumerWidget {
               title: 'Mes achats',
               rows: [_Row(Icons.brush_outlined, 'Mes créations', onTap: () => context.push(MyCreationsPage.route))],
             ),
+          // Réglages sortis de la roue (design mixte, 27/12/2026) : tout est sur cette page.
+          _Group(
+            title: 'Mon compte',
+            rows: [
+              _Row(
+                Icons.badge_outlined,
+                'Mes informations',
+                warn: profile != null && !profile.isComplete ? 'À compléter' : null,
+                onTap: () => context.push(Routes.completeProfile),
+              ),
+              _Row(Icons.lock_outline, 'Mot de passe', onTap: () => context.push(Routes.resetPassword)),
+              _Row(
+                Icons.notifications_none_rounded,
+                'Notifications',
+                value: 'Push, e-mail',
+                onTap: () => context.push(NotificationPreferencesPage.route),
+              ),
+            ],
+          ),
+          _Group(
+            title: 'Ce téléphone',
+            rows: [
+              _Row(
+                Icons.auto_awesome_outlined,
+                'Animations et sons',
+                value: fxLabel.isEmpty ? 'Coupés' : fxLabel[0].toUpperCase() + fxLabel.substring(1),
+                onTap: () => context.push(FeedbackSettingsPage.route),
+              ),
+            ],
+          ),
           _Group(
             title: 'Aide',
             rows: [
@@ -355,20 +371,42 @@ class AccountTab extends ConsumerWidget {
                   value: 'WhatsApp',
                   onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
                 ),
+              _Row(
+                Icons.policy_outlined,
+                'Conditions et confidentialité',
+                onTap: () => context.push(LegalIndexPage.route),
+              ),
+              // Crédits des modèles 3D : seulement avec la personnalisation (D20).
+              if (personalizationEnabled(ref))
+                _Row(Icons.info_outline, 'Crédits', onTap: () => context.push(CreditsPage.route)),
             ],
           ),
           _Card(
             child: ListTile(
               key: const ValueKey('account-sign-out'),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              leading: const Icon(Icons.logout, color: Color(0xFFB91C1C)),
+              leading: const _RowIcon(Icons.logout, color: Color(0xFFB91C1C), tint: Color(0xFFFDE2E2)),
               title: const Text('Se déconnecter', style: TextStyle(color: Color(0xFFB91C1C))),
               onTap: () => signOutAndGoHome(context, ref),
             ),
           ),
+          const SizedBox(height: 10),
+          Center(
+            child: TextButton(
+              key: const ValueKey('delete-account'),
+              style: TextButton.styleFrom(foregroundColor: MmColors.inkMuted),
+              onPressed: () => context.push(DeleteAccountPage.route),
+              child: const Text('Supprimer mon compte', style: TextStyle(decoration: TextDecoration.underline)),
+            ),
+          ),
           const SizedBox(height: 14),
           const Center(
-            child: Text(appVersionLabel, style: TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+            child: Text(
+              '$appVersionLabel · $developedBy',
+              key: ValueKey('developed-by'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+            ),
           ),
           const SizedBox(height: 18),
         ],
@@ -489,26 +527,40 @@ class _Group extends StatelessWidget {
   final List<Widget> rows;
 
   @override
-  Widget build(BuildContext context) => _Card(
-    padding: const EdgeInsets.only(top: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
-          child: Text(
-            title.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: .6,
-              color: MmColors.inkMuted,
-            ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+        child: Text(
+          title.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .6,
+            color: MmColors.inkMuted,
           ),
         ),
-        ...rows,
-      ],
-    ),
+      ),
+      _Card(child: Column(children: rows)),
+    ],
+  );
+}
+
+/// Icône des lignes de « Mon compte » : pastille teintée (maquette KM-Compte).
+class _RowIcon extends StatelessWidget {
+  const _RowIcon(this.icon, {this.color = MmColors.primary, this.tint = MmColors.iconTint});
+
+  final IconData icon;
+  final Color color;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(9)),
+    child: Icon(icon, size: 19, color: color),
   );
 }
 
@@ -524,8 +576,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-    leading: Icon(icon, color: MmColors.ink),
-    title: Text(label, style: const TextStyle(fontSize: 14.5)),
+    leading: _RowIcon(icon),
+    title: Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -545,82 +597,6 @@ class _Row extends StatelessWidget {
     ),
     onTap: onTap,
   );
-}
-
-/// Réglages du compte (roue de « Mon compte », planche UX-M-Reglages).
-class AccountSettingsPage extends ConsumerWidget {
-  const AccountSettingsPage({super.key});
-
-  static const route = '/profil/reglages';
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final fx = ref.watch(feedbackPrefsProvider);
-    final fxLabel = [if (fx.animations) 'Animations', if (fx.sounds) 'sons'].join(', ');
-    return Scaffold(
-      backgroundColor: MmColors.surfaceMuted,
-      appBar: AppBar(title: const Text('Réglages')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          _Group(
-            title: 'Compte',
-            rows: [
-              _Row(Icons.badge_outlined, 'Mes informations', onTap: () => context.push(Routes.completeProfile)),
-              _Row(Icons.lock_outline, 'Mot de passe', onTap: () => context.push(Routes.resetPassword)),
-              _Row(
-                Icons.notifications_none_rounded,
-                'Notifications',
-                value: 'Push, e-mail',
-                onTap: () => context.push(NotificationPreferencesPage.route),
-              ),
-            ],
-          ),
-          _Group(
-            title: 'Ce téléphone',
-            rows: [
-              _Row(
-                Icons.auto_awesome_outlined,
-                'Animations et sons',
-                value: fxLabel.isEmpty ? 'Coupés' : fxLabel[0].toUpperCase() + fxLabel.substring(1),
-                onTap: () => context.push(FeedbackSettingsPage.route),
-              ),
-            ],
-          ),
-          _Group(
-            title: 'Informations',
-            rows: [
-              _Row(
-                Icons.policy_outlined,
-                'Conditions et confidentialité',
-                onTap: () => context.push(LegalIndexPage.route),
-              ),
-              // Crédits des modèles 3D : seulement avec la personnalisation (D20).
-              if (personalizationEnabled(ref))
-                _Row(Icons.info_outline, 'Crédits', onTap: () => context.push(CreditsPage.route)),
-            ],
-          ),
-          _Card(
-            child: ListTile(
-              key: const ValueKey('delete-account'),
-              leading: const Icon(Icons.delete_outline, color: Color(0xFFB91C1C)),
-              title: const Text('Supprimer mon compte', style: TextStyle(color: Color(0xFFB91C1C))),
-              onTap: () => context.push(DeleteAccountPage.route),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(top: 16),
-            child: Text(
-              developedBy,
-              key: ValueKey('developed-by'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Réglages › Animations et sons (D108) : pour ce téléphone.

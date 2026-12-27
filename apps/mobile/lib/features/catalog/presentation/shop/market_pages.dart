@@ -7,11 +7,11 @@ import '../../../../core/router/app_router.dart' show Routes;
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../home/presentation/home_shell_page.dart' show homeShopTab, homeTabRequestProvider;
-import '../../../shops/admin/market_widgets.dart' show MarketChip;
 import '../../../shops/presentation/public_shop_page.dart';
 import '../../../shops/presentation/shop_form_page.dart';
 import '../../../shops/presentation/shop_widgets.dart' show ShopLogo, VerifiedMark;
 import '../../../shops/shops.dart' show marketplaceInfoProvider, myShopProvider;
+import '../../../cart/presentation/cart_page.dart' show CartButton;
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
@@ -94,7 +94,12 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Catégories', style: _headTitle),
+                Row(
+                  children: [
+                    const Expanded(child: Text('Catégories', style: _headTitle)),
+                    Transform.translate(offset: const Offset(8, 0), child: const CartButton()),
+                  ],
+                ),
                 const SizedBox(height: 10),
                 MarketSearchField(key: const ValueKey('categories-search'), onTap: widget.onSearch),
               ],
@@ -452,73 +457,160 @@ AppBar _greenBar(String title, {PreferredSizeWidget? bottom}) => AppBar(
   bottom: bottom,
 );
 
-/// Toutes les boutiques (maquette APP-Boutiques).
-class ShopsPage extends ConsumerStatefulWidget {
+/// Toutes les boutiques, ouvertes par un lien (l'onglet Boutiques montre la même liste).
+class ShopsPage extends StatelessWidget {
   const ShopsPage({super.key});
 
   static const route = '/boutiques';
 
   @override
-  ConsumerState<ShopsPage> createState() => _ShopsPageState();
+  Widget build(BuildContext context) => const AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: Scaffold(
+      backgroundColor: MmColors.surfaceMuted,
+      body: SafeArea(child: ShopsView(back: true)),
+    ),
+  );
 }
 
-class _ShopsPageState extends ConsumerState<ShopsPage> {
+/// Onglet Boutiques, concept B du design mixte (maquette KM-Boutiques, 27/12/2026) : en-tête blanc avec panier,
+/// recherche, pastilles (toutes, vérifiées, villes), cartes à bandeau de couleur ; la liste s'allonge au défilement.
+class ShopsView extends ConsumerStatefulWidget {
+  const ShopsView({super.key, this.back = false});
+
+  /// Flèche de retour (page ouverte par un lien).
+  final bool back;
+
+  @override
+  ConsumerState<ShopsView> createState() => _ShopsViewState();
+}
+
+class _ShopsViewState extends ConsumerState<ShopsView> {
+  static const _page = 10;
   String _query = '';
   String? _city;
   bool _verified = false;
+  int _shown = _page;
+  bool _more = false;
+
+  void _filter(VoidCallback change) => setState(() {
+    change();
+    _shown = _page;
+  });
 
   @override
   Widget build(BuildContext context) {
     final shops = ref.watch(shopsListProvider);
-    return Scaffold(
-      backgroundColor: MmColors.surfaceMuted,
-      appBar: _greenBar(
-        'Boutiques',
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: SizedBox(
-              height: 48,
-              child: TextField(
-                key: const ValueKey('shops-search'),
-                onChanged: (v) => setState(() => _query = v),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Chercher une boutique',
-                  filled: true,
-                  fillColor: MmColors.tile,
-                  contentPadding: EdgeInsets.zero,
-                  prefixIcon: const Icon(Icons.search, color: MmColors.primary),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+    final cities = {for (final s in shops.value ?? const <ShopCardInfo>[]) s.city}.where((c) => c.isNotEmpty).toList();
+    final anyVerified = shops.value?.any((s) => s.verified) ?? false;
+    return ColoredBox(
+      color: MmColors.surfaceMuted,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: MmColors.tile,
+            padding: EdgeInsets.fromLTRB(widget.back ? 4 : 16, 8, 8, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (widget.back)
+                      IconButton(
+                        tooltip: 'Retour',
+                        icon: const Icon(Icons.arrow_back, color: MmColors.ink),
+                        onPressed: () => context.pop(),
+                      ),
+                    const Expanded(
+                      child: Text(
+                        'Boutiques',
+                        style: TextStyle(
+                          fontFamily: MmFonts.heading,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: MmColors.ink,
+                        ),
+                      ),
+                    ),
+                    const CartButton(color: MmColors.ink, background: MmColors.surfaceMuted),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: EdgeInsets.only(left: widget.back ? 12 : 0, right: 8),
+                  child: SizedBox(
+                    height: 48,
+                    child: TextField(
+                      key: const ValueKey('shops-search'),
+                      onChanged: (v) => _filter(() => _query = v),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Rechercher une boutique',
+                        filled: true,
+                        fillColor: MmColors.surfaceMuted,
+                        contentPadding: EdgeInsets.zero,
+                        prefixIcon: const Icon(Icons.search, color: MmColors.inkMuted),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(999),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(left: widget.back ? 12 : 0),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      _Pill(
+                        label: 'Toutes',
+                        on: _city == null && !_verified,
+                        onTap: () => _filter(() {
+                          _city = null;
+                          _verified = false;
+                        }),
+                      ),
+                      if (anyVerified)
+                        _Pill(label: 'Vérifiées', on: _verified, onTap: () => _filter(() => _verified = !_verified)),
+                      for (final c in cities)
+                        _Pill(label: c, on: _city == c, onTap: () => _filter(() => _city = _city == c ? null : c)),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
+          Expanded(
+            child: switch (shops) {
+              AsyncValue(value: final list?) => RefreshIndicator(
+                color: MmColors.primary,
+                onRefresh: () => ref.refresh(shopsListProvider.future).then((_) {}, onError: (_) {}),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n.metrics.extentAfter < 500 && _more) setState(() => _shown += _page);
+                    return false;
+                  },
+                  child: ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: _content(list)),
+                ),
+              ),
+              AsyncError(:final error) => MmErrorState(
+                message: mmErrorMessage(error, 'Boutiques indisponibles.'),
+                offline: mmIsOffline(error),
+                onRetry: () => ref.invalidate(shopsListProvider),
+              ),
+              _ => const MmListSkeleton(rows: 4),
+            },
+          ),
+        ],
       ),
-      body: switch (shops) {
-        AsyncValue(value: final list?) => RefreshIndicator(
-          color: MmColors.primary,
-          onRefresh: () => ref.refresh(shopsListProvider.future).then((_) {}, onError: (_) {}),
-          child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: _content(list)),
-        ),
-        AsyncError(:final error) => MmErrorState(
-          message: mmErrorMessage(error, 'Boutiques indisponibles.'),
-          offline: mmIsOffline(error),
-          onRetry: () => ref.invalidate(shopsListProvider),
-        ),
-        _ => const MmListSkeleton(rows: 4),
-      },
     );
   }
 
   List<Widget> _content(List<ShopCardInfo> list) {
-    final cities = {for (final s in list) s.city}.toList();
     final q = foldText(_query);
     final shown = [
       for (final s in list)
@@ -527,44 +619,32 @@ class _ShopsPageState extends ConsumerState<ShopsPage> {
             (q.isEmpty || foldText(s.name).contains(q)))
           s,
     ];
+    _more = shown.length > _shown;
     final canOpen =
         ref.watch(myShopProvider).value == null && (ref.watch(marketplaceInfoProvider).value?.openEnabled ?? false);
     return [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          spacing: 8,
-          children: [
-            MarketChip(
-              label: 'Toutes',
-              selected: _city == null && !_verified,
-              onSelected: () => setState(() {
-                _city = null;
-                _verified = false;
-              }),
-            ),
-            for (final c in cities)
-              MarketChip(
-                label: c,
-                selected: _city == c,
-                onSelected: () => setState(() => _city = _city == c ? null : c),
-              ),
-            if (list.any((s) => s.verified))
-              MarketChip(
-                label: 'Vérifiées',
-                selected: _verified,
-                onSelected: () => setState(() => _verified = !_verified),
-              ),
-          ],
-        ),
-      ),
       if (shown.isEmpty)
         MmEmptyState(
           icon: Icons.storefront_outlined,
           title: list.isEmpty ? 'Les premières boutiques arrivent' : 'Aucune boutique trouvée',
         ),
-      for (final s in shown) _ShopCard(s),
-      if (canOpen)
+      for (final s in shown.take(_shown)) _ShopCard(s),
+      if (_more)
+        const Padding(
+          key: ValueKey('shops-more'),
+          padding: EdgeInsets.symmetric(vertical: 18),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 10,
+            children: [
+              SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: MmColors.primary)),
+              Flexible(
+                child: Text('Chargement de la suite…', style: TextStyle(color: MmColors.inkMuted)),
+              ),
+            ],
+          ),
+        )
+      else if (canOpen)
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Material(
@@ -589,6 +669,49 @@ class _ShopsPageState extends ConsumerState<ShopsPage> {
   }
 }
 
+/// Pastille de l'onglet Boutiques : vert foncé quand elle est choisie.
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: on,
+    button: true,
+    child: Material(
+      color: on ? MmColors.primary : MmColors.tile,
+      shape: StadiumBorder(side: BorderSide(color: on ? MmColors.primary : MmColors.border)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(fontWeight: FontWeight.w600, color: on ? MmColors.onPrimary : MmColors.ink),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Couleurs des bandeaux des cartes de boutique : foncées, pour garder le logo lisible.
+const _bands = [
+  Color(0xFF306E35),
+  Color(0xFF8B4A12),
+  Color(0xFF1E3A8A),
+  Color(0xFF7C2D12),
+  Color(0xFF115E59),
+  Color(0xFF6B21A8),
+];
+
+/// Carte de boutique, concept B : bandeau de couleur, logo à cheval, nom, badge, ville, note, articles et aperçu.
 class _ShopCard extends StatelessWidget {
   const _ShopCard(this.shop);
 
@@ -597,48 +720,112 @@ class _ShopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = shop;
+    final band = _bands[s.id.codeUnits.fold<int>(0, (a, b) => a + b) % _bands.length];
+    final detail = [
+      if (s.city.isNotEmpty) s.city,
+      if (s.reviews > 0 && s.rating != null) '★ ${s.rating!.toStringAsFixed(1).replaceAll('.', ',')}',
+      '${s.products} article${s.products > 1 ? 's' : ''}',
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Material(
         color: MmColors.tile,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('shop-${s.id}'),
           onTap: () => context.push(PublicShopPage.routeFor(s.id)),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 92,
+                child: Stack(
                   children: [
-                    ShopLogo(name: s.name, path: s.logoPath, size: 46),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ShopNameLine(
-                        shop: s,
-                        detail: '${s.city}, ${s.products} article${s.products > 1 ? 's' : ''}',
+                    Positioned(left: 0, right: 0, top: 0, height: 66, child: ColoredBox(color: band)),
+                    Positioned(
+                      left: 14,
+                      top: 34,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(15)),
+                        child: ShopLogo(name: s.name, path: s.logoPath, size: 52),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                ShopThumbs(paths: s.thumbs, height: 92),
-                const SizedBox(height: 10),
-                Row(
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: MmRatingLine(average: s.reviews == 0 ? null : s.rating, count: s.reviews),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: MmColors.ink),
+                          ),
+                        ),
+                        if (s.verified)
+                          Container(
+                            margin: const EdgeInsets.only(left: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: MmColors.iconTint,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 4,
+                              children: [
+                                VerifiedMark(label: false),
+                                Text(
+                                  'Vérifiée',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: MmColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                    const Text(
-                      'Voir la boutique',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: MmColors.primary),
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, color: MmColors.inkMuted),
                     ),
+                    if (s.thumbs.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        spacing: 8,
+                        children: [
+                          for (final t in s.thumbs.take(4))
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: ColoredBox(
+                                color: MmColors.surfaceMuted,
+                                child: SizedBox.square(
+                                  dimension: 58,
+                                  child: CatalogImage(path: t, decodeWidth: 180, fit: BoxFit.cover),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -142,6 +142,38 @@ void main() {
     }
   });
 
+  testWidgets('Barre du design mixte : cinq entrées, bouton central, appui et sélection, 360 dp sans débordement', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var picked = -1;
+    const items = <MmNavItem>[
+      (icon: Icons.home_outlined, selected: Icons.home, label: 'Accueil', badge: 0),
+      (icon: Icons.category_outlined, selected: Icons.category, label: 'Catégories', badge: 0),
+      (icon: Icons.grid_view_rounded, selected: Icons.grid_view_rounded, label: 'Articles', badge: 0),
+      (icon: Icons.storefront_outlined, selected: Icons.storefront, label: 'Boutiques', badge: 0),
+      (icon: Icons.person_outline, selected: Icons.person, label: 'Compte', badge: 2),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: MmCenterNav(items: items, selectedIndex: 0, onSelected: (i) => picked = i),
+        ),
+      ),
+    );
+    for (final l in ['Accueil', 'Catégories', 'Articles', 'Boutiques', 'Compte']) {
+      expect(find.text(l), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel('Compte, 2'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nav-2')));
+    expect(picked, 2);
+    await tester.tap(find.text('Boutiques'));
+    expect(picked, 3);
+    expect(tester.takeException(), isNull);
+  });
+
   group('États v2', () {
     testWidgets('erreur hors connexion : message et « Réessayer »', (tester) async {
       var retried = 0;
