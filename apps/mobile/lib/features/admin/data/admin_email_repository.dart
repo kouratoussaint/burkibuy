@@ -180,11 +180,13 @@ class EmailPreview {
     required this.values,
     this.notice,
     this.unsubscribe = false,
+    this.button,
   });
 
   factory EmailPreview.fromJson(Map<String, dynamic> j) => EmailPreview(
     notice: j['notice'] as String?,
     unsubscribe: j['unsubscribe'] as bool? ?? false,
+    button: j['button'] as String?,
     subject: j['subject'] as String? ?? '',
     body: j['body'] as String? ?? '',
     footer: j['footer'] as String? ?? '',
@@ -209,6 +211,9 @@ class EmailPreview {
   /// E-mails aux clients : mention automatique et lien « Ne plus recevoir ces e-mails » (promotions).
   final String? notice;
   final bool unsubscribe;
+
+  /// Texte du bouton réglé (e-mails aux clients, B73).
+  final String? button;
 }
 
 /// Texte sans les marques de valeur (U+E000 … U+E001) posées par le serveur autour des informations insérées.

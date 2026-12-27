@@ -88,6 +88,7 @@ const previewSchema = z.object({
   values: z.record(z.string(), z.string()).nullable(),
   /** E-mails aux clients : lien du bouton, mention automatique, lien de désabonnement (promotions). */
   link: z.string().nullable().optional(),
+  button: z.string().nullable().optional(),
   notice: z.string().nullable().optional(),
   unsubscribe: z.boolean().optional(),
 })

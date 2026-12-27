@@ -430,7 +430,7 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
             SwitchListTile(
               key: const ValueKey('tpl-button'),
               contentPadding: EdgeInsets.zero,
-              title: Text('Bouton « ${widget.kind.button} »'),
+              title: Text('Bouton « ${_preview?.button ?? widget.kind.button} »'),
               value: _showButton,
               activeThumbColor: Colors.white,
               activeTrackColor: MmColors.success,
@@ -478,7 +478,8 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
           ],
         ),
         const SizedBox(height: MmSpace.s2),
-        if (_preview case final p?) EmailPreviewCard(preview: p, showButton: _showButton, button: widget.kind.button),
+        if (_preview case final p?)
+          EmailPreviewCard(preview: p, showButton: _showButton, button: p.button ?? widget.kind.button),
       ],
     );
   }
