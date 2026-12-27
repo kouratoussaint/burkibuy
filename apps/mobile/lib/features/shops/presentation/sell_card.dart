@@ -29,7 +29,7 @@ class SellCard extends ConsumerWidget {
       if (info == null || !info.openEnabled) return const SizedBox.shrink();
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+      padding: offer ? const EdgeInsets.fromLTRB(10, 8, 10, 0) : const EdgeInsets.fromLTRB(14, 10, 14, 0),
       child: Material(
         color: MmColors.tile,
         shape: RoundedRectangleBorder(

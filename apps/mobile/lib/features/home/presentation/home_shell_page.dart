@@ -3,12 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../auth/presentation/guest_widgets.dart';
-
 import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
-import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../catalog/domain/shop_models.dart';
 import '../../catalog/presentation/shop/home_tab.dart';
@@ -19,14 +16,11 @@ import '../../catalog/presentation/shop/shop_tab.dart';
 import '../../orders/presentation/my_orders_section.dart' show MyOrdersPage;
 import '../../personalization/presentation/creations_providers.dart';
 import '../../profile/presentation/account_tab.dart';
-import '../../legal/legal_page.dart';
 import '../../legal/terms_update_page.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
-import '../../notifications/presentation/notification_preferences_page.dart';
 import '../../catalog/presentation/shop/search_page.dart';
-import '../../returns/returns_widgets.dart';
 
 /// Coquille de l'espace client, design mixte validé le 27/12/2026 (maquettes KM) : Accueil · Catégories ·
 /// Articles (bouton rond central) · Boutiques · Compte. Le panier est l'icône du haut de chaque écran ; les commandes
@@ -264,72 +258,13 @@ class _ProfileTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(isGuestProvider)) return const _GuestProfileTab();
+    if (ref.watch(isGuestProvider)) return const GuestAccountTab();
     return Stack(
       children: [
         AccountTab(onOpenOrders: onOpenOrders),
         if (ref.watch(myPermissionsProvider).isLoading)
           const Positioned(left: 0, right: 0, top: 0, child: LinearProgressIndicator(color: MmColors.primary)),
       ],
-    );
-  }
-}
-
-/// Onglet Compte d'un invité (maquette V4-Compte-invite).
-class _GuestProfileTab extends ConsumerWidget {
-  const _GuestProfileTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => ListView(
-    padding: const EdgeInsets.all(MmSizes.pageGutter),
-    children: [
-      const GuestAccountHeader(),
-      const SizedBox(height: MmSpace.s4),
-      MmTile(
-        padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
-        children: [
-          _MenuRow(icon: Icons.search, label: 'Retrouver ma commande', onTap: () => context.push(Routes.findOrder)),
-          // Notifications : seulement une fois la session invitée ouverte (premier panier).
-          if (ref.watch(currentUserIdProvider) != null)
-            _MenuRow(
-              icon: Icons.notifications_none_rounded,
-              label: 'Notifications',
-              onTap: () => context.push(NotificationPreferencesPage.route),
-            ),
-          _MenuRow(icon: Icons.help_outline, label: 'Aide et contact', onTap: () => context.push(HelpCenterPage.route)),
-          _MenuRow(
-            icon: Icons.policy_outlined,
-            label: 'Conditions et confidentialité',
-            onTap: () => context.push(LegalIndexPage.route),
-          ),
-        ],
-      ),
-      const SizedBox(height: MmSpace.s4),
-      const GuestLockedFeatures(),
-    ],
-  );
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: MmSizes.tilePadding),
-      leading: Container(
-        width: MmSizes.tileIcon,
-        height: MmSizes.tileIcon,
-        decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
-        child: Icon(icon, size: 18, color: MmColors.ink),
-      ),
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-      trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
-      onTap: onTap,
     );
   }
 }
