@@ -147,7 +147,7 @@ class _StepMessageSheetState extends State<StepMessageSheet> {
                     widget.statusLabel.toUpperCase(),
                     style: const TextStyle(
                       color: MmColors.iconTint,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: .6,
                     ),

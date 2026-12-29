@@ -626,7 +626,7 @@ function SalesTab({ s, group, setGroup }: { s: Stats; group: Group; setGroup: (g
           <Kpi icon="tag" tone="violet" label="Panier moyen" value={fcfa(basket(c))} t={trend(basket(c), basket(p))} />
         )}
         <Kpi
-          icon="shirt"
+          icon="bag"
           tone="orange"
           label="Articles vendus"
           value={fmt(c.items_sold)}
@@ -752,7 +752,7 @@ function SalesTab({ s, group, setGroup }: { s: Stats; group: Group; setGroup: (g
                     <tr key={t.product_id ?? t.name}>
                       <td>
                         <span className="st-thumb">
-                          <Icon name="shirt" size={15} />
+                          <Icon name="bag" size={15} />
                         </span>
                         <b>{t.name}</b>
                       </td>
@@ -1524,7 +1524,7 @@ function ProfitTab({ pr }: { pr: Profit }) {
                     <tr key={x.id} className={x.unknown ? 'pf-unknown' : undefined}>
                       <td>
                         <span className="st-thumb">
-                          <Icon name="shirt" size={15} />
+                          <Icon name="bag" size={15} />
                         </span>
                         <b>{x.name}</b>
                       </td>

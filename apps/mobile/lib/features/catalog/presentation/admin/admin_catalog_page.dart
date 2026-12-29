@@ -487,21 +487,14 @@ class StatusBadge extends StatelessWidget {
   final PublicationStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final bg = switch (status) {
-      PublicationStatus.published => MmColors.success.withValues(alpha: 0.18),
-      PublicationStatus.draft => MmColors.iconTint,
-      PublicationStatus.archived => MmColors.border,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(
-        status.label,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MmColors.ink),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MmStatusPill(
+    label: status.label,
+    kind: switch (status) {
+      PublicationStatus.published => MmPillKind.ok,
+      PublicationStatus.draft => MmPillKind.warn,
+      PublicationStatus.archived => MmPillKind.mute,
+    },
+  );
 }
 
 // -----------------------------------------------------------------------------

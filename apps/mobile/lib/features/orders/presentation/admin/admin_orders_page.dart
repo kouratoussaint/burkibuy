@@ -78,32 +78,22 @@ const _filters = <String?>[
   'cancelled',
 ];
 
-Color staffStatusColor(String s) => switch (s) {
-  'cancelled' || 'delivery_failed' || 'returned' => MmColors.error,
-  'correction_requested' => MmColors.warning,
-  'delivered' || 'collected' || 'closed' || 'ready' || 'ready_for_pickup' => MmColors.success,
-  'received' || 'technical_check' || 'human_review' => MmColors.info,
-  _ => MmColors.primary,
+/// Teinte de l'étape, comme sur la console Web : ambre en attente, bleu en cours, vert prêt ou remis, rouge problème.
+MmPillKind staffStatusKind(String s) => switch (s) {
+  'received' || 'correction_requested' || 'delivery_failed' => MmPillKind.warn,
+  'cancelled' || 'returned' => MmPillKind.bad,
+  'ready' || 'ready_for_pickup' || 'delivered' || 'collected' || 'closed' => MmPillKind.ok,
+  _ => MmPillKind.info,
 };
 
-/// Badge de statut (fond teinté, texte foncé lisible).
+/// Étape d'une commande, dans la pastille commune.
 class StaffStatusBadge extends StatelessWidget {
   const StaffStatusBadge({super.key, required this.status});
 
   final String status;
 
   @override
-  Widget build(BuildContext context) {
-    final color = staffStatusColor(status);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
-      child: Text(
-        staffStatusLabel(status),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: MmColors.ink, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MmStatusPill(label: staffStatusLabel(status), kind: staffStatusKind(status));
 }
 
 /// Liste des commandes (lot 6.7) : recherche (numéro, client, téléphone) et filtre par statut.
@@ -404,7 +394,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
 
   void _toggle(String id) => _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
 
-  static String _date(DateTime d) => mmDateTime(d);
+  static String _date(DateTime d) => mmDateTimeShort(d);
 }
 
 /// Glisser vers la droite pour confirmer une commande reçue (lot 10.6) ; la ligne reste en place et la liste se

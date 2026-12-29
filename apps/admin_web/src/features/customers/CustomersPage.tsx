@@ -5,7 +5,7 @@ import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
 import { useOrderPoints } from './loyaltyHooks'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
-import { Avatar } from '../../ui/ui'
+import { Avatar, Pill } from '../../ui/ui'
 import { Icon } from '../../ui/Icon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -160,7 +160,7 @@ export function CustomersPage() {
                       <Avatar name={c.name ?? c.email} size={32} />
                       <span>
                         <b>{c.name ?? c.email ?? 'Client sans nom'}</b>{' '}
-                        {c.status === 'suspended' && <span className="mm-badge mm-badge--error">Suspendu</span>}
+                        {c.status === 'suspended' && <Pill tone="bad" icon="lock">Suspendu</Pill>}
                       </span>
                     </span>
                   </td>
@@ -239,11 +239,11 @@ function CustomerPanel(props: { id: string }) {
     <div className="mm-tile mm-stack" aria-label={`Fiche de ${c.name ?? c.email ?? 'client'}`}>
       <h2>
         {c.name ?? c.email ?? 'Client sans nom'}{' '}
-        {suspended && <span className="mm-badge mm-badge--error">Suspendu</span>} <LoyaltyChip userId={props.id} />
+        {suspended && <Pill tone="bad" icon="lock">Suspendu</Pill>} <LoyaltyChip userId={props.id} />
         {(c.notes_count ?? 0) > 0 && (
-          <span className="ec-pill ec-pill--warn">
+          <Pill tone="warn">
             {c.notes_count} note{(c.notes_count ?? 0) > 1 ? 's' : ''}
-          </span>
+          </Pill>
         )}
       </h2>
       <p className="mm-muted">
@@ -325,7 +325,7 @@ function CustomerPanel(props: { id: string }) {
               <Link to={`/commandes?commande=${o.id}`}>{o.number}</Link> · {fcfa(o.total_fcfa)} ·{' '}
               {statusLabel(o.status)} · {day(o.created_at)} · {o.articles} article{o.articles > 1 ? 's' : ''}
               {o.status !== 'cancelled' && o.paid_fcfa < o.total_fcfa && ` · reste ${fcfa(o.total_fcfa - o.paid_fcfa)}`}
-              {orderPoints(o.id) && <span className="fi-chip">{orderPoints(o.id)}</span>}
+              {orderPoints(o.id) && <Pill tone="info" icon="star">{orderPoints(o.id)}</Pill>}
             </li>
           ))}
         </ul>

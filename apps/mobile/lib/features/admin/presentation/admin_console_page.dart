@@ -239,7 +239,7 @@ class ConsoleMorePage extends ConsumerWidget {
               ),
             ),
           Container(
-            color: MmColors.navDark,
+            color: mmConsoleDark,
             padding: EdgeInsets.fromLTRB(
               16,
               (shopDisplay(ref).noReturnDelay ? 0 : MediaQuery.paddingOf(context).top) + 16,
@@ -288,7 +288,7 @@ class ConsoleMorePage extends ConsumerWidget {
                                     r,
                                     key: ValueKey('role-$r'),
                                     style: const TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: MmColors.ink,
                                     ),

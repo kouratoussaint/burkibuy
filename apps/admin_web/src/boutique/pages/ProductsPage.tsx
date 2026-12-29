@@ -115,9 +115,9 @@ export function ProductsPage() {
           <Failed error={list.error} retry={() => void list.refetch()} />
         ) : !items.length ? (
           search || tab !== 'all' ? (
-            <Empty icon="shirt" title="Aucun article ici" />
+            <Empty icon="bag" title="Aucun article ici" />
           ) : (
-            <Empty icon="shirt" title="Ajoutez votre premier article" text="Une photo, un prix, une quantité : il est en vente dès que vous le publiez.">
+            <Empty icon="bag" title="Ajoutez votre premier article" text="Une photo, un prix, une quantité : il est en vente dès que vous le publiez.">
               <Link to="/ma-boutique/articles/nouveau" className="s-btn">
                 Ajouter un article
               </Link>

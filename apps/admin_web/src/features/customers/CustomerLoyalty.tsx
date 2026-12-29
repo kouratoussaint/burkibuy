@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
@@ -14,7 +15,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 export function LoyaltyChip({ userId }: { userId: string }) {
   const q = useQuery({ queryKey: customerLoyaltyKey(userId), queryFn: () => getCustomerLoyalty(userId) })
   if (!q.data?.enabled) return null
-  return <span className="fi-chip">{q.data.balance.toLocaleString('fr-FR')} points</span>
+  return <Pill tone="info" icon="star">{q.data.balance.toLocaleString('fr-FR')} points</Pill>
 }
 
 /** Fiche client › Points de fidélité, avec ajustement manuel (maquette FI-W-Client validée le 17/12/2026). */

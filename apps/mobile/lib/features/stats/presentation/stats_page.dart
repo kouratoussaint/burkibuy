@@ -652,7 +652,7 @@ class _Initials extends StatelessWidget {
       backgroundColor: MmColors.iconTint,
       child: Text(
         initials,
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: MmColors.ink),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: MmColors.ink),
       ),
     );
   }
@@ -736,7 +736,7 @@ class _LineChartState extends State<_LineChart> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               for (var i = 0; i < s.series.length; i += step)
-                Text(_short(s.series[i].at, s.group), style: const TextStyle(fontSize: 11, color: MmColors.inkMuted)),
+                Text(_short(s.series[i].at, s.group), style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
             ],
           ),
         ],
@@ -1065,7 +1065,7 @@ class _SalesView extends ConsumerWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
-                        child: const Icon(Icons.checkroom_outlined, size: 20, color: MmColors.discount),
+                        child: const Icon(Icons.shopping_bag_outlined, size: 20, color: MmColors.primary),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -1210,7 +1210,7 @@ class _Heatmap extends StatelessWidget {
                 child: Text(
                   d.substring(0, 1),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11, color: MmColors.inkMuted),
+                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                 ),
               ),
           ],
@@ -1223,7 +1223,7 @@ class _Heatmap extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 36,
-                  child: Text(statsSlots[r].label, style: const TextStyle(fontSize: 11, color: MmColors.inkMuted)),
+                  child: Text(statsSlots[r].label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
                 ),
                 for (var d = 0; d < 7; d++)
                   Expanded(
@@ -1387,7 +1387,7 @@ class _ClientsView extends ConsumerWidget {
                         children: [
                           Text(
                             '${s.newByWeek[i].customers}',
-                            style: const TextStyle(fontSize: 11, color: MmColors.inkMuted),
+                            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                           ),
                           const SizedBox(height: 2),
                           Expanded(
@@ -1407,7 +1407,7 @@ class _ClientsView extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             '${s.newByWeek[i].week.day}/${s.newByWeek[i].week.month}',
-                            style: const TextStyle(fontSize: 10, color: MmColors.inkMuted),
+                            style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                           ),
                         ],
                       ),

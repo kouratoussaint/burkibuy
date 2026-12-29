@@ -108,6 +108,7 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
         children: [
           SegmentedButton<JournalPeriod>(
             segments: [for (final p in JournalPeriod.values) ButtonSegment(value: p, label: Text(p.label))],
+            showSelectedIcon: false,
             selected: {_period},
             onSelectionChanged: (s) => setState(() => _period = s.first),
           ),

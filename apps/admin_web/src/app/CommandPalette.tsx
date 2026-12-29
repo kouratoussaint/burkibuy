@@ -56,7 +56,7 @@ export function CommandPalette({ items, onClose }: { items: readonly NavItem[]; 
       if (has('/catalogue'))
         searches.push({
           id: 's-products',
-          icon: 'shirt',
+          icon: 'bag',
           label: `Chercher « ${q} » dans les articles`,
           hint: 'Nom, SKU',
           to: `/catalogue?q=${enc}`,

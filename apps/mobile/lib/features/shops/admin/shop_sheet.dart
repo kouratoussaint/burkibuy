@@ -307,20 +307,16 @@ class MmTonePill extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(999)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
-      children: [
-        if (icon != null) Icon(icon, size: 14, color: tone.foreground),
-        Text(
-          label,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: tone.foreground),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => MmStatusPill(
+    label: label,
+    icon: icon,
+    kind: switch (tone) {
+      MmTone.ok => MmPillKind.ok,
+      MmTone.wait => MmPillKind.warn,
+      MmTone.info => MmPillKind.info,
+      MmTone.bad => MmPillKind.bad,
+      MmTone.mute => MmPillKind.mute,
+    },
   );
 }
 

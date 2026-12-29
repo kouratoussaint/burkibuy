@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
@@ -33,7 +34,7 @@ const CLIENT_API: TemplatesApi = {
     'Ajouté automatiquement dessous, non modifiable : « Vous recevez cet e-mail parce que vous avez passé une commande » (Commandes) ou « … parce que vous avez accepté les e-mails Promotions » et le lien « Ne plus recevoir ces e-mails » (Promotions).',
 }
 
-const GROUPS: Record<string, { label: string; pill: string; tone: string }> = {
+const GROUPS: Record<string, { label: string; pill: string; tone: 'ok' | 'warn' }> = {
   orders: { label: 'Commandes', pill: 'Activé par défaut', tone: 'ok' },
   promotions: { label: 'Promotions', pill: 'Coupé par défaut : le client l’active', tone: 'warn' },
 }
@@ -189,7 +190,7 @@ function ClientEmailPanel() {
               <div key={g} className="ec-group">
                 <div className="ec-group__head">
                   <b>{meta.label.toUpperCase()}</b>
-                  <span className={`ec-pill ec-pill--${meta.tone}`}>{meta.pill}</span>
+                  <Pill tone={meta.tone}>{meta.pill}</Pill>
                 </div>
                 {s.events
                   .filter((e) => e.group === g)
@@ -226,9 +227,7 @@ function ClientEmailPanel() {
           <section className="v3-card mm-stack" aria-label="Quota Brevo du jour">
             <div className="ec-group__head">
               <h2 className="ec-title">Quota Brevo du jour</h2>
-              <span className="ec-pill ec-pill--info">
-                {u.limit === 300 ? 'Offre gratuite' : `${u.limit} par jour`}
-              </span>
+              <Pill tone="info">{u.limit === 300 ? 'Offre gratuite' : `${u.limit} par jour`}</Pill>
             </div>
             <p className="ec-quota">
               <b>{used}</b> / {u.limit} e-mails envoyés aujourd’hui
@@ -269,9 +268,9 @@ function ClientEmailPanel() {
               <h2 className="ec-title">
                 <Icon name="lock" size={16} /> E-mails de compte
               </h2>
-              <span className={s.account_smtp ? 'ec-pill ec-pill--ok' : 'ec-pill ec-pill--warn'}>
+              <Pill tone={s.account_smtp ? 'ok' : 'warn'}>
                 {s.account_smtp ? 'Envoyés par Brevo' : 'Clé SMTP à ajouter'}
-              </span>
+              </Pill>
             </div>
             {[
               'Confirmez votre adresse e-mail',
@@ -280,7 +279,7 @@ function ClientEmailPanel() {
             ].map((t) => (
               <div key={t} className="ec-row">
                 <span>{t}</span>
-                <span className="ec-pill ec-pill--ok">Français · logo</span>
+                <Pill tone="ok">Français · logo</Pill>
               </div>
             ))}
             <p className="mm-muted">

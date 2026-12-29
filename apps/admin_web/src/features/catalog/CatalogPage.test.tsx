@@ -121,7 +121,7 @@ describe('Catalogue – Produits (maquette 09)', () => {
   it("Produits : colonne Stock remplie quand l'équipe peut consulter le stock", async () => {
     permissions.add('stock.read')
     renderPage()
-    expect(await screen.findByText('stock bas')).toBeInTheDocument()
+    expect(await screen.findByText('Stock bas')).toBeInTheDocument()
   })
 
   it('actions groupées (C6) : sélection puis publication', async () => {

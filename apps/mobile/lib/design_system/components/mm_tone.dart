@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+/// En-têtes sombres de la console, en vert très foncé de la marque, comme le menu Web (lot C5).
+const mmConsoleDark = Color(0xFF12351A);
+
 /// Sens des couleurs, communs aux deux consoles (lot C1, planche Repères) : vert = argent et terminé, ambre = en
 /// attente, bleu = en cours ou information, rouge = problème seulement, gris = neutre.
 enum MmTone {

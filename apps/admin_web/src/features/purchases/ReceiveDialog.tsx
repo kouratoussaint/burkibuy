@@ -93,7 +93,7 @@ export function ReceiveDialog({
         </div>
         <div className="rc-product">
           <span className="st-thumb">
-            <Icon name="shirt" size={18} />
+            <Icon name="bag" size={18} />
           </span>
           <div>
             <b>{row.product_name}</b>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { Icon } from '../../ui/Icon'
-import { Card, CardTitle } from '../../ui/ui'
+import { Card, CardTitle, Pill } from '../../ui/ui'
 import { fcfa } from '../stats/statsApi'
 import { getProductCosts, margin, saveProductCosts, type ProductCosts } from './purchasesApi'
 
@@ -11,9 +11,9 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
 
 function FinanceBadge() {
   return (
-    <span className="pc-badge">
-      <Icon name="lock" size={12} /> Statistiques financières
-    </span>
+    <Pill tone="warn" icon="lock">
+      Statistiques financières
+    </Pill>
   )
 }
 

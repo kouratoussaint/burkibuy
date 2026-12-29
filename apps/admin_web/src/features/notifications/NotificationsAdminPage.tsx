@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { AnnouncementsTile } from './AnnouncementsTile'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -113,9 +114,9 @@ export function NotificationsAdminPage() {
                   <td>{t.title_tpl}</td>
                   <td>
                     {t.active ? (
-                      <span className="mm-badge mm-badge--success">Actif</span>
+                      <Pill tone="ok">Actif</Pill>
                     ) : (
-                      <span className="mm-badge">Désactivé</span>
+                      <Pill tone="mute">Désactivé</Pill>
                     )}
                   </td>
                   <td>

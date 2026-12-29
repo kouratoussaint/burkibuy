@@ -114,7 +114,7 @@ class _MyProductsPageState extends ConsumerState<MyProductsPage> {
             ...switch (list) {
               AsyncValue(value: final v?) when v.items.isEmpty => [
                 MmEmptyState(
-                  icon: Icons.checkroom_outlined,
+                  icon: Icons.shopping_bag_outlined,
                   title: _query.isNotEmpty || _filter != 'all' ? 'Aucun article ici' : 'Ajoutez votre premier article',
                   message: _query.isNotEmpty || _filter != 'all'
                       ? null

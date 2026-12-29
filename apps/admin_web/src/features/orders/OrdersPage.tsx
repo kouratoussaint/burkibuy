@@ -10,7 +10,7 @@ import { fetchOverview, count, reviewProof } from '../v2/v2Api'
 import { Icon, type IconName } from '../../ui/Icon'
 import { LoadError } from '../../ui/LoadError'
 import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
-import { dateTime, money, shortWhen } from '../../ui/format'
+import { dateTime, money, dateTimeShort } from '../../ui/format'
 import { showFx } from '../../lib/fx'
 import { SellerParts } from './SellerParts'
 import {
@@ -395,12 +395,16 @@ export function OrdersPage() {
                 <button
                   type="button"
                   className="v3-orow__main"
-                  onClick={() => select(o.id)}
+                  onClick={() => {
+                    // Petit écran (lot C5) : l'aperçu n'est pas affiché, la carte ouvre la commande.
+                    if (window.matchMedia?.('(max-width: 1100px)').matches) void navigate(`/commandes/${o.id}`)
+                    else select(o.id)
+                  }}
                   onDoubleClick={() => void navigate(`/commandes/${o.id}`)}
                 >
                   <span className="v3-orow__num">
                     <b>{o.number}</b>
-                    <small title={shortWhen(o.created_at)}>{dateTime(o.created_at)}</small>
+                    <small title={dateTime(o.created_at)}>{dateTimeShort(o.created_at)}</small>
                   </span>
                   <span className="v3-orow__cust">
                     <Avatar name={o.customer_name} size={30} />

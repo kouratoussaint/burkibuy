@@ -30,7 +30,7 @@ class TagHighlightController extends TextEditingController {
       spans.add(
         TextSpan(
           text: m.group(0),
-          style: const TextStyle(backgroundColor: MmColors.iconTint, color: MmColors.discount),
+          style: const TextStyle(backgroundColor: MmColors.iconTint, color: MmColors.primary),
         ),
       );
       at = m.end;
@@ -140,7 +140,7 @@ class _TemplateListState extends ConsumerState<_TemplateList> {
                         : 'Par défaut',
                     style: muted?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: e.modified && e.enabled ? MmColors.discount : MmColors.inkMuted,
+                      color: e.modified && e.enabled ? MmColors.primary : MmColors.inkMuted,
                     ),
                   ),
                   onTap: () => context.push(widget.kind.pathFor(e.event)),
@@ -610,7 +610,7 @@ class _Articles extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(a.article, style: cell),
-                if (a.variante case final v?) Text(v, style: head.copyWith(fontSize: 11)),
+                if (a.variante case final v?) Text(v, style: head.copyWith(fontSize: 12)),
               ],
             ),
             Text('${a.quantite}', style: cell),

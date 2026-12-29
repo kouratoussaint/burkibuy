@@ -178,7 +178,7 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
               ],
               if (catalog != null && shown.isEmpty)
                 MmEmptyState(
-                  icon: Icons.checkroom_outlined,
+                  icon: Icons.shopping_bag_outlined,
                   title: all.isEmpty ? 'Pas encore d’article en vente' : 'Aucun article trouvé',
                 ),
             ],

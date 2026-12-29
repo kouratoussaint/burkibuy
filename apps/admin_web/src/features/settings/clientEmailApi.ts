@@ -179,9 +179,9 @@ export const setCustomerEmail = (userId: string, email: string) =>
   call('admin_set_customer_email', { p_user_id: userId, p_email: email.trim() || null })
 
 /** État d'un e-mail envoyé, pour la fiche client. */
-export function emailStatus(i: CustomerEmails['items'][number]): { text: string; tone: 'ok' | 'mute' | 'red' } {
+export function emailStatus(i: CustomerEmails['items'][number]): { text: string; tone: 'ok' | 'mute' | 'bad' } {
   if (i.status === 'sent') return { text: 'Envoyé', tone: 'ok' }
   if (i.status === 'pending') return { text: 'En attente', tone: 'mute' }
   if (i.status === 'skipped') return { text: `Non envoyé : ${(i.reason ?? '').toLowerCase()}`, tone: 'mute' }
-  return { text: 'Échec', tone: 'red' }
+  return { text: 'Échec', tone: 'bad' }
 }

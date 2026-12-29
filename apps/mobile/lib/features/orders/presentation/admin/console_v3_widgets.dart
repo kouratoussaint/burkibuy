@@ -6,7 +6,7 @@ import '../../../../design_system/tokens.g.dart';
 import '../../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
 import '../../data/orders_repository.dart';
-import 'admin_orders_page.dart' show StaffStatusBadge, staffStatusColor;
+import 'admin_orders_page.dart' show StaffStatusBadge;
 import '../../../payments/payment_logos.dart';
 
 /// Composants de la console v3 (maquettes validées le 16/12/2026).
@@ -257,13 +257,13 @@ class OrderHeroV3 extends StatelessWidget {
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
                               color: i <= current ? MmColors.onPrimary : const Color(0xCCFFFFFF),
                             ),
                           ),
                           if (i <= current && timeOf(i) != null)
-                            Text(timeOf(i)!, style: const TextStyle(fontSize: 10, color: MmColors.onPrimary)),
+                            Text(timeOf(i)!, style: const TextStyle(fontSize: 12, color: MmColors.onPrimary)),
                         ],
                       ),
                     ),
@@ -292,32 +292,33 @@ class OrderCounter extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(12)),
-      child: Row(
+      // Lot C5 : le libellé sous le chiffre, sur toute la largeur, pour ne plus être coupé.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$value',
-                  style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 18),
+          Row(
+            spacing: 8,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, size: 18, color: color),
+              ),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '$value',
+                    style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 18),
+                  ),
                 ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: MmColors.inkMuted),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+          Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
         ],
       ),
     ),
@@ -338,29 +339,27 @@ class PayMethodBadge extends StatelessWidget {
         child: MobileMoneyLogo(code: method!, size: 24),
       );
     }
-    final (label, bg, fg, tip) = switch (method) {
-      'mobile_money' => ('MM', const Color(0xFF6B7280), Colors.white, 'Mobile money'),
-      'cash' => ('ES', const Color(0xFFE7F8F1), const Color(0xFF047857), 'Espèces'),
-      'other' => ('AU', MmColors.surfaceMuted, MmColors.ink, 'Autre moyen'),
-      _ => ('—', MmColors.surfaceMuted, MmColors.inkMuted, 'Pas encore payé'),
+    // Lot C5 : une icône lisible au lieu de « ES » et « — » ; « Non payé » est écrit.
+    if (method == null) return const MmStatusPill(label: 'Non payé', icon: Icons.payments_outlined);
+    final (icon, tip) = switch (method) {
+      'cash' => (Icons.payments_outlined, 'Espèces'),
+      'mobile_money' => (Icons.phone_android_rounded, 'Mobile money'),
+      _ => (Icons.account_balance_wallet_outlined, 'Autre moyen'),
     };
     return Tooltip(
       message: tip,
       child: Container(
         width: 30,
-        height: 22,
+        height: 24,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-        child: Text(
-          label,
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: fg),
-        ),
+        decoration: BoxDecoration(color: MmPillKind.ok.background, borderRadius: BorderRadius.circular(6)),
+        child: Icon(icon, size: 17, color: MmPillKind.ok.foreground, semanticLabel: tip),
       ),
     );
   }
 }
 
-/// Ligne de commande : bande de couleur de l'état, avatar, mode, montant, vignettes, paiement.
+/// Ligne de commande : avatar, mode, montant, vignettes, paiement.
 class OrderRowCard extends StatelessWidget {
   const OrderRowCard({super.key, required this.order, required this.timeLabel});
 
@@ -379,7 +378,6 @@ class OrderRowCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 5, color: staffStatusColor(o.status)),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -554,17 +552,12 @@ class KpiCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
+            Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
           ],
         ),
       ),

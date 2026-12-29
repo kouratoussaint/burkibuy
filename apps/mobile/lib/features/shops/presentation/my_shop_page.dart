@@ -288,7 +288,7 @@ class _Body extends ConsumerWidget {
                 const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
                 _Link(
                   key: const ValueKey('my-products'),
-                  icon: Icons.checkroom_outlined,
+                  icon: Icons.shopping_bag_outlined,
                   label: 'Mes articles',
                   value: products == null ? null : '${products.count('all')}',
                   onTap: () => openProducts('all'),

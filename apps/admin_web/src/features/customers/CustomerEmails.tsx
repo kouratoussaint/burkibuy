@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
@@ -57,7 +58,7 @@ export function CustomerEmails({ userId }: { userId: string }) {
           {d.email ? (
             <>
               {d.email}{' '}
-              <span className="ec-pill ec-pill--ok">{d.source === 'compte' ? 'compte' : 'donnée par le client'}</span>
+              <Pill tone="ok">{d.source === 'compte' ? 'Du compte' : 'Donnée par le client'}</Pill>
             </>
           ) : (
             <span className="mm-muted">Pas d’adresse e-mail.</span>
@@ -92,7 +93,7 @@ export function CustomerEmails({ userId }: { userId: string }) {
                   <td className="mm-muted">{at(i.sent_at ?? i.created_at)}</td>
                   <td>{i.subject ?? i.label}</td>
                   <td>
-                    <span className={`ec-pill ec-pill--${st.tone}`}>{st.text}</span>
+                    <Pill tone={st.tone}>{st.text}</Pill>
                   </td>
                 </tr>
               )

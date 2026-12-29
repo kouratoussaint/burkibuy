@@ -588,7 +588,7 @@ class _Products extends ConsumerWidget {
     final products = ref.watch(adminShopProductsProvider(shopId));
     return MmTile(
       title: 'Articles en ligne',
-      icon: Icons.checkroom_outlined,
+      icon: Icons.shopping_bag_outlined,
       trailing: products.hasValue
           ? Text('${products.value!.length}', style: const TextStyle(color: MmColors.inkMuted))
           : null,

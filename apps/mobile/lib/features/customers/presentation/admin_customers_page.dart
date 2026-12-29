@@ -216,10 +216,11 @@ class _CustomerKpis extends ConsumerWidget {
       ),
     );
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         kpi('Clients', k?.total, Icons.people_outline, const Color(0xFF1D4ED8)),
         const SizedBox(width: 8),
-        kpi('Nouveaux (7 j)', k?.new7d, Icons.person_add_alt, const Color(0xFF047857)),
+        kpi('Nouveaux, 7\u00a0j', k?.new7d, Icons.person_add_alt, const Color(0xFF047857)),
         const SizedBox(width: 8),
         kpi('Fidèles', k?.loyal, Icons.favorite_outline, MmColors.primary),
       ],
@@ -309,17 +310,8 @@ class SuspendedBadge extends StatelessWidget {
   const SuspendedBadge({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: MmSpace.s2, vertical: 2),
-    decoration: BoxDecoration(
-      color: MmColors.error.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(MmRadius.xl),
-    ),
-    child: Text(
-      'Suspendu',
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: MmColors.error, fontWeight: FontWeight.w600),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      const MmStatusPill(label: 'Suspendu', kind: MmPillKind.bad, icon: Icons.lock_outline_rounded);
 }
 
 String _d(DateTime? d) =>
