@@ -52,7 +52,7 @@ const proofSchema = z.object({
         shop: z.string(),
         due_fcfa: z.number(),
         awaiting_payment: z.boolean(),
-        cod_enabled: z.boolean(),
+        cod_enabled: z.boolean().default(false),
         intended: z.boolean(),
       }),
     )

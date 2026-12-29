@@ -22,7 +22,7 @@ const staffStatusLabels = <String, String>{
   'collected': 'Retirée',
   'delivery_failed': 'Livraison échouée',
   'returned': 'Retournée',
-  'closed': 'Clôturée',
+  'closed': 'Terminée',
   'cancelled': 'Annulée',
 };
 

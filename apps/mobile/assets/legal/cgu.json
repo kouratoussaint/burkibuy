@@ -170,7 +170,7 @@
           "text": "Un paiement peut se faire en plusieurs fois, jusqu'au total de la commande. Chaque paiement donne lieu à un reçu numéroté, visible dans le suivi de la commande."
         },
         {
-          "text": "La commande est soldée et clôturée lorsque le total est payé."
+          "text": "La commande est soldée et terminée lorsque le total est payé."
         }
       ]
     },

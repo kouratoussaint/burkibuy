@@ -26,7 +26,7 @@ export const STATUS_LABELS = {
   collected: 'Retirée',
   delivery_failed: 'Livraison échouée',
   returned: 'Retournée',
-  closed: 'Clôturée',
+  closed: 'Terminée',
   cancelled: 'Annulée',
 } as const
 export type OrderStatus = keyof typeof STATUS_LABELS
@@ -70,7 +70,8 @@ const rowSchema = z.object({
   // Lot V2 : vendeur (vide pour BurkiBuy), qui livre, retard de réponse.
   shop_name: z.string().nullable().default(null),
   handed_by: z.enum(['seller', 'platform']).default('platform'),
-  late: z.boolean().default(false),
+  // Jamais null : une partie pas encore payée n'est pas en retard (correction du 29/12/2026).
+  late: z.boolean().nullish().transform((v) => v ?? false),
   parts: z.number().default(1),
 })
 export type OrderRow = z.infer<typeof rowSchema>

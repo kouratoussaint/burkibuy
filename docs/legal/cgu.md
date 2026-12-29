@@ -67,7 +67,7 @@ Vous pouvez annuler une commande depuis l'application tant que son statut le per
 - Vous pouvez payer à la réception (livraison ou retrait) en espèces, par Orange Money, par Moov Money ou par un autre moyen accepté par la boutique.
 - Vous pouvez aussi payer à l'avance par Orange Money ou Moov Money, aux numéros marchands affichés dans l'application, puis envoyer la capture de la transaction (photo ou image). La boutique vérifie la capture : le paiement est enregistré et un reçu vous est remis, ou la capture est refusée avec un motif. N'envoyez jamais votre code secret : la boutique ne vous le demandera jamais.
 - Un paiement peut se faire en plusieurs fois, jusqu'au total de la commande. Chaque paiement donne lieu à un reçu numéroté, visible dans le suivi de la commande.
-- La commande est soldée et clôturée lorsque le total est payé.
+- La commande est soldée et terminée lorsque le total est payé.
 
 ## 9. Retours, échanges et réclamations
 

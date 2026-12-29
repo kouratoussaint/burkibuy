@@ -74,7 +74,7 @@ export const dm = (isoDay: string) => `${isoDay.slice(8, 10)}/${isoDay.slice(5, 
 /** Mêmes définitions que la migration 20261215380000 et l'écran Android. */
 export const DEFINITIONS: readonly (readonly [string, string])[] = [
   ['Commandes passées', 'commandes créées sur la période, annulées comprises.'],
-  ['Remises', 'parmi elles, celles livrées, retirées ou clôturées.'],
+  ['Remises', 'parmi elles, celles livrées, retirées ou terminées.'],
   ['Montant commandé', 'total des commandes de la période non annulées.'],
   ['Montant encaissé', 'encaissements non annulés reçus sur la période, quelle que soit la date de la commande.'],
   ['Panier moyen', 'montant commandé divisé par le nombre de commandes non annulées.'],
