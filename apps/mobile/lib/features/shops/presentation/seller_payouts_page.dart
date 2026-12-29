@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../payments/payment_logos.dart' show MobileMoneyLogo;
+
 import '../../../core/format/date_time.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -12,11 +14,11 @@ import '../../orders/presentation/order_parts.dart';
 import '../seller_money.dart';
 import 'money_widgets.dart';
 
-/// Versement en cours et versements passés (maquette V3-M-MesVersements).
+/// Retrait en cours et retraits passés (maquette V3-M-MesVersements).
 class SellerPayoutsPage extends ConsumerStatefulWidget {
   const SellerPayoutsPage({super.key});
 
-  static const route = '/ma-boutique/versements';
+  static const route = '/ma-boutique/retraits';
 
   @override
   ConsumerState<SellerPayoutsPage> createState() => _SellerPayoutsPageState();
@@ -64,7 +66,7 @@ class _SellerPayoutsPageState extends ConsumerState<SellerPayoutsPage> {
     final open = all?.where((p) => p.open).firstOrNull;
     final past = all?.where((p) => !p.open).toList() ?? const <SellerPayout>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes versements')),
+      appBar: AppBar(title: const Text('Mes retraits')),
       body: all == null
           ? (data.hasError
                 ? MmErrorState(
@@ -75,7 +77,7 @@ class _SellerPayoutsPageState extends ConsumerState<SellerPayoutsPage> {
           : all.isEmpty
           ? const MmEmptyState(
               icon: Icons.payments_outlined,
-              title: 'Aucun versement',
+              title: 'Aucun retrait',
               message: 'Demandez-en un depuis « Mon argent ».',
             )
           : RefreshIndicator(
@@ -99,7 +101,7 @@ class _SellerPayoutsPageState extends ConsumerState<SellerPayoutsPage> {
                               _ => mmDate(p.decidedAt!),
                             },
                             trailing: switch (p.status) {
-                              'paid' => const MmStatusPill(label: 'Versé', kind: MmPillKind.ok),
+                              'paid' => const MmStatusPill(label: 'Envoyé', kind: MmPillKind.ok),
                               'refused' => const MmStatusPill(label: 'Refusé', kind: MmPillKind.bad),
                               _ => const MmStatusPill(label: 'Annulé'),
                             },
@@ -109,7 +111,7 @@ class _SellerPayoutsPageState extends ConsumerState<SellerPayoutsPage> {
                     const SizedBox(height: 12),
                     if (past.any((p) => p.status == 'refused'))
                       const Text(
-                        'Un versement refusé revient dans votre argent disponible.',
+                        'Une demande de retrait refusée revient dans votre argent disponible.',
                         style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
                       ),
                   ],
@@ -134,9 +136,17 @@ class _SellerPayoutsPageState extends ConsumerState<SellerPayoutsPage> {
                     mmF(p.amountFcfa),
                     style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 22, fontWeight: FontWeight.w700),
                   ),
-                  Text(
-                    '${moneyMethodLabel(p.method)}, ${localPhone(p.phone)}',
-                    style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                  Row(
+                    spacing: 6,
+                    children: [
+                      MobileMoneyLogo(code: p.method, size: 20),
+                      Flexible(
+                        child: Text(
+                          '${moneyMethodLabel(p.method)}, ${localPhone(p.phone)}',
+                          style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

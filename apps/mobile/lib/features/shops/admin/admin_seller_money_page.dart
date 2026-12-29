@@ -13,12 +13,12 @@ import 'market_admin.dart';
 import 'market_widgets.dart';
 import 'payouts_admin.dart' show adminPayoutsProvider;
 
-/// Versements et sommes dues : minimum, délai, limite, blocage (maquette V3-A-ReglagesArgent).
+/// Retraits et sommes dues : minimum, délai, limite, blocage (maquette V3-A-ReglagesArgent).
 class AdminSellerMoneyPage extends ConsumerWidget {
   const AdminSellerMoneyPage({super.key});
 
   static const route = '/admin/argent-vendeurs';
-  static const _title = 'Argent des vendeurs';
+  static const _title = 'Paiements et argent des vendeurs';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,9 +57,10 @@ class _FormState extends ConsumerState<_Form> {
   /// Clé : (libellé, valeur de départ, minimum, maximum), les mêmes bornes que sur le Web.
   static const _numbers = {
     'payouts.min_amount': ('Montant minimum', 5000, 1, 1000000),
-    'payouts.delay_hours': ('Versé en', 24, 1, 720),
+    'payouts.delay_hours': ('Retrait envoyé en', 24, 1, 720),
     'payouts.debt_limit': ('Limite avant blocage', 10000, 1, 1000000),
     'payouts.debt_warn_percent': ('Prévenir le vendeur à', 80, 1, 100),
+    'returns.window_days': ('Sinon, après le délai de retour', 7, 1, 365),
   };
 
   final _fields = <String, TextEditingController>{};
@@ -76,6 +77,10 @@ class _FormState extends ConsumerState<_Form> {
     for (final k in const ['payouts.identity_required', 'payouts.debt_block', 'payouts.debt_reopen']) {
       _on[k] = widget.initial[k] as bool? ?? true;
     }
+    // Lot du 29/12/2026 : paiement à la livraison des nouvelles boutiques, argent disponible, sans délai (tests).
+    _on['payments.cod_default'] = widget.initial['payments.cod_default'] as bool? ?? false;
+    _on['payouts.release_on_confirm'] = widget.initial['payouts.release_on_confirm'] as bool? ?? true;
+    _on['returns.no_delay'] = widget.initial['returns.no_delay'] as bool? ?? false;
   }
 
   @override
@@ -110,8 +115,8 @@ class _FormState extends ConsumerState<_Form> {
     }
   }
 
-  Widget _number(String key, String unit, {String? hint}) => MmSettingRow(
-    label: _numbers[key]!.$1,
+  Widget _number(String key, String unit, {String? hint, String? label}) => MmSettingRow(
+    label: label ?? _numbers[key]!.$1,
     hint: hint,
     child: MmNumberField(
       key: ValueKey(key),
@@ -140,23 +145,46 @@ class _FormState extends ConsumerState<_Form> {
         spacing: 12,
         children: [
           MmTile(
-            title: 'Versements',
+            title: 'Paiement à la livraison',
+            icon: Icons.local_shipping_outlined,
+            children: [
+              _switch('payments.cod_default', 'Pour les nouvelles boutiques', 'Chaque boutique se règle dans sa fiche'),
+            ],
+          ),
+          MmTile(
+            title: 'Argent disponible',
+            icon: Icons.schedule,
+            children: [
+              _switch(
+                'payouts.release_on_confirm',
+                'Dès que le client confirme la réception',
+                'Partie livrée, payée et vérifiée',
+              ),
+              const MmSettingDivider(),
+              _number('returns.window_days', 'j', hint: '1 jour au moins'),
+              const MmSettingDivider(),
+              _switch(
+                'returns.no_delay',
+                'Sans délai (tests)',
+                'Argent disponible tout de suite, aucun retour possible',
+              ),
+            ],
+          ),
+          if (_on['returns.no_delay']!)
+            const MmBanner(
+              key: ValueKey('no-delay-warning'),
+              kind: MmBannerKind.warning,
+              message: 'Sans délai : pour les tests seulement. L’argent est disponible tout de suite et aucun retour n’est possible.',
+            ),
+          MmTile(
+            title: 'Retraits',
             icon: Icons.account_balance_wallet_outlined,
             children: [
-              _number('payouts.min_amount', 'F'),
+              _number('payouts.min_amount', 'F', label: 'Montant minimum d’un retrait'),
               const MmSettingDivider(),
               _number('payouts.delay_hours', 'h', hint: 'Au plus, après la demande'),
               const MmSettingDivider(),
-              _switch('payouts.identity_required', 'Pièce d’identité au premier versement'),
-              const MmSettingDivider(),
-              const MmSettingRow(
-                label: 'Argent disponible',
-                child: Text(
-                  'Après le délai\nde retour',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
+              _switch('payouts.identity_required', 'Pièce d’identité au premier retrait'),
             ],
           ),
           MmTile(

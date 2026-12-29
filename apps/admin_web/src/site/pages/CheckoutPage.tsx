@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { LEGAL_PATHS } from '../../features/legal/legalPaths'
+import { PaymentLogo } from '../../components/PaymentLogo'
 import { type CartShop, placeOrder, rpc, saveAddress, saveProfile, SiteError } from '../api'
 import { cities, mobileMoney, setting, useAddresses, useCart, useProfile, useSite } from '../context'
 import { arrivalLabel, leadHours, localPhone, money, plural, toE164 } from '../format'
@@ -40,7 +41,8 @@ export function CheckoutPage() {
   const [addressId, setAddressId] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [payNow, setPayNow] = useState(false)
+  // Boutiques payées maintenant par choix du client ; celles sans paiement à la livraison le sont toujours.
+  const [payNow, setPayNow] = useState<string[]>([])
   const [note, setNote] = useState('')
   const [code, setCode] = useState('')
   const [promo, setPromo] = useState<{ code: string; discount_fcfa: number } | null>(null)
@@ -82,6 +84,16 @@ export function CheckoutPage() {
   const items = cart?.total_fcfa ?? 0
   const discount = Math.min(promo?.discount_fcfa ?? 0, items)
   const total = fees == null ? null : items + fees - discount
+  // Paiement boutique par boutique (maquette P-Valider, 29/12/2026).
+  const now = (shop: CartShop) => shop.cod === false || (canPayNow && payNow.includes(shop.id))
+  const partTotal = (g: (typeof groups)[number]) => {
+    const sub = g.items.reduce((a, i) => a + (i.quote?.total_fcfa ?? 0), 0)
+    const share = items ? Math.round((discount * sub) / items) : 0
+    return sub + (modes[g.shop.id] === 'delivery' ? (fee.data ?? 0) : 0) - share
+  }
+  const nowGroups = groups.filter((g) => now(g.shop))
+  const payNowFcfa = nowGroups.reduce((a, g) => a + partTotal(g), 0)
+  const blocked = nowGroups.length > 0 && !canPayNow
 
   const send = useMutation({
     mutationFn: async () => {
@@ -103,13 +115,15 @@ export function CheckoutPage() {
         setAdding(false)
         await queryClient.invalidateQueries({ queryKey: ['site', 'addresses'] })
       }
-      return placeOrder({ key, modes, addressId: id, note, expectedTotal: total!, promo: promo?.code ?? null })
+      return placeOrder({ key, modes, addressId: id, note, expectedTotal: total!, promo: promo?.code ?? null, payNow: payNow.filter((x) => x in modes) })
     },
     onSuccess: async (o) => {
       void queryClient.invalidateQueries({ queryKey: ['site', 'cart'] })
       void queryClient.invalidateQueries({ queryKey: ['site', 'orders'] })
       void queryClient.invalidateQueries({ queryKey: ['site', 'profile'] })
-      await navigate(`/commande/${o.id}?merci=1${payNow && canPayNow ? '&payer=1' : ''}`, { replace: true })
+      // Parties à payer tout de suite : le paiement s'ouvre sur la commande (capture rattachée à ces parties).
+      const pay = (o.orders ?? []).filter((x) => x.pay_first).map((x) => x.id)
+      await navigate(`/commande/${o.id}?merci=1${pay.length ? `&payer=${pay.join(',')}` : ''}`, { replace: true })
     },
     // Prix revu ou article épuisé : le panier est relu pour montrer l'état réel.
     onError: () => void queryClient.invalidateQueries({ queryKey: ['site', 'cart'] }),
@@ -128,7 +142,8 @@ export function CheckoutPage() {
   }
   const count = itemCount(cart.items)
   const before = cart.items.reduce((a, i) => a + (regularOf(i, cards.get(i.product_id)) ?? i.quote?.total_fcfa ?? 0), 0)
-  const ready = cart.complete && total != null && Object.keys(modes).length === groups.length && !send.isPending && profile.isSuccess && addresses.isSuccess
+  const ready =
+    cart.complete && total != null && Object.keys(modes).length === groups.length && !blocked && !send.isPending && profile.isSuccess && addresses.isSuccess
   const head = (icon: SiteIconName, title: string) => (
     <h2 className="s-h3 s-h3--icon">
       <i>
@@ -321,24 +336,45 @@ export function CheckoutPage() {
           })}
           <section className="s-box">
             {head('wallet', 'Paiement')}
-            <div className="s-pays" role="radiogroup" aria-label="Paiement">
-              <label className={!payNow || !canPayNow ? 'is-on' : undefined}>
-                <input type="radio" name="paiement" checked={!payNow || !canPayNow} onChange={() => setPayNow(false)} />
-                <span>
-                  <b>À la réception</b>
-                  <small>En espèces ou mobile money{groups.length > 1 && ', à chaque livraison'}</small>
-                </span>
-              </label>
-              {canPayNow && (
-                <label className={payNow ? 'is-on' : undefined}>
-                  <input type="radio" name="paiement" checked={payNow} onChange={() => setPayNow(true)} />
-                  <span>
-                    <b>Maintenant, par mobile money</b>
-                    <small>En une fois, à BurkiBuy</small>
-                  </span>
-                </label>
-              )}
-            </div>
+            {groups.map((g) => (
+              <div className="s-paypart" key={g.shop.id}>
+                <div className="s-row">
+                  <b>{g.shop.name}</b>
+                  <b>{total != null ? money(partTotal(g)) : '…'}</b>
+                </div>
+                {g.shop.cod === false ? (
+                  <Notice>À payer maintenant : cette boutique ne prend pas le paiement à la livraison.</Notice>
+                ) : canPayNow ? (
+                  <div className="s-pays s-pays--two" role="radiogroup" aria-label={`Paiement de ${g.shop.name}`}>
+                    <label className={!now(g.shop) ? 'is-on' : undefined}>
+                      <input type="radio" name={`pay-${g.shop.id}`} checked={!now(g.shop)} onChange={() => setPayNow(payNow.filter((x) => x !== g.shop.id))} />
+                      <span>
+                        <b>À la livraison</b>
+                      </span>
+                    </label>
+                    <label className={now(g.shop) ? 'is-on' : undefined}>
+                      <input type="radio" name={`pay-${g.shop.id}`} checked={now(g.shop)} onChange={() => setPayNow([...payNow.filter((x) => x !== g.shop.id), g.shop.id])} />
+                      <span>
+                        <b>Maintenant</b>
+                      </span>
+                    </label>
+                  </div>
+                ) : (
+                  <small className="s-muted">À la livraison, en espèces ou par mobile money.</small>
+                )}
+              </div>
+            ))}
+            {blocked ? (
+              <Notice>Le paiement mobile est indisponible pour le moment : retirez les articles des boutiques qui le demandent.</Notice>
+            ) : (
+              canPayNow && (
+                <p className="s-paylogos">
+                  <PaymentLogo method="orange_money" size={28} />
+                  <PaymentLogo method="moov_money" size={28} />
+                  <small className="s-muted">Maintenant : à BurkiBuy. Une boutique reçoit sa commande une fois votre paiement vérifié.</small>
+                </p>
+              )
+            )}
           </section>
           <section className="s-box">
             <label className="s-field">
@@ -403,8 +439,22 @@ export function CheckoutPage() {
               <span>Total</span>
               <strong>{total == null ? '…' : money(total)}</strong>
             </div>
+            {payNowFcfa > 0 && total != null && (
+              <>
+                <div>
+                  <span>À payer maintenant</span>
+                  <b>{money(payNowFcfa)}</b>
+                </div>
+                {total - payNowFcfa > 0 && (
+                  <div>
+                    <span>À payer à la livraison</span>
+                    <b>{money(total - payNowFcfa)}</b>
+                  </div>
+                )}
+              </>
+            )}
             <button type="submit" className="s-btn s-btn--yellow" disabled={!ready}>
-              {send.isPending ? 'Envoi…' : 'Confirmer la commande'}
+              {send.isPending ? 'Envoi…' : payNowFcfa > 0 && total != null ? `Commander et payer ${money(payNowFcfa)}` : 'Confirmer la commande'}
             </button>
           </section>
           {send.isError && <Notice>{send.error.message}</Notice>}

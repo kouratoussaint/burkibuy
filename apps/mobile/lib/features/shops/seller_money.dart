@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase/providers.dart';
 import 'shops.dart';
 
-/// Argent d'un vendeur (lot V3) : solde, mouvements, versements demandés, somme due à BurkiBuy. Tous les montants
+/// Argent d'un vendeur (lot V3) : solde, mouvements, demandes de retrait, somme due à BurkiBuy. Tous les montants
 /// viennent de la base ; l'application n'en calcule aucun.
 
 int _int(Object? v) => (v as num?)?.toInt() ?? 0;
@@ -84,6 +84,7 @@ class MoneyMovement {
     this.payoutNumber,
     this.availableAt,
     this.heldByReturn = false,
+    this.awaitingClient = false,
   });
 
   factory MoneyMovement.fromJson(Map<String, dynamic> j) => MoneyMovement(
@@ -95,6 +96,7 @@ class MoneyMovement {
     payoutNumber: j['payout_number'] as String?,
     availableAt: _date(j['available_at']),
     heldByReturn: j['held_by_return'] == true,
+    awaitingClient: j['awaiting_client'] == true,
   );
 
   /// order, return, correction, payout, payout_back ou settlement.
@@ -110,6 +112,9 @@ class MoneyMovement {
   /// Date où l'argent devient disponible, s'il ne l'est pas encore.
   final DateTime? availableAt;
   final bool heldByReturn;
+
+  /// Disponible dès que le client confirme la réception.
+  final bool awaitingClient;
 }
 
 typedef MoneyMonth = ({DateTime from, int salesFcfa, int deliveryFcfa, int commissionFcfa, int earningsFcfa});
@@ -128,6 +133,7 @@ class SellerMoney {
     this.minAmountFcfa = 5000,
     this.delayHours = 24,
     this.returnDays = 7,
+    this.releaseOnConfirm = true,
     this.commissionRate = 0,
     this.identityNeeded = false,
     this.accounts = const [],
@@ -153,6 +159,7 @@ class SellerMoney {
       minAmountFcfa: _int(j['min_amount_fcfa']),
       delayHours: _int(j['delay_hours']),
       returnDays: _int(j['return_days']),
+      releaseOnConfirm: j['release_on_confirm'] != false,
       commissionRate: j['commission_rate'] as num? ?? 0,
       identityNeeded: j['identity_needed'] == true,
       accounts: [
@@ -201,9 +208,12 @@ class SellerMoney {
   final int minAmountFcfa;
   final int delayHours;
   final int returnDays;
+
+  /// Argent disponible dès que le client confirme la réception (réglage de la console).
+  final bool releaseOnConfirm;
   final num commissionRate;
 
-  /// Pièce d'identité à envoyer avant le premier versement.
+  /// Pièce d'identité à envoyer avant le premier retrait.
   final bool identityNeeded;
   final List<PayoutAccount> accounts;
 

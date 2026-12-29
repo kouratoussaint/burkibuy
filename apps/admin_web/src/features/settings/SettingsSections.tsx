@@ -130,7 +130,7 @@ export function DeliveryAndReturns({ form, set }: Props) {
           <span>Retours acceptés</span>
         </label>
         <label className="mm-field">
-          <span>Délai de retour (jours après la réception)</span>
+          <span>Délai de retour (jours après la réception, 1 au moins)</span>
           <input
             className="mm-input"
             inputMode="numeric"

@@ -234,9 +234,44 @@ void main() {
     verify(() => shops.orderStep('o1', 'absent', reason: 'Ne répond pas')).called(1);
     await tester.tap(find.byKey(const ValueKey('paid-mobile')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Livrée et payée'));
+    await tester.tap(find.byKey(const ValueKey('deliver')));
     await tester.pumpAndSettle();
     verify(() => shops.orderStep('o1', 'deliver', payment: 'mobile')).called(1);
+  });
+
+  testWidgets('livrée : en attente du client, puis confirmée ; capture pour sa part seulement', (tester) async {
+    final handed = DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String();
+    await pump(
+      tester,
+      SellerOrderPage.routeFor('o1'),
+      order: _order(
+        'closed',
+        const [],
+        balance: 0,
+        extra: {'handed_at': handed, 'return_days': 1, 'release_on_confirm': true},
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('En attente de la confirmation du client.'), 200);
+    expect(find.textContaining('Disponible dès que le client confirme la réception'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await pump(
+      tester,
+      SellerOrderPage.routeFor('o1'),
+      order: _order(
+        'closed',
+        const [],
+        balance: 0,
+        extra: {'handed_at': handed, 'received_confirmed_at': handed, 'cash_confirmed': true},
+      ),
+    );
+    await tester.scrollUntilVisible(find.textContaining('Le client a confirmé la réception'), 200);
+    await tester.pumpWidget(const SizedBox());
+    await pump(
+      tester,
+      SellerOrderPage.routeFor('o1'),
+      order: _order('approved', const ['ready', 'refuse'], extra: {'proof_pending': true, 'proof_fcfa': 19000}),
+    );
+    expect(find.textContaining('Mobile money, en vérification : 19'), findsOneWidget);
   });
 
   testWidgets('déjà payée : rien à encaisser', (tester) async {

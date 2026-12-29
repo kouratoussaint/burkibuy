@@ -8,6 +8,7 @@ import '../../../core/format/date_time.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_setting_row.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -336,6 +337,40 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                             }),
                           ),
                         ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Paiement à la livraison, boutique par boutique (maquette P-A-Boutique, 29/12/2026).
+                  MmTile(
+                    key: const ValueKey('shop-payment'),
+                    title: 'Paiement',
+                    icon: Icons.account_balance_wallet_outlined,
+                    children: [
+                      MmSettingSwitch(
+                        key: const ValueKey('shop-cod'),
+                        label: 'Paiement à la livraison',
+                        hint: s.cod
+                            ? 'En espèces ou mobile money, à la remise'
+                            : 'Coupé : ses clients paient à la commande',
+                        value: s.cod,
+                        onChanged: (v) {
+                          if (!canManage || _busy) return;
+                          _run(
+                            (r) => r.setCod(s.id, v),
+                            v ? 'Paiement à la livraison activé.' : 'Paiement à la livraison coupé.',
+                          );
+                        },
+                      ),
+                      const MmSettingDivider(),
+                      const MmSettingRow(
+                        label: 'Paiement mobile à la commande',
+                        hint: 'À BurkiBuy, vérifié par l’équipe',
+                        child: Text('Toujours', style: TextStyle(fontWeight: FontWeight.w700)),
+                      ),
+                      const Text(
+                        'Le vendeur voit ce réglage dans sa boutique, sans pouvoir le changer.',
+                        style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

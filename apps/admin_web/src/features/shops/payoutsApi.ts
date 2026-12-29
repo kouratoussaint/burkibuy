@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
-/** Argent des vendeurs (lot V3) : versements, règlements des sommes dues, chiffres. Droits contrôlés par la base. */
+/** Argent des vendeurs (lot V3) : retraits, règlements des sommes dues, chiffres. Droits contrôlés par la base. */
 async function rpc<T>(name: string, args: Record<string, unknown>, schema: z.ZodType<T>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args)
   if (error) throw new Error(toFrench(error))
@@ -14,8 +14,8 @@ async function run(name: string, args: Record<string, unknown>): Promise<void> {
 }
 
 export const PAYOUT_FILTERS = [
-  { id: 'requested', label: 'À verser' },
-  { id: 'paid', label: 'Versés' },
+  { id: 'requested', label: 'À envoyer' },
+  { id: 'paid', label: 'Envoyés' },
   { id: 'refused', label: 'Refusés' },
 ] as const
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number]['id']

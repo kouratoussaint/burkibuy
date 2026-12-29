@@ -35,6 +35,7 @@ import '../../../design_system/components/mm_v2.dart' show MmEmptyState;
 import '../../home/presentation/home_shell_page.dart' show homeTabRequestProvider, homeShopTab;
 import '../../payments/mobile_money.dart' show mobileMoneyMethodsProvider;
 import '../../payments/mobile_money_widgets.dart';
+import '../../payments/payment_logos.dart' show MobileMoneyLogo;
 import '../../auth/presentation/guest_widgets.dart' show GuestAccountOffer;
 import '../../profile/domain/phone.dart';
 import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
@@ -102,7 +103,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _modes = <String, Fulfillment>{};
 
   /// Payer tout de suite par mobile money, en une fois à BurkiBuy ; sinon à la réception, vendeur par vendeur.
-  bool _payNow = false;
+  /// Boutiques payées maintenant par choix du client ; celles sans paiement à la livraison le sont toujours.
+  final _payNow = <String>{};
   bool _pickAddress = false;
   String? _addressId;
   bool _placing = false;
@@ -217,6 +219,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   }
 
   Future<void> _place({required int expectedTotal, required Map<String, Fulfillment> modes}) async {
+    final payNow = {..._payNow.where(modes.containsKey)};
     setState(() {
       _placing = true;
       _error = null;
@@ -228,6 +231,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             idempotencyKey: _key,
             fulfillment: modes.values.contains(Fulfillment.delivery) ? Fulfillment.delivery : Fulfillment.pickup,
             modes: modes.values.toSet().length > 1 ? modes : null,
+            payNow: payNow,
             addressId: _addressId,
             note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             expectedTotalFcfa: expectedTotal,
@@ -252,7 +256,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_placed case final placed?) return _Confirmation(order: placed, payNow: _payNow);
+    if (_placed case final placed?) return _Confirmation(order: placed);
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final cart = ref.watch(cartProvider);
@@ -299,6 +303,20 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         : null;
     final pointsOff = c == null || reward == null ? 0 : reward.discountFcfa.clamp(0, c.totalFcfa - discount);
     final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount - pointsOff;
+    // Paiement boutique par boutique (maquette P-Valider, 29/12/2026) : sans paiement à la livraison, maintenant.
+    bool now(CartGroup g) => !g.shop.cod || (_payNow.contains(g.shop.id) && canPayNow);
+    int partTotal(CartGroup g) {
+      final fee = modes[g.shop.id] == Fulfillment.delivery ? (feeEach ?? 0) : 0;
+      final share = c == null || c.totalFcfa == 0 ? 0 : ((discount + pointsOff) * g.totalFcfa / c.totalFcfa).round();
+      return g.totalFcfa + fee - share;
+    }
+
+    final nowGroups = [
+      for (final g in groups)
+        if (now(g)) g,
+    ];
+    final payNowFcfa = nowGroups.fold<int>(0, (n, g) => n + partTotal(g));
+    final blocked = nowGroups.isNotEmpty && !canPayNow;
     final willEarn = c == null || loyalty == null || !loyalty.enabled
         ? 0
         : loyalty.config.pointsFor(c.totalFcfa - discount - pointsOff, loyalty.completedOrders + 1).total;
@@ -311,6 +329,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         (deliveries == 0 || address != null) &&
         (!withAddress || _spot.text.trim().isNotEmpty) &&
         contactOk &&
+        !blocked &&
         !_placing;
 
     void openShop() {
@@ -320,7 +339,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
     void confirm() {
       _reward = reward;
-      _payNow = _payNow && canPayNow;
       _addressId = deliveries > 0 && !withAddress ? address?.id : null;
       _submit(expectedTotal: total!, withContact: withContact, withAddress: withAddress, modes: modes);
     }
@@ -330,7 +348,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       backgroundColor: MmColors.surfaceMuted,
       appBar: AppBar(title: const Text('Valider la commande')),
       bottomNavigationBar: MmActionBar(
-        children: [PillButton(label: 'Confirmer la commande', loading: _placing, onPressed: ready ? confirm : null)],
+        children: [
+          PillButton(
+            label: payNowFcfa > 0 && total != null ? 'Commander et payer ${mmF(payNowFcfa)}' : 'Confirmer la commande',
+            loading: _placing,
+            onPressed: ready ? confirm : null,
+          ),
+        ],
       ),
       body: switch ((cart, settings)) {
         (AsyncError(:final error), _) || (_, AsyncError(:final error)) => Padding(
@@ -544,25 +568,42 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               ),
             const SizedBox(height: MmSpace.s2),
             MmTile(
+              key: const ValueKey('checkout-payment'),
               title: 'Paiement',
               icon: Icons.account_balance_wallet_outlined,
               children: [
-                _PayChoice(
-                  key: const ValueKey('pay-later'),
-                  title: 'À la réception',
-                  subtitle: groups.length > 1
-                      ? 'En espèces ou mobile money, à chaque vendeur'
-                      : 'En espèces ou mobile money',
-                  selected: !(_payNow && canPayNow),
-                  onTap: () => setState(() => _payNow = false),
-                ),
-                if (canPayNow)
-                  _PayChoice(
-                    key: const ValueKey('pay-now'),
-                    title: 'Maintenant, par mobile money',
-                    subtitle: 'En une fois, à BurkiBuy',
-                    selected: _payNow,
-                    onTap: () => setState(() => _payNow = true),
+                for (final g in groups)
+                  _PartPayment(
+                    key: ValueKey('pay-${g.shop.id}'),
+                    shopId: g.shop.id,
+                    shop: g.shop.name,
+                    amountFcfa: total == null ? null : partTotal(g),
+                    cod: g.shop.cod,
+                    now: now(g),
+                    canPayNow: canPayNow,
+                    onNow: (v) => setState(() => v ? _payNow.add(g.shop.id) : _payNow.remove(g.shop.id)),
+                  ),
+                if (blocked)
+                  const MmBanner(
+                    kind: MmBannerKind.warning,
+                    message: 'Le paiement mobile est indisponible pour le moment : retirez les articles des boutiques qui le demandent.',
+                  )
+                else if (canPayNow)
+                  const Padding(
+                    padding: EdgeInsets.only(top: MmSpace.s2),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        MobileMoneyLogo(code: 'orange_money', size: 28),
+                        MobileMoneyLogo(code: 'moov_money', size: 28),
+                        Expanded(
+                          child: Text(
+                            'Maintenant : à BurkiBuy. Une boutique reçoit sa commande une fois votre paiement vérifié.',
+                            style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -663,6 +704,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   ),
                 const Divider(height: MmSpace.s4),
                 AmountLine('Total', total, strong: true, valueKey: const ValueKey('checkout-total')),
+                if (payNowFcfa > 0 && total != null) ...[
+                  AmountLine('À payer maintenant', payNowFcfa, valueKey: const ValueKey('checkout-pay-now')),
+                  if (total - payNowFcfa > 0) AmountLine('À payer à la livraison', total - payNowFcfa),
+                ],
                 if (willEarn > 0) ...[
                   const SizedBox(height: MmSpace.s2),
                   Container(
@@ -705,14 +750,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 }
 
 class _Confirmation extends StatelessWidget {
-  const _Confirmation({required this.order, required this.payNow});
+  const _Confirmation({required this.order});
 
   final PlacedOrder order;
-  final bool payNow;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final pay = order.payNow;
+    final payFcfa = pay.fold<int>(0, (n, p) => n + p.totalFcfa);
     return Scaffold(
       appBar: AppBar(title: const Text('Commande envoyée'), automaticallyImplyLeading: false),
       bottomNavigationBar: MmActionBar(
@@ -745,39 +791,120 @@ class _Confirmation extends StatelessWidget {
               Text('Total : ${mmF(order.totalFcfa)}', textAlign: TextAlign.center, style: text.titleMedium),
               const SizedBox(height: MmSpace.s3),
               Text(
-                order.parts > 1
+                pay.isNotEmpty
+                    ? (pay.length == 1
+                          ? '${pay.first.shop} reçoit sa commande une fois votre paiement vérifié par BurkiBuy.'
+                          : 'Chaque boutique reçoit sa commande une fois votre paiement vérifié par BurkiBuy.')
+                    : order.parts > 1
                     ? 'Les ${order.parts} vendeurs confirment chacun leur part. Vous suivez tout dans l’onglet Commandes.'
                     : 'La boutique va confirmer votre commande. Vous la suivez dans l’onglet Commandes.',
                 textAlign: TextAlign.center,
               ),
-              if (!payNow) ...[
+              if (pay.isEmpty) ...[
                 const SizedBox(height: MmSpace.s2),
                 Text(
-                  order.parts > 1
-                      ? 'Vous payez à chaque réception, ou en une fois depuis la commande.'
-                      : 'Vous payez à la réception, ou par mobile money depuis la commande.',
+                  order.parts > 1 ? 'Vous payez à chaque réception.' : 'Vous payez à la réception.',
                   textAlign: TextAlign.center,
                 ),
               ],
             ],
           ),
           const SizedBox(height: MmSpace.s3),
-          const GuestAccountOffer(),
-          const SizedBox(height: MmSpace.s3),
-          if (payNow) ...[
+          if (pay.isNotEmpty) ...[
+            // Une partie : sa capture lui est rattachée ; plusieurs : une capture commune, l'équipe choisit.
             MobileMoneyPayment(
-              orderId: order.id,
-              amountFcfa: order.totalFcfa,
-              orderNumber: order.number,
-              wholeOrder: order.parts > 1,
+              orderId: pay.first.id,
+              amountFcfa: payFcfa,
+              orderNumber: pay.length == 1 ? pay.first.number : order.number,
+              wholeOrder: pay.length > 1,
+              partIds: pay.length > 1 ? [for (final p in pay) p.id] : null,
+              title: pay.length == 1 ? 'Payer ${pay.first.shop}' : 'Payer ${mmF(payFcfa)}',
+              subtitle: pay.length == 1
+                  ? '${mmF(payFcfa)} à payer, ${pay.first.number}.'
+                  : '${[for (final p in pay) p.shop].join(', ')} : ${mmF(payFcfa)} en une fois.',
             ),
             const SizedBox(height: MmSpace.s3),
-            PaymentProofsList(orderId: order.id),
+            PaymentProofsList(orderId: pay.first.id),
+            const SizedBox(height: MmSpace.s3),
           ],
+          const GuestAccountOffer(),
         ],
       ),
     );
   }
+}
+
+/// Paiement d'une boutique à la validation : à la livraison ou maintenant, ou maintenant seulement.
+class _PartPayment extends StatelessWidget {
+  const _PartPayment({
+    super.key,
+    required this.shopId,
+    required this.shop,
+    required this.amountFcfa,
+    required this.cod,
+    required this.now,
+    required this.canPayNow,
+    required this.onNow,
+  });
+
+  final String shopId;
+  final String shop;
+  final int? amountFcfa;
+  final bool cod;
+  final bool now;
+  final bool canPayNow;
+  final ValueChanged<bool> onNow;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(shop, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            if (amountFcfa case final a?) Text(mmF(a), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
+        if (!cod)
+          const MmBanner(
+            kind: MmBannerKind.warning,
+            message: 'À payer maintenant : cette boutique ne prend pas le paiement à la livraison.',
+          )
+        else if (canPayNow)
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: _PayChoice(
+                  key: ValueKey('pay-later-$shopId'),
+                  title: 'À la livraison',
+                  selected: !now,
+                  onTap: () => onNow(false),
+                ),
+              ),
+              Expanded(
+                child: _PayChoice(
+                  key: ValueKey('pay-now-$shopId'),
+                  title: 'Maintenant',
+                  selected: now,
+                  onTap: () => onNow(true),
+                ),
+              ),
+            ],
+          )
+        else
+          const Text(
+            'À la livraison, en espèces ou par mobile money.',
+            style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Articles d'un vendeur, livraison ou retrait, et frais de sa livraison.
@@ -884,16 +1011,9 @@ class _ModeCard extends StatelessWidget {
 }
 
 class _PayChoice extends StatelessWidget {
-  const _PayChoice({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-  });
+  const _PayChoice({super.key, required this.title, required this.selected, required this.onTap});
 
   final String title;
-  final String subtitle;
   final bool selected;
   final VoidCallback onTap;
 
@@ -908,10 +1028,7 @@ class _PayChoice extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(subtitle, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
-            ],
+            children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w600))],
           ),
         ),
       ],

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../payments/payment_logos.dart' show MobileMoneyLogo;
+
 import '../../../core/format/date_time.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -23,13 +25,13 @@ import 'market_admin.dart' show marketAdminRepositoryProvider;
 import 'market_widgets.dart';
 import 'payouts_admin.dart';
 
-const _right = 'Verser l’argent des vendeurs';
+const _right = 'Envoyer les retraits des vendeurs';
 
-/// Versements à faire, vendeurs qui doivent de l'argent, règlements à vérifier (maquette V3-A-Versements).
+/// Retraits à envoyer, vendeurs qui doivent de l'argent, règlements à vérifier (maquette V3-A-Versements).
 class AdminPayoutsPage extends ConsumerStatefulWidget {
   const AdminPayoutsPage({super.key});
 
-  static const route = '/admin/versements';
+  static const route = '/admin/retraits';
 
   @override
   ConsumerState<AdminPayoutsPage> createState() => _AdminPayoutsPageState();
@@ -51,13 +53,13 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
   Widget build(BuildContext context) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     if (!perms.contains('shops.payouts')) {
-      return const MarketGate(title: 'Versements', right: _right, allowed: false, child: SizedBox.shrink());
+      return const MarketGate(title: 'Retraits', right: _right, allowed: false, child: SizedBox.shrink());
     }
     final data = ref.watch(adminPayoutsProvider(_filter));
     final v = data.value;
     final n = v?.counts['requested'] ?? 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Versements')),
+      appBar: AppBar(title: const Text('Retraits')),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () => ref.refresh(adminPayoutsProvider(_filter).future).then((_) {}, onError: (_) {}),
@@ -67,7 +69,7 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
             for (final w in [
               if (v != null && _filter == 'requested')
                 MoneyHero(
-                  label: 'À verser',
+                  label: 'À envoyer',
                   amountFcfa: v.dueFcfa,
                   detail: n == 0
                       ? 'Aucune demande'
@@ -96,13 +98,14 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
                 if (v.items.isEmpty)
                   MmEmptyState(
                     icon: Icons.payments_outlined,
-                    title: _filter == 'requested' ? 'Rien à verser' : 'Rien ici pour le moment',
+                    title: _filter == 'requested' ? 'Aucun retrait à envoyer' : 'Rien ici pour le moment',
                   ),
                 for (final (:payout, :shop) in v.items)
                   _Row(
                     key: ValueKey('payout-${payout.id}'),
                     shop: shop,
                     detail: moneyMethodLabel(payout.method),
+                    method: payout.method,
                     amountFcfa: payout.amountFcfa,
                     pill: payout.open ? _left(payout.dueAt) : _decided(payout),
                     onTap: () => _open(AdminPayoutPage.routeFor(payout.id)),
@@ -114,6 +117,7 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
                       key: ValueKey('settlement-${s.id}'),
                       shop: s.shop,
                       detail: moneyMethodLabel(s.method),
+                      method: s.method,
                       amountFcfa: s.amountFcfa,
                       pill: const MmStatusPill(label: 'À vérifier', kind: MmPillKind.warn),
                       onTap: () async {
@@ -171,10 +175,14 @@ class _Row extends StatelessWidget {
     required this.amountFcfa,
     required this.pill,
     required this.onTap,
+    this.method,
   });
 
   final PayoutShop shop;
   final String detail;
+
+  /// Moyen de paiement (logo officiel devant le libellé).
+  final String? method;
   final int amountFcfa;
   final Widget pill;
   final VoidCallback onTap;
@@ -197,6 +205,7 @@ class _Row extends StatelessWidget {
         ),
         Row(
           children: [
+            if (method != null) ...[MobileMoneyLogo(code: method!, size: 20), const SizedBox(width: 6)],
             Expanded(
               child: Text(detail, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
             ),
@@ -279,9 +288,17 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
           spacing: 12,
           children: [
             Text('Règlement de ${s.shop.name}', style: Theme.of(context).textTheme.titleLarge),
-            Text(
-              '${moneyMethodLabel(s.method)}, envoyé le ${mmDateTime(s.createdAt)}',
-              style: const TextStyle(color: MmColors.inkMuted),
+            Row(
+              spacing: 8,
+              children: [
+                MobileMoneyLogo(code: s.method, size: 24),
+                Expanded(
+                  child: Text(
+                    '${moneyMethodLabel(s.method)}, envoyé le ${mmDateTime(s.createdAt)}',
+                    style: const TextStyle(color: MmColors.inkMuted),
+                  ),
+                ),
+              ],
             ),
             MmButton(
               key: const ValueKey('settlement-image'),
@@ -320,12 +337,12 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
   }
 }
 
-/// Faire un versement (maquette V3-A-FaireUnVersement).
+/// Envoyer un retrait (maquette V3-A-FaireUnVersement).
 class AdminPayoutPage extends ConsumerStatefulWidget {
   const AdminPayoutPage({super.key, required this.payoutId});
 
-  static const route = '/admin/versements/:id';
-  static String routeFor(String id) => '/admin/versements/$id';
+  static const route = '/admin/retraits/:id';
+  static String routeFor(String id) => '/admin/retraits/$id';
 
   final String payoutId;
 
@@ -370,20 +387,20 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
     if (reference.isEmpty) return setState(() => _error = 'Indiquez la référence de la transaction.');
     await _run(
       (r) => r.pay(v.payout.id, shopId: v.shop.id, reference: reference, proof: _proof),
-      'Versement enregistré ; le vendeur est prévenu.',
+      'Retrait enregistré ; le vendeur est prévenu.',
     );
   }
 
   Future<void> _refuse(AdminPayout v) async {
     final reason = await askReason(
       context,
-      title: 'Refuser ce versement ?',
+      title: 'Refuser cette demande de retrait ?',
       message: 'Le vendeur reçoit ce motif. L’argent revient dans son solde.',
       confirm: 'Refuser',
       hint: 'Ex. Le numéro est à un autre nom.',
     );
     if (reason == null || !mounted) return;
-    await _run((r) => r.refuse(v.payout.id, reason), 'Versement refusé ; le vendeur est prévenu.');
+    await _run((r) => r.refuse(v.payout.id, reason), 'Demande de retrait refusée ; le vendeur est prévenu.');
   }
 
   Future<void> _show(Future<String> Function() link, String title) async {
@@ -406,13 +423,13 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
   Widget build(BuildContext context) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     if (!perms.contains('shops.payouts')) {
-      return const MarketGate(title: 'Versement', right: _right, allowed: false, child: SizedBox.shrink());
+      return const MarketGate(title: 'Retrait', right: _right, allowed: false, child: SizedBox.shrink());
     }
     final data = ref.watch(adminPayoutProvider(widget.payoutId));
     final v = data.value;
     if (v == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Versement')),
+        appBar: AppBar(title: const Text('Retrait')),
         body: data.hasError
             ? MmErrorState(
                 message: mmErrorMessage(data.error!, 'Chargement impossible.'),
@@ -423,7 +440,7 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
     }
     final p = v.payout;
     return Scaffold(
-      appBar: AppBar(title: Text(p.open ? 'Verser à ${v.shop.name}' : v.shop.name)),
+      appBar: AppBar(title: Text(p.open ? 'Envoyer à ${v.shop.name}' : v.shop.name)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         child: Column(
@@ -433,7 +450,7 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
             MoneyHero(
               label: switch (p.status) {
                 'requested' => 'À envoyer',
-                'paid' => 'Versé',
+                'paid' => 'Envoyé',
                 'refused' => 'Refusé',
                 _ => 'Annulé par le vendeur',
               },
@@ -454,7 +471,7 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
                       variant: MmButtonVariant.secondary,
                       onPressed: () => _show(
                         () => ref.read(payoutsAdminRepositoryProvider).signedUrl(v.proofPath!),
-                        'Versement ${p.number}',
+                        'Retrait ${p.number}',
                       ),
                     ),
                 ],
@@ -540,7 +557,7 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
             if (p.open && v.ownShop)
               const MmBanner(
                 kind: MmBannerKind.info,
-                message: 'C’est votre boutique : une autre personne de l’équipe doit faire ce versement.',
+                message: 'C’est votre boutique : une autre personne de l’équipe doit envoyer ce retrait.',
               ),
           ],
         ),
@@ -566,7 +583,7 @@ class _AdminPayoutPageState extends ConsumerState<AdminPayoutPage> {
                     Expanded(
                       child: MmButton(
                         key: const ValueKey('payout-paid'),
-                        label: 'Marquer comme versé',
+                        label: 'Marquer comme envoyé',
                         loading: _busy,
                         onPressed: () => _pay(v),
                       ),

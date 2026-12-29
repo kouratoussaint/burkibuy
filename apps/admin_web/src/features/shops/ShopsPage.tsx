@@ -12,6 +12,7 @@ import {
   parseRate,
   setCommission,
   setShopCarrier,
+  setShopCod,
   setShopSuspended,
   type Shop,
   type ShopFilter,
@@ -240,6 +241,7 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
       )}
       {!shop.is_platform && shop.status !== 'closed' && <Commission shop={shop} general={general} />}
       {!shop.is_platform && shop.status !== 'closed' && <CarrierChoice shop={shop} canManage={canManage} />}
+      {shop.status !== 'closed' && <CodChoice shop={shop} canManage={permissions.has('shops.manage')} />}
       {shop.products_online > 0 && (
         <button type="button" className="v3-link sh-left" aria-expanded={showProducts} onClick={() => setShowProducts(!showProducts)}>
           {showProducts ? 'Masquer les articles' : shop.products_online > 1 ? `Voir les ${shop.products_online} articles en ligne` : 'Voir l’article en ligne'}
@@ -349,6 +351,35 @@ const CARRIERS = [
   ['seller', 'Ce vendeur livre ses commandes'],
   ['platform', 'BurkiBuy livre ses commandes'],
 ] as const
+
+/** Paiement à la livraison de cette boutique (B79, maquette P-A-Boutique) ; vaut pour les prochaines commandes. */
+function CodChoice({ shop, canManage }: { shop: Shop; canManage: boolean }) {
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => setShopCod(shop.id, enabled),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shops'] }),
+  })
+  return (
+    <fieldset className="sh-commission" disabled={!canManage || save.isPending} data-testid="shop-payment">
+      <legend>Paiement</legend>
+      <label className="mm-checkbox">
+        <input type="checkbox" data-testid="shop-cod" checked={shop.cod_enabled} onChange={(e) => save.mutate(e.target.checked)} />
+        <span>Paiement à la livraison</span>
+      </label>
+      {save.isError && (
+        <p className="mm-banner mm-banner--error" role="alert">
+          {save.error.message}
+        </p>
+      )}
+      <small className="mm-muted">
+        {shop.cod_enabled
+          ? 'Les clients choisissent : à la livraison ou maintenant.'
+          : 'Les clients paient à la commande ; la boutique reçoit la commande une fois le paiement vérifié.'}{' '}
+        Vaut pour les prochaines commandes.
+      </small>
+    </fieldset>
+  )
+}
 
 /** Qui livre cette boutique (B32) ; vaut pour les prochaines commandes. */
 function CarrierChoice({ shop, canManage }: { shop: Shop; canManage: boolean }) {

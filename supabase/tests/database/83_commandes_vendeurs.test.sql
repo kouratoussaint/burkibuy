@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(82);
+-- Ces boutiques prennent le paiement à la livraison (réglage du 29/12/2026 : coupé par défaut pour les nouvelles).
+update public.app_settings set value = 'true' where key = 'payments.cod_default';
 alter sequence public.order_number_seq restart with 1;
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'super@test.bf', now()),
@@ -143,10 +145,10 @@ set local role authenticated;
 
 -- 5. Retards : rappel, alerte, relance à la main.
 reset role;
-update public.orders set created_at = now() - interval '3 hours' where number = 'BB-000001-1';
+update public.orders set created_at = now() - interval '3 hours', released_at = now() - interval '3 hours' where number = 'BB-000001-1';
 select is(private.watch_seller_orders(), 1, 'rappel après 2 h');
 select is(private.watch_seller_orders(), 0, 'un seul rappel');
-update public.orders set created_at = now() - interval '7 hours' where number = 'BB-000001-1';
+update public.orders set created_at = now() - interval '7 hours', released_at = now() - interval '7 hours' where number = 'BB-000001-1';
 select is(private.watch_seller_orders(), 1, 'alerte après 6 h');
 select is(pg_temp.notes('c2', 'shop.order_reminder') || '/' || pg_temp.notes('a1', 'team.order.late'), '1/1', 'vendeur puis équipe prévenus');
 select is(pg_temp.st('BB-000001-1'), 'received', 'pas d''annulation automatique');

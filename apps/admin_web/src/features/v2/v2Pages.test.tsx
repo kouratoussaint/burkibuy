@@ -127,7 +127,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     expect(station.textContent).toContain('Reste attendu')
     fireEvent.change(screen.getByLabelText(/Montant lu sur la capture/), { target: { value: '5 000' } })
     fireEvent.click(screen.getByRole('button', { name: /Valider et envoyer le reçu/ }))
-    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', true, 5000, undefined))
+    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', true, 5000, undefined, undefined))
     expect(await screen.findByText('BB-000001 : paiement enregistré, reçu REC-000009.')).toBeTruthy()
   })
 
@@ -155,7 +155,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     expect(refuse.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText(/Motif du refus/), { target: { value: 'Illisible' } })
     fireEvent.click(refuse)
-    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', false, undefined, 'Illisible'))
+    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p1', false, undefined, 'Illisible', undefined))
   })
 
   it('captures : V valide au montant lu', async () => {
@@ -177,7 +177,40 @@ describe('Console Web v2 (lot 10.8)', () => {
     wrap(<CapturesPage />)
     await screen.findByLabelText('Vérifier BB-000002')
     fireEvent.keyDown(window, { key: 'v' })
-    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p2', true, 3000, undefined))
+    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p2', true, 3000, undefined, undefined))
+  })
+
+  it('captures : une capture commune se valide en cochant des parties dont la somme égale le montant (B79)', async () => {
+    permissions.add('payments.record')
+    api.fetchPendingProofs.mockResolvedValue([
+      {
+        id: 'p3',
+        order_id: 'o3',
+        number: 'BB-000003',
+        method: 'orange_money',
+        amount_fcfa: 19000,
+        image_path: null,
+        created_at: '2026-12-29T08:00:00Z',
+        customer: 'Awa Zongo',
+        balance_fcfa: 31000,
+        group_wide: true,
+        parts: [
+          { id: 'a', number: 'BB-000003-1', shop: 'Awa Mode', due_fcfa: 19000, awaiting_payment: true, cod_enabled: false, intended: true },
+          { id: 'b', number: 'BB-000003-2', shop: 'BurkiBuy', due_fcfa: 12000, awaiting_payment: false, cod_enabled: true, intended: false },
+        ],
+      },
+    ])
+    api.reviewProof.mockResolvedValue({ receipt_number: 'REC-2' })
+    wrap(<CapturesPage />)
+    await screen.findByLabelText('Vérifier BB-000003')
+    const ok = screen.getByRole('button', { name: /Valider et envoyer le reçu/ }) as HTMLButtonElement
+    expect(ok.disabled).toBe(false)
+    fireEvent.click(screen.getByTestId('proof-part-BB-000003-2'))
+    expect(ok.disabled).toBe(true)
+    expect(screen.getByTestId('proof-parts-sum').textContent).toContain('différent du montant lu')
+    fireEvent.click(screen.getByTestId('proof-part-BB-000003-2'))
+    fireEvent.click(ok)
+    await waitFor(() => expect(api.reviewProof).toHaveBeenCalledWith('p3', true, 19000, undefined, ['a']))
   })
 
   it('captures : accès réservé', () => {

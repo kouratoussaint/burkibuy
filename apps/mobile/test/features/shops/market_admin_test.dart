@@ -109,6 +109,7 @@ void main() {
     when(() => repo.saveSettings(any())).thenAnswer((_) async {});
     when(() => repo.setCommission(any(), shopId: any(named: 'shopId'))).thenAnswer((_) async {});
     when(() => repo.setCarrier(any(), any())).thenAnswer((_) async {});
+    when(() => repo.setCod(any(), any())).thenAnswer((_) async {});
     when(() => repo.withdrawProduct(any(), any())).thenAnswer((_) async {});
     when(
       () => repo.setSuspended(
@@ -178,7 +179,7 @@ void main() {
     expect(routes({'shops.read'}), ['/admin/vendeurs', '/admin/signalements']);
     expect(routes({'shops.verify'}), ['/admin/badges']);
     expect(routes({'settings.manage'}), isEmpty, reason: 'réglages de la place de marché : dans Paramètres');
-    expect(routes({'shops.payouts'}), ['/admin/versements']);
+    expect(routes({'shops.payouts'}), ['/admin/retraits']);
   });
 
   test('taux saisi et regroupement des signalements', () {
@@ -211,7 +212,8 @@ void main() {
   });
 
   testWidgets('fiche : taux propre, retrait et suspension avec motif obligatoire', (tester) async {
-    await pump(tester, AdminShopPage.routeFor('s1'));
+    // Écran haut : la fiche a aussi la tuile « Paiement » (29/12/2026).
+    await pump(tester, AdminShopPage.routeFor('s1'), size: const Size(390, 2400));
     await tester.enterText(find.byKey(const ValueKey('own-rate-value')), '120');
     await tester.tap(find.byKey(const ValueKey('save-rate')));
     await tester.pumpAndSettle();
@@ -384,5 +386,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('carrier-platform')));
     await tester.pumpAndSettle();
     verify(() => repo.setCarrier('s1', 'platform')).called(1);
+    // Paiement à la livraison de cette boutique (29/12/2026).
+    await tester.ensureVisible(find.byKey(const ValueKey('shop-cod')));
+    await tester.tap(find.byKey(const ValueKey('shop-cod')));
+    await tester.pumpAndSettle();
+    verify(() => repo.setCod('s1', true)).called(1);
   });
 }

@@ -55,8 +55,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     badge: 'badges_pending',
   },
   {
-    path: '/versements',
-    label: 'Versements',
+    path: '/retraits',
+    label: 'Retraits',
     group: 'Place de marché',
     icon: 'wallet',
     anyOf: ['shops.payouts'],

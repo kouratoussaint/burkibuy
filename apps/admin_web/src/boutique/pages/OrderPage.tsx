@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
 import { useParams } from 'react-router'
+import { PaymentLogo } from '../../components/PaymentLogo'
 import { useSite } from '../../site/context'
 import { Failed, Loading, Notice } from '../../site/parts'
 import { dateTime, localPhone, money, plural } from '../../site/format'
@@ -57,14 +58,14 @@ function Order({ o }: { o: SellerOrder }) {
   const s = sellerStatus(o.status)
   const main = (['confirm', 'ready', 'depart', 'deliver'] as const).find((a) => o.actions.includes(a))
   const pickup = o.fulfillment === 'pickup'
-  const label = main === 'deliver' ? `${pickup ? 'Retirée' : 'Livrée'}${o.balance_fcfa > 0 ? ' et payée' : ''}` : main && MAIN[main]
+  const label = main === 'deliver' ? (pickup ? 'Retirée' : 'Livrée') : main && MAIN[main]
   const pieces = o.items.reduce((n, i) => n + i.quantity, 0)
   const late = o.confirm_before != null && new Date(o.confirm_before) < new Date()
   const head: Record<string, [string, string]> = {
     confirm: [late ? 'En retard : à confirmer' : `À confirmer avant ${o.confirm_before ? moment(o.confirm_before) : ''}`, pieces > 1 ? `Vérifiez que les ${pieces} articles sont prêts à partir.` : 'Vérifiez que l’article est prêt à partir.'],
     ready: ['À préparer', o.handed_by === 'platform' && !pickup ? 'BurkiBuy livre : préparez l’article, un livreur passe le prendre.' : pickup ? 'Le client vient chercher sa commande chez vous.' : 'Vous livrez cette commande.'],
     depart: [o.status === 'delivery_failed' ? 'Client absent : à livrer de nouveau' : 'Prête à partir', 'Le client est prévenu quand vous partez.'],
-    deliver: [pickup ? 'Prête, le client peut venir' : 'En route', o.balance_fcfa > 0 ? `À encaisser : ${money(o.balance_fcfa)}` : 'Rien à encaisser, la commande est déjà payée.'],
+    deliver: [pickup ? 'Prête, le client peut venir' : 'En route', o.balance_fcfa > 0 ? `À encaisser pour votre commande : ${money(o.balance_fcfa)}` : 'Rien à encaisser, la commande est déjà payée.'],
   }
   return (
     <>
@@ -158,10 +159,21 @@ function Order({ o }: { o: SellerOrder }) {
               <p className="b-note">
                 <SiteIcon name="cash" size={22} />
                 <span>
-                  <b>{o.balance_fcfa === 0 ? 'Déjà payé' : o.proof_pending ? 'Mobile money, en vérification' : `À encaisser à ${pickup ? 'la remise' : 'la livraison'}`}</b>
-                  {o.balance_fcfa === 0 ? money(o.total_fcfa) : o.proof_pending ? 'Le client a envoyé une capture. BurkiBuy la vérifie.' : `${money(o.balance_fcfa)}, en espèces ou par mobile money à BurkiBuy`}
+                  <b>{o.balance_fcfa === 0 ? 'Déjà payé' : o.proof_pending ? 'Mobile money, en vérification' : `À encaisser pour votre commande, à ${pickup ? 'la remise' : 'la livraison'}`}</b>
+                  {o.balance_fcfa === 0
+                    ? money(o.total_fcfa)
+                    : o.proof_pending
+                      ? `Le client a envoyé une capture de ${money(o.proof_fcfa ?? o.balance_fcfa)}. BurkiBuy la vérifie.`
+                      : `${money(o.balance_fcfa)}, en espèces ou par mobile money à BurkiBuy`}
                 </span>
               </p>
+              {o.balance_fcfa > 0 && !o.proof_pending && (
+                <p className="b-paylogos">
+                  <PaymentLogo method="orange_money" size={28} />
+                  <PaymentLogo method="moov_money" size={28} />
+                </p>
+              )}
+              <Availability o={o} />
             </Box>
           </>
         }
@@ -204,13 +216,45 @@ function Order({ o }: { o: SellerOrder }) {
             value={payment}
             onChange={setPayment}
             options={[
-              { value: 'cash', label: 'En espèces, à vous', hint: `La commission de ${money(o.money.commission_fcfa)} sera retenue sur votre argent` },
-              { value: 'mobile', label: 'Par mobile money, à BurkiBuy', hint: 'Nous vous reversons votre part' },
+              { value: 'cash', label: 'En espèces, à vous', hint: `Le client le confirme. La commission de ${money(o.money.commission_fcfa)} sera retenue sur votre argent` },
+              {
+                value: 'mobile',
+                label: 'Par mobile money, à BurkiBuy',
+                hint: 'Orange Money ou Moov Money. Nous vous reversons votre part',
+                icon: (
+                  <span className="b-paylogos">
+                    <PaymentLogo method="orange_money" size={24} />
+                    <PaymentLogo method="moov_money" size={24} />
+                  </span>
+                ),
+              },
             ]}
           />
         </Confirm>
       )}
     </>
+  )
+}
+
+/** Quand l'argent de cette commande devient disponible (maquette P-V-Livree, 29/12/2026). */
+function Availability({ o }: { o: SellerOrder }) {
+  if (!o.handed_at || o.status === 'cancelled') return null
+  const days = o.return_days ?? 0
+  const delay = days > 0 ? `après le délai de retour (${plural(days, 'jour')})` : 'tout de suite'
+  const [title, text] = o.received_confirmed_at
+    ? ['Le client a confirmé la réception', o.release_on_confirm ? 'Votre argent est disponible : vous pouvez faire une demande de retrait.' : `Votre argent sera disponible ${delay}.`]
+    : [
+        'En attente de la confirmation du client',
+        o.release_on_confirm ? `Votre argent est disponible dès qu’il confirme, sinon ${delay}.` : `Votre argent sera disponible ${delay}.`,
+      ]
+  return (
+    <p className="b-note">
+      <SiteIcon name={o.received_confirmed_at ? 'check' : 'clock'} size={22} />
+      <span>
+        <b>{title}</b>
+        {text}
+      </span>
+    </p>
   )
 }
 

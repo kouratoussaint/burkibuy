@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../payments/payment_logos.dart' show MobileMoneyLogo;
+
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
@@ -118,6 +120,8 @@ class PhoneToCopy extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
+      MobileMoneyLogo(code: method, size: 36),
+      const SizedBox(width: 10),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

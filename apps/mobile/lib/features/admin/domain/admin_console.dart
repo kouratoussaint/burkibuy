@@ -59,7 +59,7 @@ const consoleStockRoute = '/admin/catalogue?section=stock';
 /// (correction du 27/12/2026) : les réglages (place de marché, argent et livraison des vendeurs, paiement mobile)
 /// sont dans Paramètres, comme sur la console Web.
 const consoleMenuGroups = <(String, List<String>)>[
-  ('Place de marché', ['/admin/vendeurs', '/admin/versements', '/admin/signalements', '/admin/badges']),
+  ('Place de marché', ['/admin/vendeurs', '/admin/retraits', '/admin/signalements', '/admin/badges']),
   (
     'Ventes',
     [
@@ -126,7 +126,7 @@ const consoleMenuHints = <String, String>{
   '/admin/vendeurs': 'Commission, suspension, articles',
   '/admin/signalements': 'Articles et boutiques signalés',
   '/admin/badges': 'Documents à contrôler',
-  '/admin/versements': 'Argent à envoyer aux vendeurs',
+  '/admin/retraits': 'Retraits à envoyer aux vendeurs',
   '/admin/argent-vendeurs': 'Minimum, délai, limite de dette',
   '/admin/livraison-vendeurs': 'Qui livre, délais, relances',
   '/admin/place-de-marche': 'Options des vendeurs, commission',

@@ -44,14 +44,24 @@ class MobileMoneyPayment extends ConsumerWidget {
     required this.amountFcfa,
     required this.orderNumber,
     this.wholeOrder = false,
+    this.partIds,
+    this.title,
+    this.subtitle,
   });
 
   final String orderId;
   final int amountFcfa;
   final String orderNumber;
 
-  /// Un seul paiement pour tous les vendeurs de la commande.
+  /// Un seul paiement pour plusieurs vendeurs de la commande.
   final bool wholeOrder;
+
+  /// Parties payées par cette capture commune (celles payées à la commande) ; l'équipe choisit en vérifiant.
+  final List<String>? partIds;
+
+  /// « Payer Awa Mode » : une partie précise (maquette P-Capture, 29/12/2026).
+  final String? title;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,11 +78,11 @@ class MobileMoneyPayment extends ConsumerWidget {
         spacing: 10,
         children: [
           Text(
-            'Payer maintenant par mobile money',
+            title ?? 'Payer maintenant par mobile money',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: MmFonts.heading),
           ),
           Text(
-            'Ou payez à la réception. Montant à payer : ${_amount(amountFcfa)}.',
+            subtitle ?? 'Ou payez à la réception. Montant à payer : ${_amount(amountFcfa)}.',
             style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
           ),
           for (final m in methods) _MethodCard(method: m, amountFcfa: amountFcfa, proofs: proofs),
@@ -91,8 +101,13 @@ class MobileMoneyPayment extends ConsumerWidget {
                 isScrollControlled: true,
                 showDragHandle: true,
                 backgroundColor: MmColors.tile,
-                builder: (_) =>
-                    ProofSheet(orderId: orderId, methods: methods, amountFcfa: amountFcfa, wholeOrder: wholeOrder),
+                builder: (_) => ProofSheet(
+                  orderId: orderId,
+                  methods: methods,
+                  amountFcfa: amountFcfa,
+                  wholeOrder: wholeOrder,
+                  partIds: partIds,
+                ),
               ),
             ),
             const Text(
@@ -213,6 +228,7 @@ class ProofSheet extends ConsumerStatefulWidget {
     required this.methods,
     required this.amountFcfa,
     this.wholeOrder = false,
+    this.partIds,
     this.onSend,
   });
 
@@ -223,6 +239,7 @@ class ProofSheet extends ConsumerStatefulWidget {
   final List<MobileMoneyMethod> methods;
   final int amountFcfa;
   final bool wholeOrder;
+  final List<String>? partIds;
 
   @override
   ConsumerState<ProofSheet> createState() => _ProofSheetState();
@@ -274,6 +291,7 @@ class _ProofSheetState extends ConsumerState<ProofSheet> {
               bytes: _image!.bytes,
               extension: _image!.extension,
               wholeOrder: widget.wholeOrder,
+              partIds: widget.partIds,
             );
         ref.invalidate(paymentProofsProvider(widget.orderId));
       }

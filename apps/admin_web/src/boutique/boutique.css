@@ -1824,3 +1824,14 @@ span.b-chip button {
     display: none;
   }
 }
+
+/* Logos officiels des opérateurs, réduits seulement (29/12/2026). */
+.b-paylogos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.b-paylogos img {
+  margin-right: 0 !important;
+}

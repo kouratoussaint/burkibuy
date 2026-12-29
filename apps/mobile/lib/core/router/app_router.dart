@@ -293,6 +293,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: SellerMoneyPage.route, builder: (_, _) => const SellerMoneyPage()),
       GoRoute(path: PayoutRequestPage.route, builder: (_, _) => const PayoutRequestPage()),
       GoRoute(path: SellerPayoutsPage.route, builder: (_, _) => const SellerPayoutsPage()),
+      // Anciennes adresses (avis envoyés avant le 29/12/2026, mot « versement ») : vers les retraits.
+      GoRoute(path: '/ma-boutique/versements', redirect: (_, _) => SellerPayoutsPage.route),
+      GoRoute(path: '/ma-boutique/versement', redirect: (_, _) => PayoutRequestPage.route),
+      GoRoute(path: '/admin/versements', redirect: (_, _) => AdminPayoutsPage.route),
+      GoRoute(path: '/admin/versements/:id', redirect: (_, s) => AdminPayoutPage.routeFor(s.pathParameters['id']!)),
       GoRoute(path: ShopSettingsPage.route, builder: (_, _) => const ShopSettingsPage()),
       GoRoute(path: BadgePage.route, builder: (_, _) => const BadgePage()),
       GoRoute(

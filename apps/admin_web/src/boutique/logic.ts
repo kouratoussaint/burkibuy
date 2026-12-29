@@ -89,9 +89,9 @@ export function movementTitle(m: Movement): string {
     case 'correction':
       return m.order_number ? `Correction sur ${m.order_number}` : 'Correction'
     case 'payout':
-      return `Versement ${m.payout_number}`
+      return `Retrait ${m.payout_number}`
     case 'payout_back':
-      return `Versement ${m.payout_number} non envoyé`
+      return `Retrait ${m.payout_number} non envoyé`
     default:
       return 'Votre règlement à BurkiBuy'
   }

@@ -15,7 +15,7 @@ import { Box, DocSlot, Field, Head, Line, Two } from '../parts'
 const BACK = { to: '/ma-boutique/argent', label: 'Mon argent' }
 
 export function PayoutPage() {
-  usePageTitle('Demander un versement')
+  usePageTitle('Demande de retrait')
   const query = useQuery({ queryKey: [KEY, 'money'], queryFn: getMoney })
   if (query.isPending) return <Loading cards={2} />
   if (query.isError) return <Failed error={query.error} retry={() => void query.refetch()} />
@@ -24,7 +24,7 @@ export function PayoutPage() {
   return m.identity_needed ? <Identity /> : <Request m={m} />
 }
 
-/** Une seule fois, avant le premier versement : recto et verso de la pièce d'identité. */
+/** Une seule fois, avant le premier retrait : recto et verso de la pièce d'identité. */
 function Identity() {
   const shop = useShop()
   const queryClient = useQueryClient()
@@ -47,7 +47,7 @@ function Identity() {
   })
   return (
     <>
-      <Head title="Votre premier versement" back={BACK} />
+      <Head title="Votre premier retrait" back={BACK} />
       <Two
         main={
           <Box title="Votre pièce d’identité">
@@ -100,7 +100,7 @@ function Request({ m }: { m: Money }) {
   })
   return (
     <>
-      <Head title="Demander un versement" back={BACK} />
+      <Head title="Demande de retrait" back={BACK} />
       <Two
         main={
           <>
@@ -147,7 +147,7 @@ function Request({ m }: { m: Money }) {
             <p className="b-note">
               <SiteIcon name="clock" />
               <span>
-                Versé en <strong>{m.delay_hours} h au plus</strong>
+                Envoyé en <strong>{m.delay_hours} h au plus</strong>
               </span>
             </p>
             {send.isError && <Notice>{send.error.message}</Notice>}

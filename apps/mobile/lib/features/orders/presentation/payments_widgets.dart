@@ -5,6 +5,8 @@ import '../../../core/format/date_time.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../payments/payment_logos.dart';
+
 import '../../../core/feedback/feedback.dart';
 
 import '../../../core/supabase/providers.dart';
@@ -135,6 +137,7 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
               children: [
                 for (final m in PaymentMethod.selectable)
                   ChoiceChip(
+                    avatar: PaymentLogos.of(m.code) == null ? null : MobileMoneyLogo(code: m.code, size: 20),
                     label: Text(m.label),
                     selected: _method == m,
                     onSelected: (_) => setState(() => _method = m),
@@ -219,6 +222,10 @@ class PaymentsTile extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (PaymentLogos.of(p.method.code) != null) ...[
+                MobileMoneyLogo(code: p.method.code, size: 32),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

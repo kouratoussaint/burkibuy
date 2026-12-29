@@ -9,6 +9,7 @@ class OrderShop {
     this.verified = false,
     this.isPlatform = false,
     this.pickup = false,
+    this.cod = true,
   });
 
   factory OrderShop.fromJson(Map<String, dynamic> j) => OrderShop(
@@ -20,6 +21,7 @@ class OrderShop {
     verified: j['verified'] as bool? ?? false,
     isPlatform: j['is_platform'] as bool? ?? false,
     pickup: j['pickup'] as bool? ?? false,
+    cod: j['cod'] as bool? ?? true,
   );
 
   static OrderShop parse(Object? json) => json is Map ? OrderShop.fromJson(Map<String, dynamic>.from(json)) : burkibuy;
@@ -44,4 +46,7 @@ class OrderShop {
 
   /// Le client peut retirer sa commande sur place.
   final bool pickup;
+
+  /// Paiement à la livraison accepté (réglé par BurkiBuy, boutique par boutique) ; sinon payé à la commande.
+  final bool cod;
 }

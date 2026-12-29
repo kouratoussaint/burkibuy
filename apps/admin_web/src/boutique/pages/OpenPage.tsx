@@ -26,7 +26,7 @@ export function OpenShopPage() {
     ['shop', 'Ouverture gratuite', 'Votre boutique est ouverte tout de suite.'],
     ['shirt', 'Vos articles en vente', 'Dès que vous les publiez.'],
     ...(info?.commission_rate != null ? ([['wallet', `${rate(info.commission_rate)} par vente`, 'Rien à payer tant que vous ne vendez pas.']] as [SiteIconName, string, string][]) : []),
-    ...(info ? ([['clock', `Versement en ${info.payout_delay_hours} h au plus`, `À partir de ${money(info.payout_min_fcfa)}.`]] as [SiteIconName, string, string][]) : []),
+    ...(info ? ([['clock', `Retrait envoyé en ${info.payout_delay_hours} h au plus`, `À partir de ${money(info.payout_min_fcfa)}.`]] as [SiteIconName, string, string][]) : []),
   ]
   const side = (
     <section className="b-adv">

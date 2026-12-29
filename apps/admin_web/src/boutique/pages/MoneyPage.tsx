@@ -71,7 +71,10 @@ export function MoneyPage() {
                 <span>
                   <b>En attente</b>
                   <small>
-                    Disponible {m.return_days} jour{m.return_days > 1 ? 's' : ''} après la livraison
+                    {m.return_days > 0
+                      ? `${m.release_on_confirm ? 'Dès que le client confirme la réception, sinon ' : 'Disponible '}${m.return_days} jour${m.return_days > 1 ? 's' : ''} après la livraison`
+                      : 'Disponible dès la livraison'}
+                    {(m.month.awaiting_client ?? 0) > 0 && `. ${m.month.awaiting_client} commande${m.month.awaiting_client! > 1 ? 's' : ''} attend${m.month.awaiting_client! > 1 ? 'ent' : ''} la confirmation du client.`}
                   </small>
                 </span>
                 <strong>{money(m.pending_fcfa)}</strong>
@@ -101,7 +104,7 @@ function Movements({ list }: { list: Movement[] }) {
   )
 }
 
-const STATE = { requested: ['En cours', 'move'], paid: ['Versé', 'ok'], refused: ['Refusé', 'bad'], cancelled: ['Annulé', 'off'] } as const
+const STATE = { requested: ['En cours', 'move'], paid: ['Envoyé', 'ok'], refused: ['Refusé', 'bad'], cancelled: ['Annulé', 'off'] } as const
 function Payouts({ list, error, delay }: { list: Payout[] | undefined; error: Error | null; delay: number }) {
   const { notify } = useSite()
   const queryClient = useQueryClient()
@@ -116,13 +119,13 @@ function Payouts({ list, error, delay }: { list: Payout[] | undefined; error: Er
     },
   })
   return (
-    <Box title="Mes versements" more={<small>{delay} h au plus</small>}>
+    <Box title="Mes retraits" more={<small>{delay} h au plus</small>}>
       {error ? (
         <Notice>{error.message}</Notice>
       ) : !list ? (
         <Loading cards={1} />
       ) : list.length === 0 ? (
-        <p className="s-muted">Vos demandes de versement apparaissent ici.</p>
+        <p className="s-muted">Vos demandes de retrait apparaissent ici.</p>
       ) : (
         <ul className="b-moves">
           {list.map((p) => {
@@ -183,7 +186,7 @@ function Debt({ m }: { m: Money }) {
       </section>
       {why && (
         <Box title="Pourquoi ?">
-          <p>{why.commission_fcfa > 0 ? 'Vos clients vous ont payé en espèces. La commission de BurkiBuy reste à régler.' : 'Une vente déjà versée a été annulée ou remboursée au client.'}</p>
+          <p>{why.commission_fcfa > 0 ? 'Vos clients vous ont payé en espèces. La commission de BurkiBuy reste à régler.' : 'Une vente déjà retirée a été annulée ou remboursée au client.'}</p>
           {why.cash_fcfa > 0 && <Line label="Ventes en espèces" value={money(why.cash_fcfa)} />}
           {why.commission_fcfa > 0 && <Line label="Commission" value={money(why.commission_fcfa)} />}
           {why.other_fcfa !== 0 && <Line label={why.other_fcfa > 0 ? 'Autres sommes dues' : 'Déjà réglé par vos ventes'} value={signed(why.other_fcfa)} />}

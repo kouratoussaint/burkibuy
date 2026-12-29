@@ -31,6 +31,7 @@ import {
 /** Paiement d'une ligne : capture à vérifier, payé, partiel ou non payé. */
 function payState(o: OrderRow): { tone: 'orange' | 'ok' | 'warn' | 'mute'; label: string } {
   if (o.proof_pending) return { tone: 'orange', label: 'Capture à vérifier' }
+  if (o.awaiting_payment) return { tone: 'warn', label: 'En attente du paiement' }
   if (o.paid_fcfa >= o.total_fcfa && o.total_fcfa > 0) return { tone: 'ok', label: 'Payé' }
   if (o.paid_fcfa > 0) return { tone: 'warn', label: `Partiel ${money(o.paid_fcfa, '')}`.trim() }
   return { tone: 'mute', label: 'Non payé' }

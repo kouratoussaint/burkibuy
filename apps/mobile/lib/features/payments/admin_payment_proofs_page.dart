@@ -51,6 +51,7 @@ class _AdminPaymentProofsPageState extends ConsumerState<AdminPaymentProofsPage>
     subtitle: 'Commande ${p.number} · ${p.customer}',
     declaredFcfa: p.amountFcfa,
     onDone: _refresh,
+    parts: p.groupWide ? p.parts : const [],
   );
 
   Future<void> _reject(PendingProof p) => rejectProof(context, ref, proofId: p.id, onDone: _refresh);
@@ -283,6 +284,8 @@ class ProofImage extends ConsumerWidget {
 }
 
 /// Valider une capture au montant constaté sur le relevé : encaissement et reçu (écran Captures, fiche commande).
+/// Capture commune (maquette P-W-Capture, 29/12/2026) : l'équipe coche les parties payées, qui doivent faire
+/// exactement le montant lu ; chaque boutique cochée ne voit que sa part.
 Future<void> validateProof(
   BuildContext context,
   WidgetRef ref, {
@@ -290,45 +293,17 @@ Future<void> validateProof(
   required String subtitle,
   required int declaredFcfa,
   required VoidCallback onDone,
+  List<ProofPart> parts = const [],
 }) async {
-  final ctrl = TextEditingController(text: '$declaredFcfa');
-  final amount = await showDialog<int>(
+  final choice = await showDialog<(int, List<String>?)>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: const Text('Valider le paiement'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(subtitle),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('validate-amount'),
-            controller: ctrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Montant reçu (vérifié sur le relevé)',
-              suffixText: 'FCFA',
-              border: OutlineInputBorder(),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annuler')),
-        FilledButton(
-          key: const ValueKey('validate-confirm'),
-          onPressed: () => Navigator.pop(c, int.tryParse(ctrl.text.replaceAll(RegExp(r'[^0-9]'), ''))),
-          child: const Text('Valider et émettre le reçu'),
-        ),
-      ],
-    ),
+    builder: (_) => _ValidateDialog(subtitle: subtitle, declaredFcfa: declaredFcfa, parts: parts),
   );
-  // Le champ reste affiché pendant la fermeture animée de la fenêtre : libéré ensuite.
-  Future<void>.delayed(const Duration(seconds: 1), ctrl.dispose);
-  if (amount == null || !context.mounted) return;
+  if (choice == null || !context.mounted) return;
   try {
-    final receipt = await ref.read(mobileMoneyRepositoryProvider).review(proofId, accept: true, amountFcfa: amount);
+    final receipt = await ref
+        .read(mobileMoneyRepositoryProvider)
+        .review(proofId, accept: true, amountFcfa: choice.$1, parts: choice.$2);
     ref.read(feedbackProvider).fire(MmSound.cash, MmHaptic.success);
     onDone();
     if (context.mounted) {
@@ -336,6 +311,122 @@ Future<void> validateProof(
     }
   } catch (e) {
     if (context.mounted) MmToast.show(context, mmErrorMessage(e, 'Validation impossible.'), kind: MmBannerKind.error);
+  }
+}
+
+class _ValidateDialog extends StatefulWidget {
+  const _ValidateDialog({required this.subtitle, required this.declaredFcfa, required this.parts});
+
+  final String subtitle;
+  final int declaredFcfa;
+  final List<ProofPart> parts;
+
+  @override
+  State<_ValidateDialog> createState() => _ValidateDialogState();
+}
+
+class _ValidateDialogState extends State<_ValidateDialog> {
+  late final _ctrl = TextEditingController(text: '${widget.declaredFcfa}');
+  late final _checked = {
+    for (final p in widget.parts)
+      if (p.intended && p.dueFcfa > 0) p.id,
+  };
+
+  bool get _choose => widget.parts.length > 1;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  int? get _amount => int.tryParse(_ctrl.text.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  void _submit() {
+    final amount = _amount;
+    if (amount == null || amount <= 0) return;
+    final sum = widget.parts.where((p) => _checked.contains(p.id)).fold<int>(0, (n, p) => n + p.dueFcfa);
+    if (_choose && (_checked.isEmpty || sum != amount)) return setState(() {});
+    Navigator.pop(context, (amount, _choose ? _checked.toList() : null));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = _amount;
+    final sum = widget.parts.where((p) => _checked.contains(p.id)).fold<int>(0, (n, p) => n + p.dueFcfa);
+    final ok = amount != null && amount > 0 && (!_choose || (_checked.isNotEmpty && sum == amount));
+    return AlertDialog(
+      title: const Text('Valider le paiement'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.subtitle),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('validate-amount'),
+              controller: _ctrl,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Montant lu sur la capture',
+                suffixText: 'FCFA',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_choose) ...[
+              const SizedBox(height: 12),
+              const Text('Parties payées par cette capture', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text(
+                'Cochez les parties que le client a voulu payer.',
+                style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+              ),
+              for (final p in widget.parts)
+                CheckboxListTile(
+                  key: ValueKey('proof-part-${p.number}'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: MmColors.primary,
+                  value: _checked.contains(p.id),
+                  onChanged: p.dueFcfa <= 0
+                      ? null
+                      : (v) => setState(() => v == true ? _checked.add(p.id) : _checked.remove(p.id)),
+                  title: Text(p.number, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${p.shop}${p.awaitingPayment ? ', payée à la commande' : ''}'),
+                  secondary: Text('${mmAmount(p.dueFcfa)} F', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: ok ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  ok
+                      ? 'Parties cochées : ${mmAmount(sum)} F, égal au montant lu'
+                      : 'Parties cochées : ${mmAmount(sum)} F. Cochez les parties qui font exactement le montant lu.',
+                  key: const ValueKey('proof-parts-sum'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: ok ? const Color(0xFF065F46) : const Color(0xFF92400E),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          key: const ValueKey('validate-confirm'),
+          // Montant relu à l'appui : le champ peut avoir changé depuis le dernier affichage.
+          onPressed: ok ? _submit : null,
+          child: Text(_choose ? 'Valider et envoyer les reçus' : 'Valider et émettre le reçu'),
+        ),
+      ],
+    );
   }
 }
 

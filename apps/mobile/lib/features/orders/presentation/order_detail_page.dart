@@ -220,6 +220,11 @@ class _OrderView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
+        if (partPaymentNotice(o) case final n?) ...[n, const SizedBox(height: MmSpace.s3)],
+        if (o.canConfirmReceipt) ...[
+          ReceiptConfirmCard(part: o, onConfirmed: () => ref.invalidate(orderDetailProvider(o.id))),
+          const SizedBox(height: MmSpace.s3),
+        ],
         if (o.estimatedDeliveryAt != null) ...[OrderEtaBanner(order: o), const SizedBox(height: MmSpace.s3)],
         if (!o.shop.isPlatform || o.parts > 1) ...[
           MmTile(
@@ -420,7 +425,8 @@ class _OrderView extends ConsumerWidget {
                 key: const ValueKey('loyalty-pending'),
                 style: const TextStyle(color: Color(0xFF5B21B6), fontWeight: FontWeight.w600),
               ),
-            Text('Paiement à la réception.', style: muted),
+            if (!o.awaitingPayment && (o.balanceFcfa ?? o.totalFcfa) > 0)
+              Text(o.shop.cod ? 'Paiement à la réception.' : 'Paiement à la commande.', style: muted),
           ],
         ),
         if (o.payments.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), PaymentsTile(order: o)],
@@ -428,10 +434,18 @@ class _OrderView extends ConsumerWidget {
         PaymentProofsList(orderId: o.id),
         const SizedBox(height: MmSpace.s3),
         OrderReturnsSection(order: o),
-        // Plusieurs vendeurs : le paiement en une fois est sur la page de la commande entière.
-        if (o.parts == 1 && o.status != 'cancelled' && (o.balanceFcfa ?? o.totalFcfa) > 0) ...[
+        // Paiement de cette partie seule (capture rattachée à la partie, 29/12/2026).
+        if (o.status != 'cancelled' && (o.balanceFcfa ?? o.totalFcfa) > 0 && o.partProofFcfa == null) ...[
           const SizedBox(height: MmSpace.s3),
-          MobileMoneyPayment(orderId: o.id, amountFcfa: o.balanceFcfa ?? o.totalFcfa, orderNumber: o.number),
+          MobileMoneyPayment(
+            orderId: o.id,
+            amountFcfa: o.balanceFcfa ?? o.totalFcfa,
+            orderNumber: o.number,
+            title: o.awaitingPayment ? 'Payer ${o.shop.name}' : null,
+            subtitle: o.awaitingPayment
+                ? 'BurkiBuy vérifie la capture, puis envoie la commande à ${o.shop.name}.'
+                : null,
+          ),
         ],
         if (const {'delivered', 'collected', 'closed', 'cancelled'}.contains(o.status) &&
             o.items.any((i) => i.productId != null)) ...[

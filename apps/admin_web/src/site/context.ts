@@ -73,13 +73,23 @@ export interface MobileMoney {
   label: string
   number: string
   holder: string
+  /** Code à composer, avec {numero} et {montant} (réglé dans la console). */
+  ussd?: string
+}
+
+/** Code prêt à composer pour payer [amount] : un appui ouvre le paiement (comme l'application). */
+export function dialCode(m: MobileMoney, amount: number): string | null {
+  const t = m.ussd?.trim()
+  if (!t) return null
+  const digits = m.number.replace(/\D/g, '').replace(/^226(?=\d{8}$)/, '')
+  return t.replaceAll('{numero}', digits).replaceAll('{montant}', String(amount))
 }
 export function mobileMoney(menu: Menu): MobileMoney[] {
-  const v = menu.settings['payments.mobile_money'] as Record<string, { enabled?: boolean; number?: string; holder?: string }> | undefined
+  const v = menu.settings['payments.mobile_money'] as Record<string, { enabled?: boolean; number?: string; holder?: string; ussd?: string }> | undefined
   return (['orange_money', 'moov_money'] as const).flatMap((code) => {
     const m = v?.[code]
     return m?.enabled && m.number
-      ? [{ code, label: code === 'orange_money' ? 'Orange Money' : 'Moov Money', number: m.number, holder: m.holder || 'BurkiBuy' }]
+      ? [{ code, label: code === 'orange_money' ? 'Orange Money' : 'Moov Money', number: m.number, holder: m.holder || 'BurkiBuy', ussd: m.ussd }]
       : []
   })
 }

@@ -161,13 +161,13 @@ void main() {
 
   testWidgets('mon argent : disponible, en attente, mois, mouvements', (tester) async {
     await pump(tester, SellerMoneyPage.route);
-    expect(find.text('Disponible 7 jours après la livraison'), findsOneWidget);
+    expect(find.text('Disponible dès que le client confirme, ou à la fin du délai de retour'), findsOneWidget);
     expect(find.text('Décembre 2026'), findsOneWidget);
     expect(money_('85 650 F'), findsOneWidget);
     expect(find.text('Commission sur BB-000123-2'), findsOneWidget);
     expect(money_('Vous avez reçu 19 000 F en espèces'), findsOneWidget);
     expect(find.text('Mobile money, disponible le 01/01/2027'), findsOneWidget);
-    expect(find.text('Versement VR-000003'), findsOneWidget);
+    expect(find.text('Retrait VR-000003'), findsOneWidget);
     await tap(tester, 'ask-payout');
     expect(find.byType(PayoutRequestPage), findsOneWidget);
   });
@@ -200,9 +200,9 @@ void main() {
     expect(find.byType(SellerPayoutsPage), findsOneWidget);
   });
 
-  testWidgets('premier versement : pièce d’identité recto et verso, une fois', (tester) async {
+  testWidgets('premier retrait : pièce d’identité recto et verso, une fois', (tester) async {
     await pump(tester, PayoutRequestPage.route, value: money(identityNeeded: true));
-    expect(find.text('Votre premier versement'), findsOneWidget);
+    expect(find.text('Votre premier retrait'), findsOneWidget);
     await tap(tester, 'identity-send');
     expect(find.text('Ajoutez le recto et le verso.'), findsOneWidget);
     for (final d in const ['id_front', 'id_back']) {
@@ -216,7 +216,7 @@ void main() {
     expect(find.byKey(const ValueKey('payout-amount')), findsOneWidget);
   });
 
-  testWidgets('mes versements : en cours, passés, annulation', (tester) async {
+  testWidgets('mes retraits : en cours, passés, annulation', (tester) async {
     await pump(tester, SellerPayoutsPage.route);
     expect(find.text('En cours'), findsOneWidget);
     expect(find.text('18/12/2026 à 10:42, réf. CI261218.1042'), findsOneWidget);
@@ -286,21 +286,21 @@ void main() {
     verifyNever(() => admin.list(any()));
   });
 
-  testWidgets('console : à verser, dettes, règlement vérifié', (tester) async {
+  testWidgets('console : à envoyer, dettes, règlement vérifié', (tester) async {
     await pump(tester, AdminPayoutsPage.route);
     expect(money_('82 850 F'), findsOneWidget);
     expect(find.text('Reste 2 h 10'), findsOneWidget);
-    expect(find.text('Versés 9'), findsOneWidget);
+    expect(find.text('Envoyés 9'), findsOneWidget);
     expect(find.text('Bientôt bloquée'), findsOneWidget);
     await tap(tester, 'settlement-r1');
     await tester.enterText(find.byKey(const ValueKey('settlement-amount')), '11 000');
     await tap(tester, 'settlement-accept');
     verify(() => admin.decideSettlement('r1', accept: true, amountFcfa: 11000)).called(1);
     await tap(tester, 'payout-p1');
-    expect(find.text('Verser à Awa Mode'), findsOneWidget);
+    expect(find.text('Envoyer à Awa Mode'), findsOneWidget);
   });
 
-  testWidgets('console : versement avec référence et capture', (tester) async {
+  testWidgets('console : retrait avec référence et capture', (tester) async {
     await pump(tester, AdminPayoutPage.routeFor('p1'));
     expect(find.text('Commission sur espèces, BB-000123-2'), findsOneWidget);
     expect(find.text('70 00 00 01'), findsOneWidget);
@@ -340,7 +340,7 @@ void main() {
     expect(find.text('Cette demande est déjà traitée.'), findsOneWidget);
   });
 
-  testWidgets('console : versement passé, ou sa propre boutique : pas de bouton', (tester) async {
+  testWidgets('console : retrait passé, ou sa propre boutique : pas de bouton', (tester) async {
     when(() => admin.payout(any())).thenAnswer((_) async => adminPayout(status: 'paid'));
     await pump(tester, AdminPayoutPage.routeFor('p1'));
     expect(find.text('CI261225.1540'), findsOneWidget);
@@ -358,13 +358,19 @@ void main() {
     expect(find.text('Prévenir le vendeur à : un nombre entre 1 et 100.'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('payouts.debt_warn_percent')), '90');
     await tester.enterText(find.byKey(const ValueKey('payouts.debt_limit')), '15 000');
-    await tester.tap(find.byType(Switch).at(1));
+    // Ordre : paiement à la livraison, argent disponible, sans délai, pièce d'identité, blocage, réouverture.
+    await tester.ensureVisible(find.byKey(const ValueKey('payouts.debt_block')));
+    await tester.tap(find.byKey(const ValueKey('payouts.debt_block')));
     await tap(tester, 'seller-money-save');
     verify(
       () => market.saveSettings({
         'payouts.identity_required': true,
         'payouts.debt_block': false,
         'payouts.debt_reopen': true,
+        'payments.cod_default': false,
+        'payouts.release_on_confirm': true,
+        'returns.no_delay': false,
+        'returns.window_days': 7,
         'payouts.min_amount': 5000,
         'payouts.delay_hours': 24,
         'payouts.debt_limit': 15000,

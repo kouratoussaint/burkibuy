@@ -122,6 +122,15 @@ export function ShopSettingsPage() {
                 </Field>
               </div>
               {(canPickup || shop.pickup_enabled) && <Switch label="Retrait chez moi" hint="Les clients peuvent venir chercher leur commande." checked={f.pickup} onChange={(pickup) => set({ pickup })} />}
+              {shop.cod_enabled != null && (
+                <p className="b-note" data-testid="shop-cod-readonly">
+                  <SiteIcon name="cash" size={22} />
+                  <span>
+                    <b>Paiement à la livraison : {shop.cod_enabled ? 'accepté' : 'non accepté'}</b>
+                    {shop.cod_enabled ? 'Vos clients peuvent payer à la réception.' : 'Vos clients paient à la commande, par mobile money à BurkiBuy.'} Réglé par BurkiBuy.
+                  </span>
+                </p>
+              )}
             </Box>
           </>
         }

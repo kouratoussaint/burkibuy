@@ -42,13 +42,29 @@ const proofSchema = z.object({
   created_at: z.string(),
   customer: z.string(),
   balance_fcfa: z.number(),
+  /** Capture commune à plusieurs boutiques : l'équipe choisit les parties payées (29/12/2026). */
+  group_wide: z.boolean().optional(),
+  parts: z
+    .array(
+      z.object({
+        id: z.string(),
+        number: z.string(),
+        shop: z.string(),
+        due_fcfa: z.number(),
+        awaiting_payment: z.boolean(),
+        cod_enabled: z.boolean(),
+        intended: z.boolean(),
+      }),
+    )
+    .nullish(),
 })
+export type ProofPart = NonNullable<z.infer<typeof proofSchema>['parts']>[number]
 export type PendingProof = z.infer<typeof proofSchema>
 export const fetchPendingProofs = () => rpc('pending_payment_proofs', undefined, z.array(proofSchema))
-export const reviewProof = (id: string, accept: boolean, amount?: number, reason?: string) =>
+export const reviewProof = (id: string, accept: boolean, amount?: number, reason?: string, parts?: string[]) =>
   rpc(
     'review_payment_proof',
-    { p_id: id, p_accept: accept, p_amount_fcfa: amount ?? null, p_reason: reason ?? null },
+    { p_id: id, p_accept: accept, p_amount_fcfa: amount ?? null, p_reason: reason ?? null, ...(parts ? { p_parts: parts } : {}) },
     z.record(z.string(), z.unknown()),
   )
 export async function proofUrl(path: string): Promise<string> {

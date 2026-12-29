@@ -106,6 +106,8 @@ class PendingProof {
     this.receiptNumber,
     this.validatedFcfa,
     this.customerId,
+    this.groupWide = false,
+    this.parts = const [],
   });
 
   factory PendingProof.fromJson(Map<String, dynamic> j) => PendingProof(
@@ -125,6 +127,18 @@ class PendingProof {
     balanceFcfa: (j['balance_fcfa'] as num? ?? 0).toInt(),
     createdAt: DateTime.parse(j['created_at'] as String),
     imagePath: j['image_path'] as String?,
+    groupWide: j['group_wide'] == true,
+    parts: [
+      for (final x in (j['parts'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (
+          id: x['id'] as String,
+          number: x['number'] as String,
+          shop: x['shop'] as String? ?? '',
+          dueFcfa: (x['due_fcfa'] as num? ?? 0).toInt(),
+          awaitingPayment: x['awaiting_payment'] == true,
+          intended: x['intended'] == true,
+        ),
+    ],
   );
 
   final String id;
@@ -146,8 +160,15 @@ class PendingProof {
   final int? validatedFcfa;
   final String? customerId;
 
+  /// Capture pour plusieurs parties : l'équipe coche celles qu'elle paie (29/12/2026).
+  final bool groupWide;
+  final List<ProofPart> parts;
+
   bool get pending => status == 'pending';
 }
+
+/// Partie d'une commande proposée à la vérification d'une capture ; [intended] : voulue par le client.
+typedef ProofPart = ({String id, String number, String shop, int dueFcfa, bool awaitingPayment, bool intended});
 
 /// Toutes les captures d'un filtre, avec les nombres par état.
 typedef ProofList = ({List<PendingProof> items, Map<String, int> counts});
@@ -193,6 +214,7 @@ class MobileMoneyRepository {
     required Uint8List bytes,
     required String extension,
     bool wholeOrder = false,
+    List<String>? partIds,
   }) => _guard(() async {
     final ext = const {'png', 'webp'}.contains(extension.toLowerCase()) ? extension.toLowerCase() : 'jpg';
     final id = List.generate(16, (_) => Random.secure().nextInt(16).toRadixString(16)).join();
@@ -209,6 +231,8 @@ class MobileMoneyRepository {
           'p_amount_fcfa': amountFcfa,
           'p_image_path': path,
           if (wholeOrder) 'p_group': true,
+          // Capture commune : les parties que le client paie ; l'équipe choisit en vérifiant.
+          if (wholeOrder && partIds != null) 'p_parts': partIds,
         },
       );
     } catch (_) {
@@ -237,13 +261,21 @@ class MobileMoneyRepository {
     );
   });
 
-  Future<String?> review(String id, {required bool accept, int? amountFcfa, String? reason}) => _guard(() async {
-    final r = await _client.rpc<Map<String, dynamic>>(
-      'review_payment_proof',
-      params: {'p_id': id, 'p_accept': accept, 'p_amount_fcfa': amountFcfa, 'p_reason': reason},
-    );
-    return r['receipt_number'] as String?;
-  });
+  Future<String?> review(String id, {required bool accept, int? amountFcfa, String? reason, List<String>? parts}) =>
+      _guard(() async {
+        final r = await _client.rpc<Map<String, dynamic>>(
+          'review_payment_proof',
+          params: {
+            'p_id': id,
+            'p_accept': accept,
+            'p_amount_fcfa': amountFcfa,
+            'p_reason': reason,
+            // Capture commune : les parties cochées par l'équipe.
+            'p_parts': ?parts,
+          },
+        );
+        return r['receipt_number'] as String?;
+      });
 
   /// Enregistre Orange Money et Moov Money et, si donné, l'envoi des captures (une seule opération serveur).
   Future<void> saveMethods(List<MobileMoneyMethod> methods, {bool? proofsEnabled}) => _guard(

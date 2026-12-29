@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PaymentLogo } from '../../components/PaymentLogo'
-import { getOrderGroup, type OrderGroup, type OrderItem, type OrderPart, rpc, sendProof, SiteError } from '../api'
-import { mobileMoney, setting, useSite, whatsappUrl } from '../context'
+import { confirmReceived, getOrderGroup, type OrderItem, type OrderPart, rpc, sendProof, SiteError } from '../api'
+import { dialCode, mobileMoney, setting, useSite, whatsappUrl } from '../context'
 import { arrivalAt, dateTime, isDone, localPhone, money, overallStatus, plural, statusLabel, statusTone, stepIndex } from '../format'
 import { Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Star } from '../parts'
 import { SiteIcon } from '../SiteIcon'
@@ -59,6 +59,9 @@ export function OrderPage() {
   const fees = alive.reduce((a, p) => a + p.delivery_fee_fcfa, 0)
   const off = alive.reduce((a, p) => a + p.discount_fcfa, 0)
   const address = g.parts.find((p) => p.fulfillment === 'delivery')?.address
+  // Parties à payer tout de suite (après la commande) : capture rattachée à ces parties.
+  const asked = (params.get('payer') ?? '').split(',').filter(Boolean)
+  const payNow = g.parts.filter((p) => asked.includes(p.id) && dueOf(p) > 0)
   return (
     <>
       <Crumbs items={[{ label: 'Mon compte', to: '/compte' }, { label: 'Mes commandes', to: '/compte/commandes' }, { label: g.number }]} />
@@ -109,7 +112,7 @@ export function OrderPage() {
               <strong>{money(g.balance_fcfa > 0 ? g.balance_fcfa : g.total_fcfa)}</strong>
             </div>
           </section>
-          {alive.length > 0 && <Pay g={g} orderId={id} open={params.has('payer')} />}
+          {payNow.length > 0 && <PayBox parts={payNow} orderId={id} open={thanks} />}
           {address && (
             <section className="s-box">
               <h2 className="s-h3 s-h3--icon">
@@ -171,9 +174,49 @@ function Steps({ p }: { p: OrderPart }) {
   )
 }
 
+/** Reste à payer pour une partie ; rien quand une capture est en vérification ou la partie close. */
+function dueOf(p: OrderPart): number {
+  const due = p.balance_fcfa ?? p.total_fcfa - p.paid_fcfa
+  return due <= 0 || p.part_proof_fcfa != null || ['cancelled', 'closed'].includes(p.status) ? 0 : due
+}
+
+/** « Vous avez bien reçu ? » (maquette P-Recu, 29/12/2026) : confirme la réception et les espèces payées au vendeur. */
+function Receipt({ p, orderId }: { p: OrderPart; orderId: string }) {
+  const queryClient = useQueryClient()
+  const { menu, notify } = useSite()
+  const confirm = useMutation({
+    mutationFn: () => confirmReceived(p.id),
+    onSuccess: async () => {
+      notify('Merci, c’est confirmé.')
+      await queryClient.invalidateQueries({ queryKey: ['site', 'order', orderId] })
+    },
+  })
+  if (!p.can_confirm_receipt) return null
+  const cash = p.cash_to_confirm_fcfa ?? 0
+  return (
+    <div className="s-receipt">
+      <h3>Vous avez bien reçu ?</h3>
+      <p>
+        {cash > 0
+          ? `Confirmez la réception et les ${money(cash)} payés en espèces. ${p.shop.name} est payé plus vite.`
+          : `Confirmez la réception : ${p.shop.name} est payé plus vite.`}
+      </p>
+      {confirm.isError && errorText(confirm.error)}
+      <button type="button" className="s-btn s-btn--yellow" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
+        {cash > 0 ? `J’ai bien reçu et payé ${money(cash)}` : 'J’ai bien reçu'}
+      </button>
+      <a className="s-linkbtn" href={whatsappUrl(menu, `Bonjour BurkiBuy, j’ai un problème avec la commande ${p.number} de ${p.shop.name}.`)} target="_blank" rel="noreferrer">
+        Il y a un problème
+      </a>
+      <p>Vous pourrez encore demander un retour pendant le délai de retour, même après avoir confirmé.</p>
+    </div>
+  )
+}
+
 function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boolean }) {
   const { menu } = useSite()
   const queryClient = useQueryClient()
+  const [paying, setPaying] = useState(false)
   const [asking, setAsking] = useState(false)
   const [review, setReview] = useState<OrderItem | null>(null)
   const [back, setBack] = useState<OrderItem | null>(null)
@@ -190,8 +233,13 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
   const message = p.step_messages.filter((m) => m.to_status === p.status).at(-1)?.message
   const eta = p.estimated_delivery_at ? arrivalAt(p.estimated_delivery_at) : null
   const who = p.shop.is_platform ? 'BurkiBuy' : 'Le vendeur'
-  const note =
-    p.status === 'received' ? (
+  const note = p.awaiting_payment ? (
+    <Notice kind="wait">
+      {p.part_proof_fcfa != null
+        ? `BurkiBuy vérifie votre capture de ${money(p.part_proof_fcfa)}. La boutique reçoit la commande dès qu’elle est validée.`
+        : 'À payer maintenant : la boutique reçoit la commande une fois votre paiement vérifié.'}
+    </Notice>
+  ) : p.status === 'received' ? (
       <Notice kind="wait">{who} doit confirmer. Nous le relançons si besoin.</Notice>
     ) : p.status === 'out_for_delivery' ? (
       <Notice kind="ok">
@@ -209,9 +257,13 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
   return (
     <section className="s-box">
       <ShopLine shop={p.shop}>
-        <StatusBadge status={p.status} />
+        {p.awaiting_payment ? (
+          <span className="s-status s-status--wait">{p.part_proof_fcfa != null ? 'Paiement en vérification' : 'À payer'}</span>
+        ) : (
+          <StatusBadge status={p.status} />
+        )}
       </ShopLine>
-      <Steps p={p} />
+      {!p.awaiting_payment && <Steps p={p} />}
       {note}
       {message && <Notice kind="info">{message}</Notice>}
       {p.items.map((i) => {
@@ -250,6 +302,14 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
         <span>{p.fulfillment === 'pickup' ? 'Retrait' : 'Livraison'}</span>
         <b>{p.delivery_fee_fcfa > 0 ? money(p.delivery_fee_fcfa) : 'Gratuit'}</b>
       </div>
+      {dueOf(p) > 0 && setting(menu, 'payments.proofs_enabled', true) && mobileMoney(menu).length > 0 && (
+        <button type="button" className="s-btn s-btn--line" onClick={() => setPaying(true)}>
+          <SiteIcon name="mobile" size={18} />
+          {p.awaiting_payment ? `Payer ${money(dueOf(p))}` : 'Payer cette partie par mobile money'}
+        </button>
+      )}
+      {paying && <PayDialog parts={[p]} orderId={orderId} onClose={() => setPaying(false)} />}
+      <Receipt p={p} orderId={orderId} />
       {p.courier?.phone && (
         <a className="s-btn s-btn--soft" href={`tel:${p.courier.phone}`}>
           <SiteIcon name="phone" size={18} />
@@ -283,103 +343,117 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
   )
 }
 
-/** Paiement mobile : numéros de BurkiBuy, puis capture de la transaction ; en une fois pour toute la commande. */
-function Pay({ g, orderId, open }: { g: OrderGroup; orderId: string; open: boolean }) {
-  const { menu, notify } = useSite()
-  const queryClient = useQueryClient()
-  const methods = mobileMoney(menu)
-  const [sending, setSending] = useState(open)
-  const [method, setMethod] = useState<string>(methods[0]?.code ?? 'orange_money')
-  const [amount, setAmount] = useState(String(g.balance_fcfa))
-  const [file, setFile] = useState<File | null>(null)
-  const send = useMutation({
-    mutationFn: () => sendProof(orderId, method, Number(amount), file!, g.parts.length > 1),
-    onSuccess: async () => {
-      setSending(false)
-      notify('Capture envoyée. BurkiBuy la vérifie.')
-      await queryClient.invalidateQueries({ queryKey: ['site', 'order', orderId] })
-    },
-  })
-  if (g.balance_fcfa <= 0 || !methods.length || !setting(menu, 'payments.proofs_enabled', true)) return null
-  if (g.proof_pending) return <Notice kind="wait">Votre capture de paiement est en cours de vérification.</Notice>
+/** Parties à payer juste après la commande : le paiement s'ouvre tout seul (maquette P-Capture). */
+function PayBox({ parts, orderId, open }: { parts: OrderPart[]; orderId: string; open: boolean }) {
+  const [paying, setPaying] = useState(open)
+  const total = parts.reduce((a, p) => a + dueOf(p), 0)
   return (
     <section className="s-box">
       <h2 className="s-h3 s-h3--icon">
         <i>
           <SiteIcon name="mobile" size={18} />
         </i>
-        Payer maintenant par mobile money
+        {parts.length === 1 ? `Payer ${parts[0]!.shop.name}` : `Payer ${money(total)}`}
       </h2>
-      <p className="s-muted">Facultatif : vous pouvez aussi payer à la réception.</p>
-      {methods.map((m) => (
-        <div className="s-row" key={m.code}>
-          <span>
-            <b>
-              <PaymentLogo method={m.code} />
-              {m.label}
-            </b>
-            <small>Au nom de {m.holder}</small>
-          </span>
-          <b>{localPhone(m.number)}</b>
-          <button
-            type="button"
-            className="s-btn s-btn--soft"
-            onClick={() => void navigator.clipboard.writeText(localPhone(m.number).replace(/\s/g, '')).then(() => notify('Numéro copié.'))}
-          >
-            Copier
-          </button>
-        </div>
-      ))}
-      <button type="button" className="s-btn s-btn--line" onClick={() => setSending(true)}>
-        Envoyer la capture
+      <p className="s-muted">
+        {parts.length === 1 ? `${money(total)} à payer.` : `${parts.map((p) => p.shop.name).join(', ')} : ${money(total)} en une fois.`} La boutique reçoit
+        sa commande une fois votre paiement vérifié par BurkiBuy.
+      </p>
+      <button type="button" className="s-btn" onClick={() => setPaying(true)}>
+        Payer maintenant
       </button>
-      {sending && (
-        <Dialog title="Payer par mobile money" onClose={() => setSending(false)}>
-          <form
-            className="s-stack"
-            onSubmit={(e) => {
-              e.preventDefault()
-              send.mutate()
-            }}
-          >
-            <ol className="s-how">
-              <li>
-                Envoyez <b>{money(g.balance_fcfa)}</b> à l’un de ces numéros, au nom de BurkiBuy.
-                {methods.map((m) => (
-                  <span key={m.code} className="s-block-text">
-                    {m.label} : <b>{localPhone(m.number)}</b>
-                  </span>
-                ))}
-              </li>
-              <li>Faites une capture du message de confirmation.</li>
-              <li>Envoyez-la ici.</li>
-            </ol>
-            <label className="s-field">
-              Moyen utilisé
-              <select value={method} onChange={(e) => setMethod(e.target.value)}>
-                {methods.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="s-field">
-              Montant envoyé (F)
-              <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
-            </label>
-            <label className="s-field">
-              Capture de la transaction
-              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
-            {send.isError && errorText(send.error)}
-            <button type="submit" className="s-btn" disabled={!file || !Number(amount) || send.isPending}>
-              {send.isPending ? 'Envoi…' : 'Envoyer'}
-            </button>
-          </form>
-        </Dialog>
-      )}
+      {paying && <PayDialog parts={parts} orderId={orderId} onClose={() => setPaying(false)} />}
     </section>
+  )
+}
+
+/** Paiement mobile d'une ou plusieurs parties : numéros de BurkiBuy avec leur logo, paiement direct, puis capture. */
+function PayDialog({ parts, orderId, onClose }: { parts: OrderPart[]; orderId: string; onClose: () => void }) {
+  const { menu, notify } = useSite()
+  const queryClient = useQueryClient()
+  const methods = mobileMoney(menu)
+  const due = parts.reduce((a, p) => a + dueOf(p), 0)
+  const [method, setMethod] = useState<string>(methods[0]?.code ?? 'orange_money')
+  const [amount, setAmount] = useState(String(due))
+  const [file, setFile] = useState<File | null>(null)
+  const many = parts.length > 1
+  const send = useMutation({
+    // Une partie : capture rattachée à la partie ; plusieurs : capture commune, l'équipe choisit les parties.
+    mutationFn: () => sendProof(parts[0]!.id, method, Number(amount), file!, many, many ? parts.map((p) => p.id) : undefined),
+    onSuccess: async () => {
+      onClose()
+      notify('Capture envoyée. BurkiBuy la vérifie.')
+      await queryClient.invalidateQueries({ queryKey: ['site', 'order', orderId] })
+    },
+  })
+  return (
+    <Dialog title={many ? `Payer ${money(due)}` : `Payer ${parts[0]!.shop.name}`} onClose={onClose}>
+      <form
+        className="s-stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send.mutate()
+        }}
+      >
+        <p>
+          <b>{money(due)}</b> à payer{many ? '' : `, ${parts[0]!.number}`}. Envoyez-les à BurkiBuy :
+        </p>
+        {methods.map((m) => {
+          const code = dialCode(m, due)
+          return (
+            <div className="s-paycard" key={m.code}>
+              <div className="s-paycard__head">
+                <PaymentLogo method={m.code} size={40} />
+                <span>
+                  <b>{m.label}</b>
+                  <small className="s-block-text">Au nom de {m.holder}</small>
+                </span>
+              </div>
+              <div className="s-row">
+                <b>{localPhone(m.number)}</b>
+                <button
+                  type="button"
+                  className="s-btn s-btn--soft"
+                  onClick={() => void navigator.clipboard.writeText(localPhone(m.number).replace(/\s/g, '')).then(() => notify('Numéro copié.'))}
+                >
+                  Copier
+                </button>
+              </div>
+              {code && (
+                <>
+                  <a className="s-btn" href={`tel:${encodeURIComponent(code)}`}>
+                    Payer {money(due)} avec {m.label}
+                  </a>
+                  <small className="s-muted">Code : {code}</small>
+                </>
+              )}
+            </div>
+          )
+        })}
+        <label className="s-field">
+          Moyen utilisé
+          <select value={method} onChange={(e) => setMethod(e.target.value)}>
+            {methods.map((m) => (
+              <option key={m.code} value={m.code}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="s-field">
+          Montant envoyé (F)
+          <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="s-field">
+          Capture de la transaction
+          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        {send.isError && errorText(send.error)}
+        <button type="submit" className="s-btn" disabled={!file || !Number(amount) || send.isPending}>
+          {send.isPending ? 'Envoi…' : 'Envoyer la capture'}
+        </button>
+      </form>
+    </Dialog>
   )
 }
 

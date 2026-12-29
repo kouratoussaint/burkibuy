@@ -300,6 +300,11 @@ class OrderDetail {
     this.parts = 1,
     this.late = false,
     this.remindedAt,
+    this.awaitingPayment = false,
+    this.partProofFcfa,
+    this.canConfirmReceipt = false,
+    this.cashToConfirmFcfa = 0,
+    this.receivedConfirmedAt,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -314,6 +319,13 @@ class OrderDetail {
       parts: (j['parts'] as num?)?.toInt() ?? 1,
       late: j['late'] as bool? ?? false,
       remindedAt: j['reminded_at'] == null ? null : DateTime.parse(j['reminded_at'] as String).toLocal(),
+      awaitingPayment: j['awaiting_payment'] as bool? ?? false,
+      partProofFcfa: (j['part_proof_fcfa'] as num?)?.toInt(),
+      canConfirmReceipt: j['can_confirm_receipt'] as bool? ?? false,
+      cashToConfirmFcfa: (j['cash_to_confirm_fcfa'] as num?)?.toInt() ?? 0,
+      receivedConfirmedAt: j['received_confirmed_at'] == null
+          ? null
+          : DateTime.parse(j['received_confirmed_at'] as String).toLocal(),
       id: j['id'] as String,
       number: j['number'] as String,
       status: j['status'] as String,
@@ -392,6 +404,19 @@ class OrderDetail {
   /// Vendeur sans réponse depuis trop longtemps, et dernier rappel envoyé.
   final bool late;
   final DateTime? remindedAt;
+
+  /// Payée à la commande et pas encore payée : la boutique ne l'a pas encore reçue.
+  final bool awaitingPayment;
+
+  /// Capture en vérification pour cette partie (montant de la partie seulement).
+  final int? partProofFcfa;
+
+  /// « J'ai bien reçu » proposé (partie remise, pas encore confirmée).
+  final bool canConfirmReceipt;
+
+  /// Espèces remises au vendeur, à confirmer par le client.
+  final int cashToConfirmFcfa;
+  final DateTime? receivedConfirmedAt;
   final String status;
   final Fulfillment fulfillment;
 
@@ -450,7 +475,10 @@ class OrderDetail {
 }
 
 /// [parts] : nombre de vendeurs, donc de parties à suivre.
-typedef PlacedOrder = ({String id, String number, int totalFcfa, bool replayed, int parts});
+/// Partie à payer tout de suite après la commande (boutique sans paiement à la livraison, ou choix du client).
+typedef PayNowPart = ({String id, String number, int totalFcfa, String shop});
+
+typedef PlacedOrder = ({String id, String number, int totalFcfa, bool replayed, int parts, List<PayNowPart> payNow});
 
 /// Une commande du client et ses parties, une par vendeur.
 class OrderGroup {
@@ -601,6 +629,7 @@ class OrdersRepository {
     String? promoCode,
     Map<String, dynamic>? loyalty,
     Map<String, Fulfillment>? modes,
+    Set<String> payNow = const {},
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'place_order',
@@ -614,6 +643,8 @@ class OrdersRepository {
         'p_loyalty': ?loyalty,
         // Remise choisie vendeur par vendeur, quand elle n'est pas la même pour tous.
         if (modes != null) 'p_modes': {for (final e in modes.entries) e.key: e.value.code},
+        // Boutiques payées à la commande par choix du client (les autres sont imposées par le serveur).
+        if (payNow.isNotEmpty) 'p_pay_now': payNow.toList(),
       },
     );
     return (
@@ -622,6 +653,16 @@ class OrdersRepository {
       totalFcfa: (r['total_fcfa'] as num).toInt(),
       replayed: r['replayed'] as bool? ?? false,
       parts: (r['parts'] as num?)?.toInt() ?? 1,
+      payNow: [
+        for (final o in (r['orders'] as List? ?? const []).cast<Map<String, dynamic>>())
+          if (o['pay_first'] == true)
+            (
+              id: o['id'] as String,
+              number: o['number'] as String,
+              totalFcfa: (o['total_fcfa'] as num).toInt(),
+              shop: o['shop'] as String? ?? '',
+            ),
+      ],
     );
   });
 
@@ -640,6 +681,10 @@ class OrdersRepository {
     () async =>
         OrderGroup.fromJson(await _client.rpc<Map<String, dynamic>>('my_order_group', params: {'p_order_id': id})),
   );
+
+  /// « J'ai bien reçu » : la partie remise, et les espèces payées au vendeur s'il y en a.
+  Future<void> confirmReceived(String id) =>
+      _guard(() async => _client.rpc<dynamic>('confirm_order_received', params: {'p_order_id': id}));
 
   Future<void> cancel(String id, {String? reason}) =>
       _guard(() async => _client.rpc<dynamic>('cancel_order', params: {'p_order_id': id, 'p_reason': reason}));

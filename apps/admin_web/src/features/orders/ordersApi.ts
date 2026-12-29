@@ -65,6 +65,8 @@ const rowSchema = z.object({
   paid_fcfa: z.number().default(0),
   pay_method: z.string().nullable().default(null),
   proof_pending: z.boolean().default(false),
+  /** Partie payée à la commande, pas encore payée : la boutique ne la voit pas encore (B79). */
+  awaiting_payment: z.boolean().default(false),
   // Lot V2 : vendeur (vide pour BurkiBuy), qui livre, retard de réponse.
   shop_name: z.string().nullable().default(null),
   handed_by: z.enum(['seller', 'platform']).default('platform'),

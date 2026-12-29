@@ -140,12 +140,44 @@ void main() {
     expect(find.text('1 livraison en cours'), findsOneWidget);
     expect(find.text('Refusée par le vendeur : Plus en stock'), findsOneWidget);
     expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('group-balance'))).data!), '13 500 F');
-    expect(find.byKey(const ValueKey('mobile-money')), findsOneWidget);
-    // Nouvelle ouverture de la page.
+    // Paiement de la seule partie restante (capture rattachée à la partie, 29/12/2026).
+    expect(find.byKey(const ValueKey('pay-part-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pay-part-2')), findsNothing, reason: 'partie annulée');
+    // Nouvelle ouverture de la page : capture en vérification pour cette partie.
     await tester.pumpWidget(const SizedBox());
-    await pump(tester, _group(parts, balance: 13500, proof: true), methods: const [orange]);
+    final checking = [
+      _part(1, 'Faso Électro', 'approved', extra: {'part_proof_fcfa': 13500}),
+      parts[1],
+    ];
+    await pump(tester, _group(checking, balance: 13500, proof: true), methods: const [orange]);
     expect(find.text('BurkiBuy vérifie votre capture de paiement.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('mobile-money')), findsNothing);
+    expect(find.byKey(const ValueKey('pay-part-1')), findsNothing);
+  });
+
+  testWidgets('partie payée d’abord, puis « J’ai bien reçu » avec les espèces', (tester) async {
+    const orange = MobileMoneyMethod(code: 'orange_money', enabled: true, number: '+22665258201');
+    when(() => orders.confirmReceived('o1')).thenAnswer((_) async {});
+    final parts = [
+      _part(
+        1,
+        'Faso Électro',
+        'delivered',
+        extra: {'can_confirm_receipt': true, 'cash_to_confirm_fcfa': 13500, 'balance_fcfa': 0},
+      ),
+      _part(2, 'Awa Mode', 'received', extra: {'awaiting_payment': true, 'part_proof_fcfa': 19000}),
+    ];
+    await pump(tester, _group(parts, balance: 19000), methods: const [orange]);
+    expect(find.text('Paiement en vérification'), findsOneWidget);
+    expect(find.textContaining('BurkiBuy vérifie votre capture de 19'), findsOneWidget);
+    final button = find.byKey(const ValueKey('confirm-receipt-1'));
+    await tester.ensureVisible(button);
+    expect(
+      _plain(tester.widget<Text>(find.descendant(of: button, matching: find.byType(Text))).data!),
+      'J’ai bien reçu et payé 13 500 F',
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    verify(() => orders.confirmReceived('o1')).called(1);
   });
 
   test('message du client selon l’étape', () {
