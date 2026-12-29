@@ -276,7 +276,7 @@ export interface ReportRules {
 }
 export const DEFAULT_RULES: ReportRules = { growth: 10, cancel: 10, relaunchDays: 60 }
 
-/** Deux chiffres clés de plus avec « Statistiques financières » (P2-B) : marge brute et bénéfice. */
+/** Deux chiffres clés de plus avec « Statistiques financières » (P2-B, lot C4) : marge brute et gain de BurkiBuy. */
 export function profitTiles(pr: Profit | null | undefined): [string, string, Trend][] {
   if (!pr) return []
   const c = pr.current
@@ -287,7 +287,7 @@ export function profitTiles(pr: Profit | null | undefined): [string, string, Tre
       `${fcfa(c.gross_margin_fcfa)}${c.margin_pct != null ? ` · ${nf(c.margin_pct, 1)} %` : ''}`,
       trend(c.margin_pct, p.margin_pct, 'pts'),
     ],
-    ['Bénéfice', fcfa(c.profit_fcfa), p.profit_fcfa > 0 ? trend(c.profit_fcfa, p.profit_fcfa) : null],
+    ['Gain de BurkiBuy', fcfa(c.profit_fcfa), p.profit_fcfa > 0 ? trend(c.profit_fcfa, p.profit_fcfa) : null],
   ]
 }
 
@@ -363,7 +363,7 @@ export function buildReport(
     watch.push(`Marge brute en baisse de ${nf(Math.abs(md), 1)} points (${nf(profit.current.margin_pct ?? 0, 1)} %).`)
   if (profit && profit.current.unknown_pieces > 0)
     watch.push(
-      `${fcfa(profit.current.unknown_sales_fcfa)} de ventes sans prix d’achat (${profit.current.unknown_pieces} pièce${profit.current.unknown_pieces > 1 ? 's' : ''}) : hors marge et bénéfice.`,
+      `${fcfa(profit.current.unknown_sales_fcfa)} de ventes sans prix d’achat (${profit.current.unknown_pieces} pièce${profit.current.unknown_pieces > 1 ? 's' : ''}) : hors marge et gain.`,
     )
   if (s.stock_alerts && s.stock_alerts.count > 0)
     watch.push(

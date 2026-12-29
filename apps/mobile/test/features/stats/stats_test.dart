@@ -14,6 +14,7 @@ import 'package:burkibuy/features/stats/data/loyalty_stats.dart';
 import 'package:burkibuy/features/stats/data/profit.dart';
 import 'package:burkibuy/features/stats/data/stats.dart';
 import 'package:burkibuy/features/stats/data/stats_export.dart';
+import 'package:burkibuy/features/stats/data/market_stats.dart';
 import 'package:burkibuy/features/stats/presentation/stats_page.dart';
 
 class _Repo extends Mock implements StatsRepository {}
@@ -280,10 +281,11 @@ void main() {
     setUp(() {
       repo = _Repo();
       loyaltyQueries.clear();
+      marketQueries.clear();
     });
 
     Future<GoRouter> pump(WidgetTester tester, Set<String> perms, {bool finance = true}) async {
-      tester.view.physicalSize = const Size(1080, 5200);
+      tester.view.physicalSize = const Size(1080, 5600);
       tester.view.devicePixelRatio = 2.5;
       addTearDown(tester.view.reset);
       when(() => repo.load(any(), any(), any())).thenAnswer((_) async => Stats.fromJson(json(finance: finance)));
@@ -302,6 +304,10 @@ void main() {
           overrides: [
             statsRepositoryProvider.overrideWithValue(repo),
             profitProvider.overrideWith((ref, q) async => Profit.fromJson(_profitJson)),
+            marketStatsProvider.overrideWith((ref, q) async {
+              marketQueries.add(q);
+              return MarketStats.fromJson(_marketJson(finance: perms.contains('stats.finance')));
+            }),
             loyaltyStatsProvider.overrideWith((ref, q) async {
               loyaltyQueries.add(q);
               return LoyaltyStats.fromJson(loyaltyJson);
@@ -345,28 +351,76 @@ void main() {
       verify(() => repo.load(DateTime(2026, 12, 10), DateTime(2026, 12, 16), StatsGroup.week)).called(1);
     });
 
-    testWidgets('P2-B : onglet Bénéfice (stats.finance), coût inconnu signalé, chiffres dans le rapport', (
+    testWidgets('Gain de BurkiBuy (lot C4) : commission + marge boutique − dépenses, coût inconnu, rapport', (
       tester,
     ) async {
       await pump(tester, {'stats.read', 'stats.finance'});
+      expect(find.text('Gain'), findsOneWidget, reason: 'onglet renommé');
       await tester.tap(find.byKey(const ValueKey('stats-tab-profit')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('profit-card')), findsOneWidget);
-      expect(find.text('72 800 F'), findsWidgets);
-      expect(find.text('130 800 F · 43,3 %'), findsOneWidget);
+      expect(find.text('72 800 F'), findsOneWidget);
+      expect(find.text('+14 % sur la période d’avant'), findsOneWidget);
+      expect(find.text('Sur 240 000 F de ventes des vendeurs'), findsOneWidget);
+      expect(find.text('+ 12 000 F'), findsOneWidget);
+      expect(find.text('302 000 F − 171 200 F'), findsOneWidget);
+      expect(find.text('+ 130 800 F'), findsOneWidget);
+      expect(find.text('− 58 000 F'), findsOneWidget);
       expect(find.byKey(const ValueKey('profit-unknown')), findsOneWidget);
-      expect(find.text('T-shirt Wend Kuuni'), findsOneWidget);
+      expect(find.text('Articles les plus rentables (boutique BurkiBuy)'), findsOneWidget);
       expect(find.text('coût inconnu'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('stats-tab-report')));
       await tester.pumpAndSettle();
       expect(find.text('Marge brute'), findsOneWidget);
-      expect(find.text('Bénéfice'), findsNWidgets(2), reason: 'onglet et chiffre clé');
+      expect(find.text('Gain de BurkiBuy'), findsOneWidget, reason: 'chiffre clé du rapport');
       expect(find.text('Marge brute en hausse de 2 points.'), findsOneWidget);
     });
 
-    testWidgets('P2-B : sans stats.finance, pas d’onglet Bénéfice', (tester) async {
+    testWidgets('P2-B : sans stats.finance, pas d’onglet Gain', (tester) async {
       await pump(tester, {'stats.read'}, finance: false);
       expect(find.byKey(const ValueKey('stats-tab-profit')), findsNothing);
+    });
+
+    testWidgets('Place de marché (lot C4) : ventes, argent, boutiques, qualité, paiement', (tester) async {
+      await pump(tester, {'stats.read', 'stats.finance'});
+      await tester.tap(find.byKey(const ValueKey('stats-tab-market')));
+      await tester.pumpAndSettle();
+      expect(marketQueries.last, (from: DateTime(2026, 11, 17), to: DateTime(2026, 12, 16)));
+      expect(find.text('1 245 000 F'), findsOneWidget);
+      expect(find.text('Taux moyen 5,0 %'), findsOneWidget);
+      expect(find.text('22 % des ventes'), findsOneWidget);
+      expect(find.byKey(const ValueKey('market-money')), findsOneWidget);
+      expect(find.text('12 400 F'), findsOneWidget);
+      expect(find.text('2 boutiques'), findsOneWidget);
+      expect(find.text('3 annulées sur 8 · 2 retards'), findsOneWidget);
+      expect(find.text('Annulations'), findsOneWidget);
+      expect(find.text('Signalements'), findsOneWidget);
+      expect(find.text('1 h 40'), findsOneWidget);
+      expect(find.text('À la commande 58 %'), findsOneWidget);
+      expect(find.text('À la livraison 42 %'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.byKey(const ValueKey('period-lastMonth')),
+        find.byKey(const ValueKey('period-week')),
+        const Offset(-120, 0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('period-lastMonth')));
+      await tester.pumpAndSettle();
+      expect(marketQueries.last, (from: DateTime(2026, 11), to: DateTime(2026, 11, 30)));
+    });
+
+    testWidgets('Place de marché sans stats.finance : ni argent ni commission', (tester) async {
+      await pump(tester, {'stats.read'}, finance: false);
+      await tester.tap(find.byKey(const ValueKey('stats-tab-market')));
+      await tester.pumpAndSettle();
+      expect(find.text('1 245 000 F'), findsOneWidget);
+      expect(find.byKey(const ValueKey('market-money')), findsNothing);
+      expect(find.text('Commission'), findsNothing);
+    });
+
+    testWidgets('Place de marché : réservée à « Tableaux de bord »', (tester) async {
+      await pump(tester, {'orders.read'}, finance: false);
+      expect(find.byKey(const ValueKey('stats-tab-market')), findsNothing);
     });
 
     testWidgets('sans stats.finance : aucun montant', (tester) async {
@@ -460,6 +514,8 @@ const _profitPeriod = {
   'expenses_fcfa': 58000,
   'expenses_count': 6,
   'profit_fcfa': 72800,
+  'commission_fcfa': 12000,
+  'seller_sales_fcfa': 240000,
   'by_category': [
     {'name': 'T-shirts', 'sales_fcfa': 268000, 'margin_fcfa': 108600, 'margin_pct': 40.5},
   ],
@@ -501,4 +557,56 @@ final _profitJson = <String, dynamic>{
   'margin_drop_pts': 5,
   'current': _profitPeriod,
   'previous': {..._profitPeriod, 'margin_pct': 41.3, 'profit_fcfa': 63800},
+};
+
+final marketQueries = <({DateTime from, DateTime to})>[];
+
+Map<String, dynamic> _marketJson({required bool finance}) => {
+  'from': '2026-11-17',
+  'to': '2026-12-16',
+  'can_finance': finance,
+  'sales': {
+    'total_fcfa': 1245000,
+    'orders': 86,
+    'seller_sales_fcfa': 966000,
+    'platform_sales_fcfa': 279000,
+    'platform_share_pct': 22,
+    if (finance) 'commission_fcfa': 48300,
+    if (finance) 'rate_pct': 5,
+  },
+  'money': finance
+      ? {
+          'cashed_platform_fcfa': 812000,
+          'cashed_sellers_fcfa': 433000,
+          'for_sellers_fcfa': 186500,
+          'debt_fcfa': 12400,
+          'debtors': 2,
+        }
+      : null,
+  'shops': {
+    'active': 14,
+    'new': 3,
+    'suspended': 1,
+    'top': [
+      {'id': 's1', 'name': 'Awa Mode', 'city': 'Ouagadougou', 'orders': 21, if (finance) 'sales_fcfa': 245000},
+    ],
+    'watch': [
+      {'id': 's2', 'name': 'Chez Mariam', 'released': 8, 'cancelled': 3, 'late': 2, 'reports': 0},
+      {'id': 's3', 'name': 'Bobo Chaussures', 'released': 4, 'cancelled': 0, 'late': 0, 'reports': 2},
+    ],
+  },
+  'quality': {
+    'confirm_minutes': 100,
+    'confirmed_orders': 80,
+    'released': 96,
+    'cancelled_by_sellers': 4,
+    'handed': 86,
+    'receipts_confirmed': 61,
+    'proofs': 45,
+    'proofs_within_hour': 40,
+    'payouts': 15,
+    'payouts_on_time': 14,
+    'payout_hours': 24,
+  },
+  'payment': {'pay_first': 58, 'on_delivery': 42},
 };

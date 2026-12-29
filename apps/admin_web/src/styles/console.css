@@ -1816,7 +1816,8 @@ body {
 }
 .v3-legend__b,
 .v3-chart__b {
-  background: var(--mm-color-ink);
+  /* Lot C4 (maquette C4-W-Graphique) : l'encaissé en jaune à côté du commandé en vert. */
+  background: var(--mm-color-brand-yellow);
 }
 .v3-chart {
   display: flex;
@@ -7122,4 +7123,268 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
 .ss-rows li,
 .st-statements li {
   padding: 6px 0;
+}
+
+/* Lot C4 : Statistiques › Place de marché et Gain de BurkiBuy (maquettes C4-W validées le 29/12/2026). */
+.mk-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mk-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.mk-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--v3-line, #e5e7eb);
+  border-radius: 12px;
+  background: #ffffff;
+}
+.mk-tile__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mk-ib.pm-ib {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.mk-tile__value {
+  font-size: 22px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.mk-tile__sub {
+  font-size: 12.5px;
+  color: var(--mm-color-muted, #6b7280);
+}
+.mk-tile--hero {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary);
+  color: #ffffff;
+}
+.mk-tile--hero .mk-tile__value {
+  color: #ffe15a;
+}
+.mk-tile--hero .mk-tile__sub {
+  color: #ffffff;
+}
+.mk-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.mk-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.mk-sub svg {
+  color: var(--mm-color-primary);
+}
+.mk-sub--bad svg {
+  color: var(--v3-red);
+}
+.mk-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.mk-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--v3-line, #e5e7eb);
+}
+.mk-list li > .v3-grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mk-list small {
+  color: var(--mm-color-muted, #6b7280);
+}
+.mk-list li > b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mk-name {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-name:hover,
+.mk-name:focus-visible {
+  text-decoration: underline;
+}
+.mk-rates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px 24px;
+}
+.mk-rate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--v3-line, #e5e7eb);
+}
+.mk-rate__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+}
+.mk-rate__v {
+  white-space: nowrap;
+}
+.mk-rate__v--ok {
+  color: #306e35;
+}
+.mk-rate__v--info {
+  color: #1e40af;
+}
+.mk-rate__v--bad {
+  color: var(--v3-red);
+}
+.mk-rate__track {
+  height: 6px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  overflow: hidden;
+}
+.mk-rate__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.mk-rate__fill--ok {
+  background: var(--mm-color-primary);
+}
+.mk-rate__fill--info {
+  background: #1e40af;
+}
+.mk-rate__fill--bad {
+  background: var(--v3-red);
+}
+.mk-rate small {
+  color: var(--mm-color-muted, #6b7280);
+}
+.mk-split {
+  display: flex;
+  height: 22px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.mk-split__a {
+  background: var(--mm-color-primary);
+}
+.mk-split__b {
+  background: #ffe15a;
+}
+.mk-split__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mk-split__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mk-split__legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.mk-list .v3-pill {
+  flex: none;
+  white-space: nowrap;
+}
+.gn-calc {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.gn-calc li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--v3-line, #e5e7eb);
+}
+.gn-calc li > span:not(.pm-ib) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gn-calc small {
+  color: var(--mm-color-muted, #6b7280);
+}
+.gn-calc li > b {
+  font-size: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gn-neg {
+  color: var(--v3-red);
+}
+.gn-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mm-color-primary);
+  color: #ffffff;
+}
+.gn-total__v {
+  font-size: 24px;
+  color: #ffe15a;
+  font-variant-numeric: tabular-nums;
+}
+.gn-total__t {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e7f8f1;
+  color: #065f46;
+  font-size: 12px;
+  font-weight: 700;
+}
+.gn-total__t--bad {
+  background: var(--v3-soft-red);
+  color: var(--v3-red);
+}
+/* Lot C4 : six onglets dans Statistiques ; sur petit écran ils défilent au lieu de se couper. */
+.st-seg {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.st-seg button {
+  flex: none;
+  white-space: nowrap;
 }
