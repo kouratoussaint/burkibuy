@@ -203,11 +203,21 @@ describe('Ma boutique', () => {
     expect(db.insert).toHaveBeenCalledTimes(2)
   })
 
+  it('publier sans catégorie : refusé, rien n’est envoyé (lot C3)', async () => {
+    open('/ma-boutique/articles/nouveau', { create_product_full: { id: 'p1' } })
+    type(await screen.findByLabelText('Nom de l’article').then(() => 'Nom de l’article'), 'Robe')
+    type('Prix de vente', '5000')
+    click('Publier')
+    expect(await screen.findByText('Choisissez une catégorie (Produits) pour publier cet article.')).toBeInTheDocument()
+    expect(db.rpc).not.toHaveBeenCalledWith('create_product_full', expect.anything())
+  })
+
   it('une photo qui ne part pas : l’article reste en brouillon, rien n’est perdu', async () => {
     db.upload.mockResolvedValue({ error: { message: 'réseau' } })
     const router = open('/ma-boutique/articles/nouveau', { create_product_full: { id: 'p1' } })
     type(await screen.findByLabelText('Nom de l’article').then(() => 'Nom de l’article'), 'Robe')
     type('Prix de vente', '5000')
+    type('Produits', 'c1')
     fireEvent.change(screen.getByTestId('Ajouter des photos'), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
     click('Publier')
     expect(await screen.findByText(/gardé en brouillon/)).toBeInTheDocument()

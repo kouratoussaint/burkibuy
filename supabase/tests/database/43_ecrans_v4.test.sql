@@ -19,8 +19,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000004a1","role":"authenticated"}';
 
 -- Stock : plusieurs articles en une opération (stock global par article depuis D73).
-insert into public.products (id, slug, name, status) values
-  ('40000000-0000-0000-0000-000000000002', 'tote-v4', 'Tote v4', 'published');
+insert into public.products (id, slug, name, status, category_id) values
+  ('40000000-0000-0000-0000-000000000002', 'tote-v4', 'Tote v4', 'published', (select id from public.categories order by position, id limit 1));
 select is(public.stock_apply_many(
   '[{"product_id":"40000000-0000-0000-0000-000000000001","mode":"add","quantity":10},
     {"product_id":"40000000-0000-0000-0000-000000000002","mode":"add","quantity":10}]'::jsonb), 2,

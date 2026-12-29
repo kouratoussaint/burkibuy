@@ -110,6 +110,8 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
     if (Number.isNaN(priceN)) return 'Prix de vente : des chiffres seulement.'
     if (Number.isNaN(promoN)) return 'Prix promo : des chiffres seulement.'
     if (publish && priceN == null && !Object.values(choices.prices).some((v) => parseFcfa(v))) return 'Indiquez un prix pour mettre l’article en vente.'
+    // Lot C3 : catégorie obligatoire pour publier, demandée aussi à la modification d'un article déjà en ligne.
+    if (publish && !(type || root)) return 'Choisissez une catégorie (Produits) pour publier cet article.'
     if (promoN != null && (priceN == null || promoN >= priceN)) return 'Le prix promo doit être plus bas que le prix de vente.'
     if (start && end && end < start) return 'La promotion finit avant de commencer.'
     if (stock.trim() && digits(stock, 100_000) == null) return 'Quantité disponible : un nombre entre 0 et 100 000.'

@@ -21,6 +21,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:burkibuy/features/shops/statement.dart';
+
 import 'money_fixtures.dart';
 
 class _Money extends Mock implements SellerMoneyRepository {}
@@ -118,6 +120,12 @@ void main() {
       ProviderScope(
         overrides: [
           sellerMoneyRepositoryProvider.overrideWithValue(repo),
+          myStatementsProvider.overrideWith(
+            (ref) async => [
+              StatementMonth(month: DateTime(2026, 11), complete: true, salesFcfa: 86500),
+              StatementMonth(month: DateTime(2026, 10), complete: true, salesFcfa: 54000),
+            ],
+          ),
           payoutsAdminRepositoryProvider.overrideWithValue(admin),
           marketAdminRepositoryProvider.overrideWithValue(market),
           myShopProvider.overrideWith((ref) async => shop(blocked: blocked)),
@@ -170,6 +178,15 @@ void main() {
     expect(find.text('Retrait VR-000003'), findsOneWidget);
     await tap(tester, 'ask-payout');
     expect(find.byType(PayoutRequestPage), findsOneWidget);
+  });
+
+  testWidgets('mon argent : relevés mensuels à télécharger (lot C3)', (tester) async {
+    await pump(tester, SellerMoneyPage.route);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('my-statements')), 300);
+    expect(find.text('Relevés mensuels'), findsOneWidget);
+    expect(find.text('Novembre 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('statement-2026-11-01')), findsOneWidget);
+    expect(find.byKey(const ValueKey('statement-2026-10-01')), findsOneWidget);
   });
 
   testWidgets('sous le minimum : pas de demande', (tester) async {

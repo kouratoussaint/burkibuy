@@ -42,7 +42,7 @@ set local role authenticated;
 select is(public.my_shop() ->> 'commission_rate', '5.50', 'taux propre visible par le vendeur');
 
 -- Un article publié se lit avec sa boutique (requête du catalogue de l'application).
-select lives_ok($$select public.create_product_full(jsonb_build_object('shop_id', public.my_shop() ->> 'id', 'name', 'Robe brodée', 'price_fcfa', 18000))$$,
+select lives_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'shop_id', public.my_shop() ->> 'id', 'name', 'Robe brodée', 'price_fcfa', 18000))$$,
   'article créé en brouillon');
 select lives_ok($$select public.save_shop_product((select id from public.products where name = 'Robe brodée'), '{"status": "published"}')$$, 'article publié');
 reset role;

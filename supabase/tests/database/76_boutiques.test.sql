@@ -93,9 +93,9 @@ select is((select count(*)::int from private.audit_logs where entity = 'public.s
 select ok((select verified_at is not null from public.shops where id = pg_temp.shop('c1')), 'Boutique vérifiée');
 
 -- 7. Articles : publication libre, retrait, suspension.
-insert into public.products (id, slug, name, price_fcfa, status, shop_id) values
-  ('10000000-0000-0000-0000-000000000001', 'robe-awa', 'Robe', 18000, 'published', pg_temp.shop('c1')),
-  ('10000000-0000-0000-0000-000000000002', 'cigarette-awa', 'Cigarette électronique', 9000, 'published', pg_temp.shop('c1'));
+insert into public.products (id, slug, name, price_fcfa, status, shop_id, category_id) values
+  ('10000000-0000-0000-0000-000000000001', 'robe-awa', 'Robe', 18000, 'published', pg_temp.shop('c1'), (select id from public.categories order by position, id limit 1)),
+  ('10000000-0000-0000-0000-000000000002', 'cigarette-awa', 'Cigarette électronique', 9000, 'published', pg_temp.shop('c1'), (select id from public.categories order by position, id limit 1));
 select ok(private.product_is_public('10000000-0000-0000-0000-000000000001'), 'Article en ligne sans vérification');
 set local role authenticated;
 select pg_temp.as_user('c4');

@@ -9,6 +9,9 @@ import '../data/notifications_repository.dart';
 import 'admin_notifications_page.dart';
 import '../../../design_system/components/mm_v2.dart';
 import 'notification_preferences_page.dart';
+import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_toast.dart';
+import '../../orders/presentation/checkout_page.dart' show ordersRepositoryProvider;
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.watch(supabaseClientProvider)),
@@ -212,6 +215,8 @@ class _NotificationRow extends StatelessWidget {
     'alert.back_in_stock' => (Icons.inventory_outlined, MmColors.success),
     'alert.price_drop' => (Icons.trending_down, MmColors.discount),
     'return.decided' || 'team.return_request' => (Icons.assignment_return_outlined, MmColors.info),
+    'order.receipt_reminder' => (Icons.inventory_2_outlined, MmColors.warning),
+    'shop.statement_ready' => (Icons.description_outlined, MmColors.success),
     _ => (Icons.receipt_long_outlined, MmColors.primary),
   };
 
@@ -246,6 +251,9 @@ class _NotificationRow extends StatelessWidget {
                     ),
                     Text(n.body, style: text.bodyMedium),
                     Text(relativeTime(n.createdAt, now), style: text.bodySmall?.copyWith(color: MmColors.inkMuted)),
+                    // Lot C3 : « J'ai bien reçu » directement depuis le rappel.
+                    if (n.templateCode == 'order.receipt_reminder' && receiptOrderId(n.route) != null)
+                      _ReceiptActions(notification: n, orderId: receiptOrderId(n.route)!),
                   ],
                 ),
               ),
@@ -260,6 +268,80 @@ class _NotificationRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Commande d'un rappel « J'ai bien reçu » : « /commandes/id-de-la-commande ».
+String? receiptOrderId(String? route) {
+  final m = RegExp(r'^/commandes/([0-9a-f-]{36})$').firstMatch(route ?? '');
+  return m?.group(1);
+}
+
+class _ReceiptActions extends ConsumerStatefulWidget {
+  const _ReceiptActions({required this.notification, required this.orderId});
+
+  final AppNotification notification;
+  final String orderId;
+
+  @override
+  ConsumerState<_ReceiptActions> createState() => _ReceiptActionsState();
+}
+
+class _ReceiptActionsState extends ConsumerState<_ReceiptActions> {
+  bool _busy = false;
+  bool _done = false;
+
+  Future<void> _confirm() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(ordersRepositoryProvider).confirmReceived(widget.orderId);
+      if (widget.notification.unread) {
+        await ref.read(notificationsRepositoryProvider).markRead([widget.notification.id]);
+      }
+      if (!mounted) return;
+      setState(() => _done = true);
+      MmToast.show(context, 'Merci, c’est confirmé.', kind: MmBannerKind.success);
+    } catch (e) {
+      if (mounted) {
+        MmToast.show(context, mmErrorMessage(e, 'Confirmation impossible. Réessayez.'), kind: MmBannerKind.error);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) {
+      return const Padding(
+        padding: EdgeInsets.only(top: MmSpace.s2),
+        child: Text(
+          'Réception confirmée.',
+          style: TextStyle(color: MmColors.success, fontWeight: FontWeight.w600),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: MmSpace.s2),
+      child: Wrap(
+        spacing: MmSpace.s2,
+        runSpacing: MmSpace.s2,
+        children: [
+          FilledButton.icon(
+            key: ValueKey('receipt-ok-${widget.orderId}'),
+            onPressed: _busy ? null : _confirm,
+            icon: const Icon(Icons.check, size: 18),
+            label: const Text('J’ai bien reçu'),
+          ),
+          OutlinedButton.icon(
+            key: ValueKey('receipt-problem-${widget.orderId}'),
+            onPressed: _busy ? null : () => context.push('/commandes/${widget.orderId}'),
+            icon: const Icon(Icons.warning_amber_rounded, size: 18),
+            label: const Text('Un problème'),
+          ),
+        ],
       ),
     );
   }

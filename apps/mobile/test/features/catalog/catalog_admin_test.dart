@@ -407,6 +407,30 @@ void main() {
       expect(find.textContaining('L’article démarre à 0'), findsOneWidget);
     });
 
+    testWidgets('catégorie obligatoire pour publier (lot C3)', (tester) async {
+      when(() => repo.getProduct('p1')).thenAnswer(
+        (_) async => const ProductDetail(
+          id: 'p1',
+          slug: 'bracelet',
+          name: 'Bracelet',
+          status: PublicationStatus.draft,
+          priceFcfa: 3500,
+        ),
+      );
+      when(() => repo.productOptions('p1')).thenAnswer((_) async => const ProductOptions());
+      when(() => repo.listVariants('p1')).thenAnswer((_) async => const []);
+      when(() => repo.listMedia('p1')).thenAnswer((_) async => const []);
+      when(() => repo.updateProduct(any(), any())).thenAnswer((_) async {});
+      await pump(tester, AdminProductEditorPage.routeFor('p1'));
+      await tester.binding.setSurfaceSize(const Size(360, 3600));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Obligatoire pour publier'), findsOneWidget);
+      expect(find.text(noCategoryMessage), findsOneWidget);
+      verifyNever(() => repo.updateProduct(any(), any()));
+    });
+
     testWidgets('fiche article : stock global, choix repris, valeur ajoutée, prix par taille gardé (B72)', (
       tester,
     ) async {
@@ -415,7 +439,7 @@ void main() {
           id: 'p1',
           slug: 't-shirt-unisexe',
           name: 'T-shirt unisexe',
-          status: PublicationStatus.published,
+          status: PublicationStatus.draft,
           priceFcfa: 5000,
         ),
       );

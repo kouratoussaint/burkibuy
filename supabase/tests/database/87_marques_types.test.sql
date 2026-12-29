@@ -58,9 +58,9 @@ select is(pg_temp.notes('a1', 'team.brand.proposed'), 1, 'équipe prévenue une 
 select is(pg_temp.body('a1', 'team.brand.proposed'), 'Awa Mode propose la marque « Faso Dan ».', 'message de l’équipe');
 
 -- Dans la fiche article
-select lives_ok($$select public.create_product_full(jsonb_build_object('name', 'Pagne', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'publish', true, 'brand_id', pg_temp.brand('Faso Dan')), '[]', '[]', '{}', 5, 1)$$, 'article avec une marque en attente');
+select lives_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Pagne', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'publish', true, 'brand_id', pg_temp.brand('Faso Dan')), '[]', '[]', '{}', 5, 1)$$, 'article avec une marque en attente');
 select is(pg_temp.brand_of('Pagne'), 'Faso Dan', 'marque enregistrée');
-select throws_ok($$select public.create_product_full(jsonb_build_object('name', 'X', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'brand_id', pg_temp.brand('Cachée')), '[]', '[]', '{}', 5, 1)$$, 'P0002', null, 'marque retirée refusée');
+select throws_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'X', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'brand_id', pg_temp.brand('Cachée')), '[]', '[]', '{}', 5, 1)$$, 'P0002', null, 'marque retirée refusée');
 select lives_ok($$select public.save_shop_product(pg_temp.prod('Pagne'), jsonb_build_object('brand_id', pg_temp.brand('Samsung')))$$, 'marque changée');
 select is(pg_temp.brand_of('Pagne'), 'Samsung', 'nouvelle marque');
 select lives_ok($$select public.save_shop_product(pg_temp.prod('Pagne'), jsonb_build_object('name', 'Pagne'))$$, 'modification sans la marque');
@@ -79,7 +79,7 @@ set local role authenticated;
 select pg_temp.as_user('c2');
 select public.open_shop('Faso Électro', 'company', 'Ouagadougou', '+22670000002', true);
 select is((public.propose_brand('Faso Dan') ->> 'pending'), 'true', 'un autre vendeur reprend la même proposition');
-select public.create_product_full(jsonb_build_object('name', 'Nappe', 'price_fcfa', 4000, 'shop_id', pg_temp.shop('c2'), 'publish', true, 'brand_id', (public.propose_brand('Faso Dan') ->> 'id')), '[]', '[]', '{}', 5, 1);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Nappe', 'price_fcfa', 4000, 'shop_id', pg_temp.shop('c2'), 'publish', true, 'brand_id', (public.propose_brand('Faso Dan') ->> 'id')), '[]', '[]', '{}', 5, 1);
 select public.propose_brand('Samsumg');
 select public.save_shop_product(pg_temp.prod('Nappe'), jsonb_build_object('brand_id', pg_temp.brand('Samsumg')));
 select pg_temp.as_user('a1');

@@ -2,6 +2,7 @@ import { LoadError } from '../../ui/LoadError'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { ShopSheet } from './ShopSheet'
 import { useSession } from '../../app/session-context'
 import { dateTime, money } from '../../ui/format'
 import { Icon } from '../../ui/Icon'
@@ -127,7 +128,7 @@ export function ShopsPage() {
                         <Avatar name={s.name} size={36} />
                         <span>
                           <b>{s.name}</b>
-                          <small>{s.is_platform ? 'Boutique de la plateforme' : (s.owner_name ?? 'Sans propriétaire')}</small>
+                          <small>{s.is_platform ? 'Boutique de la plateforme' : (s.owner_name ?? 'Propriétaire sans nom')}</small>
                         </span>
                       </button>
                     </td>
@@ -212,9 +213,10 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
           <ShopState shop={shop} />
         </div>
       </div>
+      {/* Lot C3 : propriétaire (même sans nom), chiffres, ruptures, relevés et historique. */}
+      {!shop.is_platform && <ShopSheet shop={shop} />}
       <dl className="sh-lines">
-        {!shop.is_platform && <Line label="Propriétaire">{shop.owner_name ?? '—'}</Line>}
-        {shop.whatsapp && <Line label="WhatsApp">{shop.whatsapp}</Line>}
+        {shop.is_platform && shop.whatsapp && <Line label="WhatsApp">{shop.whatsapp}</Line>}
         <Line label="Adresse">{[shop.district, shop.city].filter(Boolean).join(', ')}</Line>
         <Line label="Retrait sur place">{shop.pickup_enabled ? 'Oui' : 'Non'}</Line>
         {(shop.debt_fcfa ?? 0) > 0 && <Line label="Doit à BurkiBuy">{money(shop.debt_fcfa)}</Line>}

@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { TemplateDialog } from './TemplateDialog'
 import { BulkBar } from './BulkBar'
 import { ExportMenu } from '../../ui/ExportMenu'
@@ -108,7 +109,7 @@ function ProductsTab() {
   // Recherche globale (Ctrl K) : /catalogue?q=…
   const [searchInput, setSearchInput] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '')
   const search = useDebounced(searchInput)
-  const [statusFilter, setStatusFilter] = useState<PublicationStatus | 'all'>('all')
+  const [statusFilter, setStatusFilter] = useState<PublicationStatus | 'all' | 'no_category'>('all')
   // La page revient à 1 dès que la recherche ou le filtre change (sans effet de bord).
   const filterKey = `${search}|${statusFilter}`
   const [paging, setPaging] = useState({ key: filterKey, page: 0 })
@@ -167,12 +168,13 @@ function ProductsTab() {
           className="mm-input mm-select"
           aria-label="Filtrer par statut"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as PublicationStatus | 'all')}
+          onChange={(e) => setStatusFilter(e.target.value as PublicationStatus | 'all' | 'no_category')}
         >
           <option value="all">Tous les produits</option>
           <option value="published">Publiés</option>
           <option value="draft">Brouillons</option>
           <option value="archived">Archivés</option>
+          <option value="no_category">Sans catégorie</option>
         </select>
         <span className="mm-spacer" />
         <ExportMenu
@@ -273,7 +275,16 @@ function ProductsTab() {
                       </span>
                     </Link>
                   </td>
-                  <td>{p.categories?.name ?? <span className="mm-muted">—</span>}</td>
+                  <td>
+                    {p.categories?.name ??
+                      (p.status === 'published' ? (
+                        <Pill tone="warn" icon="warn">
+                          Sans catégorie
+                        </Pill>
+                      ) : (
+                        <span className="mm-muted">—</span>
+                      ))}
+                  </td>
                   <td>
                     <span className="mm-muted" title="Défini dans la Tarification (jalon 6)">
                       Tarification

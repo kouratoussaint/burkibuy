@@ -21,6 +21,7 @@ import '../shops.dart';
 import 'admin_badges_pages.dart';
 import 'admin_reports_pages.dart';
 import 'market_admin.dart';
+import 'shop_sheet.dart';
 import 'market_widgets.dart';
 
 MmStatusPill shopStatusPill(String status, {bool debtBlocked = false}) => switch (status) {
@@ -183,7 +184,7 @@ class _ShopCard extends StatelessWidget {
       children: [
         Text(shop.name, style: const TextStyle(fontWeight: FontWeight.w700)),
         Text(
-          '${shop.isPlatform ? 'Boutique de la plateforme' : shop.ownerName ?? 'Sans propriétaire'}, ${shop.city}',
+          '${shop.isPlatform ? 'Boutique de la plateforme' : shop.ownerName ?? 'Propriétaire sans nom'}, ${shop.city}',
           style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
         ),
         const SizedBox(height: 6),
@@ -300,6 +301,11 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                     trailing: shopStatusPill(s.status, debtBlocked: s.debtBlocked),
                   ),
                   const SizedBox(height: 12),
+                  // Lot C3 : propriétaire même sans nom, chiffres, ruptures, relevés, historique.
+                  if (!s.isPlatform) ...[
+                    ShopSheetSection(shopId: s.id, ownRate: s.ownRate),
+                    const SizedBox(height: 12),
+                  ],
                   if (s.badgePending && perms.contains('shops.verify')) ...[
                     _Alert(
                       icon: Icons.verified_outlined,
@@ -318,7 +324,7 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                   ],
                   MmTile(
                     children: [
-                      if (!s.isPlatform) MarketLine('Propriétaire', s.ownerName ?? 'Non renseigné'),
+                      if (!s.isPlatform) MarketLine('Propriétaire', s.ownerName ?? 'Nom pas encore donné'),
                       MarketLine('Type', s.type.label),
                       MarketLine('Badge', s.verified ? 'Boutique vérifiée' : 'Sans badge'),
                       if (s.whatsapp != null) MarketLine('WhatsApp', marketPhone(s.whatsapp!)),
