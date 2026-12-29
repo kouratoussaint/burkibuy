@@ -81,6 +81,9 @@ class _FormState extends ConsumerState<_Form> {
     'payouts.debt_limit': ('Limite avant blocage', 10000, 1, 1000000),
     'payouts.debt_warn_percent': ('Prévenir le vendeur à', 80, 1, 100),
     'returns.window_days': ('Sinon, après le délai de retour', 7, 1, 365),
+    // Lot C3 : rappels « J'ai bien reçu » au client.
+    'orders.receipt_remind_hours': ('Premier rappel après', 24, 1, 720),
+    'orders.receipt_remind_again_hours': ('Second rappel après', 48, 0, 720),
   };
   final _moneyFields = <String, TextEditingController>{};
   final _moneyOn = <String, bool>{};
@@ -115,6 +118,7 @@ class _FormState extends ConsumerState<_Form> {
     _moneyOn['payments.cod_default'] = _v['payments.cod_default'] as bool? ?? false;
     _moneyOn['payouts.release_on_confirm'] = _v['payouts.release_on_confirm'] as bool? ?? true;
     _moneyOn['returns.no_delay'] = _v['returns.no_delay'] as bool? ?? false;
+    _moneyOn['orders.receipt_reminder'] = _v['orders.receipt_reminder'] as bool? ?? true;
     if (_v['delivery.default_carrier'] == 'platform') _default = 'platform';
     for (final e in (_v['delivery.city_carriers'] as Map? ?? const {}).entries) {
       _cities[e.key as String] = e.value == 'platform' ? 'platform' : 'seller';
@@ -193,6 +197,9 @@ class _FormState extends ConsumerState<_Form> {
       }
       values[key] = v;
     }
+    final first = values['orders.receipt_remind_hours'] as int;
+    final again = values['orders.receipt_remind_again_hours'] as int;
+    if (again > 0 && again <= first) return _fail('Le second rappel « J’ai bien reçu » vient après le premier.');
     int? hours(TextEditingController c, int max) {
       final v = int.tryParse(c.text.trim());
       return v == null || v < 1 || v > max ? null : v;
@@ -423,6 +430,18 @@ class _FormState extends ConsumerState<_Form> {
                 kind: MmBannerKind.warning,
                 message: 'Sans délai : pour les tests seulement. L’argent est disponible tout de suite et aucun retour n’est possible.',
               ),
+            MmTile(
+              key: const ValueKey('receipt-reminders'),
+              title: 'Rappels « J’ai bien reçu »',
+              icon: Icons.notifications_active_outlined,
+              children: [
+                _moneySwitch('orders.receipt_reminder', 'Rappeler au client', 'Commande remise, pas encore confirmée'),
+                const MmSettingDivider(),
+                _money('orders.receipt_remind_hours', 'h'),
+                const MmSettingDivider(),
+                _money('orders.receipt_remind_again_hours', 'h', hint: '0 : un seul rappel'),
+              ],
+            ),
             MmTile(
               title: 'Retraits',
               icon: Icons.payments_outlined,

@@ -12,6 +12,8 @@ import { useShop } from '../BoutiqueLayout'
 import { monthLabel, monthsSince, movementDetail, movementTitle, moment, signed } from '../logic'
 import { Box, Choices, Confirm, Field, Head, Line, PickImage, Pill, Two } from '../parts'
 import { MonthBox, Wallet as WalletCard } from './OverviewPage'
+import { StatementList } from '../../features/shops/statements'
+import { fetchMyStatements } from '../../features/shops/shopsApi'
 
 /** Mon argent (WEB-V-Argent) et somme due à BurkiBuy (WEB-V-SommeDue). */
 export function MoneyPage() {
@@ -81,6 +83,7 @@ export function MoneyPage() {
               </Box>
             )}
             {(!other || past.data) && <MonthBox title={other ? monthLabel(month) : 'Ce mois-ci'} month={other ? past.data!.month : m.month} commission={m.commission_rate} />}
+            <Statements />
           </>
         }
       />
@@ -256,6 +259,33 @@ function Settle({ m, shopId }: { m: Money; shopId: string }) {
       <button type="button" className="s-btn s-btn--yellow" disabled={send.isPending} onClick={() => send.mutate()}>
         {send.isPending ? 'Envoi…' : 'Envoyer'}
       </button>
+    </Box>
+  )
+}
+
+/** Relevés mensuels en PDF (lot C3) : le 1er du mois, une notification annonce le relevé du mois précédent. */
+function Statements() {
+  const q = useQuery({ queryKey: [KEY, 'statements'], queryFn: fetchMyStatements })
+  return (
+    <Box title="Relevés mensuels" icon="doc">
+      {q.isError ? (
+        <Failed error={q.error} retry={() => void q.refetch()} />
+      ) : !q.data ? (
+        <Loading cards={1} />
+      ) : (
+        <StatementList
+          months={q.data}
+          shopId={null}
+          renderButton={({ label, busy, onClick }) => (
+            <button type="button" className="s-btn s-btn--line b-pdf" aria-label={label} disabled={busy} onClick={onClick}>
+              <SiteIcon name="download" size={18} />
+              {busy ? 'Préparation…' : 'PDF'}
+            </button>
+          )}
+          renderPending={() => <Pill tone="move">En cours</Pill>}
+        />
+      )}
+      <p className="s-muted">Le 1er du mois, une notification vous prévient que le relevé du mois précédent est prêt.</p>
     </Box>
   )
 }

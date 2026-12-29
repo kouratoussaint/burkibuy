@@ -27,12 +27,12 @@ select public.open_shop('Issa Tech', 'individual', 'Banfora', '+22670000002', tr
 -- 1. Créer et publier, sans vérification.
 select pg_temp.as_user('c3');
 select throws_ok($$select public.create_product_full('{"name": "X"}')$$, '42501', NULL, 'Client sans boutique : pas d''article');
-select throws_ok($$select public.create_product_full(jsonb_build_object('name', 'X', 'shop_id', pg_temp.shop('c1')))$$, '42501', NULL, 'Pas dans la boutique d''un autre');
+select throws_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'X', 'shop_id', pg_temp.shop('c1')))$$, '42501', NULL, 'Pas dans la boutique d''un autre');
 select pg_temp.as_user('c1');
 select throws_ok($$select public.create_product_full('{"name": "X"}')$$, '42501', NULL, 'Vendeur : pas dans la boutique de BurkiBuy');
-select throws_ok($$select public.create_product_full(jsonb_build_object('name', 'Sans prix', 'shop_id', pg_temp.shop('c1'), 'publish', true))$$, '22023', NULL,
+select throws_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Sans prix', 'shop_id', pg_temp.shop('c1'), 'publish', true))$$, '22023', NULL,
   'Publier demande un prix');
-select lives_ok($$select public.create_product_full(jsonb_build_object('name', 'Robe brodée', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true),
+select lives_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Robe brodée', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true),
   '[{"name": "Bleu"}]', '["M", "L"]', '{}', 8, 2)$$, 'Article créé et publié d''un coup');
 reset role;
 select ok(private.product_is_public(pg_temp.prod('Robe brodée')), 'En vente tout de suite');
@@ -100,10 +100,10 @@ select is((select price_fcfa from public.products where name = 'Robe brodée'), 
 select pg_temp.as_user('a1');
 select public.admin_update_settings('{"marketplace.blocked_words": ["Cigarette électronique"], "marketplace.max_products": 2}');
 select pg_temp.as_user('c1');
-select throws_ok($$select public.create_product_full(jsonb_build_object('name', 'CIGARETTE ELECTRONIQUE neuve', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'publish', true))$$,
+select throws_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'CIGARETTE ELECTRONIQUE neuve', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'publish', true))$$,
   '22023', NULL, 'Mot refusé : pas de mise en vente');
-select lives_ok($$select public.create_product_full(jsonb_build_object('name', 'Jupe', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1')))$$, 'Deuxième article');
-select throws_ok($$select public.create_product_full(jsonb_build_object('name', 'Haut', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1')))$$, '22023', NULL, 'Nombre d''articles réglable');
+select lives_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Jupe', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1')))$$, 'Deuxième article');
+select throws_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Haut', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1')))$$, '22023', NULL, 'Nombre d''articles réglable');
 select pg_temp.as_user('a1');
 select public.admin_set_product_withdrawn(pg_temp.prod('Robe brodée'), 'Contrefaçon');
 select pg_temp.as_user('c1');

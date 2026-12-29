@@ -6995,3 +6995,131 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   margin: 0;
   font-size: 20px;
 }
+
+/* Lot C3 : fiche d'une boutique (chiffres, ruptures, relevés, historique). */
+.ss-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ss-owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+}
+.ss-owner svg {
+  color: var(--mm-color-primary);
+}
+.ss-owner--incomplete {
+  flex-wrap: nowrap;
+  gap: 10px;
+  border: 1px solid var(--v3-line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.ss-owner--incomplete .v3-grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ss-owner small,
+.ss-rows small {
+  color: var(--mm-color-ink-muted);
+}
+.ss-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--v3-line);
+}
+.ss-sec h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+}
+.ss-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.ss-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--v3-line);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+.ss-kpi__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ss-kpi b {
+  font-size: 20px;
+}
+.ss-kpi small {
+  color: var(--mm-color-ink-muted);
+  font-size: 12.5px;
+}
+.ss-rows,
+.st-statements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ss-rows li,
+.st-statements li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--v3-bg);
+}
+.ss-rows li .v3-grow,
+.st-statements li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.st-statements small {
+  color: var(--mm-color-ink-muted);
+  font-size: 12.5px;
+}
+.pm-group {
+  background: #f1f7f1;
+  border-radius: 10px;
+  padding: 4px 12px 8px;
+}
+.pm-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.pm-group h3 svg {
+  color: var(--mm-color-primary);
+}
+.mm-field--error .mm-input {
+  border: 2px solid var(--v3-red);
+}
+.mm-field--error > span:first-child {
+  color: var(--v3-red);
+}
+.mm-field--required > span:first-child::after {
+  content: ' *';
+  color: var(--v3-red);
+}
+.ss-rows li,
+.st-statements li {
+  padding: 6px 0;
+}

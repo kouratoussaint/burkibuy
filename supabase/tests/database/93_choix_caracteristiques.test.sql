@@ -68,10 +68,10 @@ select is(public.category_template(pg_temp.cat('decoration')) ->> 'inherited_fro
 -- 3. Article à choix multiples, prix par combinaison
 select pg_temp.as_user('c2');
 select public.open_shop('Faso Électro', 'company', 'Ouagadougou', '+22670000002', true);
-select throws_ok($$select public.create_product_full(jsonb_build_object('name', 'S22', 'price_fcfa', 250000, 'shop_id', pg_temp.shop('c2'),
+select throws_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'S22', 'price_fcfa', 250000, 'shop_id', pg_temp.shop('c2'),
   'category_id', pg_temp.cat('smartphones'), 'choices', pg_temp.phone(), 'prices', pg_temp.prices(), 'features', '[{"name": "Garantie", "value": "12 mois"}]'::jsonb), '[]', '[]', '{}', 4)$$,
   '22023', 'Indiquez « État » : obligatoire pour ce type de produit.', 'caractéristique obligatoire manquante');
-select lives_ok($$select public.create_product_full(jsonb_build_object('name', 'S22', 'price_fcfa', 250000, 'shop_id', pg_temp.shop('c2'),
+select lives_ok($$select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'S22', 'price_fcfa', 250000, 'shop_id', pg_temp.shop('c2'),
   'category_id', pg_temp.cat('smartphones'), 'publish', true, 'choices', pg_temp.phone(), 'prices', pg_temp.prices(),
   'features', '[{"name": "État", "value": "Neuf"}, {"name": "Garantie", "value": "12 mois"}, {"name": "Écran", "value": " "}]'::jsonb), '[]', '[]', '{}', 4)$$, 'article créé');
 reset role;
@@ -139,7 +139,7 @@ select is((select count(*)::int from public.product_variants where product_id = 
 -- 6. Articles d'avant et saisie ancienne
 select pg_temp.as_user('c1');
 select public.open_shop('Awa Mode', 'individual', 'Bobo-Dioulasso', '+22670000001', true);
-select public.create_product_full(jsonb_build_object('name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1')),
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1')),
                                   '[{"name": "Vert", "hex": "#16A34A"}]', '["M", "L"]', '{"L": 19000}', 3);
 reset role;
 select is(pg_temp.labels('Robe'), 'M · Vert=base, L · Vert=19000', 'tailles et couleurs : libellé');

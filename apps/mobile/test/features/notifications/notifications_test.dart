@@ -9,8 +9,12 @@ import 'package:burkibuy/features/notifications/data/notifications_repository.da
 import 'package:burkibuy/features/notifications/presentation/admin_notifications_page.dart';
 import 'package:burkibuy/features/notifications/presentation/notification_preferences_page.dart';
 import 'package:burkibuy/features/notifications/presentation/notifications_page.dart';
+import 'package:burkibuy/features/orders/data/orders_repository.dart';
+import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show ordersRepositoryProvider;
 
 class _Repo extends Mock implements NotificationsRepository {}
+
+class _Orders extends Mock implements OrdersRepository {}
 
 final _now = DateTime(2026, 12, 15, 11);
 
@@ -26,7 +30,8 @@ AppNotification _n(String id, String code, String category, DateTime at, {bool r
       route: route,
     );
 
-final _list = [
+const _oid = '11111111-2222-4333-8444-555555555555';
+var _list = [
   _n('a', 'order.approved', 'orders', _now.subtract(const Duration(minutes: 12)), route: '/commandes/o1'),
   _n('b', 'order.in_production', 'orders', _now.subtract(const Duration(hours: 2)), read: true),
   _n('c', 'team.customer.created', 'system', DateTime(2026, 12, 14, 17, 24)),
@@ -34,8 +39,11 @@ final _list = [
 
 void main() {
   late _Repo repo;
+  late _Orders orders;
   setUp(() {
     repo = _Repo();
+    orders = _Orders();
+    when(() => orders.confirmReceived(any())).thenAnswer((_) async {});
     when(() => repo.markRead(any())).thenAnswer((_) async {});
     when(repo.markRead).thenAnswer((_) async {});
   });
@@ -67,6 +75,7 @@ void main() {
       ProviderScope(
         overrides: [
           notificationsRepositoryProvider.overrideWithValue(repo),
+          ordersRepositoryProvider.overrideWithValue(orders),
           notificationsProvider.overrideWith((ref) => Stream.value(_list)),
           myPermissionsProvider.overrideWith((ref) async => perms),
         ],
@@ -75,6 +84,38 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('rappel « J’ai bien reçu » : confirmation depuis la notification, « Un problème » ouvre la commande', (
+    tester,
+  ) async {
+    final before = _list;
+    addTearDown(() => _list = before);
+    _list = [
+      _n('r', 'order.receipt_reminder', 'orders', _now.subtract(const Duration(minutes: 5)), route: '/commandes/$_oid'),
+      _n('s', 'order.receipt_reminder', 'orders', _now.subtract(const Duration(minutes: 6)), route: '/commandes/o2'),
+    ];
+    expect(receiptOrderId('/commandes/$_oid'), _oid);
+    expect(receiptOrderId('/commandes/o2'), isNull);
+    await pump(tester, NotificationsPage(now: () => _now));
+    expect(find.byKey(const ValueKey('receipt-ok-$_oid')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('receipt-ok-$_oid')));
+    await tester.pumpAndSettle();
+    verify(() => orders.confirmReceived(_oid)).called(1);
+    verify(() => repo.markRead(['r'])).called(1);
+    expect(find.text('Réception confirmée.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('receipt-problem-$_oid')), findsNothing, reason: 'confirmée : plus de boutons');
+  });
+
+  testWidgets('rappel « J’ai bien reçu » : « Un problème » ouvre la commande', (tester) async {
+    final before = _list;
+    addTearDown(() => _list = before);
+    _list = [_n('r', 'order.receipt_reminder', 'orders', _now, route: '/commandes/$_oid')];
+    await pump(tester, NotificationsPage(now: () => _now));
+    await tester.tap(find.byKey(const ValueKey('receipt-problem-$_oid')));
+    await tester.pumpAndSettle();
+    expect(find.text('Suivi $_oid'), findsOneWidget);
+    verifyNever(() => orders.confirmReceived(any()));
+  });
 
   testWidgets('cloche : nombre de non lues', (tester) async {
     await pump(tester, const Scaffold(body: NotificationBell()));

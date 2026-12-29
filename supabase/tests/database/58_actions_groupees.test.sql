@@ -7,11 +7,12 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1
   ('00000000-0000-0000-0000-0000000000b1', 'vendeur@test.bf');
 insert into public.user_roles (user_id, role_id) select '00000000-0000-0000-0000-0000000000a1', id from public.roles where code = 'manager';
 insert into public.user_roles (user_id, role_id) select '00000000-0000-0000-0000-0000000000b1', id from public.roles where code = 'vendeur';
-insert into public.categories (id, slug, name, status) values ('10000000-0000-0000-0000-000000000001', 'hauts', 'Hauts', 'published');
-insert into public.products (id, slug, name, status, price_fcfa) values
-  ('20000000-0000-0000-0000-000000000001', 'tshirt', 'T-shirt', 'draft', 5000),
-  ('20000000-0000-0000-0000-000000000002', 'polo', 'Polo', 'draft', null),
-  ('20000000-0000-0000-0000-000000000003', 'casquette', 'Casquette', 'published', 3000);
+insert into public.categories (id, slug, name, status) values ('10000000-0000-0000-0000-000000000001', 'hauts', 'Hauts', 'published'),
+  ('10000000-0000-0000-0000-000000000002', 'bas', 'Bas', 'published');
+insert into public.products (id, slug, name, status, price_fcfa, category_id) values
+  ('20000000-0000-0000-0000-000000000001', 'tshirt', 'T-shirt', 'draft', 5000, '10000000-0000-0000-0000-000000000002'),
+  ('20000000-0000-0000-0000-000000000002', 'polo', 'Polo', 'draft', null, '10000000-0000-0000-0000-000000000002'),
+  ('20000000-0000-0000-0000-000000000003', 'casquette', 'Casquette', 'published', 3000, null);
 insert into public.product_variants (product_id, sku, size, color_name) values
   ('20000000-0000-0000-0000-000000000001', 'TS-M', 'M', 'Noir'), ('20000000-0000-0000-0000-000000000001', 'TS-L', 'L', 'Noir');
 

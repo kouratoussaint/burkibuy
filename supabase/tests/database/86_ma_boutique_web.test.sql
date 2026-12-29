@@ -34,13 +34,13 @@ select throws_ok($$select public.my_shop_month('2026-12-01')$$, 'P0002', null, '
 select throws_ok($$select public.my_shop_products(p_sort => 'sold')$$, '42501', null, 'sans boutique : pas d’articles');
 select pg_temp.as_user('c1');
 select public.open_shop('Awa Mode', 'individual', 'Bobo-Dioulasso', '+22670000001', true, 'Belleville', null, true);
-select public.create_product_full(jsonb_build_object('name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true,
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true,
   'category_id', (select id from public.categories where slug = 'mode-accessoires')), '[{"name": "Vert"}, {"name": "Bleu"}]', '["S", "M", "L"]', '{}', 8, 2);
-select public.create_product_full(jsonb_build_object('name', 'Sac', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'publish', true), '[]', '[]', '{}', 3, 1);
-select public.create_product_full(jsonb_build_object('name', 'Foulard', 'price_fcfa', 2000, 'shop_id', pg_temp.shop('c1')), '[]', '[]', '{}', 20, 1);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Sac', 'price_fcfa', 9000, 'shop_id', pg_temp.shop('c1'), 'publish', true), '[]', '[]', '{}', 3, 1);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Foulard', 'price_fcfa', 2000, 'shop_id', pg_temp.shop('c1')), '[]', '[]', '{}', 20, 1);
 select pg_temp.as_user('c2');
 select public.open_shop('Faso Électro', 'company', 'Ouagadougou', '+22670000002', true);
-select public.create_product_full(jsonb_build_object('name', 'Bouilloire', 'price_fcfa', 12500, 'shop_id', pg_temp.shop('c2'), 'publish', true), '[]', '[]', '{}', 5, 1);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Bouilloire', 'price_fcfa', 12500, 'shop_id', pg_temp.shop('c2'), 'publish', true), '[]', '[]', '{}', 5, 1);
 
 -- Un client achète chez les deux vendeurs.
 select pg_temp.as_user('c3');

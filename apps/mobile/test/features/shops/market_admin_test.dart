@@ -382,7 +382,10 @@ void main() {
     await tapKey('market-save');
     final saved = verify(() => repo.saveSettings(captureAny())).captured.single as Map<String, dynamic>;
     expect(
-      {for (final k in saved.keys.where((k) => k.startsWith('delivery.') || k.startsWith('orders.'))) k: saved[k]},
+      {
+        for (final k in saved.keys.where((k) => k.startsWith('delivery.') || k.startsWith('orders.seller')))
+          k: saved[k],
+      },
       {
         'delivery.default_carrier': 'seller',
         'delivery.city_carriers': {'Koudougou': 'seller', 'Banfora': 'platform'},
@@ -397,6 +400,15 @@ void main() {
     // Une seule page, un seul enregistrement : les réglages de la place de marché et de l'argent partent ensemble.
     expect(saved['marketplace.max_photos'], isNotNull);
     expect(saved['payouts.min_amount'], 5000);
+    // Lot C3 : rappels « J'ai bien reçu », 24 h puis 48 h par défaut.
+    expect(
+      [
+        saved['orders.receipt_reminder'],
+        saved['orders.receipt_remind_hours'],
+        saved['orders.receipt_remind_again_hours'],
+      ],
+      [true, 24, 48],
+    );
   });
 
   testWidgets('fiche vendeur : qui livre cette boutique', (tester) async {

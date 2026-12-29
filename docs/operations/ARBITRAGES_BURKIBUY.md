@@ -104,6 +104,7 @@ Règles validées ; ce qui est déjà codé est indiqué plus bas (lots livrés)
 | B80 | « Terminée » au lieu de « Clôturée » | Demande du 29/12/2026 à 16:25. Le statut d'une commande remise et payée s'appelle « Terminée » partout : consoles, exports, journal de la commande, CGU (« La commande est soldée et terminée lorsque le total est payé »). « Clôture de caisse » ne change pas : c'est une autre notion | Oui (avec accord) |
 | B81 | Lot C1 de l'audit des consoles : chiffres, attente de paiement, erreurs | Décisions du 29/12/2026 (17:08, 17:18, 17:26), maquettes C1 et planche Repères validées. Lots dans l'ordre C1 à C5 ; outils de l'atelier de tee-shirts retirés (lot C2) ; menu Web en vert foncé (lot C5). Une définition par chiffre, la même sur les deux consoles : Ventes, Encaissé par BurkiBuy, Encaissé par les vendeurs, « Pour les vendeurs » (nom choisi à la place de « À reverser » : argent disponible des vendeurs et retraits demandés), Reste à encaisser (commandes remises non payées), À payer à la livraison. Stock bas : boutique BurkiBuy seulement, même compte que la liste ; les ruptures des vendeurs iront sur leur fiche (lot C3). Commande payée à la commande et pas encore payée : onglet « Attendent le paiement », pas d'action de vendeur, rappel au client une fois par heure au plus, pas d'annulation automatique. Une liste qui ne se charge pas : phrase en français, « Réessayer », erreur signalée au journal ; page introuvable en français sur Android. Une icône par notion et une couleur par sens (vert argent et terminé, ambre attente, bleu en cours, rouge problème seulement, gris neutre) ; liens de la console Web en vert | Oui (avec accord) |
 | B82 | Lot C2 de l'audit des consoles : organisation des menus et des paramètres | Décisions du 29/12/2026 (18:12 et 18:24), maquettes C2 validées. Mêmes groupes de menu sur le Web et dans « Plus » : Pilotage, Commandes, Place de marché, Catalogue, Vitrine, Administration. Captures à vérifier : entrée à part avec son compteur ; Paiements devient « Encaissements et caisse » ; Retraits devient « Retraits et sommes dues » ; Avis et Marques dans Place de marché ; Données de test en bas d'Administration. Outils de l'atelier retirés des deux consoles et du parcours client (production, fichiers de production, personnalisation, tarification, éditeur, Mes créations, modèles, 3D) ; les données restent en base ; Guide des tailles gardé dans Catalogue. Paramètres en liste sur le Web, dans l'ordre de l'application ; réglages de la place de marché sur une seule page (sommaire sur le Web), un seul « Enregistrer ». La barre du bas de l'application et l'affichage des boutiques ne changent pas | Oui (avec accord) |
+| B83 | Lot C3 de l'audit des consoles : place de marché | Décisions du 29/12/2026 (19:5x et 20:19), maquettes C3 validées. Fiche d'une boutique sur les deux consoles : propriétaire montré même sans nom (adresse et téléphone du compte, « Profil incomplet »), chiffres de la période (30 jours, ce mois, mois dernier, cette année : ventes, commission, note, annulées, retours), ruptures de stock (article en ligne à 0 seulement), relevés mensuels, historique. Relevé mensuel du vendeur en PDF, à télécharger dans Mon argent et depuis la fiche ; notification au vendeur les trois premiers jours du mois. Rappels « J'ai bien reçu » au client : 24 h puis 48 h après la remise, réglables (0 : un seul rappel), boutons « J'ai bien reçu » et « Un problème » dans le rappel sur l'application. Catégorie obligatoire pour publier ; les articles déjà en ligne sans catégorie restent en ligne et la reçoivent à leur prochaine modification ; filtre « Sans catégorie » dans le catalogue Web | Oui (avec accord) |
 
 ### Points ouverts
 
@@ -261,6 +262,22 @@ le nouvel envoi reste à la charge de la boutique. À faire relire avec le reste
   retours, impressions et anciennes versions de l'application continuent de marcher. `set_product_options` reste pour elles.
 - Application, « Ma boutique » et console : blocs « Choix du client » et « Caractéristiques » des maquettes ; fiche du client
   et feuille du panier avec un choix par ligne, cases avec prix quand le prix change, pastilles pour les couleurs.
+
+**Lot C3 de l'audit le 29/12/2026** (B83, migration 20261229240000, test 98).
+
+- Base : `admin_shop_sheet` (propriétaire, chiffres, ruptures, relevés, historique tiré du journal, des retraits envoyés et
+  des règlements), `shop_statement` et `my_shop_statements` (grand livre des boutiques), réglages
+  `orders.receipt_reminder`, `orders.receipt_remind_hours` et `orders.receipt_remind_again_hours`, colonnes
+  `orders.receipt_reminders` et `receipt_reminded_at`, modèles `order.receipt_reminder` et `shop.statement_ready`, tâche
+  pg_cron `burkibuy-place-de-marche` (rappels ; relevés annoncés une fois par boutique et par mois,
+  `private.statement_notices`). Déclencheur `products_require_category` au passage à « En ligne » d'une action d'une
+  personne (une boutique rouverte remet ses articles sans condition) ; `admin_bulk_products` laisse de côté un article
+  sans catégorie. Tests existants : catégorie ajoutée aux articles publiés par les vendeurs.
+- Relevé : solde au début du mois, ventes, livraison, commission, espèces reçues par le vendeur, retours, règlements,
+  corrections, retraits, solde à la fin du mois (`lib/statement.ts`, `features/shops/statement.dart`, même calcul).
+- Web : `ShopSheet` dans le panneau d'une boutique, `StatementList` (console et Ma boutique › Mon argent),
+  `lib/statementPdf.ts`. Android : `ShopSheetSection` (`shops/admin/shop_sheet.dart`), relevés dans Mon argent, boutons du
+  rappel dans Notifications.
 
 **Lot C2 de l'audit le 29/12/2026** (B82, sans migration).
 

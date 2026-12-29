@@ -96,6 +96,11 @@ class _EditorState extends ConsumerState<_Editor> {
   late DateTime? _promoStart = widget.product?.promoStartsAt?.toLocal();
   late DateTime? _promoEnd = widget.product?.promoEndsAt?.toLocal();
   late String? _categoryId = widget.product?.categoryId;
+
+  /// Lot C3 : catégorie obligatoire pour publier ; un article déjà en ligne sans catégorie la reçoit à sa
+  /// prochaine modification.
+  bool _publishing = false;
+  bool get _categoryRequired => _publishing || _product?.status == PublicationStatus.published;
   late Brand? _brand = widget.product?.brand;
   late bool _slugTouched = widget.product != null;
   bool _saving = false;
@@ -244,7 +249,11 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Future<void> _save() async {
-    if (!_valid()) return;
+    _publishing = false;
+    if (!_valid()) {
+      if (_categoryRequired && _categoryId == null) _fail(noCategoryMessage);
+      return;
+    }
     final repo = ref.read(catalogRepositoryProvider);
     final missing = _choices.missingRequired;
     if (missing != null) {
@@ -304,7 +313,11 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Future<void> _setStatus(PublicationStatus next) async {
-    if (!_valid()) return;
+    _publishing = next == PublicationStatus.published;
+    if (!_valid()) {
+      if (_publishing && _categoryId == null) _fail(noCategoryMessage);
+      return;
+    }
     final repo = ref.read(catalogRepositoryProvider);
     await _run(
       () async {
@@ -533,11 +546,13 @@ class _EditorState extends ConsumerState<_Editor> {
                   DropdownButtonFormField<String?>(
                     initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Type de produit'),
+                    key: const ValueKey('product-category'),
+                    decoration: const InputDecoration(labelText: 'Type de produit *'),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('Sans catégorie')),
                       ...categoryItems(categories, status: true),
                     ],
+                    validator: (v) => v == null && _categoryRequired ? 'Obligatoire pour publier' : null,
                     onChanged: (v) => setState(() => _categoryId = v),
                   ),
                   _hint('Le type décide des choix et des caractéristiques proposés plus bas.'),
@@ -1370,3 +1385,6 @@ int? parseFcfa(String input) {
 }
 
 String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+/// Message quand un article est publié sans catégorie (le même que celui du serveur, lot C3).
+const noCategoryMessage = 'Choisissez une catégorie (type de produit) pour publier cet article.';

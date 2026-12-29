@@ -68,10 +68,10 @@ insert into public.product_variants (product_id, sku, position) values ('9000000
 set local role authenticated;
 select pg_temp.as_user('c1');
 select public.open_shop('Awa Mode', 'individual', 'Bobo-Dioulasso', '+22670000001', true, 'Belleville', null, true);
-select public.create_product_full(jsonb_build_object('name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true), '[{"name": "Vert"}]', '["M", "L"]', '{}', 8, 2);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true), '[{"name": "Vert"}]', '["M", "L"]', '{}', 8, 2);
 select pg_temp.as_user('c2');
 select public.open_shop('Faso Électro', 'company', 'Ouagadougou', '+22670000002', true);
-select public.create_product_full(jsonb_build_object('name', 'Bouilloire', 'price_fcfa', 12500, 'shop_id', pg_temp.shop('c2'), 'publish', true), '[]', '[]', '{}', 5, 1);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Bouilloire', 'price_fcfa', 12500, 'shop_id', pg_temp.shop('c2'), 'publish', true), '[]', '[]', '{}', 5, 1);
 reset role;
 create function pg_temp.line(p text, v integer, q integer) returns jsonb language sql security definer as
 $$ select jsonb_build_array(jsonb_build_object('variant_id', x.id, 'quantity', q)) from public.product_variants x where x.product_id = pg_temp.prod(p)

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductEditorPage } from './ProductEditorPage'
@@ -66,7 +66,7 @@ describe('Fiche article : stock global, choix du client selon le type, prix par 
       id: P,
       slug: 't-shirt-faso',
       name: 'T-shirt Faso',
-      status: 'published',
+      status: 'draft',
       category_id: null,
       description: null,
       product_kind: null,
@@ -129,6 +129,20 @@ describe('Fiche article : stock global, choix du client selon le type, prix par 
     ])
     expect(choices.features).toEqual([{ name: 'État', value: 'Neuf' }])
     expect([stock, threshold]).toEqual([30, 5])
+  })
+
+  it('catégorie obligatoire (lot C3) : un brouillon ne se publie pas sans elle ; un article en ligne la demande', async () => {
+    permissions.add('catalog.manage')
+    renderAt(`/catalogue/produits/${P}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'Publier' }))
+    expect(await screen.findByText('Choisissez une catégorie (type de produit) pour publier cet article.')).toBeTruthy()
+    expect(api.updateProduct).not.toHaveBeenCalled()
+    const draft = await api.getProduct.mock.results[0]!.value
+    api.getProduct.mockResolvedValue({ ...draft, status: 'published' })
+    cleanup()
+    renderAt(`/catalogue/produits/${P}`)
+    expect(await screen.findByText('Choisissez une catégorie (type de produit) pour publier cet article.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: /Enregistrer/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('modification : choix repris, combinaison coupée, valeur ajoutée', async () => {
@@ -198,7 +212,7 @@ describe('Photos : sélection multiple et glisser-déposer', () => {
       id: P,
       slug: 't-shirt-faso',
       name: 'T-shirt Faso',
-      status: 'published',
+      status: 'draft',
       category_id: null,
       description: null,
       product_kind: null,

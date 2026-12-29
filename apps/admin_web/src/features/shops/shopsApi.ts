@@ -228,6 +228,10 @@ export interface MarketSettings {
   codDefault: boolean
   releaseOnConfirm: boolean
   noDelay: boolean
+  /** Rappels « J'ai bien reçu » au client (lot C3) : premier après N h, second après N h (0 : aucun). */
+  receiptReminder: boolean
+  receiptHours: string
+  receiptAgainHours: string
   /** Retours (B11, B57, B58). */
   returnHours: string
   returnRemind: string
@@ -330,6 +334,9 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     codDefault: v['payments.cod_default'] === true,
     releaseOnConfirm: v['payouts.release_on_confirm'] !== false,
     noDelay: v['returns.no_delay'] === true,
+    receiptReminder: v['orders.receipt_reminder'] !== false,
+    receiptHours: n(v['orders.receipt_remind_hours'], 24),
+    receiptAgainHours: n(v['orders.receipt_remind_again_hours'], 48),
     returnHours: n(v['returns.seller_hours'], 48),
     returnRemind: n(v['returns.remind_hours'], 12),
     contestDays: n(v['returns.contest_days'], 3),
@@ -360,6 +367,9 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
   const answer = int('Réponse du vendeur à un retour', s.returnHours, 1, 336)
   const before = int('Rappel avant la fin du délai', s.returnRemind, 0, 335)
   if (before >= answer) throw new Error('Le rappel d’un retour vient avant la fin du délai du vendeur.')
+  const first = int('Premier rappel « J’ai bien reçu »', s.receiptHours, 1, 720)
+  const again = int('Second rappel « J’ai bien reçu »', s.receiptAgainHours, 0, 720)
+  if (again > 0 && again <= first) throw new Error('Le second rappel « J’ai bien reçu » vient après le premier.')
   await run('admin_update_settings', {
     p_values: {
       'marketplace.open_enabled': s.openEnabled,
@@ -408,7 +418,88 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'payments.cod_default': s.codDefault,
       'payouts.release_on_confirm': s.releaseOnConfirm,
       'returns.no_delay': s.noDelay,
+      'orders.receipt_reminder': s.receiptReminder,
+      'orders.receipt_remind_hours': first,
+      'orders.receipt_remind_again_hours': again,
       'marketplace.blocked_words': [...new Set(s.blockedWords.map((w) => w.trim()).filter(Boolean))],
     },
   })
 }
+
+// --- Fiche d'une boutique et relevés (lot C3) ---------------------------------
+export const SHEET_PERIODS = { '30d': '30 derniers jours', month: 'Ce mois', last_month: 'Mois dernier', year: 'Cette année' } as const
+export type SheetPeriod = keyof typeof SHEET_PERIODS
+const monthSchema = z.object({ month: z.string(), complete: z.boolean(), sales_fcfa: z.number() })
+export type StatementMonth = z.infer<typeof monthSchema>
+const historySchema = z.object({
+  at: z.string(),
+  kind: z.string(),
+  data: z.record(z.string(), z.unknown()).nullable(),
+  by: z.string().nullable(),
+})
+export type ShopHistoryItem = z.infer<typeof historySchema>
+const sheetSchema = z.object({
+  owner: z
+    .object({ name: z.string().nullable(), email: z.string().nullable(), phone: z.string().nullable(), incomplete: z.boolean() })
+    .nullable(),
+  figures: z.object({
+    sales_fcfa: z.number(),
+    orders: z.number(),
+    commission_fcfa: z.number(),
+    rating: z.number().nullable(),
+    reviews: z.number(),
+    cancelled: z.number(),
+    orders_total: z.number(),
+    returns: z.number(),
+  }),
+  stockouts: z.array(z.object({ id: z.string(), name: z.string() })),
+  statements: z.array(monthSchema),
+  history: z.array(historySchema),
+})
+export type ShopSheet = z.infer<typeof sheetSchema>
+export const fetchShopSheet = (shopId: string, period: SheetPeriod) =>
+  rpc('admin_shop_sheet', { p_shop_id: shopId, p_period: period }, sheetSchema)
+
+export const statementSchema = z.object({
+  month: z.string(),
+  to: z.string(),
+  issued_on: z.string(),
+  complete: z.boolean(),
+  shop: z.object({
+    name: z.string(),
+    city: z.string().nullable(),
+    district: z.string().nullable(),
+    owner: z.string().nullable(),
+    phone: z.string().nullable(),
+  }),
+  totals: z.object({
+    orders: z.number(),
+    sales_fcfa: z.number(),
+    delivery_fcfa: z.number(),
+    commission_fcfa: z.number(),
+    cash_fcfa: z.number(),
+    returns_fcfa: z.number(),
+    payouts_fcfa: z.number(),
+    settlements_fcfa: z.number(),
+    corrections_fcfa: z.number(),
+  }),
+  balance_fcfa: z.number(),
+  available_fcfa: z.number(),
+  debt_fcfa: z.number(),
+  orders: z.array(
+    z.object({
+      number: z.string(),
+      date: z.string(),
+      sales_fcfa: z.number(),
+      commission_fcfa: z.number(),
+      delivery_fcfa: z.number(),
+      methods: z.array(z.string()),
+    }),
+  ),
+  payouts: z.array(z.object({ number: z.string(), date: z.string(), method: z.string(), amount_fcfa: z.number() })),
+})
+export type Statement = z.infer<typeof statementSchema>
+/** Relevé d'un mois : celui de sa boutique (shopId vide) ou, pour l'équipe, celui d'une boutique. */
+export const fetchStatement = (shopId: string | null, month: string) =>
+  rpc('shop_statement', { p_shop_id: shopId, p_month: month }, statementSchema)
+export const fetchMyStatements = () => rpc('my_shop_statements', {}, z.array(monthSchema))

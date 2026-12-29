@@ -120,7 +120,16 @@ function Editor({ product, options }: { product: Product | null; options: Produc
     : promoValue !== null && priceValue !== null && !Number.isNaN(priceValue) && promoValue >= priceValue
       ? 'Inférieur au prix de vente.'
       : null
-  const formError = priceError ? 'Prix : ' + priceError : promoError ? 'Promotion : ' + promoError : choicesError(choices, template)
+  // Lot C3 : catégorie obligatoire pour publier ; un article déjà en ligne sans catégorie la reçoit à sa modification.
+  const NO_CATEGORY = 'Choisissez une catégorie (type de produit) pour publier cet article.'
+  const categoryMissing = !categoryId && product?.status === 'published'
+  const formError = priceError
+    ? 'Prix : ' + priceError
+    : promoError
+      ? 'Promotion : ' + promoError
+      : categoryMissing
+        ? NO_CATEGORY
+        : choicesError(choices, template)
 
   const fields = () => ({
     name: name.trim(),
@@ -161,7 +170,10 @@ function Editor({ product, options }: { product: Product | null; options: Produc
     },
   })
   const publish = useMutation({
-    mutationFn: (next: Product['status']) => updateProduct(product!.id, { ...fields(), status: next }),
+    mutationFn: async (next: Product['status']) => {
+      if (next === 'published' && !categoryId) throw new Error(NO_CATEGORY)
+      await updateProduct(product!.id, { ...fields(), status: next })
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['catalog'] }),
   })
   useEffect(() => {
@@ -251,9 +263,17 @@ function Editor({ product, options }: { product: Product | null; options: Produc
                   }}
                 />
               </label>
-              <label className="mm-field">
+              <label
+                className={`mm-field mm-field--required${!categoryId && (categoryMissing || publish.error?.message === NO_CATEGORY) ? ' mm-field--error' : ''}`}
+              >
                 <span>Type de produit</span>
-                <select className="mm-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                <select
+                  className="mm-input"
+                  value={categoryId}
+                  aria-required="true"
+                  aria-invalid={!categoryId && (categoryMissing || publish.error?.message === NO_CATEGORY)}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                >
                   <option value="">Sans catégorie</option>
                   <CategoryOptions list={categories.data} />
                 </select>

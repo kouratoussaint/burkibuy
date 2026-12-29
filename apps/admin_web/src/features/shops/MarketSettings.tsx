@@ -147,6 +147,21 @@ export function MarketSettingsTab() {
               onChange={(v) => set({ releaseOnConfirm: v })}
             />
           </SettingRow>
+          <div className="pm-group">
+            <h3>
+              <Icon name="bell" size={18} />
+              Rappels « J’ai bien reçu »
+            </h3>
+            <SettingRow label="Rappeler au client" hint="Commande remise, pas encore confirmée">
+              <Toggle label="Rappeler au client de confirmer la réception" checked={form.receiptReminder} onChange={(v) => set({ receiptReminder: v })} />
+            </SettingRow>
+            <SettingRow label="Premier rappel après" disabled={!form.receiptReminder}>
+              <UnitInput label="Premier rappel après" unit="h" value={form.receiptHours} disabled={!form.receiptReminder} onChange={(v) => set({ receiptHours: v })} />
+            </SettingRow>
+            <SettingRow label="Second rappel après" hint="0 : un seul rappel" disabled={!form.receiptReminder}>
+              <UnitInput label="Second rappel après" unit="h" value={form.receiptAgainHours} disabled={!form.receiptReminder} onChange={(v) => set({ receiptAgainHours: v })} />
+            </SettingRow>
+          </div>
           <SettingRow label="Sans délai de retour (tests)" hint="L’argent est disponible dès la livraison, et les retours sont fermés">
             <Toggle label="Sans délai de retour (tests)" checked={form.noDelay} onChange={(v) => set({ noDelay: v })} />
           </SettingRow>

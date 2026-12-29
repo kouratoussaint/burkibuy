@@ -42,10 +42,10 @@ $$ insert into storage.objects (bucket_id, name) values (b, p) returning name $$
 set local role authenticated;
 select pg_temp.as_user('c1');
 select public.open_shop('Awa Mode', 'individual', 'Bobo-Dioulasso', '+22670000001', true, 'Belleville', null, true);
-select public.create_product_full(jsonb_build_object('name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true), '[{"name": "Vert"}]', '["M"]', '{}', 8, 2);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Robe', 'price_fcfa', 18000, 'shop_id', pg_temp.shop('c1'), 'publish', true), '[{"name": "Vert"}]', '["M"]', '{}', 8, 2);
 select pg_temp.as_user('c2');
 select public.open_shop('Faso Électro', 'company', 'Ouagadougou', '+22670000002', true);
-select public.create_product_full(jsonb_build_object('name', 'Bouilloire', 'price_fcfa', 12500, 'shop_id', pg_temp.shop('c2'), 'publish', true), '[]', '[]', '{}', 5, 1);
+select public.create_product_full(jsonb_build_object('category_id', (select id from public.categories order by position, id limit 1), 'name', 'Bouilloire', 'price_fcfa', 12500, 'shop_id', pg_temp.shop('c2'), 'publish', true), '[]', '[]', '{}', 5, 1);
 select is((public.my_shop() ->> 'cod_enabled'), 'false', 'nouvelle boutique : pas de paiement à la livraison par défaut');
 select throws_ok(format($$select public.admin_set_shop_cod('%s', true)$$, pg_temp.shop('c2')), '42501', NULL, 'le vendeur ne le change pas');
 select pg_temp.as_user('a1');

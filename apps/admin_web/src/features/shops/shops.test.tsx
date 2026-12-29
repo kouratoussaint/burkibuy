@@ -7,7 +7,7 @@ import { BadgesPage } from './BadgesPage'
 import { MarketSettingsTab, SiteHomeSettings } from './MarketSettings'
 import { useMarketForm } from './useMarketForm'
 import { ReportsPage } from './ReportsPage'
-import { type BadgeRequest, commissionLabel, groupReports, parseRate, type Report, type Shop } from './shopsApi'
+import { type BadgeRequest, commissionLabel, groupReports, parseRate, type Report, type Shop, type ShopSheet } from './shopsApi'
 import { ShopsPage } from './ShopsPage'
 
 const permissions = new Set<string>()
@@ -29,6 +29,8 @@ const api = vi.hoisted(() => ({
   openShopDocument: vi.fn(),
   getMarketSettings: vi.fn(),
   saveMarketSettings: vi.fn(),
+  fetchShopSheet: vi.fn(),
+  fetchStatement: vi.fn(),
 }))
 vi.mock('./shopsApi', async (orig) => ({ ...(await orig<typeof import('./shopsApi')>()), ...api }))
 
@@ -102,12 +104,27 @@ const badge: BadgeRequest = {
   documents: [{ id: 'd1', kind: 'id_front' }],
 }
 
+const sheet: ShopSheet = {
+  owner: { name: 'Ouédraogo Awa', email: 'awa@test.bf', phone: '+22670000001', incomplete: false },
+  figures: { sales_fcfa: 245000, orders: 18, commission_fcfa: 9800, rating: 4.6, reviews: 12, cancelled: 1, orders_total: 19, returns: 0 },
+  stockouts: [{ id: 'p1', name: 'Robe pagne' }],
+  statements: [
+    { month: '2026-12-01', complete: false, sales_fcfa: 0 },
+    { month: '2026-11-01', complete: true, sales_fcfa: 86500 },
+  ],
+  history: [
+    { at: '2026-12-20T10:00:00Z', kind: 'commission', data: { commission_rate: 4 }, by: 'Kaboré Moussa' },
+    { at: '2026-12-02T10:00:00Z', kind: 'opened', data: null, by: 'Ouédraogo Awa' },
+  ],
+}
+
 describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
     api.fetchShops.mockResolvedValue(list)
     api.fetchShopProducts.mockResolvedValue([{ id: 'p1', name: 'Robe', price_fcfa: 18000 }])
+    api.fetchShopSheet.mockResolvedValue(sheet)
     for (const f of ['setShopSuspended', 'setShopCarrier', 'setCommission', 'withdrawProduct', 'handleReport', 'decideBadge', 'saveMarketSettings'] as const)
       api[f].mockResolvedValue(undefined)
   })
@@ -131,10 +148,27 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
   it('vendeurs : un rôle de lecture ne suspend pas et ne change pas la commission', async () => {
     permissions.add('shops.read')
     wrap(<ShopsPage />)
-    expect(await screen.findByText('Ouédraogo Awa', { selector: 'dd' })).toBeTruthy()
+    expect(await screen.findByText('Ouédraogo Awa', { exact: false })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Suspendre' })).toBeNull()
     expect(screen.queryByLabelText('Taux propre en pourcentage')).toBeNull()
     expect(screen.queryByText(/documents à contrôler/)).toBeNull()
+  })
+
+  it('fiche (lot C3) : chiffres, ruptures, relevés, historique ; propriétaire sans nom', async () => {
+    permissions.add('shops.read')
+    wrap(<ShopsPage />)
+    expect(await screen.findByText('Robe pagne')).toBeTruthy()
+    expect(screen.getByText(/^245.000.F$/)).toBeTruthy()
+    expect(screen.getByText('4,6 / 5')).toBeTruthy()
+    expect(screen.getByText('Commission propre : 4 %')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Télécharger le relevé de novembre 2026' })).toBeTruthy()
+    expect(screen.getByText('En cours')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Mois dernier' }))
+    await waitFor(() => expect(api.fetchShopSheet).toHaveBeenCalledWith('s1', 'last_month'))
+    api.fetchShopSheet.mockResolvedValue({ ...sheet, owner: { name: null, email: 'awa@test.bf', phone: '+22670000001', incomplete: true } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cette année' }))
+    expect(await screen.findByText('Propriétaire : nom pas encore donné')).toBeTruthy()
+    expect(screen.getByText('awa@test.bf · +22670000001')).toBeTruthy()
   })
 
   it('vendeurs : suspension avec motif, taux propre, article retiré', async () => {

@@ -11,6 +11,9 @@ import '../seller_money.dart';
 import '../shops.dart';
 import 'money_widgets.dart';
 import 'payout_request_page.dart';
+import '../admin/shop_sheet.dart' show SheetTile, StatementList;
+import '../statement.dart' show myStatementsProvider;
+import '../../../design_system/components/mm_tone.dart';
 import 'seller_payouts_page.dart';
 
 /// « Mon argent » (maquettes V3-M-MonArgent et V3-M-SommeDue).
@@ -167,6 +170,8 @@ class _Body extends ConsumerWidget {
               ),
             ],
           ),
+          // Lot C3 : relevés mensuels en PDF ; le 1er du mois, une notification annonce le relevé.
+          const _Statements(),
         ]) ...[w, const SizedBox(height: 12)],
       ],
     );
@@ -299,6 +304,36 @@ class _Why extends StatelessWidget {
         ],
         if (why.cashFcfa > 0 && why.otherFcfa != 0)
           AmountLine(why.otherFcfa > 0 ? 'Autres sommes dues' : 'Déjà réglé par vos ventes', why.otherFcfa),
+      ],
+    );
+  }
+}
+
+class _Statements extends ConsumerWidget {
+  const _Statements();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final months = ref.watch(myStatementsProvider);
+    return SheetTile(
+      key: const ValueKey('my-statements'),
+      icon: Icons.description_outlined,
+      tone: MmTone.ok,
+      title: 'Relevés mensuels',
+      children: [
+        switch (months) {
+          AsyncValue(value: final list?) => StatementList(months: list),
+          AsyncError(:final error) => MmErrorState(
+            what: 'vos relevés',
+            message: mmErrorMessage(error, 'Chargement impossible.'),
+            onRetry: () => ref.invalidate(myStatementsProvider),
+          ),
+          _ => const LinearProgressIndicator(color: MmColors.primary),
+        },
+        const Text(
+          'Le 1er du mois, une notification vous prévient que le relevé du mois précédent est prêt.',
+          style: TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+        ),
       ],
     );
   }

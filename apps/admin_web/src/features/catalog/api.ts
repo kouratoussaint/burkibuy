@@ -144,7 +144,8 @@ export const PRODUCTS_PAGE_SIZE = 25
 
 export async function listProducts(params: {
   search: string
-  status: PublicationStatus | 'all'
+  /** « Sans catégorie » (lot C3) : articles non archivés à qui il manque la catégorie pour être publiés. */
+  status: PublicationStatus | 'all' | 'no_category'
   page: number
 }): Promise<{ rows: ProductRow[]; total: number }> {
   let query = supabase
@@ -160,7 +161,8 @@ export async function listProducts(params: {
     // Les articles des vendeurs ne se mêlent pas à ceux de BurkiBuy (V1-B).
     .eq('shop_id', PLATFORM_SHOP_ID)
     .range(params.page * PRODUCTS_PAGE_SIZE, params.page * PRODUCTS_PAGE_SIZE + PRODUCTS_PAGE_SIZE - 1)
-  if (params.status !== 'all') query = query.eq('status', params.status)
+  if (params.status === 'no_category') query = query.is('category_id', null).neq('status', 'archived')
+  else if (params.status !== 'all') query = query.eq('status', params.status)
   if (params.search) query = query.textSearch('search', params.search, { type: 'websearch', config: 'french' })
   const { data, error, count } = await query
   fail(error)
