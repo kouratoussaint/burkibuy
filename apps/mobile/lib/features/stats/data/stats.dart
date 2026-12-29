@@ -309,6 +309,7 @@ enum StatsPeriod {
   static const clients = [week, month, calendar, year];
   static const report = [thisWeek, calendar, lastMonth, year];
   static const profit = [week, calendar, lastMonth, year];
+  static const market = [week, month, calendar, lastMonth, year];
 
   (DateTime, DateTime) range(DateTime now) {
     final t = DateTime(now.year, now.month, now.day);

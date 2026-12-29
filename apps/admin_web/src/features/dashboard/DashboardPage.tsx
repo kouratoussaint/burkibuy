@@ -401,8 +401,9 @@ function DayBars({ d }: { d: Dashboard }) {
   const finance = !!d.finance
   const values = d.days.map((x) => (finance ? Math.max(x.ordered_fcfa ?? 0, x.cashed_fcfa ?? 0) : x.orders))
   const max = Math.max(0, ...values)
-  const maxOrders = Math.max(0, ...d.days.map((x) => x.orders))
-  const best = d.days.find((x) => x.orders === maxOrders && maxOrders > 0)
+  // Lot C4 : le maximum annoncé suit l'échelle des barres (francs commandés avec la finance, commandes sinon).
+  const best = max > 0 ? d.days[values.indexOf(max)] : undefined
+  const bestOrdered = best && finance && (best.ordered_fcfa ?? 0) >= (best.cashed_fcfa ?? 0)
   const h = (v: number) => (max > 0 && v > 0 ? `${Math.max(3, (100 * v) / max)}%` : '0')
   const label = (x: Dashboard['days'][number]) =>
     [
@@ -426,7 +427,7 @@ function DayBars({ d }: { d: Dashboard }) {
               </span>
               <span>
                 <i className="v3-legend__b" />
-                Encaissé
+                Encaissé (BurkiBuy et vendeurs)
               </span>
             </span>
           ) : undefined
@@ -436,7 +437,13 @@ function DayBars({ d }: { d: Dashboard }) {
       </CardTitle>
       {best && (
         <p className="v3-hint">
-          Maximum : {maxOrders} commande{maxOrders > 1 ? 's' : ''} le {dm(best.day)}
+          Maximum :{' '}
+          {!finance
+            ? `${best.orders} commande${best.orders > 1 ? 's' : ''}`
+            : bestOrdered
+              ? `${money(best.ordered_fcfa ?? 0)} commandés`
+              : `${money(best.cashed_fcfa ?? 0)} encaissés`}{' '}
+          le {dm(best.day)}
         </p>
       )}
       <div

@@ -43,13 +43,16 @@ import {
 import { exportStatsExcel, statsReportPdf } from './statsExport'
 import { exportLoyaltyExcel, getLoyaltyStats, type LoyaltyStats, shareWithPoints } from './loyaltyStatsApi'
 import { getProfit, marginDelta, type Profit } from './profitApi'
+import { getMarketStats, rate1 } from './marketApi'
+import { MarketTab } from './MarketTab'
 import { exportProfitExcel } from './profitExport'
 
 const TABS = {
   ventes: 'Ventes',
+  marche: 'Place de marché',
   clients: 'Clients',
   fidelite: 'Fidélité',
-  benefice: 'Bénéfice',
+  benefice: 'Gain de BurkiBuy',
   rapport: 'Rapport',
 } as const
 type Tab = keyof typeof TABS
@@ -63,32 +66,38 @@ export function StatsPage() {
   const rules = useReportRules()
   const [params, setParams] = useSearchParams()
   const finance = permissions.has('stats.finance')
-  const tabs = (Object.keys(TABS) as Tab[]).filter((t) => t !== 'benefice' || finance)
+  const tabs = (Object.keys(TABS) as Tab[]).filter(
+    (t) => (t !== 'benefice' || finance) && (t !== 'marche' || permissions.has('stats.read')),
+  )
   const tab: Tab = tabs.find((t) => t === params.get('onglet')) ?? 'ventes'
   const [salesPeriod, setSalesPeriod] = useState<Period | 'custom'>('week')
   const [clientPeriod, setClientPeriod] = useState<Period>('month')
+  const [marketPeriod, setMarketPeriod] = useState<Period>('month')
   const [loyaltyPeriod, setLoyaltyPeriod] = useState<Period>('month')
   const [profitPeriod, setProfitPeriod] = useState<Period | 'custom'>('calendar')
   const [reportPeriod, setReportPeriod] = useState<Period>('calendar')
   const [custom, setCustom] = useState<[string, string]>(() => periodRange('month'))
   const [groupChoice, setGroupChoice] = useState<Group | null>(null)
 
-  const period =
-    tab === 'ventes'
-      ? salesPeriod
-      : tab === 'clients'
-        ? clientPeriod
-        : tab === 'fidelite'
-          ? loyaltyPeriod
-          : tab === 'benefice'
-            ? profitPeriod
-            : reportPeriod
+  const period = {
+    ventes: salesPeriod,
+    marche: marketPeriod,
+    clients: clientPeriod,
+    fidelite: loyaltyPeriod,
+    benefice: profitPeriod,
+    rapport: reportPeriod,
+  }[tab]
   const [from, to] = period === 'custom' ? custom : periodRange(period)
   const group = tab === 'ventes' ? (groupChoice ?? defaultGroup(from, to)) : defaultGroup(from, to)
   const data = useQuery({
     queryKey: ['admin_stats', from, to, group],
     queryFn: () => getStats(from, to, group),
-    enabled: allowed && tab !== 'fidelite' && tab !== 'benefice',
+    enabled: allowed && tab !== 'fidelite' && tab !== 'benefice' && tab !== 'marche',
+  })
+  const market = useQuery({
+    queryKey: ['admin_marketplace_stats', from, to],
+    queryFn: () => getMarketStats(from, to),
+    enabled: allowed && tab === 'marche',
   })
   const profit = useQuery({
     queryKey: ['admin_profit', from, to],
@@ -110,6 +119,7 @@ export function StatsPage() {
     )
 
   const s = data.data
+  const current = tab === 'fidelite' ? loyalty : tab === 'benefice' ? profit : tab === 'marche' ? market : data
   const periodName =
     period === 'custom'
       ? 'Sur la période'
@@ -162,6 +172,18 @@ export function StatsPage() {
               <span className="st-vs">vs période précédente</span>
             </>
           )}
+          {tab === 'marche' &&
+            chips(
+              {
+                week: '7 derniers jours',
+                month: '30 derniers jours',
+                calendar: 'Ce mois',
+                lastmonth: 'Mois dernier',
+                year: 'Cette année',
+              },
+              marketPeriod,
+              setMarketPeriod,
+            )}
           {tab === 'clients' &&
             chips(
               { week: '7 jours', month: '30 jours', calendar: 'Ce mois', year: 'Cette année' },
@@ -199,13 +221,13 @@ export function StatsPage() {
               {
                 tag: 'XLS',
                 label: 'Excel (.xlsx)',
-                hint: 'Bénéfice, articles, catégories, dépenses',
+                hint: 'Gain, articles, catégories, dépenses',
                 run: () => exportProfitExcel(profit.data),
               },
             ]}
           />
         )}
-        {s && tab !== 'rapport' && tab !== 'fidelite' && tab !== 'benefice' && <StatsExport s={s} />}
+        {s && tab !== 'rapport' && tab !== 'fidelite' && tab !== 'benefice' && tab !== 'marche' && <StatsExport s={s} />}
         {loyalty.data && tab === 'fidelite' && (
           <ExportMenu
             items={[
@@ -246,14 +268,13 @@ export function StatsPage() {
           </label>
         </div>
       )}
-      {(tab === 'fidelite' ? loyalty.error : tab === 'benefice' ? profit.error : data.error) && (
+      {current.error && (
         <p className="mm-banner mm-banner--error" role="alert">
-          {(tab === 'fidelite' ? loyalty.error : tab === 'benefice' ? profit.error : data.error)!.message}
+          {current.error.message}
         </p>
       )}
-      {(tab === 'fidelite' ? loyalty.isPending : tab === 'benefice' ? profit.isPending : data.isPending) && (
-        <p>Chargement…</p>
-      )}
+      {current.isPending && <p>Chargement…</p>}
+      {market.data && tab === 'marche' && <MarketTab m={market.data} />}
       {profit.data && tab === 'benefice' && <ProfitTab pr={profit.data} />}
       {loyalty.data && tab === 'fidelite' && <LoyaltyTab l={loyalty.data} />}
       {s && tab === 'ventes' && <SalesTab s={s} group={group} setGroup={setGroupChoice} />}
@@ -551,7 +572,7 @@ function Legend({ s }: { s: Stats }) {
         <i className="st-key st-key--a" /> Commandé
       </span>
       <span>
-        <i className="st-key st-key--b" /> Encaissé
+        <i className="st-key st-key--b" /> Encaissé (BurkiBuy et vendeurs)
       </span>
     </span>
   )
@@ -1390,110 +1411,101 @@ function LoyaltyTab({ l }: { l: LoyaltyStats }) {
   )
 }
 
-// ------------------------------------------------------------------------------------------------ Bénéfice (P2-B)
-/** Statistiques › Bénéfice (maquette P2B-W-Benefice validée le 17/12/2026, D101) : stats.finance. */
+// ------------------------------------------------------------------------------------------------ Gain de BurkiBuy
+/**
+ * Statistiques › Gain de BurkiBuy (maquette C4-W-Gain validée le 29/12/2026, après P2B-W-Benefice D101) : stats.finance.
+ * Gain = commission sur les ventes des vendeurs + marge de la boutique BurkiBuy − dépenses ; frais de livraison non
+ * comptés. Les tableaux de marge ne portent que sur les articles de la boutique BurkiBuy.
+ */
+function unknownText(c: Profit['current']): string {
+  const n = c.unknown_products.length
+  const names = c.unknown_products.map((x) => x.name).join(', ')
+  return `${n} article${n > 1 ? 's' : ''} de la boutique BurkiBuy ${n > 1 ? 'n’ont' : 'n’a'} pas de prix d’achat : leur marge n’est pas comptée (${fcfa(c.unknown_sales_fcfa)} de ventes : ${names}).`
+}
+
 function ProfitTab({ pr }: { pr: Profit }) {
   const { permissions } = useSession()
   const c = pr.current
   const p = pr.previous
   const md = marginDelta(pr)
-  const steps: { label: string; value: number; base: number; tone: string }[] = [
-    { label: 'Ventes à coût connu', value: c.known_sales_fcfa, base: 0, tone: 'ink' },
-    { label: 'Coût des articles', value: c.cost_fcfa, base: c.gross_margin_fcfa, tone: 'grey' },
-    { label: 'Marge brute', value: c.gross_margin_fcfa, base: 0, tone: 'green' },
-  ]
-  if (c.delivery_fees_fcfa > 0)
-    steps.push({ label: 'Frais de livraison', value: c.delivery_fees_fcfa, base: c.gross_margin_fcfa, tone: 'blue' })
-  const beforeExpenses = c.gross_margin_fcfa + c.delivery_fees_fcfa
-  steps.push({
-    label: 'Dépenses',
-    value: c.expenses_fcfa,
-    base: Math.max(0, beforeExpenses - c.expenses_fcfa),
-    tone: 'red',
-  })
-  steps.push({ label: 'Bénéfice', value: c.profit_fcfa, base: 0, tone: 'orange' })
-  const top = Math.max(1, ...steps.map((x) => x.value + x.base))
   const catMax = Math.max(1, ...c.by_category.map((x) => x.margin_fcfa))
   const expTotal = Math.max(1, c.expenses_fcfa)
+  const rate = c.seller_sales_fcfa > 0 ? (c.commission_fcfa * 100) / c.seller_sales_fcfa : null
+  const t = p.profit_fcfa > 0 ? trend(c.profit_fcfa, p.profit_fcfa) : null
+  const expenseNames = c.expenses_by_category.slice(0, 3).map((x) => x.name.toLowerCase())
+  const lines: { icon: IconName; tone: string; label: string; sub: string; value: number; minus?: boolean }[] = [
+    {
+      icon: 'wallet',
+      tone: 'ok',
+      label: 'Commission sur les ventes des vendeurs',
+      sub: `${fcfa(c.seller_sales_fcfa)} de ventes${rate != null ? `, taux moyen ${rate1(rate)}` : ''}`,
+      value: c.commission_fcfa,
+    },
+    {
+      icon: 'shop',
+      tone: 'ok',
+      label: 'Marge de la boutique BurkiBuy',
+      sub: `${fcfa(c.known_sales_fcfa)} de ventes − ${fcfa(c.cost_fcfa)} de prix d’achat`,
+      value: c.gross_margin_fcfa,
+    },
+    {
+      icon: 'receipt',
+      tone: 'bad',
+      label: 'Dépenses',
+      sub:
+        c.expenses_count === 0
+          ? 'Aucune dépense sur la période'
+          : `${expenseNames.join(', ')}${c.expenses_by_category.length > 3 ? '…' : ''} (${c.expenses_count})`,
+      value: c.expenses_fcfa,
+      minus: true,
+    },
+  ]
   return (
     <>
-      <div className="pf-kpis">
-        <Kpi
-          icon="bag"
-          tone="blue"
-          label="Ventes terminées"
-          value={fcfa(c.sales_fcfa)}
-          t={trend(c.sales_fcfa, p.sales_fcfa)}
-        />
-        <Kpi
-          icon="box"
-          tone="grey"
-          label="Coût des articles vendus"
-          value={`− ${fcfa(c.cost_fcfa)}`}
-          t={trend(c.cost_fcfa, p.cost_fcfa, 'pct', true)}
-        />
-        <Kpi
-          icon="trophy"
-          tone="green"
-          label="Marge brute"
-          value={`${fcfa(c.gross_margin_fcfa)}${c.margin_pct != null ? ` · ${fmt(c.margin_pct, 1)} %` : ''}`}
-          t={trend(c.margin_pct, p.margin_pct, 'pts')}
-        />
-        <Kpi
-          icon="wallet"
-          tone="red"
-          label="Dépenses"
-          value={`− ${fcfa(c.expenses_fcfa)}`}
-          t={trend(c.expenses_fcfa, p.expenses_fcfa, 'pct', true)}
-        />
-        <Kpi
-          icon="chart"
-          tone="green"
-          label="Bénéfice"
-          value={<span className={c.profit_fcfa < 0 ? 'pf-neg' : 'pf-pos'}>{fcfa(c.profit_fcfa)}</span>}
-          t={p.profit_fcfa > 0 ? trend(c.profit_fcfa, p.profit_fcfa) : null}
-        />
-      </div>
-      <p className="mm-muted st-note">
-        {c.orders} commande{c.orders > 1 ? 's' : ''} livrée{c.orders > 1 ? 's' : ''} ou retirée{c.orders > 1 ? 's' : ''}{' '}
-        et payée{c.orders > 1 ? 's' : ''} · {c.pieces} pièce{c.pieces > 1 ? 's' : ''} au coût du jour de la vente ·{' '}
-        {c.expenses_count} dépense{c.expenses_count > 1 ? 's' : ''} · comparaison :{' '}
-        {rangeLabel(pr.prev_from, pr.prev_to)}
-      </p>
-      {c.unknown_pieces > 0 && (
-        <p className="mm-banner mm-banner--warning pf-warn" role="status">
-          <span>
-            <b>{fcfa(c.unknown_sales_fcfa)} de ventes sans prix d’achat</b> ({c.unknown_pieces} pièce
-            {c.unknown_pieces > 1 ? 's' : ''} : {c.unknown_products.map((x) => x.name).join(', ')}) : sorties de la
-            marge et du bénéfice, jamais comptées à 0. Renseignez leur prix d’achat pour les inclure.
-          </span>
-          {c.unknown_products[0] && <Link to={`/catalogue/produits/${c.unknown_products[0].id}`}>Voir l’article</Link>}
+      <Card>
+        <CardTitle icon="chart">Gain de BurkiBuy</CardTitle>
+        <ul className="gn-calc">
+          {lines.map((x) => (
+            <li key={x.label}>
+              <span className={`pm-ib pm-ib--${x.tone} mk-ib`}>
+                <Icon name={x.icon} size={15} />
+              </span>
+              <span className="v3-grow">
+                <b>{x.label}</b>
+                <small>{x.sub}</small>
+              </span>
+              <b className={x.minus ? 'gn-neg' : 'gn-pos'}>
+                {x.minus || x.value < 0 ? `− ${fcfa(Math.abs(x.value))}` : `+ ${fcfa(x.value)}`}
+              </b>
+            </li>
+          ))}
+        </ul>
+        <div className="gn-total">
+          <b className="v3-grow">Gain de BurkiBuy</b>
+          <b className="gn-total__v">{c.profit_fcfa < 0 ? `− ${fcfa(-c.profit_fcfa)}` : fcfa(c.profit_fcfa)}</b>
+          {t && (
+            <span className={`gn-total__t${t.good ? '' : ' gn-total__t--bad'}`}>
+              {t.text} sur la période d’avant
+            </span>
+          )}
+        </div>
+        {c.unknown_pieces > 0 && (
+          <p className="mm-banner mm-banner--warning pf-warn" role="status">
+            <span>
+              <Icon name="warn" size={15} /> {unknownText(c)}
+            </span>
+            {c.unknown_products[0] && <Link to={`/catalogue/produits/${c.unknown_products[0].id}`}>Voir l’article</Link>}
+          </p>
+        )}
+        <p className="v3-hint">
+          Les ventes des vendeurs ne sont pas un gain de BurkiBuy : seule sa commission compte. Frais de livraison non
+          comptés. Comparaison : {rangeLabel(pr.prev_from, pr.prev_to)}.
         </p>
-      )}
+      </Card>
       <div className="st-grid pf-grid">
         <div className="pf-col">
           <Card>
-            <CardTitle icon="chart">Du chiffre d’affaires au bénéfice</CardTitle>
-            <div className="pf-casc" role="img" aria-label="Du chiffre d’affaires au bénéfice">
-              {steps.map((x) => (
-                <div key={x.label} className="pf-casc__col">
-                  <b>{fcfa(x.value)}</b>
-                  <span className="pf-casc__track">
-                    <i
-                      className={`pf-casc__bar pf-tone--${x.tone}`}
-                      style={{
-                        height: `${Math.max(0, (x.value / top) * 100)}%`,
-                        marginBottom: `${(x.base / top) * 100}%`,
-                      }}
-                    />
-                  </span>
-                  <small>{x.label}</small>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card>
-            <CardTitle icon="trophy">Articles les plus rentables</CardTitle>
+            <CardTitle icon="trophy">Articles les plus rentables (boutique BurkiBuy)</CardTitle>
             {c.products.length === 0 ? (
               <p className="v3-hint">Aucune vente terminée sur la période.</p>
             ) : (
@@ -1590,7 +1602,7 @@ function ProfitTab({ pr }: { pr: Profit }) {
             <CardTitle icon="doc">Dans le rapport de la boutique</CardTitle>
             <ul className="pf-rules">
               <li>
-                <Icon name="check" size={15} /> Chiffres clés : « Marge brute » et « Bénéfice »
+                <Icon name="check" size={15} /> Chiffres clés : « Marge brute » et « Gain de BurkiBuy »
               </li>
               <li>
                 <Icon name="check" size={15} /> Point fort si la marge brute progresse d’au moins 1 point

@@ -3,9 +3,9 @@ import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
 /**
- * Statistiques › Bénéfice (P2-B, D101) : admin_profit (stats.finance). Ventes terminées = commandes livrées ou
- * retirées et payées ; marge brute = ventes d'articles à coût connu − coût gardé à la vente ; bénéfice = ventes
- * terminées − ventes à coût inconnu − coût des articles − dépenses.
+ * Statistiques › Gain de BurkiBuy (P2-B D101, lot C4) : admin_profit (stats.finance). Ventes terminées = parties de
+ * la boutique BurkiBuy livrées ou retirées et payées ; marge brute = ses ventes d'articles à coût connu − coût gardé
+ * à la vente ; gain = commission sur les ventes des vendeurs + marge brute − dépenses (frais de livraison non comptés).
  */
 const period = z.object({
   sales_fcfa: z.number(),
@@ -22,6 +22,8 @@ const period = z.object({
   expenses_fcfa: z.number(),
   expenses_count: z.number(),
   profit_fcfa: z.number(),
+  commission_fcfa: z.number(),
+  seller_sales_fcfa: z.number(),
   by_category: z.array(
     z.object({ name: z.string(), sales_fcfa: z.number(), margin_fcfa: z.number(), margin_pct: z.number().nullable() }),
   ),

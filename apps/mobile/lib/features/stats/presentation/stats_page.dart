@@ -16,6 +16,8 @@ import '../../profile/presentation/profile_providers.dart';
 import '../data/stats.dart';
 import '../data/loyalty_stats.dart';
 import '../data/profit.dart';
+import '../data/market_stats.dart';
+import 'market_view.dart';
 import '../data/stats_export.dart';
 
 final statsRepositoryProvider = Provider<StatsRepository>((ref) => StatsRepository(ref.watch(supabaseClientProvider)));
@@ -30,15 +32,20 @@ final profitProvider = FutureProvider.autoDispose.family<Profit, ({DateTime from
   (ref, q) => loadProfit(ref.watch(supabaseClientProvider), q.from, q.to),
 );
 
+final marketStatsProvider = FutureProvider.autoDispose.family<MarketStats, ({DateTime from, DateTime to})>(
+  (ref, q) => loadMarketStats(ref.watch(supabaseClientProvider), q.from, q.to),
+);
+
 final loyaltyStatsProvider = FutureProvider.autoDispose.family<LoyaltyStats, ({DateTime from, DateTime to})>(
   (ref, q) => loadLoyaltyStats(ref.watch(supabaseClientProvider), q.from, q.to),
 );
 
 enum StatsTab {
   sales('Ventes'),
+  market('Place de marché'),
   clients('Clients'),
   loyalty('Fidélité'),
-  profit('Bénéfice'),
+  profit('Gain'),
   report('Rapport');
 
   const StatsTab(this.label);
@@ -68,6 +75,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
   StatsTab _tab = StatsTab.sales;
   StatsPeriod _sales = StatsPeriod.week;
   StatsPeriod _clients = StatsPeriod.month;
+  StatsPeriod _market = StatsPeriod.month;
   StatsPeriod _loyalty = StatsPeriod.month;
   StatsPeriod _profit = StatsPeriod.calendar;
   StatsPeriod _report = StatsPeriod.calendar;
@@ -75,6 +83,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
 
   StatsPeriod get _period => switch (_tab) {
     StatsTab.sales => _sales,
+    StatsTab.market => _market,
     StatsTab.clients => _clients,
     StatsTab.loyalty => _loyalty,
     StatsTab.profit => _profit,
@@ -112,12 +121,16 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
       );
     }
     final finance = perms.value?.contains('stats.finance') ?? false;
-    if (_tab == StatsTab.profit && !finance) _tab = StatsTab.sales;
+    final statsRead = perms.value?.contains('stats.read') ?? false;
+    if ((_tab == StatsTab.profit && !finance) || (_tab == StatsTab.market && !statsRead)) _tab = StatsTab.sales;
     final q = _query;
     final isLoyalty = _tab == StatsTab.loyalty;
     final isProfit = _tab == StatsTab.profit;
-    // Les onglets Fidélité et Bénéfice ont leurs propres chiffres : les statistiques de ventes ne sont pas chargées.
-    final data = isLoyalty || isProfit ? const AsyncValue<Stats>.loading() : ref.watch(statsProvider(q));
+    final isMarket = _tab == StatsTab.market;
+    // Les onglets Place de marché, Fidélité et Gain ont leurs propres chiffres : les statistiques de ventes ne sont pas
+    // chargées.
+    final data = isLoyalty || isProfit || isMarket ? const AsyncValue<Stats>.loading() : ref.watch(statsProvider(q));
+    final market = isMarket ? ref.watch(marketStatsProvider((from: q.from, to: q.to))) : null;
     final stats = data.value;
     final loyalty = isLoyalty ? ref.watch(loyaltyStatsProvider((from: q.from, to: q.to))) : null;
     final profit = finance && (isProfit || _tab == StatsTab.report)
@@ -132,7 +145,9 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
             key: const ValueKey('stats-export'),
             tooltip: 'Exporter les statistiques',
             icon: const Icon(Icons.share_outlined),
-            onPressed: isLoyalty
+            onPressed: isMarket
+                ? null
+                : isLoyalty
                 ? (loyalty?.value == null ? null : () => _shareLoyalty(loyalty!.value!))
                 : isProfit
                 ? (profit?.value == null ? null : () => _shareProfit(profit!.value!))
@@ -157,7 +172,9 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
           : null,
       body: RefreshIndicator(
         color: MmColors.primary,
-        onRefresh: () => isLoyalty
+        onRefresh: () => isMarket
+            ? ref.refresh(marketStatsProvider((from: q.from, to: q.to)).future)
+            : isLoyalty
             ? ref.refresh(loyaltyStatsProvider((from: q.from, to: q.to)).future)
             : isProfit
             ? ref.refresh(profitProvider((from: q.from, to: q.to)).future)
@@ -171,7 +188,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 value: _tab,
                 tabs: [
                   for (final t in StatsTab.values)
-                    if (t != StatsTab.profit || finance) t,
+                    if ((t != StatsTab.profit || finance) && (t != StatsTab.market || statsRead)) t,
                 ],
                 onChanged: (t) => setState(() => _tab = t),
               ),
@@ -184,6 +201,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 children: [
                   for (final p in switch (_tab) {
                     StatsTab.sales => StatsPeriod.sales,
+                    StatsTab.market => StatsPeriod.market,
                     StatsTab.clients || StatsTab.loyalty => StatsPeriod.clients,
                     StatsTab.profit => StatsPeriod.profit,
                     StatsTab.report => StatsPeriod.report,
@@ -199,6 +217,8 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                             case StatsTab.sales:
                               _sales = p;
                               _group = null;
+                            case StatsTab.market:
+                              _market = p;
                             case StatsTab.clients:
                               _clients = p;
                             case StatsTab.loyalty:
@@ -214,7 +234,20 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                 ],
               ),
             ),
-            if (profit != null && isProfit)
+            if (market != null)
+              switch (market) {
+                AsyncData(:final value) => MarketView(m: value),
+                AsyncError(:final error) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: MmErrorState(
+                    message: mmErrorMessage(error, 'Chargement impossible.'),
+                    offline: mmIsOffline(error),
+                    onRetry: () => ref.invalidate(marketStatsProvider((from: q.from, to: q.to))),
+                  ),
+                ),
+                _ => const MmListSkeleton(rows: 4, thumbnail: false),
+              }
+            else if (profit != null && isProfit)
               switch (profit) {
                 AsyncData(:final value) => _ProfitView(pr: value),
                 AsyncError(:final error) => Padding(
@@ -260,7 +293,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
                     author: _author,
                     profit: profit?.value,
                   ),
-                  StatsTab.loyalty || StatsTab.profit => const SizedBox.shrink(),
+                  StatsTab.loyalty || StatsTab.profit || StatsTab.market => const SizedBox.shrink(),
                 },
               },
           ],
@@ -306,8 +339,13 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
 
   Future<void> _shareProfit(Profit pr) async {
     try {
-      final name = exportName('benefice', widget.now);
-      await shareBytes(buildProfitWorkbook(pr, name), '$name.xlsx', xlsxMime, subject: 'Statistiques · Bénéfice');
+      final name = exportName('gain-burkibuy', widget.now);
+      await shareBytes(
+        buildProfitWorkbook(pr, name),
+        '$name.xlsx',
+        xlsxMime,
+        subject: 'Statistiques · Gain de BurkiBuy',
+      );
     } catch (e) {
       if (mounted) MmToast.show(context, 'Export impossible : ${mmErrorMessage(e, '$e')}', kind: MmBannerKind.error);
     }
@@ -332,52 +370,40 @@ class _Segmented extends StatelessWidget {
   final List<StatsTab> tabs;
   final ValueChanged<StatsTab> onChanged;
 
+  // Lot C4 (maquette C4-A-PlaceDeMarche) : six onglets en pastilles sur deux lignes au besoin, jamais rétrécies.
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: MmColors.surface,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: MmColors.border),
-    ),
-    child: Row(
-      children: [
-        for (final t in tabs)
-          Expanded(
-            child: Semantics(
-              selected: t == value,
-              button: true,
-              child: InkWell(
-                key: ValueKey('stats-tab-${t.name}'),
-                borderRadius: BorderRadius.circular(9),
-                onTap: () => onChanged(t),
-                child: AnimatedContainer(
-                  duration: MmMotion.micro,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: t == value ? MmColors.ink : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        t.label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: t == value ? Colors.white : MmColors.inkMuted,
-                        ),
-                      ),
-                    ),
-                  ),
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final t in tabs)
+        Semantics(
+          selected: t == value,
+          button: true,
+          child: InkWell(
+            key: ValueKey('stats-tab-${t.name}'),
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => onChanged(t),
+            child: AnimatedContainer(
+              duration: MmMotion.micro,
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: t == value ? MmColors.ink : MmColors.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: t == value ? MmColors.ink : MmColors.border),
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  t.label,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: t == value ? Colors.white : MmColors.ink),
                 ),
               ),
             ),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
 
@@ -925,6 +951,15 @@ class _SalesView extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Lot C4 : l'encaissé compte BurkiBuy et les vendeurs (espèces à la livraison).
+              if (s.canFinance)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    'Encaissé : BurkiBuy et vendeurs',
+                    style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                  ),
+                ),
               Wrap(
                 spacing: 6,
                 children: [
@@ -1916,8 +1951,10 @@ class _LoyaltyView extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------------------------------------ Bénéfice (P2-B)
-/// Statistiques › Bénéfice (maquette P2B-M-Benefice validée le 17/12/2026, D101) : stats.finance.
+// ------------------------------------------------------------------------------------------------ Gain de BurkiBuy
+/// Statistiques › Gain de BurkiBuy (maquette C4-A-Gain validée le 29/12/2026, après P2B-M-Benefice D101) :
+/// stats.finance. Commission des vendeurs + marge de la boutique BurkiBuy − dépenses ; les tableaux de marge ne portent
+/// que sur les articles de la boutique BurkiBuy.
 class _ProfitView extends StatelessWidget {
   const _ProfitView({required this.pr});
 
@@ -1926,37 +1963,6 @@ class _ProfitView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = pr.current;
-    final p = pr.previous;
-    Widget line(String label, String value, {Color? color, bool strong = false, bool top = false}) => Container(
-      padding: EdgeInsets.symmetric(vertical: strong ? 7 : 5),
-      decoration: top
-          ? BoxDecoration(
-              border: Border(
-                top: BorderSide(color: strong ? MmColors.border : MmColors.background, width: strong ? 2 : 1),
-              ),
-            )
-          : null,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: strong ? 15 : 14,
-                fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
-                color: strong ? MmColors.ink : MmColors.inkMuted,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(fontSize: strong ? 15 : 14, fontWeight: FontWeight.w700, color: color ?? MmColors.ink),
-          ),
-        ],
-      ),
-    );
-    final profitColor = c.profit < 0 ? _red : MmColors.successInk;
-    final profitTrend = p.profit > 0 ? trend(c.profit, p.profit) : null;
     final expTotal = c.expenses > 0 ? c.expenses : 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1968,57 +1974,7 @@ class _ProfitView extends StatelessWidget {
             style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
           ),
         ),
-        Container(
-          key: const ValueKey('profit-card'),
-          margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Bénéfice', style: TextStyle(fontSize: 12, color: MmColors.inkMuted)),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        fcfaOr(c.profit),
-                        style: TextStyle(
-                          fontFamily: MmFonts.heading,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          color: profitColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Padding(padding: const EdgeInsets.only(bottom: 6), child: _TrendText(profitTrend)),
-                ],
-              ),
-              line('Ventes terminées', fcfaOr(c.sales)),
-              line('Coût des articles vendus', '− ${fcfaOr(c.cost)}'),
-              line(
-                'Marge brute',
-                '${fcfaOr(c.grossMargin)}${c.marginPct != null ? ' · ${fmt(c.marginPct!, 1)} %' : ''}',
-                color: MmColors.successInk,
-                top: true,
-              ),
-              if (c.unknownSales > 0) line('Ventes sans prix d’achat', '− ${fcfaOr(c.unknownSales)}'),
-              line('Dépenses', '− ${fcfaOr(c.expenses)}'),
-              line('Bénéfice', fcfaOr(c.profit), color: profitColor, strong: true, top: true),
-              const SizedBox(height: 4),
-              Text(
-                '${c.orders} commande${c.orders > 1 ? 's' : ''} livrée${c.orders > 1 ? 's' : ''} ou retirée'
-                '${c.orders > 1 ? 's' : ''} et payée${c.orders > 1 ? 's' : ''} · ${c.pieces} pièce${c.pieces > 1 ? 's' : ''}'
-                ' · ${c.expensesCount} dépense${c.expensesCount > 1 ? 's' : ''}',
-                style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-              ),
-            ],
-          ),
-        ),
+        GainCard(pr: pr),
         if (c.unknownPieces > 0)
           Container(
             key: const ValueKey('profit-unknown'),
@@ -2028,12 +1984,12 @@ class _ProfitView extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, size: 16, color: Color(0xFF92400E)),
+                const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFF92400E)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${fcfaOr(c.unknownSales)} de ventes sans prix d’achat (${c.unknownPieces} pièce'
-                    '${c.unknownPieces > 1 ? 's' : ''}) : hors marge et bénéfice, jamais comptées à 0. '
+                    '${fcfaOr(c.unknownSales)} de ventes de la boutique BurkiBuy sans prix d’achat (${c.unknownPieces} '
+                    'pièce${c.unknownPieces > 1 ? 's' : ''}) : leur marge n’est pas comptée. '
                     'Renseignez leur prix d’achat sur la fiche article.',
                     style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
                   ),
@@ -2043,7 +1999,7 @@ class _ProfitView extends StatelessWidget {
           ),
         _Section(
           icon: Icons.emoji_events_outlined,
-          title: 'Articles les plus rentables',
+          title: 'Articles les plus rentables (boutique BurkiBuy)',
           child: c.products.isEmpty
               ? const Text('Aucune vente terminée sur la période.', style: TextStyle(color: MmColors.inkMuted))
               : Column(

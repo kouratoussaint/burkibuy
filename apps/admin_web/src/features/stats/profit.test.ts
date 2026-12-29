@@ -18,6 +18,8 @@ const period = (o: Partial<ProfitPeriod>): ProfitPeriod => ({
   expenses_fcfa: 58000,
   expenses_count: 6,
   profit_fcfa: 72800,
+  commission_fcfa: 0,
+  seller_sales_fcfa: 0,
   by_category: [],
   products: [],
   unknown_products: [],
@@ -34,10 +36,10 @@ const profit = (cur: Partial<ProfitPeriod>, prev: Partial<ProfitPeriod>): Profit
   previous: period(prev),
 })
 
-describe('Rapport : marge brute et bénéfice (P2-B)', () => {
+describe('Rapport : marge brute et gain de BurkiBuy (P2-B, lot C4)', () => {
   it('deux chiffres clés de plus', () => {
     const t = profitTiles(profit({}, { margin_pct: 41.3, profit_fcfa: 63800 }))
-    expect(t.map((x) => x[0])).toEqual(['Marge brute', 'Bénéfice'])
+    expect(t.map((x) => x[0])).toEqual(['Marge brute', 'Gain de BurkiBuy'])
     expect(t[0]![1]).toBe('130 800 F · 43,3 %')
     expect(t[0]![2]?.text).toBe('+2 pts')
     expect(t[1]![2]?.text).toBe('+14 %')

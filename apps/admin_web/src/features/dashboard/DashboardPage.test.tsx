@@ -161,7 +161,9 @@ describe('Tableau de bord v3', () => {
     expect(screen.queryByText(/restent à encaisser/)).toBeNull()
     expect(await screen.findByText('Orange Money')).toBeTruthy()
     expect(screen.getByText('Espèces')).toBeTruthy()
-    expect(screen.getByText('Maximum : 2 commandes le 15/12')).toBeTruthy()
+    // Lot C4 : le maximum suit l'échelle des barres (francs) ; l'encaissé compte BurkiBuy et les vendeurs.
+    expect(screen.getByText('Maximum : 10 000 F commandés le 15/12')).toBeTruthy()
+    expect(screen.getByText('Encaissé (BurkiBuy et vendeurs)')).toBeTruthy()
     expect(screen.getByText('rupture')).toBeTruthy()
     expect(screen.getByText(/espèces reçues par les vendeurs à la livraison ou au retrait/)).toBeTruthy()
   })
@@ -184,6 +186,7 @@ describe('Tableau de bord v3', () => {
     expect(screen.queryByText(/ F$/)).toBeNull()
     expect(screen.queryByText(/Stock en alerte/, { selector: 'h2' })).toBeNull()
     expect(screen.getByText('Clients acheteurs', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.getByText('Maximum : 2 commandes le 15/12')).toBeTruthy()
   })
 
   it('changement de période', async () => {
