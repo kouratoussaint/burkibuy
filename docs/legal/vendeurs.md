@@ -36,7 +36,7 @@ Le badge est facultatif. Pour l'obtenir, un particulier envoie sa pièce d'ident
 - Le client paie par mobile money à BurkiBuy, ou en espèces à la livraison.
 - BurkiBuy vous reverse votre part à votre demande, une fois passé le délai de retour de votre boutique. Un montant minimum peut être demandé ; les frais de transfert sont à votre charge.
 - Une pièce d'identité est demandée avant votre premier retrait, même sans badge.
-- Si vous avez encaissé des espèces, la commission due à BurkiBuy est retenue sur vos prochains versements. Au-delà d'un plafond, votre boutique peut être suspendue jusqu'au règlement.
+- Si vous avez encaissé des espèces, la commission due à BurkiBuy est retenue sur vos prochains retraits. Au-delà d'un plafond, votre boutique peut être suspendue jusqu'au règlement.
 
 ## 6. Livraison et retours
 
@@ -58,7 +58,7 @@ Le coût des remises et des codes promo que vous créez est à votre charge. Bur
 
 - BurkiBuy peut suspendre une boutique qui ne respecte pas ces conditions. Vous recevez le motif.
 - Vous pouvez fermer votre boutique à tout moment, une fois vos commandes en cours terminées. Vos documents et votre numéro sont alors effacés.
-- Votre boutique se ferme après votre dernier versement et le règlement de toute somme due à BurkiBuy.
+- Votre boutique se ferme après votre dernier retrait et le règlement de toute somme due à BurkiBuy.
 
 ## 10. Nous contacter
 
