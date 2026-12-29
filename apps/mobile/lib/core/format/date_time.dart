@@ -17,6 +17,13 @@ String mmTime(DateTime d) {
 /// « 19/12/2026 à 13:20 »
 String mmDateTime(DateTime d) => '${mmDate(d)} à ${mmTime(d)}';
 
+/// « 29/12 · 16:29 », avec l'année si ce n'est pas la même : listes serrées (lot C5).
+String mmDateTimeShort(DateTime d, {DateTime? now}) {
+  final l = d.toLocal();
+  final year = l.year == (now ?? DateTime.now()).year ? '' : '/${l.year}';
+  return '${_two(l.day)}/${_two(l.month)}$year · ${mmTime(d)}';
+}
+
 const _monthNames = [
   'Janvier',
   'Février',

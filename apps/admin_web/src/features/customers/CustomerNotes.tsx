@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
@@ -50,7 +51,7 @@ export function CustomerNotes({ userId }: { userId: string }) {
         <h3 className="fi-h">
           <Icon name="doc" size={16} /> Notes de l’équipe
         </h3>
-        <span className="ec-pill">{d.items.length}</span>
+        <Pill tone="mute">{d.items.length}</Pill>
       </div>
       <p className="cn-private">
         <Icon name="lock" size={14} /> Visible de l’équipe seulement, jamais par le client.

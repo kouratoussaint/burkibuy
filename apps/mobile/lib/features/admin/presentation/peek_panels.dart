@@ -256,7 +256,7 @@ Widget _mini(String label, String value) => Expanded(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: MmColors.inkMuted)),
+        Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,

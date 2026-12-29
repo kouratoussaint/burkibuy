@@ -239,7 +239,7 @@ class _AdminNewOrderPageState extends ConsumerState<AdminNewOrderPage> {
           const SizedBox(height: MmSpace.s3),
           MmTile(
             title: 'Articles',
-            icon: Icons.checkroom_outlined,
+            icon: Icons.shopping_bag_outlined,
             children: [
               for (final l in _d.lines)
                 ListTile(

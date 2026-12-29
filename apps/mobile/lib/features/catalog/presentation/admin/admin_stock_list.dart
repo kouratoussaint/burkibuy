@@ -107,7 +107,7 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
                                   fontSize: 20,
                                 ),
                               ),
-                              Text(l, style: const TextStyle(fontSize: 11)),
+                              Text(l, style: const TextStyle(fontSize: 12)),
                             ],
                           ),
                         ),
@@ -312,7 +312,7 @@ class _Row extends ConsumerWidget {
                 ),
                 Text(
                   r.reserved == 0 ? 'dispo.' : '${r.reserved} réservé${r.reserved > 1 ? 's' : ''}',
-                  style: const TextStyle(fontSize: 11, color: MmColors.inkMuted),
+                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                 ),
               ],
             ),
@@ -515,7 +515,7 @@ class _StockSheetState extends ConsumerState<StockSheet> {
                 Expanded(child: Text(_photo == null ? 'Photo de la facture' : 'Photo de la facture jointe')),
                 Text(
                   _photo == null ? 'Ajouter' : 'Changer',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.discount),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.primary),
                 ),
               ],
             ),

@@ -359,11 +359,13 @@ export function OrderDetailPage() {
               )}
               <b>Total {money(o.total_fcfa)}</b>
               {o.loyalty_earned != null ? (
-                <span className="fi-chip">
+                <Pill tone="info" icon="star">
                   Points gagnés : {o.loyalty_earned > 0 ? `+${o.loyalty_earned}` : o.loyalty_earned}
-                </span>
+                </Pill>
               ) : o.loyalty_pending ? (
-                <span className="fi-chip">+{o.loyalty_pending} points en attente</span>
+                <Pill tone="warn" icon="star">
+                  +{o.loyalty_pending} points en attente
+                </Pill>
               ) : null}
             </div>
             {editing && (

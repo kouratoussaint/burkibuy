@@ -208,7 +208,7 @@ class _AdminOrderEditPageState extends ConsumerState<AdminOrderEditPage> {
             ),
           MmTile(
             title: 'Articles',
-            icon: Icons.checkroom_outlined,
+            icon: Icons.shopping_bag_outlined,
             children: [
               for (final (i, l) in lines.indexed)
                 Row(

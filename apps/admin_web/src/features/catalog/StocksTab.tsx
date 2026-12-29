@@ -86,7 +86,7 @@ export function StocksTab() {
         <StatTile icon="grid" tone="blue" label="Pièces en stock" value={pieces} sub={`${rows.length} articles`} />
         <StatTile icon="box" tone="amber" label="Articles en stock bas" value={low} sub="au seuil ou en dessous" />
         <StatTile icon="x" tone="red" label="Épuisés" value={out} />
-        <StatTile icon="shirt" tone="green" label="Articles suivis" value={rows.length} />
+        <StatTile icon="bag" tone="green" label="Articles suivis" value={rows.length} />
       </div>
       <div className="v3-toolbar">
         <Chip active={filter === 'all'} count={rows.length} onClick={() => setFilter('all')}>
@@ -172,7 +172,7 @@ export function StocksTab() {
                     <img src={publicUrl(r.thumb_path)} alt="" className="sg-thumb" loading="lazy" />
                   ) : (
                     <span className="sg-thumb sg-thumb--empty" aria-hidden="true">
-                      <Icon name="shirt" size={18} />
+                      <Icon name="bag" size={18} />
                     </span>
                   )}
                   <span>

@@ -316,7 +316,7 @@ class _OrderView extends ConsumerWidget {
         ],
         MmTile(
           title: 'Articles',
-          icon: Icons.checkroom_outlined,
+          icon: Icons.shopping_bag_outlined,
           children: [
             for (final i in o.items) ...[
               Row(

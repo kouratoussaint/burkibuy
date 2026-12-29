@@ -279,12 +279,14 @@ enum MmPillKind {
   final Color foreground;
 }
 
-/// Pastille de statut v2 : point de couleur + libellé, toujours accompagnée de texte (jamais la couleur seule).
+/// Pastille de statut : point de couleur (ou icône de la notion) + libellé, jamais la couleur seule. La seule pastille
+/// des deux consoles depuis le lot C5.
 class MmStatusPill extends StatelessWidget {
-  const MmStatusPill({super.key, required this.label, this.kind = MmPillKind.mute});
+  const MmStatusPill({super.key, required this.label, this.kind = MmPillKind.mute, this.icon});
 
   final String label;
   final MmPillKind kind;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -293,11 +295,14 @@ class MmStatusPill extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: kind.foreground, shape: BoxShape.circle),
-        ),
+        if (icon != null)
+          Icon(icon, size: 14, color: kind.foreground)
+        else
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: kind.foreground, shape: BoxShape.circle),
+          ),
         const SizedBox(width: 5),
         Flexible(
           child: Text(

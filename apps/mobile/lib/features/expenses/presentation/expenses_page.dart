@@ -635,7 +635,7 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
                     ),
                     Text(
                       _photo == null ? 'Ajouter' : 'Changer',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.discount),
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.primary),
                     ),
                   ],
                 ),

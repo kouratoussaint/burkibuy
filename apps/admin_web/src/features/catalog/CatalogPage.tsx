@@ -301,7 +301,7 @@ function ProductsTab() {
                         >
                           {st.available}
                           {st.alerts > 0 && (
-                            <span className="mm-badge mm-badge--stock-reorder mm-badge--inline">stock bas</span>
+                            <Pill tone="warn">Stock bas</Pill>
                           )}
                         </span>
                       )
@@ -309,7 +309,7 @@ function ProductsTab() {
                   </td>
                   <td>
                     {p.status === 'archived' ? (
-                      <span className="mm-badge">Archivé</span>
+                      <Pill tone="mute">Archivé</Pill>
                     ) : (
                       <label
                         className="mm-switch"
@@ -454,7 +454,7 @@ function CategoriesTab() {
                 <td>{c.position}</td>
                 <td>
                   {c.status === 'archived' ? (
-                    <span className="mm-badge">Archivée</span>
+                    <Pill tone="mute">Archivée</Pill>
                   ) : (
                     <label className="mm-switch">
                       <input

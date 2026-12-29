@@ -20,6 +20,13 @@ export function dateTime(iso: string | Date | null | undefined): string {
   return `${dateOnly(iso)} à ${timeOnly(iso)}`
 }
 
+/** « 29/12 · 16:29 », avec l'année si ce n'est pas la même : listes serrées (lot C5), la date entière reste en info-bulle. */
+export function dateTimeShort(iso: string, now = new Date()): string {
+  const d = new Date(iso)
+  const year = d.getFullYear() === now.getFullYear() ? '' : `/${d.getFullYear()}`
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}${year} · ${timeOnly(d)}`
+}
+
 /** Initiales d'un nom (2 lettres) ; « ? » sans nom. */
 export function initialsOf(name: string | null | undefined): string {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)

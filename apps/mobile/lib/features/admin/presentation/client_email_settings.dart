@@ -94,13 +94,13 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
     final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted);
     final u = s.usage;
     double share(int n) => s.dailyLimit <= 0 ? 0 : (n / s.dailyLimit).clamp(0, 1).toDouble();
-    Widget group(String code, String title, String pill, Color bg, Color fg) => MmTile(
+    Widget group(String code, String title, String pill, MmPillKind kind) => MmTile(
       children: [
         Row(
           children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             const SizedBox(width: 8),
-            _Pill(pill, bg: bg, fg: fg),
+            MmStatusPill(label: pill, kind: kind),
           ],
         ),
         for (final e in s.events.where((e) => e.group == code))
@@ -179,10 +179,9 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
                 const Expanded(
                   child: Text('Quota Brevo du jour', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 ),
-                _Pill(
-                  s.dailyLimit == 300 ? 'Offre gratuite' : '${s.dailyLimit} par jour',
-                  bg: const Color(0xFFE8F0FE),
-                  fg: const Color(0xFF1D4ED8),
+                MmStatusPill(
+                  label: s.dailyLimit == 300 ? 'Offre gratuite' : '${s.dailyLimit} par jour',
+                  kind: MmPillKind.info,
                 ),
               ],
             ),
@@ -244,9 +243,9 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
           ],
         ),
         const SizedBox(height: MmSpace.s3),
-        group('orders', 'Commandes', 'activé par défaut', const Color(0xFFDCFCE7), const Color(0xFF14532D)),
+        group('orders', 'Commandes', 'activé par défaut', MmPillKind.ok),
         const SizedBox(height: MmSpace.s3),
-        group('promotions', 'Promotions', 'coupé par défaut', const Color(0xFFFEF3C7), const Color(0xFF92400E)),
+        group('promotions', 'Promotions', 'coupé par défaut', MmPillKind.warn),
         const SizedBox(height: MmSpace.s3),
         MmTile(
           children: [
@@ -277,8 +276,8 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
                 style: muted,
               ),
               trailing: s.accountSmtp
-                  ? const _Pill('Brevo', bg: Color(0xFFDCFCE7), fg: Color(0xFF14532D))
-                  : const _Pill('Clé SMTP à ajouter', bg: Color(0xFFFEF3C7), fg: Color(0xFF92400E)),
+                  ? const MmStatusPill(label: 'Brevo', kind: MmPillKind.ok)
+                  : const MmStatusPill(label: 'Clé SMTP à ajouter', kind: MmPillKind.warn),
             ),
           ],
         ),
@@ -297,22 +296,4 @@ class _ClientEmailFormState extends ConsumerState<_ClientEmailForm> {
       ],
     );
   }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, {required this.bg, required this.fg});
-
-  final String text;
-  final Color bg;
-  final Color fg;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg),
-    ),
-  );
 }

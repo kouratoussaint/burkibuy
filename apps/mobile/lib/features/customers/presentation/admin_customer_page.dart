@@ -19,6 +19,7 @@ import '../../orders/presentation/order_detail_page.dart' show externalLinkLaunc
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/customers_repository.dart';
 import 'admin_customers_page.dart';
+import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import '../../orders/data/orders_repository.dart' show PaymentMethod;
@@ -175,7 +176,7 @@ class _Hero extends StatelessWidget {
       ),
     );
     return Container(
-      color: MmColors.navDark,
+      color: mmConsoleDark,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

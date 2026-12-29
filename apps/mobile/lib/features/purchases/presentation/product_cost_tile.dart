@@ -103,7 +103,7 @@ class _CostEditorState extends ConsumerState<_CostEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 11.5, color: MmColors.inkMuted)),
+            Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(

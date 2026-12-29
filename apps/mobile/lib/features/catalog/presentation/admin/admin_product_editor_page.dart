@@ -779,7 +779,7 @@ class _NewPhotosTile extends StatelessWidget {
                         decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(999)),
                         child: const Text(
                           'Vignette',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MmColors.onPrimary),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MmColors.onPrimary),
                         ),
                       ),
                     ),
@@ -1232,7 +1232,7 @@ class _MediaCell extends StatelessWidget {
               child: Text(
                 color ?? 'Toutes',
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
               ),
             ),
           ),
@@ -1249,7 +1249,7 @@ class _MediaCell extends StatelessWidget {
           child: Text(
             isThumb ? 'Vignette' : media.kind.label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: isThumb ? MmColors.onPrimary : MmColors.ink,
             ),

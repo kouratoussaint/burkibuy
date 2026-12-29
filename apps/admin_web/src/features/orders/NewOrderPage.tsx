@@ -1,3 +1,4 @@
+import { Pill } from '../../ui/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -162,7 +163,7 @@ export function NewOrderPage() {
                 {' · '}
                 {found.orders_count} commande{found.orders_count > 1 ? 's' : ''}
                 {found.is_guest ? ' · sans compte' : ''}{' '}
-                {cfg?.enabled && <span className="fi-chip">{balance.toLocaleString('fr-FR')} points</span>}
+                {cfg?.enabled && <Pill tone="info" icon="star">{balance.toLocaleString('fr-FR')} points</Pill>}
                 {found.email && <span className="no-email"> · e-mail : {found.email}</span>}
               </p>
             ) : (

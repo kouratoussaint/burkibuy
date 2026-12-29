@@ -547,7 +547,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     const SizedBox(height: MmSpace.s3),
     MmTile(
       title: 'Rassurer sur la fiche article',
-      icon: Icons.checkroom_outlined,
+      icon: Icons.shopping_bag_outlined,
       children: [
         for (final (i, label) in const ['Paiement', 'Retours', 'Protection'].indexed)
           if (i < _reass.length) ...[

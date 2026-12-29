@@ -171,7 +171,7 @@ class CustomerNotesTile extends ConsumerWidget {
               onPressed: () => showCustomerNoteSheet(context, ref, userId: userId, customerName: customerName),
               child: const Text(
                 '+ Ajouter',
-                style: TextStyle(color: MmColors.discount, fontWeight: FontWeight.w700),
+                style: TextStyle(color: MmColors.primary, fontWeight: FontWeight.w700),
               ),
             )
           : null,
