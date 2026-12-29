@@ -207,7 +207,7 @@ function Body({
               tone="green"
               label="Remises"
               value={d.orders.handed_over}
-              sub="livrées, retirées ou clôturées"
+              sub="livrées, retirées ou terminées"
             />
             <StatTile icon="users" tone="orange" label="Nouveaux clients" value={d.customers.new} />
             <StatTile icon="user" tone="amber" label="Clients acheteurs" value={d.customers.buyers} />

@@ -107,7 +107,7 @@ const _statusLabels = {
   'delivery_failed': 'Livraison échouée',
   'delivered': 'Livrée',
   'collected': 'Retirée',
-  'closed': 'Clôturée',
+  'closed': 'Terminée',
   'cancelled': 'Annulée',
   'returned': 'Retournée',
 };

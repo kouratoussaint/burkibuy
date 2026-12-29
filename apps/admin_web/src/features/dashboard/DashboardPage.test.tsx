@@ -213,14 +213,14 @@ describe('Tableau de bord v3', () => {
           balance_fcfa: 0,
         },
       ],
-      (s) => (s === 'closed' ? 'Clôturée' : 'Annulée'),
+      (s) => (s === 'closed' ? 'Terminée' : 'Annulée'),
     )
     const lines = csv.replace('\uFEFF', '').trim().split('\r\n')
     expect(csv.startsWith('\uFEFF')).toBe(true)
     expect(lines[0]).toBe(
       'Commande;Date;Client;Statut;Mode;Total (FCFA);Commandé (FCFA);Encaissé (FCFA);Reste à payer (FCFA)',
     )
-    expect(lines[1]).toBe('BB-000001;15/12/2026;"Awa; Zongo";Clôturée;Livraison;11000;11000;11000;0')
+    expect(lines[1]).toBe('BB-000001;15/12/2026;"Awa; Zongo";Terminée;Livraison;11000;11000;11000;0')
     expect(lines[3]).toBe('Total;;;;;;11000;11000;0')
   })
 
