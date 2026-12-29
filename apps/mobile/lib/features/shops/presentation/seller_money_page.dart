@@ -82,18 +82,18 @@ class _Body extends ConsumerWidget {
               child: m.payout != null
                   ? _YellowButton(
                       key: const ValueKey('payout-open'),
-                      label: 'Versement de ${mmF(m.payout!.amountFcfa)} en cours',
+                      label: 'Retrait de ${mmF(m.payout!.amountFcfa)} en cours',
                       onPressed: () => open(SellerPayoutsPage.route),
                     )
                   : _YellowButton(
                       key: const ValueKey('ask-payout'),
-                      label: 'Demander un versement',
+                      label: 'Faire une demande de retrait',
                       onPressed: m.canRequest ? () => open(PayoutRequestPage.route) : null,
                     ),
             ),
             if (m.payout == null && !m.canRequest)
               Text(
-                'Un versement se demande à partir de ${mmF(m.minAmountFcfa)}.',
+                'Un retrait se demande à partir de ${mmF(m.minAmountFcfa)}.',
                 style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
               ),
           ],
@@ -110,7 +110,11 @@ class _Body extends ConsumerWidget {
                         children: [
                           const Text('En attente', style: TextStyle(fontWeight: FontWeight.w700)),
                           Text(
-                            'Disponible ${m.returnDays} jour${m.returnDays > 1 ? 's' : ''} après la livraison',
+                            m.returnDays == 0
+                                ? 'Disponible tout de suite'
+                                : m.releaseOnConfirm
+                                ? 'Disponible dès que le client confirme, ou à la fin du délai de retour'
+                                : 'Disponible ${m.returnDays} jour${m.returnDays > 1 ? 's' : ''} après la livraison',
                             style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
                           ),
                         ],
@@ -157,7 +161,7 @@ class _Body extends ConsumerWidget {
               ListTile(
                 key: const ValueKey('my-payouts'),
                 leading: const Icon(Icons.list, color: MmColors.ink),
-                title: const Text('Mes versements'),
+                title: const Text('Mes retraits'),
                 trailing: const Icon(Icons.chevron_right, color: MmColors.inkMuted),
                 onTap: () => open(SellerPayoutsPage.route),
               ),
@@ -173,14 +177,19 @@ String movementTitle(MoneyMovement m) => switch (m.kind) {
   'order' => m.amountFcfa < 0 && m.cashFcfa > 0 ? 'Commission sur ${m.orderNumber}' : m.orderNumber ?? 'Vente',
   'return' => 'Retour sur ${m.orderNumber}',
   'correction' => 'Correction sur ${m.orderNumber}',
-  'payout' => 'Versement ${m.payoutNumber}',
-  'payout_back' => 'Versement ${m.payoutNumber} non envoyé',
+  'payout' => 'Retrait ${m.payoutNumber}',
+  'payout_back' => 'Retrait ${m.payoutNumber} non envoyé',
   _ => 'Votre règlement à BurkiBuy',
 };
 
 String movementDetail(MoneyMovement m) {
   if (m.heldByReturn) return 'En attente : retour en cours';
   if (m.kind == 'order' && m.cashFcfa > 0) return 'Vous avez reçu ${mmF(m.cashFcfa)} en espèces';
+  if (m.awaitingClient) {
+    return m.availableAt == null
+        ? 'Mobile money, en attente du client'
+        : 'Mobile money, disponible dès la confirmation du client, au plus tard le ${mmDate(m.availableAt!)}';
+  }
   if (m.availableAt case final at?) return 'Mobile money, disponible le ${mmDate(at)}';
   return m.kind == 'order' ? 'Mobile money, ${mmDateTime(m.createdAt)}' : mmDateTime(m.createdAt);
 }
@@ -282,7 +291,7 @@ class _Why extends StatelessWidget {
         Text(
           why.cashFcfa > 0
               ? 'Vos clients vous ont payé en espèces. La commission de BurkiBuy reste à régler.'
-              : 'Une vente déjà versée a été annulée ou remboursée au client.',
+              : 'Une vente déjà retirée a été annulée ou remboursée au client.',
         ),
         if (why.cashFcfa > 0) ...[
           AmountLine('Ventes en espèces', why.cashFcfa),

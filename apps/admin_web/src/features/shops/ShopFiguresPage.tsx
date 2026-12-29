@@ -40,7 +40,7 @@ export function ShopFiguresPage() {
   if (!allowed) {
     return (
       <p className="mm-banner mm-banner--info" role="status">
-        Cette page demande le droit « Verser l’argent des vendeurs ».
+        Cette page demande le droit « Envoyer les retraits des vendeurs ».
       </p>
     )
   }
@@ -98,7 +98,7 @@ export function ShopFiguresPage() {
           <div className="v3-kpis">
             <Kpi on label="Commission gagnée" value={d.commission_fcfa} sub={`Sur ${money(d.seller_sales_fcfa)} de ventes des vendeurs`} />
             <Kpi
-              label="À verser aux vendeurs"
+              label="Retraits à envoyer"
               value={d.available_fcfa + d.requested_fcfa}
               sub={d.requested ? `Dont ${plural(d.requested, 'demande', 'demandes')} : ${money(d.requested_fcfa)}` : 'Aucune demande en cours'}
             />

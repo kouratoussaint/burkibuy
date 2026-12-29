@@ -27,6 +27,7 @@ class AdminShop {
     this.logoPath,
     this.isPlatform = false,
     this.pickup = false,
+    this.cod = false,
     this.verified = false,
     this.badgePending = false,
     this.ownerName,
@@ -51,6 +52,7 @@ class AdminShop {
     logoPath: j['logo_path'] as String?,
     isPlatform: j['is_platform'] == true,
     pickup: j['pickup_enabled'] == true,
+    cod: j['cod_enabled'] == true,
     verified: j['verified'] == true,
     badgePending: j['badge_pending'] == true,
     ownerName: j['owner_name'] as String?,
@@ -81,6 +83,9 @@ class AdminShop {
   final String? ownerName;
   final String? whatsapp;
   final num? ownRate;
+
+  /// Paiement à la livraison accepté (réglé par BurkiBuy, 29/12/2026).
+  final bool cod;
 
   /// Qui livre cette boutique : « seller », « platform », ou vide pour suivre la règle générale.
   final String? carrier;
@@ -376,6 +381,9 @@ class MarketAdminRepository {
   /// [shopId] vide : taux général. [rate] vide pour une boutique : retour au taux général.
   Future<void> setCommission(num? rate, {String? shopId}) =>
       _run('admin_set_commission', {'p_rate': rate, 'p_shop_id': shopId});
+
+  Future<void> setCod(String shopId, bool enabled) =>
+      _run('admin_set_shop_cod', {'p_shop_id': shopId, 'p_enabled': enabled});
 
   Future<void> setCarrier(String shopId, String? carrier) =>
       _run('admin_set_shop_carrier', {'p_shop_id': shopId, 'p_carrier': carrier});

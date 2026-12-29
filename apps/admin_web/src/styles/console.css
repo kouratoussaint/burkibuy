@@ -6661,3 +6661,33 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   font-weight: 700;
   color: #92400e;
 }
+
+/* Capture commune : parties cochées par l'équipe (29/12/2026). */
+.v3-proofparts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.v3-proofparts legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.v3-proofpart {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.v3-proofpart:hover {
+  background: #f6f7f9;
+}
+.v3-proofpart .v3-grow {
+  display: flex;
+  flex-direction: column;
+}

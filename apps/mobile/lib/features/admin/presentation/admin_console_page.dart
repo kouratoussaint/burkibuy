@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../catalog/presentation/shop/shop_providers.dart' show shopDisplay;
+
 import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
@@ -161,7 +163,7 @@ const _menuIcons = <String, (IconData, Color)>{
   '/admin/vendeurs': (Icons.storefront_outlined, Color(0xFF306E35)),
   '/admin/signalements': (Icons.outlined_flag, Color(0xFFB91C1C)),
   '/admin/badges': (Icons.verified_outlined, Color(0xFFB45309)),
-  '/admin/versements': (Icons.payments_outlined, Color(0xFF047857)),
+  '/admin/retraits': (Icons.payments_outlined, Color(0xFF047857)),
   '/admin/argent-vendeurs': (Icons.account_balance_wallet_outlined, Color(0xFF1D4ED8)),
   '/admin/livraison-vendeurs': (Icons.local_shipping_outlined, Color(0xFF306E35)),
   '/admin/place-de-marche': (Icons.tune, Color(0xFF1D4ED8)),
@@ -214,7 +216,7 @@ class ConsoleMorePage extends ConsumerWidget {
       '/admin/signalements': header?.reportsOpen,
       '/admin/badges': header?.badgesPending,
       '/admin/marques': header?.brandsPending,
-      '/admin/versements': header?.payoutsPending,
+      '/admin/retraits': header?.payoutsPending,
       consoleStockRoute: overview?.count('low_stock'),
     };
     return Scaffold(
@@ -222,9 +224,33 @@ class ConsoleMorePage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
+          // « Sans délai (tests) » : signalé en haut de la console tant qu'il est actif (29/12/2026).
+          if (shopDisplay(ref).noReturnDelay)
+            Container(
+              key: const ValueKey('no-delay-alert'),
+              color: const Color(0xFFFEF3C7),
+              padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 10),
+              child: const Row(
+                spacing: 10,
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Color(0xFF92400E)),
+                  Expanded(
+                    child: Text(
+                      'Sans délai de retour (tests) : l’argent des vendeurs est disponible tout de suite et aucun retour n’est possible.',
+                      style: TextStyle(color: Color(0xFF92400E), fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Container(
             color: MmColors.navDark,
-            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 16, 16, 18),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              (shopDisplay(ref).noReturnDelay ? 0 : MediaQuery.paddingOf(context).top) + 16,
+              16,
+              18,
+            ),
             child: Row(
               children: [
                 CircleAvatar(

@@ -26,7 +26,7 @@ import { openShopDocument } from './shopsApi'
 
 type Picked = { kind: 'payout'; id: string } | { kind: 'settlement'; id: string }
 
-/** Versements aux vendeurs et règlements de leurs sommes dues (maquette V3-W-Versements). */
+/** Retraits des vendeurs et règlements de leurs sommes dues (maquette V3-W-Versements). */
 export function PayoutsPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('shops.payouts')
@@ -38,7 +38,7 @@ export function PayoutsPage() {
   if (!allowed) {
     return (
       <p className="mm-banner mm-banner--info" role="status">
-        Cette page demande le droit « Verser l’argent des vendeurs ».
+        Cette page demande le droit « Envoyer les retraits des vendeurs ».
       </p>
     )
   }
@@ -70,7 +70,7 @@ export function PayoutsPage() {
         <span className="v3-grow" />
         {d && (
           <span>
-            À verser <b className="po-due">{money(d.due_fcfa)}</b>
+            À envoyer <b className="po-due">{money(d.due_fcfa)}</b>
           </span>
         )}
       </div>
@@ -90,7 +90,7 @@ export function PayoutsPage() {
           <div className="mm-stack">
             <Card className="sh-list">
               {d.items.length === 0 ? (
-                <p className="mm-muted po-empty">{filter === 'requested' ? 'Rien à verser pour le moment.' : 'Rien ici pour le moment.'}</p>
+                <p className="mm-muted po-empty">{filter === 'requested' ? 'Aucun retrait à envoyer pour le moment.' : 'Rien ici pour le moment.'}</p>
               ) : (
                 <PayoutTable
                   items={d.items}
@@ -292,11 +292,11 @@ function PayoutForm({ p, onDone }: { p: PayoutDetail; onDone: (text: string) => 
   })
   const pay = useMutation({
     mutationFn: () => payPayout(p, reference.trim(), proof),
-    onSuccess: () => onDone(`${money(p.amount_fcfa)} versés à « ${p.shop.name} » ; le vendeur est prévenu.`),
+    onSuccess: () => onDone(`${money(p.amount_fcfa)} envoyés à « ${p.shop.name} » ; le vendeur est prévenu.`),
   })
   const refuse = useMutation({
     mutationFn: () => refusePayout(p.id, reason.trim()),
-    onSuccess: () => onDone(`Versement de « ${p.shop.name} » refusé ; l’argent revient dans son solde.`),
+    onSuccess: () => onDone(`Demande de retrait de « ${p.shop.name} » refusée ; l’argent revient dans son solde.`),
   })
   const busy = pay.isPending || refuse.isPending
   return (
@@ -307,7 +307,7 @@ function PayoutForm({ p, onDone }: { p: PayoutDetail; onDone: (text: string) => 
         <span>
           {open
             ? `Au plus tard le ${dateTime(p.due_at)}`
-            : `${p.status === 'paid' ? 'Versé' : 'Refusé'} le ${dateTime(p.decided_at)}${p.decided_by ? `, par ${p.decided_by}` : ''}`}
+            : `${p.status === 'paid' ? 'Envoyé' : 'Refusé'} le ${dateTime(p.decided_at)}${p.decided_by ? `, par ${p.decided_by}` : ''}`}
         </span>
       </div>
       <div className="v3-row">
@@ -379,14 +379,14 @@ function PayoutForm({ p, onDone }: { p: PayoutDetail; onDone: (text: string) => 
         <button
           type="button"
           className="v3-btn"
-          onClick={() => show.mutate({ load: () => captureUrl(p.proof_path!), label: `Versement ${p.number}` })}
+          onClick={() => show.mutate({ load: () => captureUrl(p.proof_path!), label: `Retrait ${p.number}` })}
         >
           Voir la capture
         </button>
       )}
       {open && p.own_shop && (
         <p className="mm-banner mm-banner--info" role="status">
-          C’est votre boutique : une autre personne de l’équipe doit faire ce versement.
+          C’est votre boutique : une autre personne de l’équipe doit envoyer ce retrait.
         </p>
       )}
       {open && !p.own_shop && !refusing && (
@@ -415,7 +415,7 @@ function PayoutForm({ p, onDone }: { p: PayoutDetail; onDone: (text: string) => 
               Refuser
             </button>
             <button type="button" className="v3-btn v3-btn--primary" disabled={busy || !reference.trim()} onClick={() => pay.mutate()}>
-              {pay.isPending ? 'Enregistrement…' : 'C’est versé'}
+              {pay.isPending ? 'Enregistrement…' : 'C’est envoyé'}
             </button>
           </div>
         </>

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../payments/payment_logos.dart' show MobileMoneyLogo;
+
 import '../../../core/format/date_time.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -312,11 +314,11 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
   static String _paid(SellerOrder o) => o.balanceFcfa == 0
       ? 'Déjà payé'
       : o.proofPending
-      ? 'Mobile money, en vérification'
+      ? 'Mobile money, en vérification${o.proofFcfa == null ? '' : ' : ${mmF(o.proofFcfa!)} pour votre commande'}'
       : o.balanceFcfa < o.totalFcfa
       ? 'Reste ${mmF(o.balanceFcfa)} à la réception'
       : partIsDone(o.status)
-      ? 'Par mobile money, à vérifier par BurkiBuy'
+      ? 'Par mobile money : capture attendue du client'
       : 'À la réception, ${mmF(o.balanceFcfa)}';
 
   Widget _money(SellerOrder o) => MmTile(
@@ -333,15 +335,53 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
           'La remise de ${mmF(o.discountFcfa)} faite au client est à la charge de BurkiBuy.',
           style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
         ),
+      ..._whenAvailable(o),
     ],
   );
+
+  /// Quand l'argent de cette commande est disponible (maquette P-V-Livree, 29/12/2026).
+  static List<Widget> _whenAvailable(SellerOrder o) {
+    if (!partIsDone(o.status) || o.status == 'cancelled') return const [];
+    final until = o.handedAt?.add(Duration(days: o.returnDays));
+    final confirmed = o.receivedConfirmedAt != null;
+    return [
+      const Divider(height: 1, color: MmColors.border),
+      if (confirmed)
+        PartNotice(
+          icon: Icons.check_circle_outline,
+          text: 'Le client a confirmé la réception le ${mmDateTime(o.receivedConfirmedAt!)}.',
+        )
+      else
+        const PartNotice(icon: Icons.schedule, text: 'En attente de la confirmation du client.', kind: MmPillKind.warn),
+      if (o.status != 'closed')
+        const Text(
+          'Votre argent est compté dès que le paiement est vérifié par BurkiBuy.',
+          style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+        )
+      else if (o.releaseOnConfirm && !confirmed)
+        Text(
+          until == null || o.returnDays == 0
+              ? 'Disponible dès que le client confirme la réception.'
+              : 'Disponible dès que le client confirme la réception. Sans confirmation : le ${mmDateTime(until)}, à la fin du délai de retour.',
+          style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+        )
+      else if (!confirmed && until != null && o.returnDays > 0)
+        Text(
+          'Disponible le ${mmDateTime(until)}, à la fin du délai de retour.',
+          style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+        ),
+    ];
+  }
 
   Widget _cashCard(SellerOrder o) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(MmRadius.tile)),
     child: Column(
       children: [
-        Text(o.balanceFcfa > 0 ? 'À encaisser' : 'Rien à encaisser', style: const TextStyle(color: MmColors.onPrimary)),
+        Text(
+          o.balanceFcfa > 0 ? 'À encaisser pour votre commande' : 'Rien à encaisser',
+          style: const TextStyle(color: MmColors.onPrimary),
+        ),
         Text(
           o.balanceFcfa > 0 ? mmF(o.balanceFcfa) : 'Déjà payé',
           key: const ValueKey('to-collect'),
@@ -362,9 +402,11 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
     icon: Icons.account_balance_wallet_outlined,
     children: [
       if (o.proofPending)
-        const PartNotice(
+        PartNotice(
           icon: Icons.schedule,
-          text: 'Le client a envoyé une capture de paiement. BurkiBuy la vérifie.',
+          text: o.proofFcfa == null
+              ? 'Le client a envoyé une capture de paiement. BurkiBuy la vérifie.'
+              : 'Le client a envoyé une capture de ${mmF(o.proofFcfa!)} pour votre commande. BurkiBuy la vérifie.',
           kind: MmPillKind.info,
         ),
       RadioGroup<String>(
@@ -378,17 +420,25 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
               contentPadding: EdgeInsets.zero,
               activeColor: MmColors.primary,
               title: const Text('En espèces, à vous'),
-              subtitle: o.commissionFcfa > 0
-                  ? Text('La commission de ${mmF(o.commissionFcfa)} sera retenue sur votre prochain versement')
-                  : null,
+              subtitle: Text(
+                'Le client confirme le montant dans son application.'
+                '${o.commissionFcfa > 0 ? ' La commission de ${mmF(o.commissionFcfa)} est retenue sur votre prochain retrait.' : ''}',
+              ),
             ),
             const RadioListTile<String>(
               key: ValueKey('paid-mobile'),
               value: 'mobile',
               contentPadding: EdgeInsets.zero,
               activeColor: MmColors.primary,
-              title: Text('Par mobile money, à BurkiBuy'),
-              subtitle: Text('Nous vous reversons votre part'),
+              title: Row(
+                spacing: 8,
+                children: [
+                  MobileMoneyLogo(code: 'orange_money', size: 24),
+                  MobileMoneyLogo(code: 'moov_money', size: 24),
+                  Flexible(child: Text('Par mobile money, à BurkiBuy')),
+                ],
+              ),
+              subtitle: Text('Le client envoie sa capture depuis son application ; BurkiBuy la vérifie.'),
             ),
           ],
         ),
@@ -410,7 +460,7 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
         ? primary('depart', 'Je pars livrer', () => _step(o, 'depart', 'Le client est prévenu de votre départ.'))
         : primary(
             'deliver',
-            '${o.fulfillment == Fulfillment.pickup ? 'Retirée' : 'Livrée'}${o.balanceFcfa > 0 ? ' et payée' : ''}',
+            o.fulfillment == Fulfillment.pickup ? 'Retirée' : 'Livrée',
             () => _step(o, 'deliver', 'Commande terminée. Merci !', payment: o.balanceFcfa > 0 ? _paymentOf(o) : null),
           );
     final refuse = MmButton(

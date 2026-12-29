@@ -3714,3 +3714,66 @@
     animation: none;
   }
 }
+
+/* Paiement boutique par boutique (maquette P-Valider, 29/12/2026). */
+.s-paypart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bd);
+}
+.s-pays--two {
+  flex-direction: row;
+}
+.s-paylogos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.s-receipt {
+  background: var(--g);
+  color: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.s-receipt h3 {
+  margin: 0;
+  color: var(--yt);
+  font-size: 18px;
+}
+.s-receipt p {
+  margin: 0;
+  font-size: 14px;
+}
+.s-receipt .s-linkbtn {
+  background: none;
+  border: 0;
+  color: #fff;
+  text-decoration: underline;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+}
+.s-paycard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bd);
+}
+.s-paycard__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.s-paycard__head img {
+  margin: 0;
+}
+.s-paycard__head span {
+  flex: 1;
+}

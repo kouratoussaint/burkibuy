@@ -14,6 +14,7 @@ class ShopDisplay {
     this.maxQtyPerItem = 0,
     this.lowStockNote = true,
     this.returnsEnabled = true,
+    this.noReturnDelay = false,
     this.returnDays = 7,
     this.returnConditions = defaultReturnConditions,
     this.proofsEnabled = true,
@@ -82,6 +83,7 @@ class ShopDisplay {
     'site.empty_types',
     'returns.seller_hours',
     'returns.client_pays',
+    'returns.no_delay',
   ];
 
   factory ShopDisplay.fromSettings(Map<String, Object?> v) {
@@ -100,6 +102,7 @@ class ShopDisplay {
       maxQtyPerItem: count('orders.max_qty_per_item', 0),
       lowStockNote: flag('product.low_stock_note', true),
       returnsEnabled: flag('returns.enabled', true),
+      noReturnDelay: flag('returns.no_delay', false),
       returnDays: count('returns.window_days', 7),
       returnConditions: text('returns.conditions', defaultReturnConditions),
       proofsEnabled: flag('payments.proofs_enabled', true),
@@ -139,6 +142,9 @@ class ShopDisplay {
 
   /// Retours (lot F2) : acceptés, délai en jours après la réception, conditions montrées au client.
   final bool returnsEnabled;
+
+  /// « Sans délai (tests) » : argent des vendeurs disponible tout de suite, aucun retour possible.
+  final bool noReturnDelay;
   final int returnDays;
   final String returnConditions;
 
@@ -173,6 +179,7 @@ class ShopDisplay {
     'orders.max_qty_per_item': maxQtyPerItem,
     'product.low_stock_note': lowStockNote,
     'returns.enabled': returnsEnabled,
+    'returns.no_delay': noReturnDelay,
     'returns.window_days': returnDays,
     'returns.conditions': returnConditions.trim().isEmpty ? null : returnConditions.trim(),
     'payments.proofs_enabled': proofsEnabled,
@@ -195,6 +202,7 @@ class ShopDisplay {
     int? maxQtyPerItem,
     bool? lowStockNote,
     bool? returnsEnabled,
+    bool? noReturnDelay,
     int? returnDays,
     String? returnConditions,
     bool? proofsEnabled,
@@ -211,6 +219,7 @@ class ShopDisplay {
     maxQtyPerItem: maxQtyPerItem ?? this.maxQtyPerItem,
     lowStockNote: lowStockNote ?? this.lowStockNote,
     returnsEnabled: returnsEnabled ?? this.returnsEnabled,
+    noReturnDelay: noReturnDelay ?? this.noReturnDelay,
     returnDays: returnDays ?? this.returnDays,
     returnConditions: returnConditions ?? this.returnConditions,
     proofsEnabled: proofsEnabled ?? this.proofsEnabled,

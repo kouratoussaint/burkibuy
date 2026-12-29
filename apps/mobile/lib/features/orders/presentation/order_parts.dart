@@ -1,9 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_toast.dart';
+import '../../payments/mobile_money_widgets.dart';
+import 'checkout_page.dart' show ordersRepositoryProvider;
 
 import '../../../core/format/date_time.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
-import '../../shops/presentation/shop_widgets.dart' show ShopLogo;
+import '../../shops/presentation/shop_widgets.dart' show ShopLogo, writeToBurkiBuy;
 import '../data/orders_repository.dart';
 
 /// Éléments communs aux écrans des commandes par vendeur (maquettes V2 validées le 25/12/2026) : client, vendeur et
@@ -254,4 +260,170 @@ class AmountLine extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// « Payer cette partie par mobile money » : ouvre le paiement de cette seule partie (maquette P-Capture, 29/12/2026).
+class PartPayButton extends StatelessWidget {
+  const PartPayButton({super.key, required this.part, required this.onPaid});
+
+  final OrderDetail part;
+  final VoidCallback onPaid;
+
+  /// Montant restant à payer pour cette partie ; rien quand une capture est déjà en vérification.
+  static int? dueOf(OrderDetail p) {
+    final due = p.balanceFcfa ?? p.totalFcfa;
+    if (due <= 0 || p.partProofFcfa != null || const {'cancelled', 'closed'}.contains(p.status)) return null;
+    return due;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final due = dueOf(part);
+    if (due == null) return const SizedBox.shrink();
+    return OutlinedButton.icon(
+      key: ValueKey('pay-part-${part.part}'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: MmColors.ink,
+        minimumSize: const Size.fromHeight(48),
+        side: const BorderSide(color: Color(0xFFD1D5DB)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+        textStyle: const TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+      icon: const Icon(Icons.phone_android, size: 20),
+      label: Text(part.awaitingPayment ? 'Payer ${mmF(due)}' : 'Payer cette partie par mobile money'),
+      onPressed: () async {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              backgroundColor: MmColors.surfaceMuted,
+              appBar: AppBar(title: Text('Payer ${part.shop.name}')),
+              body: ListView(
+                padding: const EdgeInsets.all(MmSizes.pageGutter),
+                children: [
+                  MobileMoneyPayment(
+                    orderId: part.id,
+                    amountFcfa: due,
+                    orderNumber: part.number,
+                    title: '${mmF(due)} à payer',
+                    subtitle: part.awaitingPayment
+                        ? '${part.number}, ${part.shop.name}. BurkiBuy vérifie la capture, puis envoie la commande à la boutique.'
+                        : '${part.number}, ${part.shop.name}.',
+                  ),
+                  const SizedBox(height: MmSpace.s3),
+                  PaymentProofsList(orderId: part.id),
+                ],
+              ),
+            ),
+          ),
+        );
+        onPaid();
+      },
+    );
+  }
+}
+
+/// « Vous avez bien reçu ? » (maquette P-Recu, 29/12/2026) : confirme la réception et les espèces payées au vendeur.
+class ReceiptConfirmCard extends ConsumerStatefulWidget {
+  const ReceiptConfirmCard({super.key, required this.part, required this.onConfirmed});
+
+  final OrderDetail part;
+  final VoidCallback onConfirmed;
+
+  @override
+  ConsumerState<ReceiptConfirmCard> createState() => _ReceiptConfirmCardState();
+}
+
+class _ReceiptConfirmCardState extends ConsumerState<ReceiptConfirmCard> {
+  bool _busy = false;
+
+  Future<void> _confirm() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(ordersRepositoryProvider).confirmReceived(widget.part.id);
+      if (mounted) MmToast.show(context, 'Merci, c’est confirmé.', kind: MmBannerKind.success);
+      widget.onConfirmed();
+    } catch (e) {
+      if (mounted) {
+        MmToast.show(context, mmErrorMessage(e, 'Confirmation impossible. Réessayez.'), kind: MmBannerKind.error);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.part;
+    if (!p.canConfirmReceipt) return const SizedBox.shrink();
+    final cash = p.cashToConfirmFcfa;
+    return Container(
+      key: ValueKey('receipt-${p.part}'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: MmColors.primary, borderRadius: BorderRadius.circular(MmRadius.tile)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          const Text(
+            'Vous avez bien reçu ?',
+            style: TextStyle(
+              fontFamily: MmFonts.heading,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: MmColors.highlight,
+            ),
+          ),
+          Text(
+            cash > 0
+                ? 'Confirmez la réception et les ${mmF(cash)} payés en espèces. ${p.shop.name} est payé plus vite.'
+                : 'Confirmez la réception : ${p.shop.name} est payé plus vite.',
+            style: const TextStyle(fontSize: 13.5, color: MmColors.onPrimary),
+          ),
+          FilledButton(
+            key: ValueKey('confirm-receipt-${p.part}'),
+            style: FilledButton.styleFrom(
+              backgroundColor: MmColors.brandYellow,
+              foregroundColor: MmColors.ink,
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+              textStyle: const TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            onPressed: _busy ? null : _confirm,
+            child: Text(cash > 0 ? 'J’ai bien reçu et payé ${mmF(cash)}' : 'J’ai bien reçu'),
+          ),
+          TextButton(
+            key: ValueKey('receipt-problem-${p.part}'),
+            style: TextButton.styleFrom(foregroundColor: MmColors.onPrimary, minimumSize: const Size.fromHeight(44)),
+            onPressed: () => writeToBurkiBuy(
+              context,
+              ref,
+              'Bonjour BurkiBuy, j’ai un problème avec la commande ${p.number} de ${p.shop.name}.',
+            ),
+            child: const Text('Il y a un problème', style: TextStyle(decoration: TextDecoration.underline)),
+          ),
+          const Text(
+            'Vous pourrez encore demander un retour pendant le délai de retour, même après avoir confirmé.',
+            style: TextStyle(fontSize: 12.5, color: MmColors.onPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Partie payée à la commande, en attente : ce que le client doit savoir.
+PartNotice? partPaymentNotice(OrderDetail p) {
+  if (!p.awaitingPayment) return null;
+  return p.partProofFcfa != null
+      ? PartNotice(
+          icon: Icons.schedule,
+          text:
+              'BurkiBuy vérifie votre capture de ${mmF(p.partProofFcfa!)}. La boutique reçoit la commande dès qu’elle est validée.',
+          kind: MmPillKind.warn,
+        )
+      : const PartNotice(
+          icon: Icons.account_balance_wallet_outlined,
+          text: 'À payer maintenant : la boutique reçoit la commande une fois votre paiement vérifié.',
+          kind: MmPillKind.warn,
+        );
 }

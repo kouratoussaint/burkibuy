@@ -53,6 +53,7 @@ class AdminOrderRow {
     this.paidFcfa = 0,
     this.payMethod,
     this.proofPending = false,
+    this.awaitingPayment = false,
     this.shopName,
     this.sellerDelivers = false,
     this.late = false,
@@ -75,6 +76,7 @@ class AdminOrderRow {
     paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
     payMethod: j['pay_method'] as String?,
     proofPending: j['proof_pending'] as bool? ?? false,
+    awaitingPayment: j['awaiting_payment'] as bool? ?? false,
     shopName: j['shop_name'] as String?,
     sellerDelivers: j['handed_by'] == 'seller',
     late: j['late'] as bool? ?? false,
@@ -98,6 +100,9 @@ class AdminOrderRow {
   /// orange_money, moov_money, mobile_money, cash, other ou null (rien payé).
   final String? payMethod;
   final bool proofPending;
+
+  /// Payée à la commande, pas encore payée : la boutique ne l'a pas encore reçue (29/12/2026).
+  final bool awaitingPayment;
 
   /// Vendeur ; vide pour une vente de BurkiBuy.
   final String? shopName;

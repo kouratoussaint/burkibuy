@@ -29,6 +29,7 @@ export function MarketSettingsTab() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['market-settings'] })
       await queryClient.invalidateQueries({ queryKey: ['shops'] })
+      await queryClient.invalidateQueries({ queryKey: ['setting', 'returns.no_delay'] })
       setDraft(null)
       setSaved(true)
     },
@@ -194,21 +195,46 @@ export function MarketSettingsTab() {
 
         <div className="mm-tile">
           <h2>Argent des vendeurs</h2>
-          <SettingRow label="Montant minimum d’un versement">
-            <UnitInput label="Montant minimum d’un versement" unit="F" value={form.payoutMin} onChange={(v) => set({ payoutMin: v })} />
+          <SettingRow label="Montant minimum d’un retrait">
+            <UnitInput label="Montant minimum d’un retrait" unit="F" value={form.payoutMin} onChange={(v) => set({ payoutMin: v })} />
           </SettingRow>
-          <SettingRow label="Versé en" hint="Au plus, après la demande">
-            <UnitInput label="Versé en" unit="h" value={form.payoutHours} onChange={(v) => set({ payoutHours: v })} />
+          <SettingRow label="Retrait envoyé en" hint="Au plus, après la demande">
+            <UnitInput label="Retrait envoyé en" unit="h" value={form.payoutHours} onChange={(v) => set({ payoutHours: v })} />
           </SettingRow>
-          <SettingRow label="Pièce d’identité au premier versement">
+          <SettingRow label="Pièce d’identité au premier retrait">
             <Toggle
-              label="Pièce d’identité au premier versement"
+              label="Pièce d’identité au premier retrait"
               checked={form.payoutIdentity}
               onChange={(v) => set({ payoutIdentity: v })}
             />
           </SettingRow>
-          <SettingRow label="Argent disponible">
-            <b>Après le délai de retour</b>
+          <SettingRow
+            label="Argent disponible dès la confirmation du client"
+            hint="Après « Livrée » et « J’ai bien reçu ». Sans confirmation : après le délai de retour"
+          >
+            <Toggle
+              label="Argent disponible dès la confirmation du client"
+              checked={form.releaseOnConfirm}
+              onChange={(v) => set({ releaseOnConfirm: v })}
+            />
+          </SettingRow>
+          <SettingRow label="Sans délai de retour (tests)" hint="L’argent est disponible dès la livraison, et les retours sont fermés">
+            <Toggle label="Sans délai de retour (tests)" checked={form.noDelay} onChange={(v) => set({ noDelay: v })} />
+          </SettingRow>
+          {form.noDelay && (
+            <p className="mm-banner mm-banner--warning" role="status" data-testid="no-delay-alert">
+              Délai de retour désactivé : à réserver aux tests des demandes de retrait.
+            </p>
+          )}
+          <SettingRow
+            label="Paiement à la livraison pour les nouvelles boutiques"
+            hint="Chaque boutique se règle dans sa fiche. Les boutiques déjà ouvertes ne changent pas"
+          >
+            <Toggle
+              label="Paiement à la livraison pour les nouvelles boutiques"
+              checked={form.codDefault}
+              onChange={(v) => set({ codDefault: v })}
+            />
           </SettingRow>
           <h3>Sommes dues à BurkiBuy</h3>
           <SettingRow label="Limite avant blocage">

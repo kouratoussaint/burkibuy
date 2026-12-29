@@ -222,7 +222,7 @@ describe('Ma boutique', () => {
   }
   it('livraison : le mode de paiement est obligatoire', async () => {
     open('/ma-boutique/commandes/o1', { my_shop_order: order, my_shop_order_step: { ...order, status: 'closed', actions: [] } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Livrée et payée' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Livrée' }))
     const dialog = within(screen.getByRole('dialog'))
     fireEvent.click(dialog.getByRole('button', { name: 'Terminer la commande' }))
     expect(db.rpc).not.toHaveBeenCalledWith('my_shop_order_step', expect.anything())
@@ -245,7 +245,7 @@ describe('Ma boutique', () => {
 
   it('argent : versement possible, ou somme due avec la capture à envoyer', async () => {
     open('/ma-boutique/argent')
-    expect(await screen.findByRole('link', { name: 'Demander un versement' })).toHaveAttribute('href', '/ma-boutique/versement')
+    expect(await screen.findByRole('link', { name: 'Faire une demande de retrait' })).toHaveAttribute('href', '/ma-boutique/retrait')
     open('/ma-boutique/argent', { my_shop_money: { ...money, available_fcfa: 0, debt_fcfa: 8200, debt_warning: true, debt_reason: { cash_fcfa: 164000, commission_fcfa: 8200, other_fcfa: 0 } } })
     expect(await screen.findByText('Bientôt bloquée')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '82 % de la limite' })).toBeInTheDocument()

@@ -484,7 +484,7 @@ class OrderRowCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                    if (o.pendingChange || o.proofPending || o.isSamplePricing || o.late)
+                    if (o.pendingChange || o.proofPending || o.awaitingPayment || o.isSamplePricing || o.late)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Wrap(
@@ -493,6 +493,8 @@ class OrderRowCard extends StatelessWidget {
                           children: [
                             if (o.late) const MmStatusPill(label: 'En retard', kind: MmPillKind.bad),
                             if (o.proofPending) const MmStatusPill(label: 'Capture à vérifier', kind: MmPillKind.info),
+                            if (o.awaitingPayment)
+                              const MmStatusPill(label: 'En attente du paiement', kind: MmPillKind.warn),
                             if (o.pendingChange)
                               const MmStatusPill(label: 'Demande de modification en attente', kind: MmPillKind.warn),
                             if (o.isSamplePricing) const MmStatusPill(label: 'Tarifs fictifs', kind: MmPillKind.mute),

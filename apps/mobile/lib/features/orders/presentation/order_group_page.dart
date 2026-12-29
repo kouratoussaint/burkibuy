@@ -145,7 +145,7 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
           AmountLine(alive == g.parts.length ? 'Total des $alive parties' : 'Total', g.totalFcfa, strong: true),
           if (g.balanceFcfa > 0)
             AmountLine(
-              g.balanceFcfa < g.totalFcfa ? 'Reste à payer' : 'À payer à la réception',
+              g.balanceFcfa < g.totalFcfa ? 'Reste à payer' : 'À payer',
               g.balanceFcfa,
               valueKey: const ValueKey('group-balance'),
             )
@@ -159,10 +159,6 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
             ),
         ],
       ),
-      if (g.balanceFcfa > 0 && !g.proofPending) ...[
-        gap,
-        MobileMoneyPayment(orderId: _payable(g), amountFcfa: g.balanceFcfa, orderNumber: g.number, wholeOrder: true),
-      ],
       gap,
       PaymentProofsList(orderId: _payable(g)),
       MmTile(
@@ -194,11 +190,16 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
           name: p.shop.name,
           logoPath: p.shop.logoPath,
           subtitle: '${pickup ? 'Retrait' : 'Livraison'} ${p.part} sur ${p.parts}',
-          trailing: MmStatusPill(label: partStatusLabel(p.status), kind: partStatusKind(p.status)),
+          trailing: p.awaitingPayment
+              ? MmStatusPill(
+                  label: p.partProofFcfa != null ? 'Paiement en vérification' : 'À payer',
+                  kind: MmPillKind.warn,
+                )
+              : MmStatusPill(label: partStatusLabel(p.status), kind: partStatusKind(p.status)),
         ),
-        if (p.status != 'cancelled')
+        if (p.status != 'cancelled' && !p.awaitingPayment)
           PartSteps(status: p.status, pickup: pickup, times: {for (final e in p.events.reversed) e.toStatus: e.at}),
-        ?partClientNotice(p),
+        ?(partPaymentNotice(p) ?? partClientNotice(p)),
         for (final i in p.items)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,6 +231,14 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
         if (!pickup) AmountLine('Livraison', p.deliveryFeeFcfa),
         if (p.discountFcfa > 0) AmountLine('Remise', -p.discountFcfa),
         if (p.status != 'cancelled' && p.paidFcfa > 0) AmountLine(due > 0 ? 'Déjà payé' : 'Payé', p.paidFcfa),
+        if (PartPayButton.dueOf(p) != null && !p.awaitingPayment && partIsOpen(p.status))
+          AmountLine(
+            p.fulfillment == Fulfillment.pickup ? 'À payer au retrait' : 'À payer à la livraison',
+            due,
+            strong: true,
+          ),
+        PartPayButton(part: p, onPaid: () => ref.invalidate(orderGroupProvider(widget.orderId))),
+        ReceiptConfirmCard(part: p, onConfirmed: () => ref.invalidate(orderGroupProvider(widget.orderId))),
         if (p.courier?.phone case final phone?)
           OutlinedButton.icon(
             key: ValueKey('call-${p.part}'),

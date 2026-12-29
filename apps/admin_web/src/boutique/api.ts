@@ -38,6 +38,8 @@ export interface MyShop {
   whatsapp: string | null
   debt_blocked: boolean
   commission_rate: number | null
+  /** Paiement à la livraison, réglé par BurkiBuy pour chaque boutique. */
+  cod_enabled?: boolean
   badge: { status: 'pending' | 'approved' | 'rejected'; reason: string | null; created_at: string } | null
 }
 export type ProductState = 'published' | 'draft' | 'archived' | 'withdrawn'
@@ -108,6 +110,13 @@ export interface SellerOrder {
   paid_fcfa: number
   balance_fcfa: number
   proof_pending: boolean
+  /** Capture du client pour cette commande seulement (jamais le total d'une commande à plusieurs boutiques). */
+  proof_fcfa?: number | null
+  received_confirmed_at?: string | null
+  cash_confirmed?: boolean
+  release_on_confirm?: boolean
+  return_days?: number
+  handed_at?: string | null
   money: { items_fcfa: number; delivery_fcfa: number; commission_rate: number | null; commission_fcfa: number; earnings_fcfa: number }
   actions: OrderAction[]
   cancel_reason: string | null
@@ -128,6 +137,8 @@ export interface Month {
   delivery_fcfa: number
   commission_fcfa: number
   earnings_fcfa: number
+  /** Livrées, en attente de la confirmation du client ou du délai de retour. */
+  awaiting_client?: number
 }
 export interface Movement {
   id: number
@@ -176,6 +187,8 @@ export interface Money {
   payout: Payout | null
   settlement: { amount_fcfa: number; method: Wallet; status: 'pending' | 'accepted' | 'rejected'; reason: string | null; created_at: string } | null
   debt_reason: { cash_fcfa: number; commission_fcfa: number; other_fcfa: number } | null
+  /** Argent disponible dès la confirmation du client (réglage de BurkiBuy). */
+  release_on_confirm?: boolean
   month: Month
   movements: Movement[]
 }

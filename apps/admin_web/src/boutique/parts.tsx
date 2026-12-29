@@ -84,13 +84,14 @@ export function Switch({ label, hint, checked, onChange }: { label: string; hint
     </label>
   )
 }
-export function Choices<T extends string>({ legend, name, value, options, onChange }: { legend: string; name: string; value: T | null; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void }) {
+export function Choices<T extends string>({ legend, name, value, options, onChange }: { legend: string; name: string; value: T | null; options: { value: T; label: string; hint?: string; icon?: ReactNode }[]; onChange: (v: T) => void }) {
   return (
     <fieldset className="b-choices">
       <legend>{legend}</legend>
       {options.map((o) => (
         <label key={o.value} className={o.value === value ? 'is-on' : undefined}>
           <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
+          {o.icon}
           <span>
             <b>{o.label}</b>
             {o.hint && <small>{o.hint}</small>}

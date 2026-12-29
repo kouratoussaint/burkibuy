@@ -49,6 +49,7 @@ const shop: Shop = {
   status: 'open',
   is_platform: false,
   pickup_enabled: true,
+  cod_enabled: true,
   created_at: new Date(2026, 11, 25, 10, 15).toISOString(),
   verified: false,
   badge_pending: true,

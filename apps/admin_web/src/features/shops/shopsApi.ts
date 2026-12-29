@@ -27,6 +27,8 @@ const shopSchema = z.object({
   status: z.enum(['open', 'suspended', 'closed']),
   is_platform: z.boolean(),
   pickup_enabled: z.boolean(),
+  /** Paiement à la livraison accepté (réglé par BurkiBuy pour chaque boutique, B79). */
+  cod_enabled: z.boolean().default(true),
   created_at: z.string(),
   verified: z.boolean(),
   badge_pending: z.boolean(),
@@ -61,6 +63,8 @@ export const setShopSuspended = (shopId: string, suspended: boolean, reason?: st
   run('admin_set_shop_suspended', { p_shop_id: shopId, p_suspended: suspended, p_reason: reason ?? null })
 export const setCommission = (rate: number | null, shopId: string | null) =>
   run('admin_set_commission', { p_rate: rate, p_shop_id: shopId })
+
+export const setShopCod = (shopId: string, enabled: boolean) => run('admin_set_shop_cod', { p_shop_id: shopId, p_enabled: enabled })
 
 export const setShopCarrier = (shopId: string, carrier: Carrier | null) =>
   run('admin_set_shop_carrier', { p_shop_id: shopId, p_carrier: carrier })
@@ -220,6 +224,10 @@ export interface MarketSettings {
   debtWarn: string
   debtBlock: boolean
   debtReopen: boolean
+  /** Paiement par boutique (B79) : défaut des nouvelles boutiques, argent dès la confirmation, sans délai (tests). */
+  codDefault: boolean
+  releaseOnConfirm: boolean
+  noDelay: boolean
   /** Retours (B11, B57, B58). */
   returnHours: string
   returnRemind: string
@@ -319,6 +327,9 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     debtWarn: n(v['payouts.debt_warn_percent'], 80),
     debtBlock: v['payouts.debt_block'] !== false,
     debtReopen: v['payouts.debt_reopen'] !== false,
+    codDefault: v['payments.cod_default'] === true,
+    releaseOnConfirm: v['payouts.release_on_confirm'] !== false,
+    noDelay: v['returns.no_delay'] === true,
     returnHours: n(v['returns.seller_hours'], 48),
     returnRemind: n(v['returns.remind_hours'], 12),
     contestDays: n(v['returns.contest_days'], 3),
@@ -387,13 +398,16 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'orders.seller_remind_hours': remind,
       'orders.seller_alert_hours': alert,
       'orders.seller_auto_cancel': s.autoCancel,
-      'payouts.min_amount': int('Montant minimum d’un versement', s.payoutMin, 1, 1000000),
-      'payouts.delay_hours': int('Versé en', s.payoutHours, 1, 720),
+      'payouts.min_amount': int('Montant minimum d’un retrait', s.payoutMin, 1, 1000000),
+      'payouts.delay_hours': int('Retrait envoyé en', s.payoutHours, 1, 720),
       'payouts.identity_required': s.payoutIdentity,
       'payouts.debt_limit': int('Limite avant blocage', s.debtLimit, 1, 1000000),
       'payouts.debt_warn_percent': int('Prévenir le vendeur à', s.debtWarn, 1, 100),
       'payouts.debt_block': s.debtBlock,
       'payouts.debt_reopen': s.debtReopen,
+      'payments.cod_default': s.codDefault,
+      'payouts.release_on_confirm': s.releaseOnConfirm,
+      'returns.no_delay': s.noDelay,
       'marketplace.blocked_words': [...new Set(s.blockedWords.map((w) => w.trim()).filter(Boolean))],
     },
   })

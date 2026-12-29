@@ -114,8 +114,8 @@ class AdminSettingsPage extends ConsumerWidget {
                       ),
                       entry(
                         Icons.account_balance_wallet_outlined,
-                        'Argent des vendeurs',
-                        'Versements, sommes dues, blocage',
+                        'Paiements et argent des vendeurs',
+                        'Paiement à la livraison, argent disponible, retraits, sommes dues',
                         key: const ValueKey('settings-seller-money'),
                         () => context.push(AdminSellerMoneyPage.route),
                       ),

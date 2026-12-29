@@ -364,6 +364,15 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                       value: _pickup,
                       onChanged: (v) => setState(() => _pickup = v),
                     ),
+                  if (shop != null)
+                    MmSettingRow(
+                      key: const ValueKey('shop-cod-readonly'),
+                      label: 'Paiement à la livraison',
+                      hint: shop.cod
+                          ? 'Réglé par BurkiBuy.'
+                          : 'Réglé par BurkiBuy : vos clients paient à la commande, à BurkiBuy.',
+                      child: Text(shop.cod ? 'Accepté' : 'Non', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
                 ],
               ),
               gap,

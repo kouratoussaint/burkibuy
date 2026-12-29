@@ -76,6 +76,7 @@ class MyShop {
     this.district,
     this.logoPath,
     this.pickup = false,
+    this.cod = false,
     this.returnDays,
     this.returnDaysCommon = 7,
     this.returnDaysMax = 90,
@@ -101,6 +102,7 @@ class MyShop {
       district: j['district'] as String?,
       logoPath: j['logo_path'] as String?,
       pickup: j['pickup_enabled'] == true,
+      cod: j['cod_enabled'] == true,
       returnDays: (j['return_days'] as num?)?.toInt(),
       returnDaysCommon: (j['return_days_common'] as num?)?.toInt() ?? 7,
       returnDaysMax: (j['return_days_max'] as num?)?.toInt() ?? 90,
@@ -122,6 +124,9 @@ class MyShop {
   /// open ou suspended (une boutique fermée n'est plus renvoyée).
   final String status;
   final DateTime createdAt;
+
+  /// Paiement à la livraison : réglé par BurkiBuy, le vendeur le voit sans le changer.
+  final bool cod;
   final String? description;
   final String? district;
   final String? logoPath;

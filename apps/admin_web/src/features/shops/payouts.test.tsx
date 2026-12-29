@@ -95,7 +95,7 @@ describe('argent des vendeurs', () => {
 
   it('sans le droit : rien n’est demandé', () => {
     wrap(<PayoutsPage />)
-    expect(screen.getByText(/Verser l’argent des vendeurs/)).toBeInTheDocument()
+    expect(screen.getByText(/Envoyer les retraits des vendeurs/)).toBeInTheDocument()
     expect(api.fetchPayouts).not.toHaveBeenCalled()
   })
 
@@ -106,14 +106,14 @@ describe('argent des vendeurs', () => {
     expect(screen.getByText('2 h 10')).toBeInTheDocument()
     expect(api.fetchPayout).not.toHaveBeenCalled()
     fireEvent.click(row)
-    const pay = await screen.findByRole('button', { name: 'C’est versé' })
+    const pay = await screen.findByRole('button', { name: 'C’est envoyé' })
     expect(pay).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Recto' }))
     await waitFor(() => expect(openShopDocument).toHaveBeenCalledWith('d1'))
     fireEvent.change(screen.getByLabelText('Référence de la transaction'), { target: { value: ' CI261225.1540 ' } })
     fireEvent.click(pay)
     await waitFor(() => expect(api.payPayout).toHaveBeenCalledWith(detail, 'CI261225.1540', null))
-    expect(await screen.findByText(/versés à « Awa Mode »/)).toBeInTheDocument()
+    expect(await screen.findByText(/envoyés à « Awa Mode »/)).toBeInTheDocument()
   })
 
   it('refuse avec un motif et montre l’erreur du serveur', async () => {
@@ -144,7 +144,7 @@ describe('argent des vendeurs', () => {
     wrap(<PayoutsPage />)
     fireEvent.click(await screen.findByRole('button', { name: /Awa Mode/ }))
     expect(await screen.findByText(/C’est votre boutique/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'C’est versé' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'C’est envoyé' })).toBeNull()
   })
 
   it('chiffres par boutique : totaux, états, période', async () => {

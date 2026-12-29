@@ -89,7 +89,7 @@
           "text": "Une pièce d'identité est demandée avant votre premier retrait, même sans badge."
         },
         {
-          "text": "Si vous avez encaissé des espèces, la commission due à BurkiBuy est retenue sur vos prochains versements. Au-delà d'un plafond, votre boutique peut être suspendue jusqu'au règlement."
+          "text": "Si vous avez encaissé des espèces, la commission due à BurkiBuy est retenue sur vos prochains retraits. Au-delà d'un plafond, votre boutique peut être suspendue jusqu'au règlement."
         }
       ]
     },
@@ -147,7 +147,7 @@
           "text": "Vous pouvez fermer votre boutique à tout moment, une fois vos commandes en cours terminées. Vos documents et votre numéro sont alors effacés."
         },
         {
-          "text": "Votre boutique se ferme après votre dernier versement et le règlement de toute somme due à BurkiBuy."
+          "text": "Votre boutique se ferme après votre dernier retrait et le règlement de toute somme due à BurkiBuy."
         }
       ]
     },

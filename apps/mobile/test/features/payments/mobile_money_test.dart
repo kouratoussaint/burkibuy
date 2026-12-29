@@ -129,6 +129,59 @@ void main() {
     expect(find.byKey(const ValueKey('send-proof')), findsNothing);
   });
 
+  testWidgets('console : capture commune, l’équipe coche les parties qui font le montant lu', (tester) async {
+    final repo = _Repo();
+    final pending = PendingProof(
+      id: 'p2',
+      orderId: 'o1',
+      number: 'BB-000126',
+      method: 'orange_money',
+      amountFcfa: 32000,
+      customer: 'Issa Kaboré',
+      balanceFcfa: 45500,
+      createdAt: DateTime(2026, 12, 29),
+      groupWide: true,
+      parts: const [
+        (id: 'a', number: 'BB-000126-1', shop: 'Awa Mode', dueFcfa: 19000, awaitingPayment: true, intended: true),
+        (id: 'b', number: 'BB-000126-2', shop: 'Faso Électro', dueFcfa: 13500, awaitingPayment: false, intended: false),
+        (id: 'c', number: 'BB-000126-3', shop: 'Sanou Déco', dueFcfa: 13000, awaitingPayment: true, intended: false),
+      ],
+    );
+    when(repo.pending).thenAnswer((_) async => [pending]);
+    when(() => repo.list(status: 'pending'))
+        .thenAnswer((_) async => (items: [pending], counts: {'all': 1, 'pending': 1, 'validated': 0, 'rejected': 0}));
+    when(() => repo.review('p2', accept: true, amountFcfa: 32000, parts: any(named: 'parts')))
+        .thenAnswer((_) async => 'REC-000008');
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          mobileMoneyRepositoryProvider.overrideWithValue(repo),
+          myPermissionsProvider.overrideWith((ref) async => {'payments.record'}),
+        ],
+        child: const MaterialApp(home: AdminPaymentProofsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('validate-p2')));
+    await tester.pumpAndSettle();
+    FilledButton confirm() => tester.widget<FilledButton>(find.byKey(const ValueKey('validate-confirm')));
+    expect(confirm().onPressed, isNull, reason: 'pré-cochée : 19 000 F, différent de 32 000 F');
+    await tester.tap(find.byKey(const ValueKey('proof-part-BB-000126-3')));
+    await tester.pumpAndSettle();
+    expect(confirm().onPressed, isNotNull, reason: '19 000 + 13 000 = 32 000');
+    await tester.tap(find.byKey(const ValueKey('validate-confirm')));
+    await tester.pumpAndSettle();
+    final parts =
+        verify(() => repo.review('p2', accept: true, amountFcfa: 32000, parts: captureAny(named: 'parts')))
+                .captured
+                .single
+            as List<String>;
+    expect((parts..sort()).join(','), 'a,c');
+  });
+
   testWidgets('console : valider une capture au montant constaté', (tester) async {
     final repo = _Repo();
     final pending = PendingProof(
@@ -144,7 +197,7 @@ void main() {
     when(repo.pending).thenAnswer((_) async => [pending]);
     when(() => repo.list(status: 'pending'))
         .thenAnswer((_) async => (items: [pending], counts: {'all': 1, 'pending': 1, 'validated': 0, 'rejected': 0}));
-    when(() => repo.review('p1', accept: true, amountFcfa: 5000)).thenAnswer((_) async => 'REC-000007');
+    when(() => repo.review('p1', accept: true, amountFcfa: 5000, parts: null)).thenAnswer((_) async => 'REC-000007');
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -165,7 +218,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('validate-amount')), '5000');
     await tester.tap(find.byKey(const ValueKey('validate-confirm')));
     await tester.pumpAndSettle();
-    verify(() => repo.review('p1', accept: true, amountFcfa: 5000)).called(1);
+    verify(() => repo.review('p1', accept: true, amountFcfa: 5000, parts: null)).called(1);
     expect(find.text('Paiement enregistré : reçu REC-000007.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2)); // libération différée du champ de saisie
   });

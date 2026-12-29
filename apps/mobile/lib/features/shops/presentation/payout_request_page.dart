@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../payments/payment_logos.dart' show MobileMoneyLogo;
+
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_text_field.dart';
@@ -16,11 +18,11 @@ import 'badge_page.dart' show DocumentRow;
 import 'seller_payouts_page.dart';
 import 'shop_widgets.dart';
 
-/// Demander un versement (maquettes V3-M-PremierVersement puis V3-M-DemanderVersement).
+/// Demande de retrait (maquettes V3-M-PremierVersement puis V3-M-DemanderVersement).
 class PayoutRequestPage extends ConsumerWidget {
   const PayoutRequestPage({super.key});
 
-  static const route = '/ma-boutique/versement';
+  static const route = '/ma-boutique/retrait';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,7 +33,7 @@ class PayoutRequestPage extends ConsumerWidget {
     }
     final failed = money.hasError || shop.hasError || (shop.hasValue && shop.value == null);
     return Scaffold(
-      appBar: AppBar(title: const Text('Demander un versement')),
+      appBar: AppBar(title: const Text('Demande de retrait')),
       body: failed
           ? MmErrorState(
               message: mmErrorMessage(money.error ?? shop.error ?? '', 'Chargement impossible.'),
@@ -87,7 +89,7 @@ class _IdentityState extends ConsumerState<_Identity> {
     Widget doc(ShopDocument d, String title) =>
         DocumentRow(document: d, title: title, photo: _photos[d], onTap: _busy ? null : () => _pick(d, title));
     return Scaffold(
-      appBar: AppBar(title: const Text('Votre premier versement')),
+      appBar: AppBar(title: const Text('Votre premier retrait')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         child: Column(
@@ -217,7 +219,7 @@ class _RequestState extends ConsumerState<_Request> {
   Widget build(BuildContext context) {
     final m = widget.money;
     return Scaffold(
-      appBar: AppBar(title: const Text('Demander un versement')),
+      appBar: AppBar(title: const Text('Demande de retrait')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         child: Column(
@@ -286,7 +288,7 @@ class _RequestState extends ConsumerState<_Request> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Versé en ${m.delayHours} h au plus',
+                        'Envoyé en ${m.delayHours} h au plus',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -350,6 +352,8 @@ class _AccountRow extends StatelessWidget {
                   selected ? Icons.radio_button_checked : Icons.radio_button_off,
                   color: selected ? MmColors.primary : MmColors.inkMuted,
                 ),
+                const SizedBox(width: 10),
+                MobileMoneyLogo(code: method, size: 36),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -422,7 +426,13 @@ class _AccountSheetState extends State<_AccountSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text(moneyMethodLabel(widget.method), style: Theme.of(context).textTheme.titleLarge),
+          Row(
+            spacing: 10,
+            children: [
+              MobileMoneyLogo(code: widget.method, size: 36),
+              Text(moneyMethodLabel(widget.method), style: Theme.of(context).textTheme.titleLarge),
+            ],
+          ),
           MmTextField(
             key: const ValueKey('account-phone'),
             label: 'Numéro',

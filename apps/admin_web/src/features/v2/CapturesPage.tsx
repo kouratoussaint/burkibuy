@@ -194,8 +194,8 @@ function ProofStation() {
   const list = proofs.data ?? []
   const current = list.find((p) => p.id === selectedId) ?? list[0]
   const review = useMutation({
-    mutationFn: (v: { proof: PendingProof; accept: boolean; amount?: number; reason?: string }) =>
-      reviewProof(v.proof.id, v.accept, v.amount, v.reason),
+    mutationFn: (v: { proof: PendingProof; accept: boolean; amount?: number; reason?: string; parts?: string[] }) =>
+      reviewProof(v.proof.id, v.accept, v.amount, v.reason, v.parts),
     onSuccess: async (r, v) => {
       if (v.accept) {
         showFx(
@@ -266,7 +266,7 @@ function ProofStation() {
             key={current.id}
             proof={current}
             busy={review.isPending}
-            onReview={(accept, amount, reason) => review.mutate({ proof: current, accept, amount, reason })}
+            onReview={(accept, amount, reason, parts) => review.mutate({ proof: current, accept, amount, reason, parts })}
           />
         </div>
       )}
@@ -329,21 +329,28 @@ function Check({
 }: {
   proof: PendingProof
   busy: boolean
-  onReview: (accept: boolean, amount?: number, reason?: string) => void
+  onReview: (accept: boolean, amount?: number, reason?: string, parts?: string[]) => void
 }) {
   const [amount, setAmount] = useState(String(proof.amount_fcfa))
+  // Capture commune : l'équipe coche les parties payées, leur somme doit égaler le montant validé (maquette P-W-Capture).
+  const group = Boolean(proof.group_wide && proof.parts?.length)
+  const open = (proof.parts ?? []).filter((p) => p.due_fcfa > 0)
+  const [picked, setPicked] = useState<string[]>(() => open.filter((p) => p.intended).map((p) => p.id))
   const [refusing, setRefusing] = useState(false)
   const [reason, setReason] = useState('')
   const reasonRef = useRef<HTMLInputElement>(null)
   const value = Number(amount.replace(/\D/g, ''))
+  const pickedSum = open.filter((p) => picked.includes(p.id)).reduce((a, p) => a + p.due_fcfa, 0)
+  const canValidate = value > 0 && (!group || (picked.length > 0 && pickedSum === value))
+  const validate = () => onReview(true, value, undefined, group ? picked : undefined)
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target instanceof HTMLElement ? e.target : null
       if (el?.closest('input, textarea, select, [role="dialog"]') || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key.toLowerCase() === 'v' && !busy && value > 0 && !refusing) {
+      if (e.key.toLowerCase() === 'v' && !busy && canValidate && !refusing) {
         e.preventDefault()
-        onReview(true, value)
+        validate()
       } else if (e.key.toLowerCase() === 'r' && !refusing) {
         e.preventDefault()
         setRefusing(true)
@@ -369,7 +376,9 @@ function Check({
         </div>
         <div className="v3-row v3-row--2">
           <div className="v3-mini">
-            <small>Déclaré</small>
+            <small>
+              <PayMethod method={proof.method} size={18} /> Déclaré
+            </small>
             <b>{money(proof.amount_fcfa)}</b>
           </div>
           <div className="v3-mini v3-mini--amber">
@@ -395,6 +404,36 @@ function Check({
           <p className="v3-hint">Plus que le reste attendu : vérifiez le relevé avant de valider.</p>
         )}
       </Card>
+      {group && (
+        <Card>
+          <fieldset className="v3-proofparts">
+            <legend>Parties payées par cette capture</legend>
+            {open.map((p) => (
+              <label key={p.id} className="v3-proofpart">
+                <input
+                  type="checkbox"
+                  className="v3-check"
+                  data-testid={`proof-part-${p.number}`}
+                  checked={picked.includes(p.id)}
+                  onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))}
+                />
+                <span className="v3-grow">
+                  <b>{p.shop}</b>
+                  <small className="mm-muted">
+                    {p.number}
+                    {p.awaiting_payment ? ', à payer d’abord' : p.cod_enabled ? ', paiement à la livraison possible' : ''}
+                  </small>
+                </span>
+                <b>{money(p.due_fcfa)}</b>
+              </label>
+            ))}
+          </fieldset>
+          <p className="v3-hint" data-testid="proof-parts-sum">
+            Total coché : {money(pickedSum)}
+            {pickedSum !== value && value > 0 ? `, différent du montant lu (${money(value)}).` : '.'}
+          </p>
+        </Card>
+      )}
       {refusing ? (
         <Card>
           <label className="v3-field">
@@ -427,8 +466,8 @@ function Check({
           <button
             type="button"
             className="v3-btn v3-btn--primary v3-btn--block"
-            disabled={busy || !(value > 0)}
-            onClick={() => onReview(true, value)}
+            disabled={busy || !canValidate}
+            onClick={validate}
           >
             <Icon name="check" size={18} stroke={2.5} />
             Valider et envoyer le reçu <Kbd>V</Kbd>

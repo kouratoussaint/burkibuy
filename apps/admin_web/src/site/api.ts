@@ -186,6 +186,8 @@ export interface CartShop {
   verified: boolean
   is_platform: boolean
   pickup: boolean
+  /** Paiement à la livraison accepté (réglé par BurkiBuy, 29/12/2026) ; sinon payé à la commande. */
+  cod?: boolean
 }
 export interface CartItem {
   id: string
@@ -268,6 +270,14 @@ export interface OrderPart {
   paid_fcfa: number
   balance_fcfa: number | null
   step_messages: { to_status: string; message: string }[]
+  /** Payée à la commande, pas encore payée : la boutique ne l'a pas encore reçue. */
+  awaiting_payment?: boolean
+  /** Capture en vérification pour cette partie (son montant seulement). */
+  part_proof_fcfa?: number | null
+  can_confirm_receipt?: boolean
+  /** Espèces remises au vendeur, à confirmer par le client. */
+  cash_to_confirm_fcfa?: number
+  received_confirmed_at?: string | null
 }
 export interface OrderGroup {
   number: string
@@ -439,8 +449,17 @@ export interface PlaceArgs {
   note: string
   expectedTotal: number
   promo: string | null
+  /** Boutiques payées maintenant par choix du client (les autres sont imposées par le serveur). */
+  payNow: string[]
 }
-export function placeOrder(a: PlaceArgs): Promise<{ id: string; number: string; total_fcfa: number; parts: number }> {
+export interface PlacedOrder {
+  id: string
+  number: string
+  total_fcfa: number
+  parts: number
+  orders: { id: string; number: string; total_fcfa: number; pay_first?: boolean; shop?: string }[]
+}
+export function placeOrder(a: PlaceArgs): Promise<PlacedOrder> {
   const values = Object.values(a.modes)
   return rpc('place_order', {
     p_idempotency_key: a.key,
@@ -451,13 +470,17 @@ export function placeOrder(a: PlaceArgs): Promise<{ id: string; number: string; 
     ...(a.promo ? { p_promo_code: a.promo } : {}),
     // Remise choisie vendeur par vendeur, seulement quand elle n'est pas la même pour tous.
     ...(new Set(values).size > 1 ? { p_modes: a.modes } : {}),
+    ...(a.payNow.length ? { p_pay_now: a.payNow } : {}),
   })
 }
+
+/** « J'ai bien reçu » : la partie remise, et les espèces payées au vendeur s'il y en a. */
+export const confirmReceived = (orderId: string) => rpc('confirm_order_received', { p_order_id: orderId })
 const hex = () => crypto.randomUUID().replaceAll('-', '')
 const imageExt = (f: File) => (f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg')
 
 /** Dépose la capture puis la déclare ; elle est retirée si la déclaration échoue. */
-export async function sendProof(orderId: string, method: string, amount: number, file: File, wholeOrder: boolean): Promise<void> {
+export async function sendProof(orderId: string, method: string, amount: number, file: File, wholeOrder: boolean, partIds?: string[]): Promise<void> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new SiteError('Choisissez une image JPEG, PNG ou WebP.')
   const path = `${orderId}/${hex()}.${imageExt(file)}`
   const bucket = supabase.storage.from('payment-proofs')
@@ -470,6 +493,8 @@ export async function sendProof(orderId: string, method: string, amount: number,
       p_amount_fcfa: amount,
       p_image_path: path,
       ...(wholeOrder ? { p_group: true } : {}),
+      // Capture commune : les parties que le client paie ; l'équipe choisit en vérifiant.
+      ...(wholeOrder && partIds?.length ? { p_parts: partIds } : {}),
     })
   } catch (e) {
     await bucket.remove([path])

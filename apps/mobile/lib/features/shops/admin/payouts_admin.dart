@@ -5,7 +5,7 @@ import '../../../core/supabase/providers.dart';
 import '../seller_money.dart';
 import '../shops.dart';
 
-/// Versements aux vendeurs dans la console Android (lot V3) : mêmes fonctions que la console Web, droit
+/// Retraits des vendeurs dans la console Android (lot V3) : mêmes fonctions que la console Web, droit
 /// « shops.payouts » contrôlé par la base.
 
 int _int(Object? v) => (v as num?)?.toInt() ?? 0;
@@ -30,7 +30,7 @@ typedef PendingSettlement = ({
   DateTime createdAt,
 });
 
-const payoutFilters = [('requested', 'À verser'), ('paid', 'Versés'), ('refused', 'Refusés')];
+const payoutFilters = [('requested', 'À envoyer'), ('paid', 'Envoyés'), ('refused', 'Refusés')];
 
 class AdminPayouts {
   const AdminPayouts({
@@ -128,13 +128,13 @@ class AdminPayout {
   final SellerPayout payout;
   final PayoutShop shop;
 
-  /// Ventes et retenues depuis le versement précédent.
+  /// Ventes et retenues depuis le retrait précédent.
   final List<PayoutLine> lines;
 
   /// Solde d'avant ces lignes ; négatif : somme déjà due.
   final int carriedFcfa;
 
-  /// Ce qui reste au vendeur après ce versement.
+  /// Ce qui reste au vendeur après ce retrait.
   final int leftFcfa;
   final bool ownShop;
   final bool canVerify;

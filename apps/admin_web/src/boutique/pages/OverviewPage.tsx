@@ -162,14 +162,14 @@ export function Wallet({ m }: { m: Money }) {
       )}
       {m.payout ? (
         <Link to="/ma-boutique/argent" className="s-btn s-btn--yellow">
-          Versement de {money(m.payout.amount_fcfa)} en cours
+          Retrait de {money(m.payout.amount_fcfa)} en cours
         </Link>
       ) : can ? (
-        <Link to="/ma-boutique/versement" className="s-btn s-btn--yellow">
-          Demander un versement
+        <Link to="/ma-boutique/retrait" className="s-btn s-btn--yellow">
+          Faire une demande de retrait
         </Link>
       ) : (
-        <small>Un versement se demande à partir de {money(m.min_amount_fcfa)}.</small>
+        <small>Un retrait se demande à partir de {money(m.min_amount_fcfa)}.</small>
       )}
     </section>
   )

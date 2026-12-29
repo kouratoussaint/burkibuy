@@ -5,6 +5,7 @@ import { useSession } from './session-context'
 import { usePersonalizationEnabled } from '../lib/features'
 import { groupedNavItems, navItemFor, visibleNavItems, type NavBadge } from './navigation'
 import { CommandPalette } from './CommandPalette'
+import { supabase } from '../lib/supabase'
 import { fetchConsoleHeader, fetchOverview, count } from '../features/v2/v2Api'
 import { Avatar, Kbd } from '../ui/ui'
 import { Icon } from '../ui/Icon'
@@ -46,6 +47,15 @@ export function AdminLayout() {
     queryFn: fetchConsoleHeader,
     enabled: staff,
     refetchInterval: 120_000,
+  })
+  // Réglage public : « sans délai de retour » ne doit jamais rester allumé par oubli (B79).
+  const noDelay = useQuery({
+    queryKey: ['setting', 'returns.no_delay'],
+    queryFn: async () => {
+      const { data } = await supabase.from('app_settings').select('value').eq('key', 'returns.no_delay').maybeSingle()
+      return data?.value === true
+    },
+    staleTime: 60_000,
   })
 
   // Lot R3 : nouvelle commande ou nouvelle capture pendant que la console est ouverte → carillon et bandeau.
@@ -222,6 +232,11 @@ export function AdminLayout() {
           </button>
         </header>
         <main className="v3-content" id="contenu">
+          {noDelay.data && (
+            <p className="mm-banner mm-banner--warning" role="status" data-testid="no-delay-alert">
+              Délai de retour désactivé (tests) : l’argent des vendeurs est disponible dès la livraison.
+            </p>
+          )}
           {/* Une nouvelle recherche globale (?q=) recharge la page ouverte avec ce texte. */}
           <Suspense fallback={<p>Chargement…</p>}>
             <Outlet key={new URLSearchParams(location.search).get('q') ?? ''} />

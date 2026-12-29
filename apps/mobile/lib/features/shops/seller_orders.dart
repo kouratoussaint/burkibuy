@@ -147,6 +147,12 @@ class SellerOrder {
     this.discountFcfa = 0,
     this.balanceFcfa = 0,
     this.proofPending = false,
+    this.proofFcfa,
+    this.receivedConfirmedAt,
+    this.cashConfirmed = false,
+    this.releaseOnConfirm = true,
+    this.returnDays = 7,
+    this.handedAt,
     this.deliveryFcfa = 0,
     this.commissionRate = 0,
     this.actions = const {},
@@ -174,6 +180,14 @@ class SellerOrder {
       discountFcfa: (j['discount_fcfa'] as num? ?? 0).toInt(),
       balanceFcfa: (j['balance_fcfa'] as num).toInt(),
       proofPending: j['proof_pending'] as bool? ?? false,
+      proofFcfa: (j['proof_fcfa'] as num?)?.toInt(),
+      receivedConfirmedAt: j['received_confirmed_at'] == null
+          ? null
+          : DateTime.parse(j['received_confirmed_at'] as String).toLocal(),
+      cashConfirmed: j['cash_confirmed'] as bool? ?? false,
+      releaseOnConfirm: j['release_on_confirm'] as bool? ?? true,
+      returnDays: (j['return_days'] as num?)?.toInt() ?? 7,
+      handedAt: j['handed_at'] == null ? null : DateTime.parse(j['handed_at'] as String).toLocal(),
       itemsFcfa: (money['items_fcfa'] as num).toInt(),
       deliveryFcfa: (money['delivery_fcfa'] as num).toInt(),
       commissionRate: money['commission_rate'] as num? ?? 0,
@@ -208,6 +222,22 @@ class SellerOrder {
 
   /// Paiement mobile du client en cours de vérification par BurkiBuy.
   final bool proofPending;
+
+  /// Montant de la capture en vérification pour cette commande (sa partie seulement).
+  final int? proofFcfa;
+
+  /// Le client a touché « J'ai bien reçu ».
+  final DateTime? receivedConfirmedAt;
+
+  /// Espèces reçues par le vendeur, confirmées par le client.
+  final bool cashConfirmed;
+
+  /// Argent disponible dès la confirmation du client (réglage de la console).
+  final bool releaseOnConfirm;
+  final int returnDays;
+
+  /// Remise au client.
+  final DateTime? handedAt;
   final int itemsFcfa;
 
   /// Frais de livraison qui reviennent au vendeur (0 si BurkiBuy livre).

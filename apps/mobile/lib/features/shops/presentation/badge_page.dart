@@ -264,7 +264,7 @@ class _BadgeFormState extends ConsumerState<_BadgeForm> {
   }
 }
 
-/// Photo à ajouter ou à refaire (badge, premier versement).
+/// Photo à ajouter ou à refaire (badge, premier retrait).
 class DocumentRow extends StatelessWidget {
   const DocumentRow({super.key, required this.document, required this.title, required this.photo, required this.onTap});
 
