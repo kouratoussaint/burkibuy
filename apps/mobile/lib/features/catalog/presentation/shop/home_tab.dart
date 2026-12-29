@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/features.dart';
 import '../../../../core/format/date_time.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_logo.dart';
@@ -17,7 +16,6 @@ import '../../../loyalty/presentation/home_points_banner.dart';
 import '../../../loyalty/presentation/my_points_page.dart';
 import '../../../notifications/presentation/notifications_page.dart';
 import '../../../orders/presentation/order_detail_page.dart' show OrderDetailPage;
-import '../../../personalization/presentation/collections_page.dart';
 import '../../../shops/presentation/my_shop_page.dart';
 import '../../../shops/presentation/public_shop_page.dart';
 import '../../../shops/presentation/sell_card.dart';
@@ -39,7 +37,6 @@ class HomeTab extends ConsumerWidget {
   const HomeTab({
     super.key,
     required this.onOpenShop,
-    required this.onCreate,
     this.onOpenShopFilter,
     this.onSearch,
     this.onOpenCategories,
@@ -48,9 +45,6 @@ class HomeTab extends ConsumerWidget {
 
   /// Ouvre la Boutique, filtrée sur une catégorie (null = toutes).
   final ValueChanged<String?> onOpenShop;
-
-  /// Personnalisation (si active, D20).
-  final VoidCallback onCreate;
 
   /// Ouvre la Boutique avec un filtre ou un tri.
   final ValueChanged<ShopFilter>? onOpenShopFilter;
@@ -120,8 +114,7 @@ class HomeTab extends ConsumerWidget {
     _Openers open,
   ) {
     final now = DateTime.now();
-    final personalization = personalizationEnabled(ref);
-    final all = const ShopFilter().apply(catalog, now: now, forSaleOnly: !personalization);
+    final all = const ShopFilter().apply(catalog, now: now, forSaleOnly: true);
     final byId = {for (final p in all) p.id: p};
     void openProduct(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
     void openBanner(HomeBanner b) {
@@ -183,10 +176,7 @@ class HomeTab extends ConsumerWidget {
       'newest' => strip(
         'Nouveautés',
         'strip-newest',
-        const ShopFilter(sort: ShopSort.newest)
-            .apply(catalog, now: now, forSaleOnly: !personalization)
-            .take(10)
-            .toList(),
+        const ShopFilter(sort: ShopSort.newest).apply(catalog, now: now, forSaleOnly: true).take(10).toList(),
         onSeeAll: () => open.filter(const ShopFilter(sort: ShopSort.newest)),
       ),
       'best' => strip(
@@ -222,7 +212,6 @@ class HomeTab extends ConsumerWidget {
     };
 
     return [
-      if (personalization) const HomeCollectionsSection(),
       for (final id in sections) ...section(id),
       if (all.isEmpty) ...[
         const SizedBox(height: 12),

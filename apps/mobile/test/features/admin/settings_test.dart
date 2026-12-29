@@ -71,7 +71,7 @@ void main() {
 
   testWidgets('ajoute une ville, choisit l’annulation et enregistre', (tester) async {
     await pump(tester, {'settings.manage'});
-    expect(find.text('Identité de la boutique'), findsOneWidget, reason: 'menu des sections (lot F2)');
+    expect(find.text('Identité de BurkiBuy'), findsOneWidget, reason: 'menu des sections (lot F2)');
     await open(tester, SettingsSection.orders);
     expect(find.text('Ouagadougou'), findsNWidgets(2), reason: 'frais et délai de la ville');
     await tester.enterText(

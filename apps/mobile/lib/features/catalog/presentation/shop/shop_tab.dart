@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/features.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../domain/shop_models.dart';
@@ -78,9 +77,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
 
     final c = catalog.value;
     final popularity = ref.watch(salesCountsProvider).value;
-    final count = c == null
-        ? 0
-        : filter.apply(c, forSaleOnly: !personalizationEnabled(ref), popularity: popularity).length;
+    final count = c == null ? 0 : filter.apply(c, forSaleOnly: true, popularity: popularity).length;
     Widget pill(String label, {required bool on, VoidCallback? onTap, IconData? icon, String? tooltip}) {
       final shape = RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -389,11 +386,7 @@ class _ShopTabState extends ConsumerState<ShopTab> {
   }
 
   List<Widget> _results(BuildContext context, ShopCatalog catalog, ShopFilter filter) {
-    final products = filter.apply(
-      catalog,
-      forSaleOnly: !personalizationEnabled(ref),
-      popularity: ref.watch(salesCountsProvider).value,
-    );
+    final products = filter.apply(catalog, forSaleOnly: true, popularity: ref.watch(salesCountsProvider).value);
     if (products.isEmpty) {
       return [
         SliverPadding(

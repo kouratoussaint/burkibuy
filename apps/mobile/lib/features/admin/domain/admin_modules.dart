@@ -20,30 +20,24 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/vendeurs', 'Boutiques', ['shops.read']),
   AdminModule('/admin/signalements', 'Signalements', ['shops.read']),
   AdminModule('/admin/badges', 'Demandes de badge', ['shops.verify']),
-  AdminModule('/admin/retraits', 'Retraits', ['shops.payouts']),
-  AdminModule('/admin/argent-vendeurs', 'Argent des vendeurs', ['settings.manage']),
+  AdminModule('/admin/retraits', 'Retraits et sommes dues', ['shops.payouts']),
   AdminModule('/admin/place-de-marche', 'Place de marché', ['settings.manage']),
-  AdminModule('/admin/livraison-vendeurs', 'Livraison des vendeurs', ['settings.manage']),
-  AdminModule('/admin/production', 'Production', ['production.read'], milestone: 'J8'),
   AdminModule('/admin/catalogue', 'Catalogue', ['catalog.manage', 'stock.read']),
   AdminModule('/admin/marques', 'Marques', ['catalog.manage']),
-  AdminModule('/admin/avis', 'Avis clients', ['catalog.manage']),
+  AdminModule('/admin/avis', 'Avis', ['catalog.manage']),
   AdminModule('/admin/fournisseurs', 'Fournisseurs', ['stock.read']),
   AdminModule('/admin/depenses', 'Dépenses', ['expenses.manage']),
   AdminModule('/admin/accueil-boutique', 'Accueil et bannières', ['catalog.manage']),
   AdminModule('/admin/promotions', 'Promotions et codes', ['catalog.manage']),
-  AdminModule('/admin/guides-tailles', 'Guides des tailles', ['catalog.manage']),
-  AdminModule('/admin/personnalisation', 'Personnalisation', ['zones.manage', 'templates.manage']),
-  AdminModule('/admin/tarification', 'Tarification', ['pricing.read', 'pricing.manage']),
+  AdminModule('/admin/guides-tailles', 'Guide des tailles', ['catalog.manage']),
   AdminModule('/admin/clients', 'Clients', ['customers.read']),
   AdminModule('/admin/livraisons', 'Livraisons', ['deliveries.manage', 'orders.manage']),
-  AdminModule('/admin/captures', 'Captures de paiement', ['payments.record']),
+  AdminModule('/admin/captures', 'Captures à vérifier', ['payments.record']),
   AdminModule('/admin/retours', 'Retours', ['orders.manage']),
-  AdminModule('/admin/paiements', 'Paiements', ['payments.record', 'payments.void']),
+  AdminModule('/admin/paiements', 'Encaissements et caisse', ['payments.record', 'payments.void']),
   AdminModule('/admin/caisse', 'Caisse et remises', ['payments.record', 'payments.void']),
   AdminModule('/admin/utilisateurs', 'Utilisateurs & Rôles', ['users.manage']),
   AdminModule('/admin/statistiques', 'Statistiques & Rapports', ['stats.read'], milestone: 'J7'),
-  AdminModule('/admin/fichiers', 'Fichiers de production', ['production.files'], milestone: 'J8'),
   AdminModule('/admin/notifications', 'Notifications', ['notifications.manage']),
   AdminModule('/admin/parametres', 'Paramètres', ['settings.manage']),
   AdminModule('/admin/textes-juridiques', 'Textes juridiques', ['settings.manage']),
@@ -53,17 +47,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/donnees-test', 'Données de test', ['settings.manage']),
 ];
 
-/// Modules liés à la personnalisation, masqués tant qu'elle est en pause (D20).
-// Tarification : règles de prix des devis de personnalisation, inutiles pour la boutique (16/12/2026).
-const personalizationModuleRoutes = {'/admin/personnalisation', '/admin/tarification'};
-
-/// Modules affichés : ceux que les permissions ouvrent, déjà livrés et, tant que la personnalisation est en
-/// pause, hors personnalisation (boutique d'abord, D20).
-List<AdminModule> visibleAdminModules(Set<String> permissions, {bool personalization = false}) => adminModules
-    .where(
-      (m) =>
-          m.available &&
-          (personalization || !personalizationModuleRoutes.contains(m.route)) &&
-          m.anyOf.any(permissions.contains),
-    )
-    .toList();
+/// Modules affichés : ceux que les permissions ouvrent et déjà livrés. Les outils d'atelier (production,
+/// personnalisation, tarification) sont retirés de la console (lot C2, 29/12/2026).
+List<AdminModule> visibleAdminModules(Set<String> permissions) =>
+    adminModules.where((m) => m.available && m.anyOf.any(permissions.contains)).toList();

@@ -62,7 +62,7 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     if (!perms.contains('payments.record') && !perms.contains('payments.void')) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Paiements')),
+        appBar: AppBar(title: const Text('Encaissements et caisse')),
         body: const Padding(
           padding: EdgeInsets.all(MmSizes.pageGutter),
           child: MmBanner(kind: MmBannerKind.info, message: 'Cette page demande la permission « Paiements ».'),
@@ -72,8 +72,15 @@ class _AdminPaymentsPageState extends ConsumerState<AdminPaymentsPage> {
     final journal = ref.watch(journalProvider(_period));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Paiements'),
+        title: const Text('Encaissements et caisse'),
         actions: [
+          // Lot C2 : la caisse (espèces détenues, remises, clôture) s'ouvre d'ici, une seule entrée dans « Plus ».
+          IconButton(
+            key: const ValueKey('open-cash'),
+            tooltip: 'Caisse et remises',
+            icon: const Icon(Icons.savings_outlined),
+            onPressed: () => context.push('/admin/caisse'),
+          ),
           ExportAction<JournalEntry>(
             load: () async {
               final j = await ref.read(journalProvider(_period).future);

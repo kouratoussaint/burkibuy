@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../shops/admin/admin_market_settings_page.dart';
-import '../../shops/admin/admin_seller_delivery_page.dart';
-import '../../shops/admin/admin_seller_money_page.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -32,17 +30,18 @@ final adminSettingsProvider = FutureProvider.autoDispose<ShopSettings>(
   (ref) => ref.watch(settingsRepositoryProvider).get(),
 );
 
-/// Sections des Paramètres (lot F2, maquettes F2-M) ; mêmes réglages que la console Web.
+/// Sections des Paramètres (lot F2, ordre du lot C2, maquette C2-3) ; mêmes réglages que la console Web.
+/// « Place de marché » vient en tête, avant ces sections (page à part).
 enum SettingsSection {
   orders('Commandes et livraison', 'Délais, retours, frais, retrait, annulation', Icons.inventory_2_outlined),
-  shop('Boutique en ligne', 'Remise, ventes, partage, quantité', Icons.storefront_outlined),
-  payments('Paiements', 'Orange Money, Moov Money, captures', Icons.payments_outlined),
+  payments('Paiements', 'Orange Money, Moov Money, captures', Icons.account_balance_wallet_outlined),
+  shop('Site et application', 'Remise, ventes, partage, quantité', Icons.visibility_outlined),
+  catalog('Catalogue et clients', 'Teintes, clients, rapport', Icons.shopping_bag_outlined),
   texts('Textes et messages', 'Messages rapides, garanties, fiche', Icons.chat_bubble_outline),
-  catalog('Catalogue et clients', 'Teintes, clients, rapport', Icons.straighten),
-  identity('Identité de la boutique', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined),
   loyalty('Fidélité', 'Points gagnés, réductions, expiration, simulateur', Icons.stars_outlined),
   emails('E-mails à l’administrateur', 'Adresses, actions reçues par e-mail', Icons.alternate_email),
-  clientEmails('E-mails aux clients', 'Ce qu’ils reçoivent, modèles, quota Brevo', Icons.mark_email_read_outlined);
+  clientEmails('E-mails aux clients', 'Ce qu’ils reçoivent, modèles, quota Brevo', Icons.mark_email_read_outlined),
+  identity('Identité de BurkiBuy', 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', Icons.badge_outlined);
 
   const SettingsSection(this.title, this.subtitle, this.icon);
   final String title;
@@ -50,7 +49,7 @@ enum SettingsSection {
   final IconData icon;
 }
 
-/// Administration → Paramètres : une entrée par section, plus les guides des tailles.
+/// Administration → Paramètres : Place de marché, puis une entrée par section.
 class AdminSettingsPage extends ConsumerWidget {
   const AdminSettingsPage({super.key});
 
@@ -88,6 +87,13 @@ class AdminSettingsPage extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
+                      entry(
+                        Icons.storefront_outlined,
+                        'Place de marché',
+                        'Boutiques, paiement à la livraison, argent des vendeurs, livraison des vendeurs, retours, articles',
+                        key: const ValueKey('settings-market'),
+                        () => context.push(AdminMarketSettingsPage.route),
+                      ),
                       for (final s in SettingsSection.values)
                         entry(
                           s.icon,
@@ -98,27 +104,6 @@ class AdminSettingsPage extends ConsumerWidget {
                               Navigator.of(context)
                                   .push(MaterialPageRoute<void>(builder: (_) => AdminSettingsSectionPage(section: s))),
                         ),
-                      entry(
-                        Icons.storefront_outlined,
-                        'Place de marché',
-                        'Boutiques, articles, signalements, commission',
-                        key: const ValueKey('settings-market'),
-                        () => context.push(AdminMarketSettingsPage.route),
-                      ),
-                      entry(
-                        Icons.local_shipping_outlined,
-                        'Livraison des vendeurs',
-                        'Qui livre, délais, commandes sans réponse',
-                        key: const ValueKey('settings-seller-delivery'),
-                        () => context.push(AdminSellerDeliveryPage.route),
-                      ),
-                      entry(
-                        Icons.account_balance_wallet_outlined,
-                        'Paiements et argent des vendeurs',
-                        'Paiement à la livraison, argent disponible, retraits, sommes dues',
-                        key: const ValueKey('settings-seller-money'),
-                        () => context.push(AdminSellerMoneyPage.route),
-                      ),
                     ],
                   ),
                 ),
@@ -631,7 +616,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
 
   List<Widget> _identity(TextTheme text, TextStyle? muted) => [
     MmTile(
-      title: 'Identité de la boutique',
+      title: 'Identité de BurkiBuy',
       icon: Icons.badge_outlined,
       children: [
         Text('Reçus, page « Aide et contact » et pages publiques. Un champ vide n’y paraît pas.', style: muted),

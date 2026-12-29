@@ -5,7 +5,6 @@ import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show Cat
 import 'package:burkibuy/features/shops/admin/admin_badges_pages.dart';
 import 'package:burkibuy/features/shops/admin/admin_market_settings_page.dart';
 import 'package:burkibuy/features/shops/admin/admin_reports_pages.dart';
-import 'package:burkibuy/features/shops/admin/admin_seller_delivery_page.dart';
 import 'package:burkibuy/features/shops/admin/admin_shops_pages.dart';
 import 'package:burkibuy/features/shops/admin/market_admin.dart';
 import 'package:burkibuy/features/shops/shops.dart';
@@ -152,7 +151,6 @@ void main() {
           path: AdminBadgePage.route,
           builder: (_, s) => AdminBadgePage(requestId: s.pathParameters['id']!),
         ),
-        GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
         GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       ],
     );
@@ -323,8 +321,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Photos par article : un nombre entre 1 et 50.'), findsOneWidget);
     await tester.enterText(number('marketplace.max_photos'), '8');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('marketplace.open_enabled')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('marketplace.open_enabled')));
+    await tester.ensureVisible(find.byKey(const ValueKey('blocked-word')));
     await tester.enterText(find.byKey(const ValueKey('blocked-word')), 'cigarette');
+    await tester.ensureVisible(find.byKey(const ValueKey('general-rate')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('general-rate')), '6,5');
     await tester.tap(find.byKey(const ValueKey('market-save')));
     await tester.pumpAndSettle();
@@ -344,7 +349,9 @@ void main() {
     verifyNever(() => repo.setCommission(any(), shopId: any(named: 'shopId')));
   });
 
-  testWidgets('livraison des vendeurs : exceptions par ville, délais contrôlés, tout enregistré', (tester) async {
+  testWidgets('place de marché, livraison des vendeurs : exceptions par ville, délais contrôlés, tout enregistré', (
+    tester,
+  ) async {
     when(repo.settings).thenAnswer(
       (_) async => const MarketSettings({
         'delivery.city_carriers': {'Koudougou': 'platform'},
@@ -353,32 +360,43 @@ void main() {
         'address.cities': ['Banfora', 'Koudougou'],
       }),
     );
-    await pump(tester, AdminSellerDeliveryPage.route);
+    await pump(tester, AdminMarketSettingsPage.route);
+    Future<void> tapKey(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+    }
+
     expect(find.text('Boutique et client à Ouagadougou'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('add-city')));
-    await tester.pumpAndSettle();
+    await tapKey('add-city');
     await tester.tap(find.text('Banfora'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('city-Koudougou')));
+    await tapKey('city-Koudougou');
     Finder field(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField));
     await tester.enterText(field('remind-hours'), '8');
-    await tester.tap(find.byKey(const ValueKey('delivery-save')));
-    await tester.pumpAndSettle();
+    await tapKey('market-save');
     expect(find.text('Le rappel au vendeur vient avant l’alerte à BurkiBuy.'), findsOneWidget);
     await tester.enterText(field('remind-hours'), '3');
-    await tester.tap(find.byKey(const ValueKey('auto-cancel')));
-    await tester.tap(find.byKey(const ValueKey('delivery-save')));
-    await tester.pumpAndSettle();
-    expect(verify(() => repo.saveSettings(captureAny())).captured.single, {
-      'delivery.default_carrier': 'seller',
-      'delivery.city_carriers': {'Koudougou': 'seller', 'Banfora': 'platform'},
-      'delivery.lead_hours': {'Ouagadougou': 6},
-      'delivery.default_lead_hours': 24,
-      'delivery.fee_to_carrier': true,
-      'orders.seller_remind_hours': 3,
-      'orders.seller_alert_hours': 6,
-      'orders.seller_auto_cancel': true,
-    });
+    await tapKey('auto-cancel');
+    await tapKey('market-save');
+    final saved = verify(() => repo.saveSettings(captureAny())).captured.single as Map<String, dynamic>;
+    expect(
+      {for (final k in saved.keys.where((k) => k.startsWith('delivery.') || k.startsWith('orders.'))) k: saved[k]},
+      {
+        'delivery.default_carrier': 'seller',
+        'delivery.city_carriers': {'Koudougou': 'seller', 'Banfora': 'platform'},
+        'delivery.lead_hours': {'Ouagadougou': 6},
+        'delivery.default_lead_hours': 24,
+        'delivery.fee_to_carrier': true,
+        'orders.seller_remind_hours': 3,
+        'orders.seller_alert_hours': 6,
+        'orders.seller_auto_cancel': true,
+      },
+    );
+    // Une seule page, un seul enregistrement : les réglages de la place de marché et de l'argent partent ensemble.
+    expect(saved['marketplace.max_photos'], isNotNull);
+    expect(saved['payouts.min_amount'], 5000);
   });
 
   testWidgets('fiche vendeur : qui livre cette boutique', (tester) async {

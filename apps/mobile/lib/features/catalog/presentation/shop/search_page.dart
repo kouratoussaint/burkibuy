@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/features.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../domain/shop_models.dart';
 import 'shop_providers.dart';
@@ -62,7 +61,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     final catalog = ref.watch(shopCatalogProvider).value;
     final words = foldText(_typed).split(' ').where((w) => w.isNotEmpty).toList();
-    final forSale = !personalizationEnabled(ref);
+    const forSale = true;
     return Scaffold(
       backgroundColor: MmColors.tile,
       appBar: AppBar(

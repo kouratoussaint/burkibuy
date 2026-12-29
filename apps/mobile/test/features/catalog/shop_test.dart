@@ -8,7 +8,6 @@ import 'package:burkibuy/design_system/components/mm_toast.dart';
 import 'package:burkibuy/design_system/components/mm_v2.dart';
 import 'package:burkibuy/design_system/theme.dart';
 import 'package:burkibuy/features/cart/data/cart_repository.dart';
-import 'package:burkibuy/core/features.dart';
 import 'package:burkibuy/features/cart/presentation/cart_page.dart';
 import 'package:burkibuy/features/orders/presentation/checkout_page.dart';
 import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
@@ -25,10 +24,7 @@ import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart';
 import 'package:burkibuy/core/supabase/providers.dart' show myPermissionsProvider;
 import 'package:burkibuy/features/reviews/presentation/review_widgets.dart';
 import 'package:burkibuy/features/shops/shops.dart';
-import 'package:burkibuy/features/personalization/data/templates_repository.dart';
-import 'package:burkibuy/features/personalization/presentation/templates_providers.dart';
 
-import '../personalization/templates_fakes.dart';
 import 'shop_test_data.dart';
 
 class _MockShop extends Mock implements ShopRepository {}
@@ -166,13 +162,6 @@ void main() {
       repo = _MockShop();
       cart = _MockCart();
       when(
-        () => cart.addTemplate(
-          productId: any(named: 'productId'),
-          templateVersionId: any(named: 'templateVersionId'),
-          lines: any(named: 'lines'),
-        ),
-      ).thenAnswer((_) async {});
-      when(
         () => cart.addArticle(
           productId: any(named: 'productId'),
           lines: any(named: 'lines'),
@@ -198,10 +187,8 @@ void main() {
           ),
           GoRoute(
             path: ProductPage.route,
-            builder: (_, s) =>
-                ProductPage(productId: s.pathParameters['id']!, templateId: s.uri.queryParameters['modele']),
+            builder: (_, s) => ProductPage(productId: s.pathParameters['id']!),
           ),
-          GoRoute(path: '/creer/:productId', builder: (_, s) => Text('Atelier ${s.uri.query}')),
           GoRoute(path: CartPage.route, builder: (_, _) => const Text('Écran panier')),
           GoRoute(path: CheckoutPage.route, builder: (_, _) => const Text('Écran commande')),
         ],
@@ -215,18 +202,8 @@ void main() {
             ...extra,
             shopRepositoryProvider.overrideWithValue(repo),
             cartRepositoryProvider.overrideWithValue(cart),
-            personalizationEnabledProvider.overrideWith((ref) async => false),
             catalogImageLoaderProvider.overrideWithValue(
               (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
-            ),
-            templateCatalogProvider.overrideWith(
-              (_) async => TemplateCatalog(
-                collections: const [],
-                templates: [
-                  fakeTemplate(),
-                  fakeTemplate(id: 't2', name: 'Maillot officiel', customizable: false),
-                ],
-              ),
             ),
           ],
           child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
@@ -280,7 +257,7 @@ void main() {
         ),
       );
       String? category;
-      await pump(tester, HomeTab(onOpenShop: (c) => category = c, onCreate: () {}));
+      await pump(tester, HomeTab(onOpenShop: (c) => category = c));
       expect(find.text('Les premiers articles arrivent'), findsOneWidget);
       expect(find.text('Sacs'), findsNothing, reason: 'catégories principales seulement');
       expect(find.byIcon(Icons.phone_android), findsOneWidget);
@@ -295,7 +272,7 @@ void main() {
       String? category = 'aucune';
       await pump(
         tester,
-        HomeTab(onOpenShop: (c) => category = c, onCreate: () {}, onOpenShopFilter: (f) => opened = f),
+        HomeTab(onOpenShop: (c) => category = c, onOpenShopFilter: (f) => opened = f),
         extra: [
           homeInfoProvider.overrideWith(
             (_) async => (
@@ -383,7 +360,7 @@ void main() {
           'app.home_sections': ['best', 'reco'],
         }),
       );
-      await pump(tester, HomeTab(onOpenShop: (_) {}, onCreate: () {}));
+      await pump(tester, HomeTab(onOpenShop: (_) {}));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('home-shortcuts')), findsNothing);
       expect(
@@ -716,46 +693,6 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => cart.addArticle(productId: 'p-ts', lines: [(variantId: 'v1', quantity: 2)])).called(1);
       expect(find.text('Écran commande'), findsOneWidget);
-    });
-
-    testWidgets('D12 : modèle personnalisable → « Commander » et « Personnaliser »', (tester) async {
-      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts', templateId: 't1'));
-      await tester.pumpAndSettle();
-      expect(find.text('Drapeau et prénom'), findsOneWidget);
-      expect(find.text('Commander'), findsOneWidget);
-      expect(find.text('Personnaliser'), findsOneWidget);
-      await tester.ensureVisible(find.bySemanticsLabel('Taille M'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Taille M'));
-      await tester.pump();
-      await tester.tap(find.text('Personnaliser'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('modele=t1'), findsOneWidget);
-      expect(find.textContaining('variante=v1'), findsOneWidget);
-    });
-
-    testWidgets('D12 : « Commander » ajoute le modèle tel quel au panier (lot 6.3)', (tester) async {
-      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts', templateId: 't1'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.bySemanticsLabel('Taille M'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Taille M'));
-      await tester.pump();
-      await tester.tap(find.text('Commander'));
-      await tester.pumpAndSettle();
-      verify(
-        () => cart.addTemplate(productId: 'p-ts', templateVersionId: 'tv-t1', lines: [(variantId: 'v1', quantity: 1)]),
-      ).called(1);
-      expect(find.text('Écran panier'), findsOneWidget);
-    });
-
-    testWidgets('D12 : modèle non personnalisable → « Commander » seul', (tester) async {
-      await pump(tester, const SizedBox(), location: ProductPage.routeFor('p-ts', templateId: 't2'));
-      await tester.pumpAndSettle();
-      expect(find.text('Maillot officiel'), findsOneWidget);
-      expect(find.text('Se commande tel quel.'), findsOneWidget);
-      expect(find.text('Commander'), findsOneWidget);
-      expect(find.text('Personnaliser'), findsNothing);
     });
   });
 }

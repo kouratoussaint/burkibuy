@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../catalog/presentation/shop/shop_providers.dart' show shopDisplay;
 
-import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/presentation/admin/admin_catalog_page.dart';
@@ -77,7 +77,7 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
       ),
       data: (perms) {
         final tabs = visibleConsoleTabs(perms);
-        if (tabs.length == 1 && consoleMenuFor(perms, personalization: personalizationEnabled(ref)).isEmpty) {
+        if (tabs.length == 1 && consoleMenuFor(perms).isEmpty) {
           return Scaffold(
             appBar: AppBar(title: const Text('Administration')),
             body: const MmEmptyState(
@@ -158,38 +158,33 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
   };
 }
 
-/// Icône et couleur de chaque tuile du menu « Plus » (maquette ADM3-Plus).
-const _menuIcons = <String, (IconData, Color)>{
-  '/admin/vendeurs': (Icons.storefront_outlined, Color(0xFF306E35)),
-  '/admin/signalements': (Icons.outlined_flag, Color(0xFFB91C1C)),
-  '/admin/badges': (Icons.verified_outlined, Color(0xFFB45309)),
-  '/admin/retraits': (Icons.payments_outlined, Color(0xFF047857)),
-  '/admin/argent-vendeurs': (Icons.account_balance_wallet_outlined, Color(0xFF1D4ED8)),
-  '/admin/livraison-vendeurs': (Icons.local_shipping_outlined, Color(0xFF306E35)),
-  '/admin/place-de-marche': (Icons.tune, Color(0xFF1D4ED8)),
-  '/admin/captures': (Icons.receipt_long_outlined, Color(0xFF1D4ED8)),
-  '/admin/paiements': (Icons.account_balance_wallet_outlined, Color(0xFF047857)),
-  '/admin/caisse': (Icons.savings_outlined, Color(0xFFB45309)),
-  '/admin/depenses': (Icons.receipt_long_outlined, Color(0xFFB91C1C)),
-  '/admin/fournisseurs': (Icons.local_shipping_outlined, Color(0xFF0E7490)),
-  '/admin/retours': (Icons.assignment_return_outlined, Color(0xFFC2410C)),
-  '/admin/clients': (Icons.people_outline, Color(0xFF7E22CE)),
-  '/admin/tableau-de-bord': (Icons.insights_outlined, Color(0xFF0E7490)),
-  consoleStockRoute: (Icons.inventory_2_outlined, Color(0xFFB45309)),
-  '/admin/marques': (Icons.loyalty_outlined, Color(0xFF306E35)),
-  '/admin/avis': (Icons.star_outline_rounded, Color(0xFFCA8A04)),
-  '/admin/guides-tailles': (Icons.straighten, Color(0xFF4F46E5)),
-  '/admin/tarification': (Icons.sell_outlined, Color(0xFF6B7280)),
-  '/admin/personnalisation': (Icons.brush_outlined, Color(0xFF6B7280)),
-  '/admin/accueil-boutique': (Icons.view_carousel_outlined, Color(0xFF306E35)),
-  '/admin/promotions': (Icons.local_offer_outlined, Color(0xFFDC2626)),
-  '/admin/faq': (Icons.help_outline, Color(0xFF0E7490)),
-  '/admin/notifications': (Icons.notifications_none_rounded, Color(0xFFDB2777)),
-  '/admin/utilisateurs': (Icons.manage_accounts_outlined, Color(0xFF111827)),
-  '/admin/paiement-mobile': (Icons.phone_android, Color(0xFF306E35)),
-  '/admin/parametres': (Icons.settings_outlined, Color(0xFF4B5563)),
-  '/admin/journal': (Icons.manage_search, Color(0xFF0E7490)),
-  '/admin/donnees-test': (Icons.science_outlined, Color(0xFF7E22CE)),
+/// Icône et sens de chaque tuile du menu « Plus » (lot C2, planche Repères du lot C1) : vert = argent et terminé,
+/// ambre = en attente, bleu = information, rouge = problème, gris = neutre. Une notion, une icône.
+const _menuIcons = <String, (IconData, MmTone)>{
+  '/admin/tableau-de-bord': (Icons.bar_chart_rounded, MmTone.info),
+  '/admin/depenses': (Icons.receipt_outlined, MmTone.mute),
+  '/admin/captures': (MmIcons.proofs, MmTone.wait),
+  '/admin/paiements': (MmIcons.cashedPlatform, MmTone.ok),
+  '/admin/retours': (Icons.assignment_return_outlined, MmTone.wait),
+  '/admin/clients': (Icons.people_outline, MmTone.info),
+  '/admin/vendeurs': (MmIcons.shops, MmTone.ok),
+  '/admin/retraits': (MmIcons.forSellers, MmTone.wait),
+  '/admin/signalements': (Icons.outlined_flag, MmTone.bad),
+  '/admin/badges': (Icons.verified_outlined, MmTone.wait),
+  '/admin/avis': (Icons.star_outline_rounded, MmTone.wait),
+  '/admin/marques': (Icons.sell_outlined, MmTone.mute),
+  consoleStockRoute: (MmIcons.lowStock, MmTone.wait),
+  '/admin/fournisseurs': (Icons.local_shipping_outlined, MmTone.mute),
+  '/admin/guides-tailles': (Icons.straighten, MmTone.mute),
+  '/admin/accueil-boutique': (Icons.visibility_outlined, MmTone.info),
+  '/admin/promotions': (Icons.local_offer_outlined, MmTone.wait),
+  '/admin/notifications': (Icons.notifications_none_rounded, MmTone.info),
+  '/admin/faq': (Icons.help_outline, MmTone.info),
+  '/admin/utilisateurs': (Icons.manage_accounts_outlined, MmTone.mute),
+  '/admin/parametres': (Icons.settings_outlined, MmTone.mute),
+  '/admin/textes-juridiques': (Icons.description_outlined, MmTone.mute),
+  '/admin/journal': (Icons.manage_search, MmTone.mute),
+  '/admin/donnees-test': (Icons.science_outlined, MmTone.mute),
 };
 
 /// Onglet « Plus » en tuiles (maquette ADM3-Plus) : en-tête sombre avec le rôle, modules groupés selon le rôle,
@@ -200,7 +195,7 @@ class ConsoleMorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
-    final groups = consoleMenuFor(perms, personalization: personalizationEnabled(ref));
+    final groups = consoleMenuFor(perms);
     final profile = ref.watch(profileProvider).value;
     final email = ref.watch(currentUserEmailProvider);
     final header = ref.watch(consoleHeaderProvider).value;
@@ -384,7 +379,7 @@ class _ModuleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = _menuIcons[module.route] ?? (Icons.apps, MmColors.ink);
+    final (icon, tone) = _menuIcons[module.route] ?? (Icons.apps, MmTone.mute);
     final label = consoleTileLabels[module.route] ?? module.label;
     return Tooltip(
       message: consoleMenuHints[module.route] ?? label,
@@ -404,15 +399,7 @@ class _ModuleTile extends StatelessWidget {
                   label: Text('${badge ?? 0}'),
                   backgroundColor: MmColors.brandYellow,
                   textColor: MmColors.ink,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: color),
-                  ),
+                  child: MmToneIcon(icon, tone: tone, size: 48),
                 ),
                 const SizedBox(height: 8),
                 Text(

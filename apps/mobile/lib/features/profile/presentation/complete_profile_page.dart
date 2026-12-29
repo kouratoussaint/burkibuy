@@ -16,7 +16,7 @@ import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
-import '../../personalization/presentation/editor/crop_sheet.dart';
+import 'crop_sheet.dart';
 import '../data/profile_repository.dart';
 import '../domain/avatar_crop.dart';
 import '../domain/phone.dart';

@@ -20,6 +20,18 @@ vi.mock('./settingsApi', async (orig) => ({
   ...(await orig<typeof import('./settingsApi')>()),
   ...api,
 }))
+const market = vi.hoisted(() => ({ getMarketSettings: vi.fn(), saveMarketSettings: vi.fn() }))
+vi.mock('../shops/shopsApi', async (orig) => ({
+  ...(await orig<typeof import('../shops/shopsApi')>()),
+  ...market,
+}))
+
+/** Paramètres en liste (lot C2) : ouvre une section depuis la liste, en revenant d'abord à la liste si besoin. */
+async function openSection(label: string) {
+  const back = screen.queryByRole('button', { name: 'Paramètres' })
+  if (back) fireEvent.click(back)
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${label}`) }))
+}
 
 function renderPage() {
   const client = new QueryClient({
@@ -122,6 +134,7 @@ describe('Paramètres (lot 8.1)', () => {
   it('ajoute une ville, change le lieu de retrait et enregistre', async () => {
     permissions.add('settings.manage')
     renderPage()
+    await openSection('Commandes et livraison')
     expect(await screen.findByDisplayValue('+22667402044')).toBeInTheDocument()
     expect(screen.getByText(/Exemple : BB-000001/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/Lieu de retrait/), {
@@ -149,6 +162,24 @@ describe('Paramètres (lot 8.1)', () => {
     expect(await screen.findByText('Paramètres enregistrés.')).toBeInTheDocument()
   })
 
+  it('liste des sections dans l’ordre de l’application (lot C2)', async () => {
+    permissions.add('settings.manage')
+    renderPage()
+    const list = await screen.findByRole('navigation', { name: 'Sections des paramètres' })
+    expect([...list.querySelectorAll('b')].map((b) => b.textContent)).toEqual([
+      'Place de marché',
+      'Commandes et livraison',
+      'Paiements',
+      'Site et application',
+      'Catalogue et clients',
+      'Textes et messages',
+      'Fidélité',
+      'E-mails',
+      'Identité de BurkiBuy',
+    ])
+    expect(screen.queryByRole('button', { name: 'Enregistrer les paramètres' })).toBeNull()
+  })
+
   it('aperçu du message de partage', () => {
     expect(sharePreview(DEFAULT_SHARE_MESSAGE, 'https://x.test/app')).toBe(
       'Regarde « T-shirt Burkina Fière » sur BurkiBuy : 4 000 FCFA. https://x.test/app',
@@ -159,8 +190,11 @@ describe('Paramètres (lot 8.1)', () => {
   it('Boutique en ligne (lot F1) : remise en pourcentage, seuil des ventes, maximum par article', async () => {
     permissions.add('settings.manage')
     renderPage()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Boutique en ligne' }))
+    market.getMarketSettings.mockResolvedValue({ siteSections: [{ id: 'flash', on: true }], appSections: [] })
+    await openSection('Site et application')
     expect(screen.getByRole('heading', { name: 'Affichage des promotions' })).toBeInTheDocument()
+    // Lot C2 : les accueils de l'application et du site sont rangés ici.
+    expect(await screen.findByRole('heading', { name: 'Site des clients' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: /Pourcentage/ }))
     fireEvent.change(screen.getByLabelText(/Afficher « N vendus » à partir de/), { target: { value: '5' } })
     fireEvent.change(screen.getByLabelText(/Maximum par commande et par article/), { target: { value: '3' } })
@@ -168,6 +202,7 @@ describe('Paramètres (lot 8.1)', () => {
     expect(screen.getByTestId('share-preview')).toHaveTextContent('com.fasosoft.burkibuy')
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
     await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
+    expect(market.saveMarketSettings).not.toHaveBeenCalled()
     expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({
       discountAsAmount: false,
       salesMin: '5',
@@ -183,16 +218,17 @@ describe('Paramètres (lot 8.1)', () => {
   it('Lot F2 : délai de retour, messages rapides, tailles gardées, identité', async () => {
     permissions.add('settings.manage')
     renderPage()
+    await openSection('Commandes et livraison')
     fireEvent.change(await screen.findByLabelText(/Délai de retour/), { target: { value: '10' } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Paiements' }))
+    await openSection('Paiements')
     expect(screen.getByText('*144*2*1*67402044*12500#')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Textes et messages' }))
+    await openSection('Textes et messages')
     fireEvent.change(screen.getByLabelText('Nouveau message rapide'), { target: { value: 'Prêt demain.' } })
     fireEvent.click(screen.getByRole('button', { name: '+ Ajouter' }))
     fireEvent.click(screen.getByRole('button', { name: 'Monter le message 2' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Catalogue et clients' }))
+    await openSection('Catalogue et clients')
     expect(screen.queryByText('Tailles proposées')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: 'Identité' }))
+    await openSection('Identité de BurkiBuy')
     fireEvent.change(screen.getByLabelText('RCCM'), { target: { value: 'BF-OUA-2026-B-1' } })
     expect(screen.getByTestId('receipt-preview')).toHaveTextContent('RCCM BF-OUA-2026-B-1')
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))

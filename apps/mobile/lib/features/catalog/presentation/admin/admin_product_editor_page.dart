@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/features.dart';
 import '../../../../core/supabase/providers.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
@@ -948,7 +947,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     String? colorOf(ProductMedia m) => m.variantId == null ? null : colorById[m.variantId];
 
     return MmTile(
-      title: '${personalizationEnabled(ref) ? 'Photos et vues' : 'Photos'} (${list.length})',
+      title: 'Photos (${list.length})',
       icon: Icons.photo_library_outlined,
       trailing: _selecting
           ? null
@@ -1319,12 +1318,11 @@ class _AddMediaSheet extends ConsumerStatefulWidget {
 }
 
 class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
-  MediaKind _kind = MediaKind.photo;
+  final MediaKind _kind = MediaKind.photo;
   String? _color;
 
   @override
   Widget build(BuildContext context) {
-    final personalization = personalizationEnabled(ref);
     return Padding(
       padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s4),
       child: Column(
@@ -1333,19 +1331,6 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
         children: [
           Text('Ajouter une photo', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: MmSpace.s3),
-          // Vues par face : utiles à la personnalisation seulement (D20).
-          if (personalization) ...[
-            DropdownButtonFormField<MediaKind>(
-              initialValue: _kind,
-              decoration: const InputDecoration(labelText: 'Type de vue'),
-              items: [
-                for (final k in MediaKind.values.where((k) => k != MediaKind.model3d))
-                  DropdownMenuItem(value: k, child: Text(k.label)),
-              ],
-              onChanged: (v) => setState(() => _kind = v ?? MediaKind.photo),
-            ),
-            const SizedBox(height: MmSpace.s3),
-          ],
           if (widget.colors.isNotEmpty)
             DropdownButtonFormField<String?>(
               key: const ValueKey('media-color'),
@@ -1371,13 +1356,6 @@ class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
             variant: MmButtonVariant.secondary,
             onPressed: () => Navigator.pop(context, (ImageSource.gallery, _kind, _color)),
           ),
-          if (personalization) ...[
-            const SizedBox(height: MmSpace.s2),
-            Text(
-              'Les modèles 3D (.glb) s\'ajoutent depuis l\'admin Web.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
         ],
       ),
     );

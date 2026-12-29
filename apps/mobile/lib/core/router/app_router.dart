@@ -15,8 +15,6 @@ import '../../features/returns/team_returns_pages.dart';
 import '../../features/shops/admin/admin_badges_pages.dart';
 import '../../features/shops/admin/admin_market_settings_page.dart';
 import '../../features/shops/admin/admin_payouts_pages.dart';
-import '../../features/shops/admin/admin_seller_delivery_page.dart';
-import '../../features/shops/admin/admin_seller_money_page.dart';
 import '../../features/shops/admin/admin_reports_pages.dart';
 import '../../features/shops/admin/admin_shops_pages.dart';
 import '../../features/shops/presentation/badge_page.dart';
@@ -62,8 +60,6 @@ import '../../features/orders/presentation/order_group_page.dart';
 import '../../features/orders/presentation/checkout_page.dart';
 import '../../features/orders/presentation/my_orders_section.dart';
 import '../../features/cart/presentation/cart_page.dart';
-import '../../features/pricing/presentation/admin_pricing_page.dart';
-import '../../features/profile/presentation/credits_page.dart';
 import '../../features/admin/presentation/admin_console_page.dart';
 import '../../features/notifications/presentation/notification_preferences_page.dart';
 import '../../features/admin/presentation/admin_email_templates_page.dart';
@@ -91,11 +87,6 @@ import '../../features/catalog/presentation/admin/admin_catalog_page.dart';
 import '../../features/catalog/presentation/admin/admin_product_editor_page.dart';
 import '../../features/catalog/presentation/shop/product_page.dart';
 import '../../features/home/presentation/home_shell_page.dart';
-import '../../features/personalization/presentation/admin_templates_page.dart';
-import '../../features/personalization/presentation/admin_zones_page.dart';
-import '../../features/personalization/presentation/collections_page.dart';
-import '../../features/personalization/presentation/editor/design_editor_page.dart';
-import '../../features/personalization/presentation/my_creations_page.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/profile/presentation/address_form_page.dart';
 import '../../features/profile/presentation/addresses_page.dart';
@@ -254,8 +245,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AdminPayoutPage.route,
         builder: (_, state) => AdminPayoutPage(payoutId: state.pathParameters['id']!),
       ),
-      GoRoute(path: AdminSellerMoneyPage.route, builder: (_, _) => const AdminSellerMoneyPage()),
-      GoRoute(path: AdminSellerDeliveryPage.route, builder: (_, _) => const AdminSellerDeliveryPage()),
+      // Lot C2 : argent et livraison des vendeurs réunis dans la page Place de marché.
+      GoRoute(path: '/admin/argent-vendeurs', redirect: (_, _) => AdminMarketSettingsPage.route),
+      GoRoute(path: '/admin/livraison-vendeurs', redirect: (_, _) => AdminMarketSettingsPage.route),
       GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       GoRoute(path: Routes.adminUsers, builder: (_, _) => const AdminUsersPage()),
       GoRoute(
@@ -275,14 +267,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AdminCatalogPage.route,
         builder: (_, state) => AdminCatalogPage(openStock: state.uri.queryParameters['section'] == 'stock'),
       ),
-      GoRoute(path: AdminPersonalizationPage.route, builder: (_, _) => const AdminPersonalizationPage()),
-      GoRoute(path: AdminZonesPage.route, builder: (_, _) => const AdminZonesPage()),
-      GoRoute(path: AdminPricingPage.route, builder: (_, _) => const AdminPricingPage()),
-      GoRoute(path: AdminTemplatesPage.route, builder: (_, _) => const AdminTemplatesPage()),
-      GoRoute(
-        path: DesignEditorPage.templateRoute,
-        builder: (_, state) => DesignEditorPage.template(authorTemplateId: state.pathParameters['templateId']!),
-      ),
       GoRoute(
         path: ProductPage.route,
         // Transition « Agrandissement » depuis la carte touchée (D109).
@@ -291,7 +275,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           name: state.name,
           from: MmOpenFrom.take(),
           animate: ProviderScope.containerOf(context, listen: false).read(feedbackPrefsProvider).animations,
-          child: ProductPage(productId: state.pathParameters['id']!, templateId: state.uri.queryParameters['modele']),
+          child: ProductPage(productId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(path: ShopFormPage.route, builder: (_, _) => const ShopFormPage()),
@@ -337,7 +321,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             ReportPage(shopId: state.pathParameters['id']!, productId: state.uri.queryParameters['article']),
       ),
       GoRoute(path: FavoritesPage.route, builder: (_, _) => const FavoritesPage()),
-      GoRoute(path: CreditsPage.route, builder: (_, _) => const CreditsPage()),
       GoRoute(path: CartPage.route, builder: (_, _) => const CartPage()),
       GoRoute(path: CheckoutPage.route, builder: (_, _) => const CheckoutPage()),
       GoRoute(path: NotificationsPage.route, builder: (_, _) => const NotificationsPage()),
@@ -433,24 +416,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: OrderDetailPage.route,
         builder: (_, state) => OrderDetailPage(orderId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: DesignEditorPage.route,
-        builder: (_, state) => DesignEditorPage(
-          productId: state.pathParameters['productId']!,
-          variantId: state.uri.queryParameters['variante'] ?? '',
-          productName: state.uri.queryParameters['produit'],
-          templateId: state.uri.queryParameters['modele'],
-        ),
-      ),
-      GoRoute(
-        path: CollectionsPage.route,
-        builder: (_, state) => CollectionsPage(collectionId: state.uri.queryParameters['collection']),
-      ),
-      GoRoute(
-        path: DesignEditorPage.existingRoute,
-        builder: (_, state) => DesignEditorPage.existing(creationId: state.pathParameters['creationId']!),
-      ),
-      GoRoute(path: MyCreationsPage.route, builder: (_, _) => const MyCreationsPage()),
       GoRoute(
         path: AdminProductEditorPage.route,
         builder: (_, state) {

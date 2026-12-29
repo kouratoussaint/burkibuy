@@ -41,10 +41,9 @@ const NotificationsAdminPage = page(() => import('./features/notifications/Notif
 const OrderDetailPage = page(() => import('./features/orders/OrderDetailPage'), 'OrderDetailPage')
 const OrdersPage = page(() => import('./features/orders/OrdersPage'), 'OrdersPage')
 const PaymentsHub = page(() => import('./features/payments/PaymentsHub'), 'PaymentsHub')
+const CapturesEntry = page(() => import('./features/payments/PaymentsHub'), 'CapturesEntry')
 const PayoutsPage = page(() => import('./features/shops/PayoutsPage'), 'PayoutsPage')
 const PendingPage = page(() => import('./features/pending/PendingPage'), 'PendingPage')
-const PersonalizationPage = page(() => import('./features/personalization/PersonalizationPage'), 'PersonalizationPage')
-const PricingPage = page(() => import('./features/pricing/PricingPage'), 'PricingPage')
 const ProductEditorPage = page(() => import('./features/catalog/ProductEditorPage'), 'ProductEditorPage')
 const PromotionsPage = page(() => import('./features/promotions/PromotionsPage'), 'PromotionsPage')
 const ReportsPage = page(() => import('./features/shops/ReportsPage'), 'ReportsPage')
@@ -178,11 +177,9 @@ const router = createBrowserRouter(
         { path: 'catalogue', element: <CatalogPage /> },
         { path: 'catalogue/marques', element: <AdminBrandsPage /> },
         { path: 'catalogue/produits/:id', element: <ProductEditorPage /> },
-        { path: 'personnalisation', element: <PersonalizationPage /> },
         { path: 'commandes', element: <OrdersPage /> },
         { path: 'commandes/nouvelle', element: <NewOrderPage /> },
         { path: 'commandes/:id', element: <OrderDetailPage /> },
-        { path: 'tarification', element: <PricingPage /> },
         { path: 'notifications', element: <NotificationsAdminPage /> },
         { path: 'avis', element: <ReviewsAdminPage /> },
         { path: 'donnees-test', element: <TestDataPage /> },
@@ -199,8 +196,8 @@ const router = createBrowserRouter(
         { path: 'depenses', element: <ExpensesPage /> },
         { path: 'fournisseurs', element: <SuppliersPage /> },
         { path: 'textes-juridiques', element: <LegalAdminPage /> },
-        // Ancienne adresse (lot 10.8) : les captures sont l'onglet par défaut de Paiements.
-        { path: 'captures', element: <Navigate to="/paiements" replace /> },
+        // Lot C2 : captures à vérifier, entrée à part ; Paiements devient « Encaissements et caisse ».
+        { path: 'captures', element: <CapturesEntry /> },
         { path: 'retours', element: <ReturnsPage /> },
         { path: 'accueil-boutique', element: <BannersPage /> },
         ...NAV_ITEMS.filter((i) => i.milestone && i.path !== '/').map((i) => ({

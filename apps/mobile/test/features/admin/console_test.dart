@@ -54,31 +54,34 @@ void main() {
       expect((consoleLandingFor({'users.manage'}) as LandOnTab).tab, ConsoleTab.more);
     });
 
-    test('menu « Plus » groupé et filtré ; groupes vides retirés ; personnalisation en pause masquée', () {
+    test('menu « Plus » groupé comme le Web (lot C2) ; groupes vides retirés ; outils d’atelier retirés', () {
       final menu = consoleMenuFor(_caissier);
-      expect(menu.map((g) => g.$1), ['Ventes'], reason: 'Tarification masquée avec la personnalisation');
-      expect(menu.first.$2.map((m) => m.label), [
-        'Captures de paiement',
-        'Paiements',
-        'Caisse et remises',
-        'Clients',
-        'Tableau de bord',
+      expect(menu.map((g) => g.$1), ['Pilotage', 'Commandes']);
+      expect(menu.first.$2.map((m) => m.route), ['/admin/tableau-de-bord']);
+      expect(menu.last.$2.map((m) => m.label), ['Captures à vérifier', 'Encaissements et caisse', 'Clients']);
+      final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage', 'shops.read'});
+      expect(all.map((g) => g.$1), [
+        'Pilotage',
+        'Commandes',
+        'Place de marché',
+        'Catalogue',
+        'Vitrine',
+        'Administration',
       ]);
-      final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage'});
-      expect(all.map((g) => g.$1), ['Ventes', 'Catalogue', 'Boutique en ligne', 'Administration']);
-      // Une seule entrée par écran : les réglages de la place de marché et le paiement mobile sont dans Paramètres.
+      final routes = all.expand((g) => g.$2).map((m) => m.route).toList();
+      // Une seule entrée par écran : réglages de la place de marché, paiement mobile et caisse sont ailleurs.
       expect(
-        all.expand((g) => g.$2).map((m) => m.route),
-        isNot(anyOf(contains('/admin/place-de-marche'), contains('/admin/paiement-mobile'))),
+        routes,
+        isNot(anyOf(contains('/admin/place-de-marche'), contains('/admin/paiement-mobile'), contains('/admin/caisse'))),
       );
+      expect(routes, isNot(anyOf(contains('/admin/personnalisation'), contains('/admin/tarification'))));
+      expect(routes.last, '/admin/donnees-test', reason: 'Données de test en bas d’Administration');
       expect(consoleMenuFor({'shops.read'}).single.$2.map((m) => m.label), ['Boutiques', 'Signalements']);
-      expect(all.expand((g) => g.$2).map((m) => m.label), isNot(contains('Personnalisation')));
-      expect(consoleMenuFor({'zones.manage'}, personalization: true).single.$2.single.label, 'Personnalisation');
       // Tuile « Stock » : ouvre la section Stocks du catalogue pour qui lit le stock.
       expect(consoleMenuFor({'stock.read'}).single.$2.map((m) => m.route), [consoleStockRoute, '/admin/fournisseurs']);
-      // P2-B : Dépenses avec la permission « Dépenses ».
       expect(consoleMenuFor({'expenses.manage'}).single.$2.single.route, '/admin/depenses');
       expect(consoleTileLabels[consoleStockRoute], 'Stock');
+      expect(consoleTileLabels['/admin/retraits'], 'Retraits et sommes dues');
     });
   });
 
@@ -131,7 +134,7 @@ void main() {
     testWidgets('« Plus » : modules du rôle, puis ouverture d\'un module', (tester) async {
       await pump(tester, {'users.manage'});
       expect(find.text('ADMINISTRATION'), findsOneWidget);
-      expect(find.text('VENTES'), findsNothing);
+      expect(find.text('COMMANDES'), findsNothing);
       expect(find.text('equipe@burkibuy.bf'), findsOneWidget);
       expect(find.text('Awa Ouédraogo'), findsOneWidget);
       expect(find.byKey(const ValueKey('role-Administrateur')), findsOneWidget);
@@ -145,8 +148,8 @@ void main() {
       expect(find.text('Écran paiements'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.text('VENTES'), findsOneWidget);
-      expect(find.text('Paiements'), findsOneWidget);
+      expect(find.text('COMMANDES'), findsOneWidget);
+      expect(find.text('Encaissements et caisse'), findsOneWidget);
       // Pastille du nombre de captures à vérifier sur la tuile.
       expect(
         find.descendant(of: find.byKey(const ValueKey('menu-/admin/captures')), matching: find.text('3')),
