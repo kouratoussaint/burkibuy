@@ -1,3 +1,6 @@
+import '../../features/admin/presentation/console_definitions_page.dart';
+import '../widgets/not_found_page.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,6 +179,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: session,
+    // Lot C1 : une adresse inconnue (ancien lien de notification) ouvre un écran en français, jamais l'erreur du routeur.
+    errorBuilder: (_, state) => NotFoundPage(location: state.uri.path),
     redirect: (context, state) {
       final loc = state.matchedLocation;
       final signedIn = repo.currentSession != null;
@@ -228,6 +233,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Module admin : accès filtré dans l'interface, droits vérifiés en base (RLS / RPC).
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminConsolePage()),
+      GoRoute(path: ConsoleDefinitionsPage.route, builder: (_, _) => const ConsoleDefinitionsPage()),
       GoRoute(path: AdminShopsPage.route, builder: (_, _) => const AdminShopsPage()),
       GoRoute(
         path: AdminShopPage.route,

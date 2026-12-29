@@ -145,7 +145,7 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
       (icon: i.icon, selected: i.selected, label: i.label, badge: badge);
 
   MmNavItem _navItem(ConsoleTab t) => switch (t) {
-    ConsoleTab.home => (icon: Icons.insights_outlined, selected: Icons.insights, label: t.label, badge: 0),
+    ConsoleTab.home => (icon: Icons.home_outlined, selected: Icons.home_rounded, label: t.label, badge: 0),
     ConsoleTab.orders => (icon: Icons.inventory_2_outlined, selected: Icons.inventory_2, label: t.label, badge: 0),
     ConsoleTab.deliveries => (
       icon: Icons.local_shipping_outlined,
@@ -153,7 +153,7 @@ class _AdminConsolePageState extends ConsumerState<AdminConsolePage> {
       label: t.label,
       badge: 0,
     ),
-    ConsoleTab.products => (icon: Icons.checkroom_outlined, selected: Icons.checkroom, label: t.label, badge: 0),
+    ConsoleTab.products => (icon: Icons.shopping_bag_outlined, selected: Icons.shopping_bag, label: t.label, badge: 0),
     ConsoleTab.more => (icon: Icons.menu_rounded, selected: Icons.menu_open_rounded, label: t.label, badge: 0),
   };
 }

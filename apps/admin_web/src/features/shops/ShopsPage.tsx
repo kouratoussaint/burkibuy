@@ -1,3 +1,4 @@
+import { LoadError } from '../../ui/LoadError'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -92,11 +93,7 @@ export function ShopsPage() {
           </Chip>
         ))}
       </div>
-      {q.isError && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {q.error.message}
-        </p>
-      )}
+      {q.error && <LoadError error={q.error} retry={() => void q.refetch()} what="les boutiques" />}
       {q.isPending && <p>Chargement…</p>}
       {q.data && items.length === 0 && (
         <Card>

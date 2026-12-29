@@ -17,6 +17,10 @@ void main() {
           path: '/admin/captures',
           builder: (_, _) => const Scaffold(body: Text('Écran captures')),
         ),
+        GoRoute(
+          path: '/admin/definitions',
+          builder: (_, _) => const Scaffold(body: Text('Écran définitions')),
+        ),
       ],
     );
     tester.view.physicalSize = const Size(1080, 2400);
@@ -26,7 +30,16 @@ void main() {
       ProviderScope(
         overrides: [
           consoleOverviewProvider.overrideWith(
-            (ref) async => ConsoleOverview.fromJson({'cashed_today': 12500, 'orders_today': 3, 'proofs': 2}),
+            (ref) async => ConsoleOverview.fromJson({
+              'cashed_today': 12500,
+              'cashed_sellers_today': 27500,
+              'orders_today': 3,
+              'proofs': 2,
+              'to_confirm': 0,
+              'for_sellers': 33100,
+              'to_collect': 193500,
+              'to_collect_orders': 7,
+            }),
           ),
           profileProvider.overrideWith((ref) => Future.error('x')),
         ],
@@ -34,10 +47,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Encaissé aujourd\'hui'), findsOneWidget);
+    // Lot C1 : mêmes chiffres et mêmes noms que la console Web.
+    expect(find.text('Encaissé par BurkiBuy'), findsOneWidget);
+    expect(find.text('Encaissé par les vendeurs'), findsOneWidget);
+    expect(find.text('Pour les vendeurs'), findsOneWidget);
+    expect(find.text('Reste à encaisser'), findsOneWidget);
     expect(find.textContaining('12'), findsWidgets);
     expect(find.byKey(const ValueKey('task-proofs')), findsOneWidget);
-    expect(find.byKey(const ValueKey('task-to_confirm')), findsNothing, reason: 'compteur absent pour ce rôle');
+    expect(find.byKey(const ValueKey('task-to_confirm')), findsNothing, reason: 'rien à confirmer : pas de tuile');
+    expect(find.text('Rien d\'autre en attente.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-definitions')));
+    await tester.pumpAndSettle();
+    expect(find.text('Écran définitions'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('task-proofs')));
     await tester.pumpAndSettle();
     expect(find.text('Écran captures'), findsOneWidget);

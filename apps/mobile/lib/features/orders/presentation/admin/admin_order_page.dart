@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../payments_widgets.dart';
 import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_tone.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_text_field.dart';
 import '../../../../design_system/components/mm_tile.dart';
@@ -115,6 +116,17 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
     );
   }
 
+  /// Lot C1 : une commande qui attend le paiement du client n'a que l'annulation comme étape.
+  List<OrderTransition> _actions(AdminOrderDetail d) => d.order.awaitingPayment
+      ? [
+          for (final t in d.transitions)
+            if (t.toStatus == 'cancelled') t,
+        ]
+      : d.transitions;
+
+  Future<void> _remind(String id) =>
+      _run(() => ref.read(adminOrdersRepositoryProvider).remindPayment(id), 'Rappel envoyé au client.');
+
   Future<void> _decide(String requestId, {required bool accept}) async {
     String? note;
     if (!accept) {
@@ -172,14 +184,15 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
             ),
         ],
       ),
-      bottomNavigationBar: d == null || d.transitions.isEmpty
+      bottomNavigationBar: d == null || _actions(d).isEmpty
           ? null
           : MmActionBar(
               children: [
-                for (final (i, t) in d.transitions.indexed) ...[
+                for (final (i, t) in _actions(d).indexed) ...[
                   if (i > 0) const SizedBox(height: MmSpace.s2),
                   MmButton(
                     label: transitionActionLabel(t.toStatus),
+                    icon: t.toStatus == 'cancelled' ? MmIcons.cancel : null,
                     variant: t.toStatus == 'cancelled'
                         ? MmButtonVariant.text
                         : (i == 0 ? MmButtonVariant.primary : MmButtonVariant.secondary),
@@ -205,6 +218,7 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
             padding: const EdgeInsets.only(bottom: MmSpace.s6),
             children: [
               OrderHeroV3(order: o, createdLabel: _date(o.createdAt)),
+              if (o.awaitingPayment) _AwaitingPayment(detail: d, busy: _busy, onRemind: () => _remind(o.id)),
               if (o.isSamplePricing)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -214,11 +228,14 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                 ConsoleCard(
                   title: 'Vendeur',
                   icon: Icons.storefront_outlined,
-                  trailing: TextButton(
-                    key: const ValueKey('order-sellers'),
-                    onPressed: () => context.pushReplacement(AdminOrderGroupPage.routeFor(o.id)),
-                    child: Text(o.parts > 1 ? 'Toute la commande' : 'Relancer'),
-                  ),
+                  // Lot C1 : rien à relancer tant que le client n'a pas payé (la boutique ne voit pas la commande).
+                  trailing: o.awaitingPayment && o.parts == 1
+                      ? null
+                      : TextButton(
+                          key: const ValueKey('order-sellers'),
+                          onPressed: () => context.pushReplacement(AdminOrderGroupPage.routeFor(o.id)),
+                          child: Text(o.parts > 1 ? 'Toute la commande' : 'Relancer'),
+                        ),
                   children: [
                     ShopHeader(
                       name: o.shop.name,
@@ -624,6 +641,96 @@ class CustomerNoteReminder extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Commande payée à la commande et pas encore payée (lot C1, maquette C1-5) : la boutique ne la voit pas encore ;
+/// l'équipe peut rappeler au client de payer, une fois par heure au plus.
+class _AwaitingPayment extends StatelessWidget {
+  const _AwaitingPayment({required this.detail, required this.busy, required this.onRemind});
+
+  final AdminOrderDetail detail;
+  final bool busy;
+  final VoidCallback onRemind;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = detail.paymentRemindedAt;
+    final hasProof = detail.proofs.any((p) => p.status == 'pending');
+    return Padding(
+      key: const ValueKey('awaiting-payment'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: MmTone.wait.background, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(MmIcons.toCollect, size: 20, color: MmTone.wait.foreground),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      style: TextStyle(color: MmTone.wait.foreground, fontSize: 13.5),
+                      children: const [
+                        TextSpan(
+                          text: 'En attente du paiement du client. ',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(text: 'La boutique ne voit pas encore cette commande et n\'a rien à confirmer.'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  key: const ValueKey('remind-payment'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MmColors.primary,
+                    foregroundColor: MmColors.onPrimary,
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: busy || !detail.canRemindPayment ? null : onRemind,
+                  icon: const Icon(MmIcons.remind, size: 20),
+                  label: const Text('Rappeler au client de payer', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  detail.canRemindPayment
+                      ? 'Le client reçoit une notification avec le montant et le bouton « Payer ».'
+                      : at != null
+                      ? 'Rappel envoyé à ${mmTime(at)} ; un autre est possible une heure après.'
+                      : 'Rappel indisponible.',
+                  style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                ),
+                if (!hasProof) ...[
+                  const Divider(height: 24),
+                  const Row(
+                    children: [
+                      MmToneIcon(MmIcons.proofs, tone: MmTone.mute),
+                      SizedBox(width: 12),
+                      Expanded(child: Text('Aucune capture reçue')),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

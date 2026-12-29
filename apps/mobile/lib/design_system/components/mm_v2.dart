@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'mm_tone.dart';
+
 import '../tokens.g.dart';
 
 /// Composants du système de design v2 (lot 10.1, maquettes validées D27/D30).
@@ -359,6 +361,9 @@ class MmEmptyState extends StatelessWidget {
     this.message,
     this.actionLabel,
     this.onAction,
+    this.iconBackground = MmColors.iconTint,
+    this.iconColor = MmColors.ink,
+    this.actionIcon,
   });
 
   final IconData icon;
@@ -366,6 +371,11 @@ class MmEmptyState extends StatelessWidget {
   final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Couleurs de l'icône selon son sens (lot C1) : rouge pour une erreur, bleu pour une information.
+  final Color iconBackground;
+  final Color iconColor;
+  final IconData? actionIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -378,8 +388,8 @@ class MmEmptyState extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(color: MmColors.iconTint, shape: BoxShape.circle),
-            child: Icon(icon, size: 30, color: MmColors.ink),
+            decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(20)),
+            child: Icon(icon, size: 30, color: iconColor),
           ),
           const SizedBox(height: MmSpace.s3),
           Text(
@@ -404,7 +414,13 @@ class MmEmptyState extends StatelessWidget {
                 minimumSize: const Size(0, 44),
               ),
               onPressed: onAction,
-              child: Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (actionIcon != null) ...[Icon(actionIcon, size: 20), const SizedBox(width: 8)],
+                  Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ],
+              ),
             ),
           ],
         ],
@@ -653,7 +669,7 @@ class MmCenterNav extends StatelessWidget {
 
 /// État d'erreur v2 : message clair et « Réessayer » (connexion, serveur).
 class MmErrorState extends StatelessWidget {
-  const MmErrorState({super.key, required this.message, this.onRetry, this.offline = false});
+  const MmErrorState({super.key, required this.message, this.onRetry, this.offline = false, this.what});
 
   final String message;
   final VoidCallback? onRetry;
@@ -661,12 +677,18 @@ class MmErrorState extends StatelessWidget {
   /// Icône « hors connexion » plutôt que l'alerte générique.
   final bool offline;
 
+  /// Ce qui ne s'affiche pas (« les commandes ») : titre « Impossible d'afficher les commandes » (lot C1).
+  final String? what;
+
   @override
   Widget build(BuildContext context) => MmEmptyState(
-    icon: offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-    title: offline ? 'Pas de connexion' : 'Un problème est survenu',
+    icon: offline ? Icons.wifi_off_rounded : Icons.warning_amber_rounded,
+    iconBackground: offline ? MmTone.mute.background : MmTone.bad.background,
+    iconColor: offline ? MmTone.mute.foreground : MmTone.bad.foreground,
+    title: offline ? 'Pas de connexion' : (what == null ? 'Un problème est survenu' : 'Impossible d\'afficher $what'),
     message: message,
     actionLabel: onRetry == null ? null : 'Réessayer',
+    actionIcon: MmIcons.retry,
     onAction: onRetry,
   );
 }
@@ -713,6 +735,11 @@ class MmListSkeleton extends StatelessWidget {
 }
 
 /// Message d'erreur lisible : celui de l'application s'il en porte un, sinon [fallback].
+final _technical = RegExp(
+  r'^\s*[\[{]|is not a subtype|Null check|NoSuchMethod|RangeError|FormatException|does not exist|violates|syntax error|'
+  r'Exception:|Error:|\bexpected\b',
+);
+
 String mmErrorMessage(Object error, String fallback) {
   try {
     // Réseau coupé : jamais le message technique ni l'adresse du serveur.
@@ -721,7 +748,8 @@ String mmErrorMessage(Object error, String fallback) {
       return 'Connexion impossible. Vérifiez votre réseau et réessayez.';
     }
     final m = (error as dynamic).message;
-    if (m is String && m.isNotEmpty) return m;
+    // Lot C1 : jamais de texte du programme (message technique en anglais) à l'écran.
+    if (m is String && m.isNotEmpty && !_technical.hasMatch(m)) return m;
   } catch (_) {}
   return fallback;
 }

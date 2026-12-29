@@ -1,7 +1,7 @@
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../../ui/Icon'
 import { Card, CardTitle, Chip, PayMethod, StatTile } from '../../ui/ui'
 import { money } from '../../ui/format'
 import { UnpaidCard } from './UnpaidCard'
+import { LoadError } from '../../ui/LoadError'
 import { DEFINITIONS, dm, getDashboard, getOrdersReport, iso, reportToCsv, type Dashboard } from './dashboardApi'
 
 const PERIODS = {
@@ -31,17 +32,25 @@ function range(p: Exclude<Period, 'custom'>, now = new Date()): [string, string]
   return [iso(new Date(today.getFullYear(), today.getMonth(), 1)), iso(today)]
 }
 
-type TodoTone = 'orange' | 'amber' | 'blue' | 'red' | 'violet' | 'grey'
-/** « À faire » (maquette W3-Tableau-de-bord) : mêmes compteurs que l'accueil Android, chacun mène à sa liste. */
-const TODO: readonly { key: string; label: string; icon: IconName; tone: TodoTone; to: string }[] = [
-  { key: 'to_confirm', label: 'Commandes à confirmer', icon: 'box', tone: 'orange', to: '/commandes?onglet=received' },
-  { key: 'late_sellers', label: 'Vendeurs en retard', icon: 'bell', tone: 'red', to: '/commandes?onglet=late' },
-  { key: 'proofs', label: 'Captures à vérifier', icon: 'wallet', tone: 'amber', to: '/paiements' },
-  { key: 'to_prepare', label: 'À préparer', icon: 'shirt', tone: 'blue', to: '/commandes?onglet=prepare' },
+/**
+ * Sens des couleurs (lot C1, planche Repères) : vert = argent et terminé, ambre = en attente, bleu = en cours,
+ * rouge = problème seulement. Une icône par notion, la même sur l'application.
+ */
+type Tone = 'green' | 'amber' | 'blue' | 'red' | 'grey'
+/** « À traiter » (maquette C1-1) : seulement ce qui attend ; chaque tuile mène à sa liste. */
+const TODO: readonly { key: string; label: string; icon: IconName; tone: Tone; to: string }[] = [
+  { key: 'to_confirm', label: 'À confirmer, boutique BurkiBuy', icon: 'box', tone: 'blue', to: '/commandes?onglet=received' },
+  { key: 'sellers_to_confirm', label: 'À confirmer par les boutiques', icon: 'box', tone: 'blue', to: '/commandes?onglet=received' },
+  { key: 'late_sellers', label: 'Boutiques en retard', icon: 'clock', tone: 'red', to: '/commandes?onglet=late' },
+  { key: 'awaiting_payment', label: 'Attendent le paiement du client', icon: 'hour', tone: 'amber', to: '/commandes?onglet=awaiting' },
+  { key: 'proofs', label: 'Captures à vérifier', icon: 'receipt', tone: 'amber', to: '/paiements' },
+  { key: 'payouts_to_send', label: 'Retraits à envoyer', icon: 'send', tone: 'amber', to: '/retraits' },
+  { key: 'to_prepare', label: 'À préparer', icon: 'box', tone: 'blue', to: '/commandes?onglet=prepare' },
   { key: 'unassigned', label: 'Livraisons sans livreur', icon: 'truck', tone: 'red', to: '/livraisons' },
-  { key: 'low_stock', label: 'Articles en stock bas', icon: 'grid', tone: 'violet', to: '/stock' },
-  { key: 'returns_open', label: 'Retours à traiter', icon: 'ret', tone: 'grey', to: '/retours' },
+  { key: 'low_stock', label: 'Stock bas, boutique BurkiBuy', icon: 'stock', tone: 'amber', to: '/stock' },
+  { key: 'returns_open', label: 'Retours à traiter', icon: 'ret', tone: 'amber', to: '/retours' },
 ]
+const LOWER = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
 
 /** Tableau de bord v3 : à faire, chiffres de la période (commandé et encaissé toujours distingués), graphiques. */
 export function DashboardPage() {
@@ -68,18 +77,20 @@ export function DashboardPage() {
       </p>
     )
   }
-  // Identité « Nom Prénom » (D68) : on salue avec le nom complet.
-  const who = header.data?.name
-  const todos = TODO.map((t) => ({
+  // Lot C1 : « Bonjour Moussa », prénom seul ; le nom complet seulement s'il n'y a pas de prénom.
+  const who = header.data?.first_name ?? header.data?.name
+  const known = TODO.map((t) => ({
     ...t,
     n: t.key === 'returns_open' ? (header.data?.returns_open ?? null) : count(overview.data, t.key),
   })).filter((t) => t.n !== null)
+  const todos = known.filter((t) => (t.n ?? 0) > 0)
+  const calm = known.filter((t) => t.n === 0)
 
   return (
     <section className="v3-page">
       <h1 className="v3-sr">Tableau de bord</h1>
       <div className="v3-toolbar">
-        <b className="v3-dash__hello">{who ? `Bonjour ${who}, voici le travail du jour` : 'Le travail du jour'}</b>
+        <b className="v3-dash__hello">{who ? `Bonjour ${who}` : 'Le travail du jour'}</b>
         <span className="v3-grow" />
         <div className="v3-row v3-row--wrap" role="group" aria-label="Période">
           {Object.entries(PERIODS).map(([k, l]) => (
@@ -115,28 +126,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      {todos.length > 0 && (
-        <div className="v3-todo" aria-label="À faire">
-          {todos.map((t) => (
-            <Link key={t.key} to={t.to} className={`v3-todo__tile v3-tint--${t.tone}`}>
-              <span className="v3-todo__top">
-                <Icon name={t.icon} size={20} />
-                <b>{t.n}</b>
-              </span>
-              <span className="v3-todo__label">
-                {t.label}
-                <Icon name="chev" size={14} />
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {data.error && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {data.error.message}
-        </p>
-      )}
+      {data.error && <LoadError error={data.error} retry={() => void data.refetch()} what="le tableau de bord" />}
       {data.isPending && <p>Chargement…</p>}
       {data.data && (
         <Body
@@ -144,6 +134,34 @@ export function DashboardPage() {
           byMethod={journal.data?.by_method ?? null}
           cashedTotal={journal.data?.total_fcfa ?? null}
           onStock={() => void navigate('/stock')}
+          todo={
+            known.length > 0 && (
+              <Card>
+                <CardTitle icon="list">À traiter</CardTitle>
+                {todos.length > 0 && (
+                  <div className="v3-todo2" aria-label="À traiter">
+                    {todos.map((t) => (
+                      <Link key={t.key} to={t.to} className={t.tone === 'red' ? 'v3-todo2__late' : undefined}>
+                        <span className={`v3-todo2__icon v3-tint--${t.tone}`}>
+                          <Icon name={t.icon} size={20} />
+                        </span>
+                        <span className="v3-grow">
+                          <b>{t.n}</b>
+                          <small>{t.label}</small>
+                        </span>
+                        <Icon name="chev" size={16} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                <p className="v3-hint">
+                  {todos.length === 0
+                    ? 'Rien en attente.'
+                    : calm.length > 0 && `Rien d’autre en attente : ${calm.map((t) => LOWER(t.label)).join(', ')}.`}
+                </p>
+              </Card>
+            )
+          }
         />
       )}
     </section>
@@ -155,15 +173,17 @@ function Body({
   byMethod,
   cashedTotal,
   onStock,
+  todo,
 }: {
   d: Dashboard
   byMethod: Record<string, number> | null
   cashedTotal: number | null
   onStock: () => void
+  todo: ReactNode
 }) {
   const f = d.finance
   const when = d.from === d.to ? `le ${dm(d.from)}` : `du ${dm(d.from)} au ${dm(d.to)}`
-  const pct = f && f.ordered_fcfa > 0 ? Math.round((f.cashed_fcfa / f.ordered_fcfa) * 100) : null
+  const lowStock = d.stock_alerts?.count ?? null
   return (
     <>
       <p className="v3-hint v3-dash__when">Sur la période : {when}</p>
@@ -171,27 +191,34 @@ function Body({
         {f ? (
           <>
             <StatTile
-              icon="box"
-              tone="orange"
-              label="Montant commandé"
+              icon="bag"
+              tone="green"
+              label="Ventes"
               value={money(f.ordered_fcfa)}
-              sub="commandes non annulées"
+              sub={`Commandes non annulées, toutes boutiques, ${when}.`}
             />
             <StatTile
               icon="wallet"
               tone="green"
-              label="Montant encaissé"
+              featured
+              label="Encaissé par BurkiBuy"
               value={money(f.cashed_fcfa)}
-              sub={pct !== null ? `${pct} % du commandé` : undefined}
+              sub={`Mobile money vérifié et espèces reçues par l’équipe, ${when}.`}
             />
             <StatTile
-              icon="bag"
-              tone="blue"
-              label="Commandes"
-              value={d.orders.placed}
-              sub={`dont ${d.orders.cancelled} annulée${d.orders.cancelled > 1 ? 's' : ''}`}
+              icon="cash"
+              tone="green"
+              label="Encaissé par les vendeurs"
+              value={money(f.cashed_sellers_fcfa)}
+              sub={`Espèces reçues à la livraison par les vendeurs, ${when}.`}
             />
-            <StatTile icon="tag" tone="amber" label="Panier moyen" value={money(f.average_basket_fcfa)} />
+            <StatTile
+              icon="send"
+              tone="green"
+              label="Pour les vendeurs"
+              value={money(f.for_sellers_fcfa)}
+              sub="Aujourd’hui : argent disponible des vendeurs et retraits demandés."
+            />
           </>
         ) : (
           <>
@@ -209,11 +236,48 @@ function Body({
               value={d.orders.handed_over}
               sub="livrées, retirées ou terminées"
             />
-            <StatTile icon="users" tone="orange" label="Nouveaux clients" value={d.customers.new} />
+            <StatTile icon="users" tone="blue" label="Nouveaux clients" value={d.customers.new} />
             <StatTile icon="user" tone="amber" label="Clients acheteurs" value={d.customers.buyers} />
           </>
         )}
       </div>
+
+      {f && (
+        <div className="v3-kpis">
+          <StatTile
+            icon="hour"
+            tone="amber"
+            label="Reste à encaisser"
+            value={money(f.handed_over_unpaid_fcfa)}
+            sub={`${f.to_collect_orders} commande${f.to_collect_orders > 1 ? 's' : ''} déjà livrée${f.to_collect_orders > 1 ? 's' : ''} ou retirée${f.to_collect_orders > 1 ? 's' : ''}, pas encore payée${f.to_collect_orders > 1 ? 's' : ''}.`}
+          />
+          <StatTile
+            icon="truck"
+            tone="blue"
+            label="À payer à la livraison"
+            value={money(f.cod_upcoming_fcfa)}
+            sub="Commandes en cours, pas encore remises : payées au livreur ou au vendeur."
+          />
+          <StatTile
+            icon="bag"
+            tone="blue"
+            label="Commandes"
+            value={d.orders.placed}
+            sub={`dont ${d.orders.cancelled} annulée${d.orders.cancelled > 1 ? 's' : ''} · panier moyen ${money(f.average_basket_fcfa)}`}
+          />
+          {lowStock !== null && (
+            <StatTile
+              icon="stock"
+              tone="amber"
+              label="Stock bas, boutique BurkiBuy"
+              value={`${lowStock} article${lowStock > 1 ? 's' : ''}`}
+              sub="Même compte que la liste « Stock en alerte »."
+              onClick={lowStock > 0 ? onStock : undefined}
+            />
+          )}
+        </div>
+      )}
+      {todo}
 
       <div className="v3-dash__grid">
         {d.days.length > 1 ? (
@@ -243,10 +307,7 @@ function Body({
             {byMethod && Object.values(byMethod).every((v) => !v) && (
               <p className="v3-hint">Aucun encaissement sur la période.</p>
             )}
-            <p className="v3-dash__due">
-              <b>{money(f.outstanding_fcfa)}</b> restent à encaisser aujourd’hui, dont{' '}
-              {money(f.handed_over_unpaid_fcfa)} de commandes déjà remises.
-            </p>
+            <p className="v3-hint">Encaissé par BurkiBuy et par les vendeurs, sur la période.</p>
           </Card>
         )}
       </div>
@@ -285,7 +346,7 @@ function Body({
                 ) : undefined
               }
             >
-              Stock en alerte ({d.stock_alerts.count})
+              Stock en alerte, boutique BurkiBuy ({d.stock_alerts.count})
             </CardTitle>
             {d.stock_alerts.items.length === 0 ? (
               <p className="v3-hint">Aucun article sous son seuil.</p>
@@ -312,7 +373,9 @@ function Body({
         )}
       </div>
       <details className="v3-card v3-defs">
-        <summary>Définitions des indicateurs</summary>
+        <summary>
+          <Icon name="info" size={18} /> Comment ces chiffres sont calculés
+        </summary>
         <ul>
           {DEFINITIONS.map(([name, def]) => (
             <li key={name}>

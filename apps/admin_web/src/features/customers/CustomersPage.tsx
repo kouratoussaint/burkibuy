@@ -1,3 +1,4 @@
+import { LoadError } from '../../ui/LoadError'
 import { CustomerEmails } from './CustomerEmails'
 import { CustomerNotes } from './CustomerNotes'
 import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
@@ -127,11 +128,7 @@ export function CustomersPage() {
           </select>
         </label>
       </form>
-      {list.error && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {list.error.message}
-        </p>
-      )}
+      {list.error && <LoadError error={list.error} retry={() => void list.refetch()} what="les clients" />}
       {list.data && (
         <p className="mm-muted">
           {total} client{total > 1 ? 's' : ''}

@@ -28,6 +28,11 @@ const schema = z.object({
       average_basket_fcfa: z.number(),
       outstanding_fcfa: z.number(),
       handed_over_unpaid_fcfa: z.number(),
+      // Lot C1 : une définition par chiffre, la même sur les deux consoles.
+      cashed_sellers_fcfa: z.number().default(0),
+      for_sellers_fcfa: z.number().default(0),
+      to_collect_orders: z.number().default(0),
+      cod_upcoming_fcfa: z.number().default(0),
     })
     .nullable(),
   days: z.array(
@@ -73,18 +78,19 @@ export const dm = (isoDay: string) => `${isoDay.slice(8, 10)}/${isoDay.slice(5, 
 
 /** Mêmes définitions que la migration 20261215380000 et l'écran Android. */
 export const DEFINITIONS: readonly (readonly [string, string])[] = [
-  ['Commandes passées', 'commandes créées sur la période, annulées comprises.'],
-  ['Remises', 'parmi elles, celles livrées, retirées ou terminées.'],
-  ['Montant commandé', 'total des commandes de la période non annulées.'],
-  ['Montant encaissé', 'encaissements non annulés reçus sur la période, quelle que soit la date de la commande.'],
-  ['Panier moyen', 'montant commandé divisé par le nombre de commandes non annulées.'],
-  ['Reste à encaisser', 'aujourd’hui, pour toutes les commandes non annulées : total moins encaissé.'],
-  ['Remis non soldé', 'aujourd’hui, commandes livrées ou retirées pas encore entièrement payées.'],
-  ['À traiter', 'aujourd’hui, commandes à chaque étape du parcours boutique.'],
+  ['Ventes', 'commandes non annulées de toutes les boutiques, à la date de la commande.'],
+  ['Encaissé par BurkiBuy', 'mobile money vérifié par l’équipe et espèces reçues par un livreur de BurkiBuy, à la date de réception.'],
+  ['Encaissé par les vendeurs', 'espèces reçues par les vendeurs à la livraison ou au retrait, à la date de réception.'],
+  ['Pour les vendeurs', 'aujourd’hui : argent disponible des vendeurs et retraits demandés, pas encore envoyés.'],
+  ['Reste à encaisser', 'aujourd’hui : commandes déjà livrées ou retirées, pas encore payées entièrement.'],
+  ['À payer à la livraison', 'aujourd’hui : commandes en cours, pas encore remises, payées au livreur ou au vendeur.'],
+  ['Stock bas', 'articles de la boutique BurkiBuy au seuil d’alerte ou en rupture ; les ruptures des vendeurs sont sur leur fiche.'],
+  ['Encaissé par moyen', 'total d’« Encaissé par BurkiBuy » et d’« Encaissé par les vendeurs », par moyen de paiement.'],
+  ['Commandes', 'commandes créées sur la période, annulées comprises.'],
+  ['Panier moyen', 'ventes divisées par le nombre de commandes non annulées.'],
   ['Meilleures ventes', 'quantités des commandes non annulées de la période, par article.'],
   ['Nouveaux clients', 'comptes clients créés sur la période (équipe exclue).'],
   ['Clients acheteurs', 'clients ayant passé au moins une commande non annulée sur la période.'],
-  ['Stock en alerte', 'articles dont le disponible (physique moins réservé) est au seuil ou en dessous.'],
 ]
 
 const reportSchema = z.array(

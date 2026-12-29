@@ -7,7 +7,8 @@ import '@fontsource/poppins/700.css'
 import './styles/tokens.css'
 import './styles/global.css'
 
-import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { softenQueryError } from './lib/loadError'
 import { playSound } from './lib/fx'
 import { type ComponentType, lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -93,6 +94,8 @@ const OldRayon = () => <Navigate to={`/produits/${useParams().slug}`} replace />
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
+  // Lot C1 : jamais de texte du programme à l'écran ; l'erreur est signalée à l'équipe technique.
+  queryCache: new QueryCache({ onError: (e, q) => softenQueryError(e, q.queryKey) }),
   // Lot R3 : dans la console, une action refusée joue le son d'erreur ; le site des clients reste silencieux.
   mutationCache: new MutationCache({
     onError: () => {

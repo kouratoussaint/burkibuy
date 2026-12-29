@@ -7,7 +7,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { listCouriers, setDelivery } from '../deliveries/deliveriesApi'
 import { fetchOverview, count, reviewProof } from '../v2/v2Api'
-import { Icon } from '../../ui/Icon'
+import { Icon, type IconName } from '../../ui/Icon'
+import { LoadError } from '../../ui/LoadError'
 import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
 import { dateTime, money, shortWhen } from '../../ui/format'
 import { showFx } from '../../lib/fx'
@@ -26,16 +27,29 @@ import {
   statusTone,
   tabCount,
   transitionOrder,
+  remindPayment,
 } from './ordersApi'
 
 /** Paiement d'une ligne : capture à vérifier, payé, partiel ou non payé. */
-function payState(o: OrderRow): { tone: 'orange' | 'ok' | 'warn' | 'mute'; label: string } {
-  if (o.proof_pending) return { tone: 'orange', label: 'Capture à vérifier' }
-  if (o.awaiting_payment) return { tone: 'warn', label: 'En attente du paiement' }
-  if (o.paid_fcfa >= o.total_fcfa && o.total_fcfa > 0) return { tone: 'ok', label: 'Payé' }
-  if (o.paid_fcfa > 0) return { tone: 'warn', label: `Partiel ${money(o.paid_fcfa, '')}`.trim() }
-  return { tone: 'mute', label: 'Non payé' }
+function payState(o: OrderRow): { tone: 'ok' | 'warn' | 'mute'; label: string; icon: IconName } {
+  // Lot C1 : ambre = en attente (capture, paiement d'abord), vert = payé, gris = rien encore.
+  if (o.proof_pending) return { tone: 'warn', label: 'Capture à vérifier', icon: 'receipt' }
+  if (o.awaiting_payment) return { tone: 'warn', label: 'À payer d’abord', icon: 'hour' }
+  if (o.paid_fcfa >= o.total_fcfa && o.total_fcfa > 0) return { tone: 'ok', label: 'Payé', icon: 'check' }
+  if (o.paid_fcfa > 0) return { tone: 'warn', label: `Partiel ${money(o.paid_fcfa, '')}`.trim(), icon: 'cash' }
+  return { tone: 'mute', label: 'Non payé', icon: 'cash' }
 }
+
+/** Icône de l'étape (même lexique que l'application). */
+function stepIcon(status: OrderRow['status']): IconName {
+  if (status === 'cancelled' || status === 'returned') return 'x'
+  if (['delivered', 'collected', 'closed'].includes(status)) return 'check'
+  if (['out_for_delivery', 'ready_for_pickup', 'ready', 'delivery_failed'].includes(status)) return 'truck'
+  return 'box'
+}
+
+/** « 16:40 », heure locale. */
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 const whatsappLink = (phone: string | null | undefined) => {
   const digits = (phone ?? '').replace(/\D/g, '')
@@ -167,7 +181,7 @@ export function OrdersPage() {
       else n.add(id)
       return n
     })
-  const error = orders.error ?? bulkConfirm.error ?? bulkAssign.error
+  const error = bulkConfirm.error ?? bulkAssign.error
 
   return (
     <section className="v3-orders">
@@ -175,7 +189,7 @@ export function OrdersPage() {
       <div className="v3-orders__list v3-card v3-card--flush">
         <div className="v3-tabs" role="tablist" aria-label="Étapes">
           {ORDER_TABS.map((t) => {
-            const n = tabCount(counts, t.id, proofs, orders.data?.late ?? null)
+            const n = tabCount(counts, t.id, proofs, orders.data?.late ?? null, orders.data?.awaiting ?? 0)
             return (
               <button
                 key={t.id}
@@ -188,6 +202,7 @@ export function OrdersPage() {
                   setChecked(new Set())
                 }}
               >
+                <Icon name={t.icon} size={15} />
                 {t.label}
                 {n != null && <span className="v3-tab__count">{n}</span>}
               </button>
@@ -404,13 +419,25 @@ export function OrdersPage() {
                   <b className="v3-num">{money(o.total_fcfa)}</b>
                   <span className="v3-orow__pay">
                     <PayMethod method={o.pay_method} size={24} />
-                    <Pill tone={pay.tone}>{pay.label}</Pill>
+                    <Pill tone={pay.tone} icon={pay.icon}>
+                      {pay.label}
+                    </Pill>
                   </span>
-                  <span>
-                    {o.late ? (
-                      <Pill tone="bad">En retard</Pill>
+                  <span className="v3-orow__step">
+                    {o.awaiting_payment ? (
+                      <Pill tone="mute" icon="clock">
+                        Attend le paiement
+                      </Pill>
                     ) : (
-                      <Pill tone={statusTone(o.status)}>{STATUS_LABELS[o.status]}</Pill>
+                      <Pill tone={statusTone(o.status)} icon={stepIcon(o.status)}>
+                        {STATUS_LABELS[o.status]}
+                      </Pill>
+                    )}
+                    {/* Le retard s'ajoute à l'étape au lieu de la cacher (audit, lot C1). */}
+                    {o.late && (
+                      <Pill tone="bad" icon="clock">
+                        En retard
+                      </Pill>
                     )}
                   </span>
                 </button>
@@ -418,6 +445,11 @@ export function OrdersPage() {
             )
           })}
           {orders.isLoading && <li className="v3-empty">Chargement…</li>}
+          {orders.error && (
+            <li>
+              <LoadError error={orders.error} retry={() => void orders.refetch()} what="les commandes" />
+            </li>
+          )}
           {orders.data && rows.length === 0 && <li className="v3-empty">Aucune commande dans cet onglet.</li>}
         </ul>
         <div className="v3-orders__foot">
@@ -459,13 +491,25 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
       onDone(`Commande : ${STATUS_LABELS[v.to]}.`)
     },
   })
+  const queryClient = useQueryClient()
+  const remind = useMutation({
+    mutationFn: () => remindPayment(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['order', id] })
+      await onDone('Rappel envoyé au client.')
+    },
+  })
+  const [cancelling, setCancelling] = useState(false)
+  const [reason, setReason] = useState('')
+  const cancel = useMutation({
+    mutationFn: (from: OrderRow['status']) => transitionOrder(id, from, 'cancelled', reason.trim()),
+    onSuccess: () => onDone('Commande annulée ; le client est prévenu.'),
+  })
 
   if (order.isError)
     return (
       <aside className="v3-preview">
-        <p className="mm-banner mm-banner--error" role="alert">
-          {order.error.message}
-        </p>
+        <LoadError error={order.error} retry={() => void order.refetch()} what="cette commande" />
       </aside>
     )
   const o = order.data
@@ -476,9 +520,11 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
     (t) => !['cancelled', 'correction_requested'].includes(t.to_status) && !t.blocked_reason && !t.requires_comment,
   )
   // Vente d'un vendeur : ses actions (relancer, confirmer à sa place, annuler) sont dans la carte de chaque part.
-  const sellers = o.parts > 1 || (o.shop != null && !o.shop.is_platform)
+  // Lot C1 : une commande qui attend le paiement du client n'a pas encore d'action de vendeur.
+  const waiting = o.awaiting_payment
+  const sellers = !waiting && (o.parts > 1 || (o.shop != null && !o.shop.is_platform))
   const wa = whatsappLink(o.customer?.whatsapp ?? o.contact_phone)
-  const err = review.error ?? transition.error
+  const err = review.error ?? transition.error ?? remind.error ?? cancel.error
 
   return (
     <aside className="v3-preview" aria-label={`Aperçu de ${o.number}`}>
@@ -516,6 +562,44 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
             </a>
           )}
         </div>
+        {waiting && (
+          <div className="v3-preview__wait" role="status">
+            <Icon name="hour" size={20} />
+            <span>
+              <b>En attente du paiement du client.</b>{' '}
+              {o.shop?.name ?? 'La boutique'} ne prend pas le paiement à la livraison : la boutique ne voit pas encore cette
+              commande et n’a rien à confirmer.
+            </span>
+          </div>
+        )}
+        {waiting && (
+          <div className="v3-col">
+            <button
+              type="button"
+              className="v3-btn v3-btn--primary v3-btn--block"
+              disabled={!o.can_remind_payment || remind.isPending}
+              onClick={() => remind.mutate()}
+            >
+              <Icon name="bell" size={16} />
+              Rappeler au client de payer
+            </button>
+            <small className="v3-hint">
+              {o.can_remind_payment
+                ? 'Le client reçoit une notification avec le montant et le bouton « Payer ».'
+                : o.payment_reminded_at
+                  ? `Rappel envoyé à ${hm(o.payment_reminded_at)} ; un autre est possible une heure après.`
+                  : 'Rappel indisponible.'}
+            </small>
+          </div>
+        )}
+        {waiting && !pendingProof && (
+          <div className="v3-line">
+            <span className="v3-preview__ico">
+              <Icon name="receipt" size={18} />
+            </span>
+            <span className="v3-grow">Aucune capture reçue</span>
+          </div>
+        )}
         {pendingProof && (
           <div className="v3-alert">
             <PayMethod method={pendingProof.method} size={34} />
@@ -573,7 +657,38 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
           </p>
         )}
       </div>
-      {next && !(sellers && o.status === 'received') && (
+      {waiting && (
+        <div className="v3-preview__foot">
+          {cancelling ? (
+            <div className="v3-col">
+              <label className="v3-field">
+                Motif (envoyé au client)
+                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ex. paiement non reçu" />
+              </label>
+              <div className="v3-row v3-row--2">
+                <button
+                  type="button"
+                  className="v3-btn v3-btn--danger"
+                  disabled={!reason.trim() || cancel.isPending}
+                  onClick={() => cancel.mutate(o.status)}
+                >
+                  <Icon name="x" size={16} />
+                  Annuler la commande
+                </button>
+                <button type="button" className="v3-btn" onClick={() => setCancelling(false)}>
+                  Garder
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="v3-btn v3-btn--danger v3-btn--block" onClick={() => setCancelling(true)}>
+              <Icon name="x" size={16} />
+              Annuler la commande
+            </button>
+          )}
+        </div>
+      )}
+      {next && !waiting && !(sellers && o.status === 'received') && (
         <div className="v3-preview__foot">
           <button
             type="button"

@@ -214,7 +214,8 @@ class AdminOrderGroup {
 }
 
 /// [late] : commandes que leur vendeur n'a pas confirmées à temps.
-typedef AdminOrderList = ({List<AdminOrderRow> items, Map<String, int> counts, int late});
+/// [awaiting] : commandes payées à la commande et pas encore payées (lot C1), comptées parmi les « reçues ».
+typedef AdminOrderList = ({List<AdminOrderRow> items, Map<String, int> counts, int late, int awaiting});
 
 typedef OrderTransition = ({String toStatus, bool requiresComment, String? blockedReason});
 
@@ -279,7 +280,13 @@ class AdminOrderDetail {
     this.loyaltyConfig,
     this.loyaltyUnits = const {},
     this.customerNotes,
+    this.canRemindPayment = false,
+    this.paymentRemindedAt,
   });
+
+  /// Lot C1 : rappel au client d'une commande payée à la commande et pas encore payée (une fois par heure au plus).
+  final bool canRemindPayment;
+  final DateTime? paymentRemindedAt;
 
   factory AdminOrderDetail.fromJson(Map<String, dynamic> j) {
     final c = j['customer'] as Map? ?? const {};
@@ -302,6 +309,8 @@ class AdminOrderDetail {
       },
       proofs: [for (final p in (j['proofs'] as List? ?? const []).cast<Map<String, dynamic>>()) OrderProof.fromJson(p)],
       canReviewProofs: j['can_review_proofs'] as bool? ?? false,
+      canRemindPayment: j['can_remind_payment'] as bool? ?? false,
+      paymentRemindedAt: DateTime.tryParse(j['payment_reminded_at'] as String? ?? '')?.toLocal(),
       quickMessages: [for (final m in (j['quick_messages'] as List? ?? const [])) m.toString()],
       order: OrderDetail.fromJson(j),
       customerId: c['id'] as String?,
@@ -475,6 +484,7 @@ class AdminOrdersRepository {
       items: [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) AdminOrderRow.fromJson(i)],
       counts: {for (final e in (r['counts'] as Map).entries) e.key as String: (e.value as num).toInt()},
       late: (r['late'] as num?)?.toInt() ?? 0,
+      awaiting: (r['awaiting'] as num?)?.toInt() ?? 0,
     );
   });
 
@@ -483,6 +493,10 @@ class AdminOrdersRepository {
       await _client.rpc<Map<String, dynamic>>('admin_order_group', params: {'p_order_id': id}),
     ),
   );
+
+  /// Lot C1 : rappelle au client de payer une commande qui attend son paiement.
+  Future<void> remindPayment(String id) =>
+      _guard(() async => _client.rpc<dynamic>('admin_remind_order_payment', params: {'p_order_id': id}));
 
   Future<void> remindSeller(String id) =>
       _guard(() async => _client.rpc<dynamic>('admin_remind_seller', params: {'p_order_id': id}));

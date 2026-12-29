@@ -1,5 +1,6 @@
 import { type Reward, rewardParam } from '../settings/loyalty'
 import { z } from 'zod'
+import type { IconName } from '../../ui/Icon'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { paymentSchema } from '../payments/paymentsApi'
@@ -80,6 +81,7 @@ const listSchema = z.object({
   items: z.array(rowSchema),
   counts: z.record(z.string(), z.number()),
   late: z.number().default(0),
+  awaiting: z.number().default(0),
 })
 
 export async function listOrders(status: OrderStatus | null, search: string, limit = 100, shopId: string | null = null, late = false) {
@@ -137,6 +139,12 @@ export async function getOrderGroup(id: string): Promise<OrderGroup> {
   return groupSchema.parse(data)
 }
 
+/** Lot C1 : rappel au client d'une commande payée à la commande et pas encore payée (une fois par heure au plus). */
+export async function remindPayment(id: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_remind_order_payment', { p_order_id: id })
+  if (error) throw new Error(toFrench(error))
+}
+
 export async function remindSeller(id: string): Promise<void> {
   const { error } = await supabase.rpc('admin_remind_seller', { p_order_id: id })
   if (error) throw new Error(toFrench(error))
@@ -173,6 +181,10 @@ const detailSchema = z.object({
   pickup_place: z.string().nullable(),
   shop: shopRef.optional(),
   parts: z.number().default(1),
+  // Lot C1 : payée à la commande, pas encore payée ; la boutique ne la voit pas encore.
+  awaiting_payment: z.boolean().default(false),
+  can_remind_payment: z.boolean().default(false),
+  payment_reminded_at: z.string().nullable().default(null),
   items: z.array(
     z.object({
       id: z.uuid(),
@@ -329,13 +341,15 @@ export function statusTone(status: OrderStatus): 'ok' | 'warn' | 'bad' | 'info' 
 
 /** Onglets de la liste des commandes (maquette W3-Commandes) : regroupent plusieurs étapes. */
 export const ORDER_TABS = [
-  { id: 'all', label: 'Toutes', statuses: null },
-  { id: 'received', label: 'Reçues', statuses: ['received'] },
-  { id: 'late', label: 'En retard', statuses: null },
-  { id: 'proofs', label: 'Captures', statuses: null },
+  { id: 'all', label: 'Toutes', icon: 'list', statuses: null },
+  { id: 'awaiting', label: 'Attendent le paiement', icon: 'hour', statuses: null },
+  { id: 'received', label: 'Reçues', icon: 'box', statuses: ['received'] },
+  { id: 'late', label: 'En retard', icon: 'clock', statuses: null },
+  { id: 'proofs', label: 'Captures', icon: 'receipt', statuses: null },
   {
     id: 'prepare',
     label: 'À préparer',
+    icon: 'box',
     statuses: [
       'approved',
       'production_preparation',
@@ -349,18 +363,25 @@ export const ORDER_TABS = [
   {
     id: 'delivery',
     label: 'Prêtes et en livraison',
+    icon: 'truck',
     statuses: ['ready', 'ready_for_pickup', 'out_for_delivery', 'delivery_failed'],
   },
-  { id: 'done', label: 'Terminées', statuses: ['delivered', 'collected', 'closed'] },
-  { id: 'cancelled', label: 'Annulées', statuses: ['cancelled', 'returned'] },
-] as const satisfies readonly { id: string; label: string; statuses: readonly OrderStatus[] | null }[]
+  { id: 'done', label: 'Terminées', icon: 'check', statuses: ['delivered', 'collected', 'closed'] },
+  { id: 'cancelled', label: 'Annulées', icon: 'x', statuses: ['cancelled', 'returned'] },
+] as const satisfies readonly { id: string; label: string; icon: IconName; statuses: readonly OrderStatus[] | null }[]
 export type OrderTab = (typeof ORDER_TABS)[number]['id']
 
 /** Une commande appartient-elle à l'onglet ? (« Captures » : une capture attend d'être vérifiée.) */
-export function inTab(row: Pick<OrderRow, 'status' | 'proof_pending' | 'late'>, tab: OrderTab): boolean {
+export function inTab(
+  row: Pick<OrderRow, 'status' | 'proof_pending' | 'late'> & { awaiting_payment?: boolean },
+  tab: OrderTab,
+): boolean {
   if (tab === 'all') return true
   if (tab === 'late') return row.late
   if (tab === 'proofs') return row.proof_pending
+  if (tab === 'awaiting') return !!row.awaiting_payment
+  // « Reçues » : ce que les boutiques ont à confirmer ; une commande qui attend le paiement n'y est pas encore.
+  if (tab === 'received' && row.awaiting_payment) return false
   const t = ORDER_TABS.find((x) => x.id === tab)
   return !!t?.statuses && (t.statuses as readonly OrderStatus[]).includes(row.status)
 }
@@ -371,9 +392,12 @@ export function tabCount(
   tab: OrderTab,
   proofs: number | null,
   late: number | null = null,
+  awaiting = 0,
 ): number | null {
   if (tab === 'late') return late
   if (tab === 'proofs') return proofs
+  if (tab === 'awaiting') return awaiting
+  if (tab === 'received') return Math.max((counts.received ?? 0) - awaiting, 0)
   const t = ORDER_TABS.find((x) => x.id === tab)
   if (!t) return null
   if (!t.statuses) return Object.values(counts).reduce((a, b) => a + b, 0)
