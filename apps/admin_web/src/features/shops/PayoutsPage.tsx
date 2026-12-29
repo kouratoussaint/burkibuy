@@ -1,3 +1,4 @@
+import { LoadError } from '../../ui/LoadError'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
@@ -79,11 +80,7 @@ export function PayoutsPage() {
           {message}
         </p>
       )}
-      {q.isError && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {q.error.message}
-        </p>
-      )}
+      {q.error && <LoadError error={q.error} retry={() => void q.refetch()} what="les retraits" />}
       {q.isPending && <p>Chargement…</p>}
       {d && (
         <div className="sh-grid">

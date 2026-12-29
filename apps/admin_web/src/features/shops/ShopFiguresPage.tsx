@@ -1,3 +1,4 @@
+import { LoadError } from '../../ui/LoadError'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -87,11 +88,7 @@ export function ShopFiguresPage() {
           Choisissez une date de début et une date de fin.
         </p>
       )}
-      {q.isError && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {q.error.message}
-        </p>
-      )}
+      {q.error && <LoadError error={q.error} retry={() => void q.refetch()} what="les chiffres par boutique" />}
       {q.isPending && valid && <p>Chargement…</p>}
       {d && (
         <>

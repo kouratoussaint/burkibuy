@@ -39,6 +39,10 @@ const full: Dashboard = {
     average_basket_fcfa: 9000,
     outstanding_fcfa: 14000,
     handed_over_unpaid_fcfa: 0,
+    cashed_sellers_fcfa: 1000,
+    for_sellers_fcfa: 0,
+    to_collect_orders: 0,
+    cod_upcoming_fcfa: 14000,
   },
   days: days.map((d) => ({ ...d, ordered_fcfa: d.orders * 5000, cashed_fcfa: 0 })),
   top_products: [{ product_id: 'p1', name: 'T-shirt', quantity: 3, amount_fcfa: 15000 }],
@@ -65,8 +69,8 @@ describe('Tableau de bord v3', () => {
     permissions.clear()
     vi.clearAllMocks()
     api.getDashboard.mockResolvedValue(full)
-    v2.fetchOverview.mockResolvedValue({ to_confirm: 3, proofs: 2, low_stock: 1 })
-    v2.fetchConsoleHeader.mockResolvedValue({ name: 'Koura Moussa', roles: ['Administrateur'], returns_open: null })
+    v2.fetchOverview.mockResolvedValue({ to_confirm: 3, proofs: 2, low_stock: 1, unassigned: 0 })
+    v2.fetchConsoleHeader.mockResolvedValue({ name: 'Koura Moussa', first_name: 'Moussa', roles: ['Administrateur'], returns_open: null })
     unpaid.getUnpaidOrders.mockResolvedValue({
       count: 2,
       total_fcfa: 9000,
@@ -137,20 +141,29 @@ describe('Tableau de bord v3', () => {
     permissions.add('stats.read')
     permissions.add('payments.record')
     renderPage()
-    expect(await screen.findByText('Bonjour Koura Moussa, voici le travail du jour')).toBeTruthy()
+    expect(await screen.findByText('Bonjour Moussa')).toBeTruthy()
     await screen.findByText('Sur la période : du 09/12 au 15/12')
-    expect(screen.getByRole('link', { name: /Commandes à confirmer/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /À confirmer, boutique BurkiBuy/ }).getAttribute('href')).toBe(
       '/commandes?onglet=received',
     )
     expect(screen.getByRole('link', { name: /Captures à vérifier/ }).getAttribute('href')).toBe('/paiements')
     expect(screen.queryByText('Retours à traiter')).toBeNull()
-    expect(screen.getByText('Montant commandé', { selector: '.v3-stat__label' })).toBeTruthy()
-    expect(screen.getByText('22 % du commandé')).toBeTruthy()
+    // Lot C1 : seulement ce qui attend ; le reste est cité en une ligne.
+    expect(screen.queryByRole('link', { name: /Livraisons sans livreur/ })).toBeNull()
+    expect(screen.getByText(/Rien d’autre en attente : livraisons sans livreur/)).toBeTruthy()
+    // Une définition par chiffre, les mêmes noms que l'application.
+    expect(screen.getByText('Ventes', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.getByText('Encaissé par BurkiBuy', { selector: '.v3-stat__label' }).closest('.v3-stat--featured')).toBeTruthy()
+    expect(screen.getByText('Encaissé par les vendeurs', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.getByText('Pour les vendeurs', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.getByText('À payer à la livraison', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.getByText('Stock bas, boutique BurkiBuy', { selector: '.v3-stat__label' })).toBeTruthy()
+    expect(screen.queryByText(/restent à encaisser/)).toBeNull()
     expect(await screen.findByText('Orange Money')).toBeTruthy()
     expect(screen.getByText('Espèces')).toBeTruthy()
     expect(screen.getByText('Maximum : 2 commandes le 15/12')).toBeTruthy()
     expect(screen.getByText('rupture')).toBeTruthy()
-    expect(screen.getByText(/quelle que soit la date de la commande/)).toBeTruthy()
+    expect(screen.getByText(/espèces reçues par les vendeurs à la livraison ou au retrait/)).toBeTruthy()
   })
 
   it('sans stats.finance ni stock.read : ni montants ni stock', async () => {
@@ -166,8 +179,8 @@ describe('Tableau de bord v3', () => {
     })
     renderPage()
     await screen.findByText(/^Sur la période/)
-    expect(screen.queryByText('Montant commandé', { selector: '.v3-stat__label' })).toBeNull()
-    expect(screen.queryByText('Encaissé par moyen')).toBeNull()
+    expect(screen.queryByText('Encaissé par BurkiBuy', { selector: '.v3-stat__label' })).toBeNull()
+    expect(screen.queryByText('Encaissé par moyen', { selector: 'h2, h3' })).toBeNull()
     expect(screen.queryByText(/ F$/)).toBeNull()
     expect(screen.queryByText(/Stock en alerte/, { selector: 'h2' })).toBeNull()
     expect(screen.getByText('Clients acheteurs', { selector: '.v3-stat__label' })).toBeTruthy()

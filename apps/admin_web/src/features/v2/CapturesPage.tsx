@@ -1,3 +1,4 @@
+import { LoadError } from '../../ui/LoadError'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -84,12 +85,7 @@ function ProofHistory({ status }: { status: ProofStatus | null }) {
   })
   const [open, setOpen] = useState<ProofRow | null>(null)
   if (q.isPending) return <p>Chargement…</p>
-  if (q.isError)
-    return (
-      <p className="mm-banner mm-banner--error" role="alert">
-        {q.error.message}
-      </p>
-    )
+  if (q.isError) return <LoadError error={q.error} retry={() => void q.refetch()} what="les captures" />
   const items = q.data.items
   if (items.length === 0)
     return (
@@ -223,9 +219,10 @@ function ProofStation() {
           {message}
         </p>
       )}
-      {(proofs.isError || review.isError) && (
+      {proofs.error && <LoadError error={proofs.error} retry={() => void proofs.refetch()} what="les captures à vérifier" />}
+      {review.isError && (
         <p className="mm-banner mm-banner--error" role="alert">
-          {(proofs.error ?? review.error)?.message}
+          {review.error.message}
         </p>
       )}
       {proofs.isPending && <p>Chargement…</p>}

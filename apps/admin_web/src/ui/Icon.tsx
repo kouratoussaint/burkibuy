@@ -47,6 +47,15 @@ const PATHS = {
   zoom: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M11 8v6M8 11h6',
   menu: 'M4 6h16M4 12h16M4 18h16',
   flask: 'M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3',
+  // Lot C1 (repères communs aux deux consoles) : une icône par notion.
+  send: 'M4 12h12M12 7l5 5-5 5M20 5v14',
+  warn: 'M12 4l9 16H3zM12 10v4.5M12 17.3v.2',
+  hour: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
+  stock: 'M4 8l8-4 8 4v8l-8 4-8-4zM12 9v4M12 15.5v.01',
+  refresh: 'M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4',
+  home: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+  info: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8v.01',
   palette:
     'M12 3a9 9 0 0 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-1.5-1.5-1.5-1.5-3 0-1 .8-1.5 1.8-1.5H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7z',
 } as const

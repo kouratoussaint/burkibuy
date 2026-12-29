@@ -21,6 +21,8 @@ export const count = (o: Overview | undefined, key: string) =>
 // --- En-tête de la console : nom, rôles, retours ouverts (console v3) ---------------------------------------------
 const headerSchema = z.object({
   name: z.string().nullable(),
+  /** Prénom seul, pour « Bonjour Moussa » (lot C1). */
+  first_name: z.string().nullable().optional(),
   roles: z.array(z.string()),
   returns_open: z.number().nullable().optional(),
   payouts_pending: z.number().nullable().optional(),

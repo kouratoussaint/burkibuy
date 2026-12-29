@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Pill } from '../../ui/ui'
 import { useSession } from '../../app/session-context'
 import { Card, CardTitle, Chip } from '../../ui/ui'
 import { money } from '../../ui/format'
@@ -63,9 +64,10 @@ export function UnpaidCard() {
                   </td>
                   <td>{r.customer}</td>
                   <td>
-                    <span className={`v3-pill ${r.handed_over ? 'v3-pill--bad' : 'v3-pill--mute'}`}>
+                    {/* Remise mais pas payée : en attente d'argent (ambre), pas un problème (rouge réservé). */}
+                    <Pill tone={r.handed_over ? 'warn' : 'mute'} icon={r.handed_over ? 'hour' : 'box'}>
                       {STATUS_LABELS[r.status as OrderStatus] ?? r.status}
-                    </span>
+                    </Pill>
                   </td>
                   <td>{money(r.total_fcfa)}</td>
                   <td>{money(r.paid_fcfa)}</td>

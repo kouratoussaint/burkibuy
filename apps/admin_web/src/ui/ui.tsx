@@ -29,9 +29,14 @@ export function CardTitle({ icon, children, right }: { icon?: IconName; children
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'mute' | 'orange'
 
-/** Pastille d'état : un point et un libellé, jamais la couleur seule. */
-export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={`v3-pill v3-pill--${tone}`}>{children}</span>
+/** Pastille d'état : un point (ou l'icône de la notion, lot C1) et un libellé, jamais la couleur seule. */
+export function Pill({ tone, children, icon }: { tone: Tone; children: ReactNode; icon?: IconName }) {
+  return (
+    <span className={`v3-pill v3-pill--${tone}${icon ? ' v3-pill--icon' : ''}`}>
+      {icon && <Icon name={icon} size={13} stroke={2.2} />}
+      {children}
+    </span>
+  )
 }
 
 const AVATAR_TINTS = ['#E2EFE3', '#E8F0FE', '#E7F8F1', '#FCE7F3', '#EDE9FE', '#FEF3C7']
@@ -110,6 +115,7 @@ export function StatTile({
   label,
   sub,
   onClick,
+  featured = false,
 }: {
   icon: IconName
   tone?: 'orange' | 'amber' | 'blue' | 'red' | 'violet' | 'grey' | 'green'
@@ -117,6 +123,8 @@ export function StatTile({
   label: ReactNode
   sub?: ReactNode
   onClick?: () => void
+  /** Chiffre mis en avant (lot C1) : fond vert, montant en jaune. */
+  featured?: boolean
 }) {
   const body = (
     <>
@@ -135,6 +143,6 @@ export function StatTile({
       {body}
     </button>
   ) : (
-    <div className="v3-stat">{body}</div>
+    <div className={featured ? 'v3-stat v3-stat--featured' : 'v3-stat'}>{body}</div>
   )
 }

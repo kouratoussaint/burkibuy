@@ -417,6 +417,9 @@ body {
   font-weight: 600;
   white-space: nowrap;
 }
+.v3-pill--icon::before {
+  display: none;
+}
 .v3-pill::before {
   content: '';
   width: 6px;
@@ -543,7 +546,8 @@ body {
   padding: 0;
   font: inherit;
   font-weight: 600;
-  color: var(--mm-color-discount);
+  /* Lot C1 : liens en vert ; le rouge est réservé aux problèmes. */
+  color: var(--mm-color-primary);
   cursor: pointer;
 }
 .v3-link:hover {
@@ -1014,7 +1018,7 @@ body {
 .v3-orders__head,
 .v3-orow__main {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1.1fr) minmax(0, 0.9fr) 76px 160px 108px;
+  grid-template-columns: 104px minmax(0, 1.1fr) minmax(0, 0.9fr) 84px 172px 140px;
   gap: 10px;
   align-items: center;
 }
@@ -1330,7 +1334,7 @@ body {
   }
   .v3-orders__head,
   .v3-orow__main {
-    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1fr) 74px 80px 122px;
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 0.9fr) 78px 112px 128px;
   }
   .v3-orow__cust > :first-child,
   .v3-orow__pay > :first-child:not(:last-child) {
@@ -6690,4 +6694,149 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
 .v3-proofpart .v3-grow {
   display: flex;
   flex-direction: column;
+}
+
+/* Lot C1 : liste qui ne se charge pas (maquette C1-6). */
+.v3-loaderr {
+  background: #fff;
+  border: 1px solid var(--v3-line);
+  border-radius: 14px;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.v3-loaderr__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #fee2e2;
+  color: #b91c1c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v3-loaderr h2 {
+  margin: 0;
+  font-family: var(--mm-font-display, Poppins, sans-serif);
+  font-size: 18px;
+}
+.v3-loaderr p {
+  margin: 0;
+  max-width: 460px;
+  color: var(--mm-color-ink-muted);
+}
+
+/* Lot C1 : chiffre mis en avant (vert, montant en jaune) et « À traiter » avec icônes. */
+.v3-stat--featured {
+  background: var(--mm-color-primary);
+  border-color: var(--mm-color-primary);
+  color: #fff;
+}
+.v3-stat--featured .v3-stat__label,
+.v3-stat--featured .v3-stat__sub {
+  color: #fff;
+}
+.v3-stat--featured .v3-stat__value {
+  color: var(--mm-color-highlight);
+}
+.v3-stat--featured .v3-stat__icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--mm-color-highlight);
+}
+.v3-todo2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.v3-todo2 a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--v3-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--mm-color-ink);
+  text-decoration: none;
+}
+.v3-todo2 a:hover {
+  border-color: var(--mm-color-primary);
+}
+.v3-todo2__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v3-todo2 b {
+  font-family: var(--mm-font-display, Poppins, sans-serif);
+  font-size: 18px;
+  display: block;
+}
+.v3-todo2 small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--mm-color-ink-muted);
+}
+.v3-todo2__late b {
+  color: #b91c1c;
+}
+
+/* Lot C1 : commande en attente du paiement du client (maquette C1-4). */
+.v3-preview__wait {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--v3-soft-amber);
+  color: var(--v3-amber);
+  font-size: 13.5px;
+}
+.v3-preview__ico {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--v3-bg);
+  color: var(--mm-color-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v3-orow__step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.v3-orow__num,
+.v3-orow__num b {
+  white-space: nowrap;
+}
+.v3-tab {
+  gap: 6px;
+}
+
+/* Lot C1 : les pastilles de la liste passent sur deux lignes au lieu de déborder sur la colonne voisine. */
+.v3-orow__main .v3-pill {
+  white-space: normal;
+  height: auto;
+  min-height: 24px;
+  padding: 3px 9px;
+  line-height: 1.2;
+}
+.v3-orow__pay,
+.v3-orow__step {
+  min-width: 0;
+}
+.v3-preview__wait svg {
+  flex: none;
+  margin-top: 1px;
 }

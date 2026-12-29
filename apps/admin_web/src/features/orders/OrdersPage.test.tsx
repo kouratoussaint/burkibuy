@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   fetchOrderShops: vi.fn(),
   getOrderGroup: vi.fn(),
   remindSeller: vi.fn(),
+  remindPayment: vi.fn(),
 }))
 vi.mock('./ordersApi', async (orig) => ({ ...(await orig<typeof import('./ordersApi')>()), ...api }))
 const v2 = vi.hoisted(() => ({ fetchOverview: vi.fn(), reviewProof: vi.fn() }))
@@ -95,6 +96,52 @@ describe('Commandes v3 : liste et aperçu', () => {
     api.transitionOrder.mockResolvedValue(undefined)
     v2.fetchOverview.mockResolvedValue({ proofs: 1 })
     v2.reviewProof.mockResolvedValue({ receipt_number: 'R-0007' })
+  })
+
+  it('lot C1 : commande qui attend le paiement du client, onglet à part, rappel au client, pas d’action de vendeur', async () => {
+    permissions.add('orders.read')
+    permissions.add('orders.manage')
+    api.listOrders.mockResolvedValue({
+      items: [
+        row({ awaiting_payment: true, proof_pending: false, shop_name: 'Awa Mode', handed_by: 'seller' }),
+        row({ id: ID2, number: 'BB-000002', customer_name: 'Issa Kaboré', proof_pending: false }),
+      ],
+      counts: { received: 2 },
+      late: 0,
+      awaiting: 1,
+    })
+    api.getOrder.mockResolvedValue({
+      ...detail,
+      status: 'received',
+      awaiting_payment: true,
+      can_remind_payment: true,
+      proofs: [],
+      shop: { id: 's1', name: 'Awa Mode', is_platform: false },
+      transitions: [{ to_status: 'approved', requires_comment: false, blocked_reason: null }],
+    })
+    api.remindPayment.mockResolvedValue(undefined)
+    renderPage('/commandes?onglet=awaiting')
+    const list = await screen.findByRole('list', { name: 'Commandes' })
+    expect(await within(list).findByText('Awa Zongo')).toBeTruthy()
+    expect(within(list).queryByText('Issa Kaboré')).toBeNull()
+    expect(within(list).getByText('À payer d’abord')).toBeTruthy()
+    expect(within(list).getByText('Attend le paiement')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Attendent le paiement\s*1/ })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Reçues\s*1/ })).toBeTruthy()
+    expect(await screen.findByText(/En attente du paiement du client/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Confirmer/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Rappeler au client de payer/ }))
+    await waitFor(() => expect(api.remindPayment).toHaveBeenCalledWith(ID))
+    expect(screen.getByText('Aucune capture reçue')).toBeTruthy()
+  })
+
+  it('lot C1 : une liste qui ne se charge pas affiche « Réessayer », jamais le texte du programme', async () => {
+    permissions.add('orders.read')
+    api.listOrders.mockRejectedValue(new Error('[{"expected":"boolean","code":"invalid_type"}]'))
+    renderPage()
+    expect(await screen.findByText('Impossible d’afficher les commandes')).toBeTruthy()
+    expect(screen.queryByText(/expected/)).toBeNull()
+    expect(screen.getByRole('button', { name: /Réessayer/ })).toBeTruthy()
   })
 
   it('réservé à orders.read', () => {

@@ -30,18 +30,41 @@ import '../../../../design_system/components/mm_button.dart';
 final adminOrdersRepositoryProvider = Provider<AdminOrdersRepository>(
   (ref) => AdminOrdersRepository(ref.watch(supabaseClientProvider)),
 );
-final adminOrdersProvider = FutureProvider.autoDispose.family<AdminOrderList, ({String? status, String search})>(
-  (ref, f) => ref
+final adminOrdersProvider = FutureProvider.autoDispose.family<AdminOrderList, ({String? status, String search})>((
+  ref,
+  f,
+) async {
+  final l = await ref
       .watch(adminOrdersRepositoryProvider)
-      .list(status: f.status == lateFilter ? null : f.status, search: f.search, late: f.status == lateFilter),
-);
+      .list(
+        status: f.status == lateFilter ? null : (f.status == awaitingFilter ? 'received' : f.status),
+        search: f.search,
+        late: f.status == lateFilter,
+      );
+  // Lot C1 : « Attendent le paiement » à part ; « Reçue » garde ce que les boutiques ont à confirmer.
+  if (f.status != awaitingFilter && f.status != 'received') return l;
+  final waiting = f.status == awaitingFilter;
+  return (
+    items: [
+      for (final o in l.items)
+        if (o.awaitingPayment == waiting) o,
+    ],
+    counts: l.counts,
+    late: l.late,
+    awaiting: l.awaiting,
+  );
+});
 
 /// « En retard » : vendeur sans réponse au-delà du délai réglé.
 const lateFilter = 'late';
 
+/// « Attendent le paiement » : payées à la commande, pas encore payées ; la boutique ne les voit pas encore.
+const awaitingFilter = 'awaiting';
+
 /// Filtres proposés (statuts courants de l'atelier).
 const _filters = <String?>[
   null,
+  awaitingFilter,
   'received',
   lateFilter,
   'technical_check',
@@ -232,7 +255,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
               children: [
                 OrderCounter(
                   label: 'À confirmer',
-                  value: counts['received'] ?? 0,
+                  value: (counts['received'] ?? 0) - (orders.value?.awaiting ?? 0),
                   icon: Icons.mark_email_unread_outlined,
                   color: MmColors.primary,
                 ),
@@ -264,6 +287,8 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                         label: Text(switch (s) {
                           null => 'Toutes ($total)',
                           lateFilter => 'En retard (${orders.value?.late ?? 0})',
+                          awaitingFilter => 'Attendent le paiement (${orders.value?.awaiting ?? 0})',
+                          'received' => 'Reçue (${(counts['received'] ?? 0) - (orders.value?.awaiting ?? 0)})',
                           _ => '${staffStatusLabel(s)} (${counts[s] ?? 0})',
                         }),
                         selected: _status == s,
@@ -275,9 +300,13 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
             ),
             const SizedBox(height: MmSpace.s3),
             switch (orders) {
-              AsyncError(:final error) => MmBanner(
-                kind: MmBannerKind.error,
-                message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+              AsyncError(:final error) => MmErrorState(
+                what: 'les commandes',
+                message: error is CatalogFailure
+                    ? error.message
+                    : 'Vérifiez votre connexion. Si le problème continue, il est déjà signalé à l\'équipe technique.',
+                offline: mmIsOffline(error),
+                onRetry: () => ref.invalidate(adminOrdersProvider(filter)),
               ),
               AsyncData(:final value) when value.items.isEmpty => MmTile(
                 children: [Text('Aucune commande.', style: text.bodyMedium)],
