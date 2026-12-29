@@ -4,7 +4,7 @@ import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show Cat
 import 'package:burkibuy/features/payments/mobile_money.dart';
 import 'package:burkibuy/features/payments/mobile_money_widgets.dart' show proofPickerProvider;
 import 'package:burkibuy/features/shops/admin/admin_payouts_pages.dart';
-import 'package:burkibuy/features/shops/admin/admin_seller_money_page.dart';
+import 'package:burkibuy/features/shops/admin/admin_market_settings_page.dart';
 import 'package:burkibuy/features/shops/admin/market_admin.dart';
 import 'package:burkibuy/features/shops/admin/payouts_admin.dart';
 import 'package:burkibuy/features/shops/presentation/my_shop_page.dart';
@@ -110,7 +110,7 @@ void main() {
           path: AdminPayoutPage.route,
           builder: (_, s) => AdminPayoutPage(payoutId: s.pathParameters['id']!),
         ),
-        GoRoute(path: AdminSellerMoneyPage.route, builder: (_, _) => const AdminSellerMoneyPage()),
+        GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),
       ],
     );
     addTearDown(router.dispose);
@@ -351,31 +351,31 @@ void main() {
     expect(find.byKey(const ValueKey('payout-paid')), findsNothing);
   });
 
-  testWidgets('réglages : bornes puis enregistrement', (tester) async {
-    await pump(tester, AdminSellerMoneyPage.route);
+  testWidgets('réglages (page Place de marché) : bornes puis enregistrement', (tester) async {
+    await pump(tester, AdminMarketSettingsPage.route);
+    await tester.ensureVisible(find.byKey(const ValueKey('payouts.debt_warn_percent')));
     await tester.enterText(find.byKey(const ValueKey('payouts.debt_warn_percent')), '120');
-    await tap(tester, 'seller-money-save');
+    await tap(tester, 'market-save');
     expect(find.text('Prévenir le vendeur à : un nombre entre 1 et 100.'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('payouts.debt_warn_percent')), '90');
     await tester.enterText(find.byKey(const ValueKey('payouts.debt_limit')), '15 000');
-    // Ordre : paiement à la livraison, argent disponible, sans délai, pièce d'identité, blocage, réouverture.
     await tester.ensureVisible(find.byKey(const ValueKey('payouts.debt_block')));
     await tester.tap(find.byKey(const ValueKey('payouts.debt_block')));
-    await tap(tester, 'seller-money-save');
-    verify(
-      () => market.saveSettings({
-        'payouts.identity_required': true,
-        'payouts.debt_block': false,
-        'payouts.debt_reopen': true,
-        'payments.cod_default': false,
-        'payouts.release_on_confirm': true,
-        'returns.no_delay': false,
-        'returns.window_days': 7,
-        'payouts.min_amount': 5000,
-        'payouts.delay_hours': 24,
-        'payouts.debt_limit': 15000,
-        'payouts.debt_warn_percent': 90,
-      }),
-    ).called(1);
+    await tap(tester, 'market-save');
+    final saved = verify(() => market.saveSettings(captureAny())).captured.single as Map<String, dynamic>;
+    const money = {
+      'payouts.identity_required': true,
+      'payouts.debt_block': false,
+      'payouts.debt_reopen': true,
+      'payments.cod_default': false,
+      'payouts.release_on_confirm': true,
+      'returns.no_delay': false,
+      'returns.window_days': 7,
+      'payouts.min_amount': 5000,
+      'payouts.delay_hours': 24,
+      'payouts.debt_limit': 15000,
+      'payouts.debt_warn_percent': 90,
+    };
+    expect({for (final k in money.keys) k: saved[k]}, money);
   });
 }

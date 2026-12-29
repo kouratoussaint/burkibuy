@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BadgesPage } from './BadgesPage'
-import { MarketSettingsTab } from './MarketSettings'
+import { MarketSettingsTab, SiteHomeSettings } from './MarketSettings'
+import { useMarketForm } from './useMarketForm'
 import { ReportsPage } from './ReportsPage'
 import { type BadgeRequest, commissionLabel, groupReports, parseRate, type Report, type Shop } from './shopsApi'
 import { ShopsPage } from './ShopsPage'
@@ -279,9 +280,6 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(screen.getByLabelText('Bloquer automatiquement'))
     fireEvent.change(screen.getByLabelText('Contester un refus'), { target: { value: '5' } })
     fireEvent.click(screen.getByLabelText('Transport payé par le client'))
-    fireEvent.click(screen.getByRole('button', { name: 'Monter Boutiques à découvrir' }))
-    fireEvent.click(screen.getByLabelText('Afficher Ventes flash'))
-    fireEvent.click(screen.getByLabelText('Afficher Meilleures ventes (application)'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
     await waitFor(() =>
       expect(api.saveMarketSettings).toHaveBeenCalledWith(
@@ -294,6 +292,102 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
           debtBlock: false,
           contestDays: '5',
           returnClientPays: false,
+        }),
+      ),
+    )
+    expect(api.setCommission).toHaveBeenCalledWith(7.5, null)
+    // Lot C2 : une page avec sommaire ; les accueils sont rangés dans « Site et application ».
+    const toc = screen.getByRole('navigation', { name: 'Sections de la place de marché' })
+    expect([...toc.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Boutiques',
+      'Paiement',
+      'Argent des vendeurs',
+      'Livraison des vendeurs',
+      'Retours',
+      'Articles des vendeurs',
+      'Signalements et pièces',
+      'Équipe',
+    ])
+    expect(screen.queryByText('Application Android')).toBeNull()
+  })
+
+  it('Site et application : ordre des accueils enregistré avec les réglages de la place de marché (lot C2)', async () => {
+    permissions.add('settings.manage')
+    api.getMarketSettings.mockResolvedValue({
+      openEnabled: true,
+      badgeEnabled: true,
+      pickupEnabled: true,
+      reportsEnabled: true,
+      staffEdits: false,
+      returnDaysMax: '90',
+      reportsDailyMax: '10',
+      documentMinutes: '10',
+      maxProducts: '0',
+      maxPhotos: '10',
+      brandProposals: true,
+      reviewReplies: true,
+      brandAuto: false,
+      brandPendingMax: '10',
+      invitationDays: '7',
+      invitationEmail: true,
+      invitationMessage: '',
+      defaultCarrier: 'seller',
+      cityCarriers: [],
+      cities: ['Banfora', 'Koudougou'],
+      feeToCarrier: true,
+      remindHours: '2',
+      alertHours: '6',
+      autoCancel: false,
+      payoutMin: '5000',
+      payoutHours: '24',
+      payoutIdentity: true,
+      debtLimit: '10000',
+      debtWarn: '80',
+      debtBlock: true,
+      debtReopen: true,
+      returnHours: '48',
+      returnRemind: '12',
+      contestDays: '3',
+      returnClientPays: true,
+      siteSections: [
+        { id: 'flash', on: true },
+        { id: 'shops', on: true },
+        { id: 'brands', on: false },
+      ],
+      appSections: [
+        { id: 'order', on: true },
+        { id: 'best', on: false },
+      ],
+      siteHero: '3',
+      siteFlashDays: '7',
+      siteBudget: '5000',
+      siteBlocks: '3',
+      sitePage: '20',
+      siteEmptyTypes: true,
+      siteApp: false,
+      blockedWords: [],
+      rate: '',
+    })
+    function Harness() {
+      const m = useMarketForm()
+      if (!m.form) return null
+      return (
+        <>
+          <SiteHomeSettings form={m.form} set={m.set} />
+          <button type="button" onClick={() => m.save.mutate()}>
+            Enregistrer
+          </button>
+        </>
+      )
+    }
+    wrap(<Harness />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Monter Boutiques à découvrir' }))
+    fireEvent.click(screen.getByLabelText('Afficher Ventes flash'))
+    fireEvent.click(screen.getByLabelText('Afficher Meilleures ventes (application)'))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(api.saveMarketSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
           appSections: [
             { id: 'order', on: true },
             { id: 'best', on: true },
@@ -306,6 +400,5 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
         }),
       ),
     )
-    expect(api.setCommission).toHaveBeenCalledWith(7.5, null)
   })
 })

@@ -30,7 +30,7 @@ void main() {
       expect(visibleAdminModules({'orders.read'}).map((m) => m.label), isNot(contains('Utilisateurs & Rôles')));
       expect(visibleAdminModules({'users.manage'}).single.label, 'Utilisateurs & Rôles');
     });
-    test('modules pas encore livrés et personnalisation (en pause) masqués', () {
+    test('modules pas encore livrés masqués ; outils d’atelier retirés (lot C2)', () {
       final all = adminModules.expand((m) => m.anyOf).toSet();
       expect(visibleAdminModules(all).map((m) => m.label), [
         'Tableau de bord',
@@ -38,23 +38,21 @@ void main() {
         'Boutiques',
         'Signalements',
         'Demandes de badge',
-        'Retraits',
-        'Argent des vendeurs',
+        'Retraits et sommes dues',
         'Place de marché',
-        'Livraison des vendeurs',
         'Catalogue',
         'Marques',
-        'Avis clients',
+        'Avis',
         'Fournisseurs',
         'Dépenses',
         'Accueil et bannières',
         'Promotions et codes',
-        'Guides des tailles',
+        'Guide des tailles',
         'Clients',
         'Livraisons',
-        'Captures de paiement',
+        'Captures à vérifier',
         'Retours',
-        'Paiements',
+        'Encaissements et caisse',
         'Caisse et remises',
         'Utilisateurs & Rôles',
         'Notifications',
@@ -65,47 +63,13 @@ void main() {
         'Questions fréquentes',
         'Données de test',
       ]);
-      expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Personnalisation'));
-      expect(visibleAdminModules(all, personalization: true).map((m) => m.label), contains('Tarification'));
+      expect(
+        adminModules.map((m) => m.label),
+        isNot(anyOf(contains('Personnalisation'), contains('Tarification'), contains('Production'))),
+      );
+      expect(adminModules.map((m) => m.label), isNot(contains('Fichiers de production')));
     });
-    test('36 modules (… + place de marché, V1 et V3)', () => expect(adminModules, hasLength(36)));
-    test('modules disponibles : commandes, catalogue, avis, personnalisation, tarification, livraisons, utilisateurs, notifications, paramètres, données de test', () {
-      expect(adminModules.where((m) => m.available).map((m) => m.label), [
-        'Tableau de bord',
-        'Commandes',
-        'Boutiques',
-        'Signalements',
-        'Demandes de badge',
-        'Retraits',
-        'Argent des vendeurs',
-        'Place de marché',
-        'Livraison des vendeurs',
-        'Catalogue',
-        'Marques',
-        'Avis clients',
-        'Fournisseurs',
-        'Dépenses',
-        'Accueil et bannières',
-        'Promotions et codes',
-        'Guides des tailles',
-        'Personnalisation',
-        'Tarification',
-        'Clients',
-        'Livraisons',
-        'Captures de paiement',
-        'Retours',
-        'Paiements',
-        'Caisse et remises',
-        'Utilisateurs & Rôles',
-        'Notifications',
-        'Paramètres',
-        'Textes juridiques',
-        'Journal des opérations',
-        'Paiement mobile',
-        'Questions fréquentes',
-        'Données de test',
-      ]);
-    });
+    test('30 modules (lot C2)', () => expect(adminModules, hasLength(30)));
   });
 
   group('Données et erreurs', () {

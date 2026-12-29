@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useSession } from '../../app/session-context'
-import { usePersonalizationEnabled } from '../../lib/features'
 import { Icon } from '../../ui/Icon'
 import { ImageViewer } from '../../ui/ImageViewer'
 import { Card, CardTitle, Pill, type Tone } from '../../ui/ui'
@@ -481,8 +480,7 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
   const media = useQuery({ queryKey: ['catalog', 'media', product.id], queryFn: () => listMedia(product.id) })
   const variants = useQuery({ queryKey: ['catalog', 'variants', product.id], queryFn: () => listVariants(product.id) })
   const inputRef = useRef<HTMLInputElement>(null)
-  const personalization = usePersonalizationEnabled()
-  const [kind, setKind] = useState<MediaKind>('photo')
+  const kind: MediaKind = 'photo'
   const [color, setColor] = useState(ALL)
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['catalog'] })
   /** Couleur d'une photo : celle de la combinaison à laquelle elle est rattachée. */
@@ -580,23 +578,9 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
   return (
     <Card>
       <CardTitle icon="upload" right={<span className="v3-hint">{list.length}</span>}>
-        {personalization ? 'Photos et vues' : 'Photos'}
+        Photos
       </CardTitle>
       <div className="sg-inline sg-inline--wrap">
-        {personalization && (
-          <select
-            className="mm-input"
-            aria-label="Type de fichier"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as MediaKind)}
-          >
-            {Object.entries(MEDIA_KIND_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
         <select
           className="mm-input"
           aria-label="Couleur des photos envoyées"
@@ -615,7 +599,7 @@ function MediaSection({ product, colors }: { product: Product; colors: string[] 
           type="file"
           hidden
           multiple
-          accept={kind === 'model_3d' ? '.glb,model/gltf-binary' : 'image/jpeg,image/png,image/webp'}
+          accept="image/jpeg,image/png,image/webp"
           onChange={(e) => {
             const files = [...(e.target.files ?? [])]
             e.target.value = ''

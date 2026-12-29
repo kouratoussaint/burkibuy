@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/contact.dart' show developedBy;
 import '../../../core/feedback/feedback.dart';
-import '../../../core/features.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
@@ -24,13 +23,11 @@ import '../../orders/data/orders_repository.dart' show OrderSummary;
 import '../../orders/presentation/checkout_page.dart' show myOrdersProvider;
 import '../../orders/presentation/my_orders_section.dart';
 import '../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider, supportWhatsappProvider;
-import '../../personalization/presentation/my_creations_page.dart';
 import '../../returns/return_pages.dart' show MyReturnsPage;
 import '../../returns/returns.dart';
 import '../../returns/returns_widgets.dart' show HelpCenterPage;
 import '../../shops/presentation/sell_card.dart';
 import '../team_invitation.dart';
-import 'credits_page.dart';
 import 'delete_account_page.dart';
 import 'profile_providers.dart';
 
@@ -294,11 +291,6 @@ class AccountTab extends ConsumerWidget {
               ],
             ),
           ),
-          if (personalizationEnabled(ref))
-            _Group(
-              title: 'Mes achats',
-              rows: [_Row(Icons.brush_outlined, 'Mes créations', onTap: () => context.push(MyCreationsPage.route))],
-            ),
           // Réglages sortis de la roue (design mixte, 27/12/2026) : tout est sur cette page.
           _Group(
             title: 'Mon compte',
@@ -345,9 +337,6 @@ class AccountTab extends ConsumerWidget {
                 'Conditions et confidentialité',
                 onTap: () => context.push(LegalIndexPage.route),
               ),
-              // Crédits des modèles 3D : seulement avec la personnalisation (D20).
-              if (personalizationEnabled(ref))
-                _Row(Icons.info_outline, 'Crédits', onTap: () => context.push(CreditsPage.route)),
             ],
           ),
           _Card(

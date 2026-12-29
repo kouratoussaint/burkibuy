@@ -185,33 +185,10 @@ class CartRepository {
     if (_client.auth.currentSession == null) await _client.auth.signInAnonymously();
   }
 
-  /// Ajoute la dernière version enregistrée d'une création.
-  Future<void> addCreation({required String productId, required String creationId, required List<QuoteLine> lines}) =>
-      _guard(() async {
-        await _ensureSession();
-        await _client.rpc<dynamic>(
-          'add_to_cart',
-          params: {'p_product_id': productId, 'p_lines': _lines(lines), 'p_creation_id': creationId},
-        );
-      });
-
   /// Ajoute un article de la boutique (D20), vendu tel quel à son prix.
   Future<void> addArticle({required String productId, required List<QuoteLine> lines}) => _guard(() async {
     await _ensureSession();
     await _client.rpc<dynamic>('add_to_cart', params: {'p_product_id': productId, 'p_lines': _lines(lines)});
-  });
-
-  /// Ajoute un modèle publié tel quel (D12 « Commander »).
-  Future<void> addTemplate({
-    required String productId,
-    required String templateVersionId,
-    required List<QuoteLine> lines,
-  }) => _guard(() async {
-    await _ensureSession();
-    await _client.rpc<dynamic>(
-      'add_to_cart',
-      params: {'p_product_id': productId, 'p_lines': _lines(lines), 'p_template_version_id': templateVersionId},
-    );
   });
 
   Future<void> update(String id, {required List<QuoteLine> lines, Map<String, String>? techniques}) => _guard(

@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:mm_design_engine/mm_design_engine.dart' as engine;
 
-import '../../../../design_system/components/mm_button.dart';
-import '../../../../design_system/tokens.g.dart';
+import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/tokens.g.dart';
 
 /// Recadrage d'une image (Lot 07 §4) : la partie gardée est encadrée, le reste voilé.
 /// Glisser un coin redimensionne, glisser l'intérieur déplace. Le recadrage est stocké

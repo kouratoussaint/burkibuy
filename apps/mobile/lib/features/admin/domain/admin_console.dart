@@ -55,36 +55,18 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
 /// Tuile « Stock » du menu Plus : ouvre la section Stocks du catalogue.
 const consoleStockRoute = '/admin/catalogue?section=stock';
 
-/// Groupes du menu « Plus » en tuiles (maquette ADM3-Plus, validée le 16/12/2026). Une seule entrée par écran
-/// (correction du 27/12/2026) : les réglages (place de marché, argent et livraison des vendeurs, paiement mobile)
-/// sont dans Paramètres, comme sur la console Web.
+/// Groupes du menu « Plus » en tuiles (lot C2, maquette C2-5-A-Plus, validée le 29/12/2026) : mêmes groupes que
+/// le menu Web. Une seule entrée par écran : les réglages (place de marché, paiement mobile) sont dans Paramètres.
+/// La barre du bas ne change pas.
 const consoleMenuGroups = <(String, List<String>)>[
-  ('Place de marché', ['/admin/vendeurs', '/admin/retraits', '/admin/signalements', '/admin/badges']),
+  ('Pilotage', ['/admin/tableau-de-bord', '/admin/depenses']),
+  ('Commandes', ['/admin/captures', '/admin/paiements', '/admin/retours', '/admin/clients']),
   (
-    'Ventes',
-    [
-      '/admin/captures',
-      '/admin/paiements',
-      '/admin/caisse',
-      '/admin/depenses',
-      '/admin/retours',
-      '/admin/clients',
-      '/admin/tableau-de-bord',
-    ],
+    'Place de marché',
+    ['/admin/vendeurs', '/admin/retraits', '/admin/signalements', '/admin/badges', '/admin/avis', '/admin/marques'],
   ),
-  (
-    'Catalogue',
-    [
-      consoleStockRoute,
-      '/admin/marques',
-      '/admin/fournisseurs',
-      '/admin/avis',
-      '/admin/guides-tailles',
-      '/admin/tarification',
-      '/admin/personnalisation',
-    ],
-  ),
-  ('Boutique en ligne', ['/admin/accueil-boutique', '/admin/promotions', '/admin/faq', '/admin/notifications']),
+  ('Catalogue', [consoleStockRoute, '/admin/fournisseurs', '/admin/guides-tailles']),
+  ('Vitrine', ['/admin/accueil-boutique', '/admin/promotions', '/admin/notifications', '/admin/faq']),
   (
     'Administration',
     ['/admin/utilisateurs', '/admin/parametres', '/admin/textes-juridiques', '/admin/journal', '/admin/donnees-test'],
@@ -93,11 +75,9 @@ const consoleMenuGroups = <(String, List<String>)>[
 
 /// Libellé court de chaque tuile du menu « Plus ».
 const consoleTileLabels = <String, String>{
-  '/admin/livraison-vendeurs': 'Livraison',
-  '/admin/place-de-marche': 'Réglages',
-  '/admin/captures': 'Captures',
-  '/admin/paiements': 'Paiements',
-  '/admin/caisse': 'Caisse',
+  '/admin/captures': 'Captures à vérifier',
+  '/admin/paiements': 'Encaissements et caisse',
+  '/admin/retraits': 'Retraits et sommes dues',
   '/admin/depenses': 'Dépenses',
   '/admin/fournisseurs': 'Fournisseurs',
   '/admin/retours': 'Retours',
@@ -106,10 +86,8 @@ const consoleTileLabels = <String, String>{
   consoleStockRoute: 'Stock',
   '/admin/marques': 'Marques',
   '/admin/avis': 'Avis',
-  '/admin/guides-tailles': 'Guides des tailles',
-  '/admin/tarification': 'Tarification',
-  '/admin/personnalisation': 'Personnalisation',
-  '/admin/accueil-boutique': 'Bannières',
+  '/admin/guides-tailles': 'Guide des tailles',
+  '/admin/accueil-boutique': 'Accueil et bannières',
   '/admin/promotions': 'Promotions',
   '/admin/faq': 'Questions fréquentes',
   '/admin/notifications': 'Notifications',
@@ -126,24 +104,18 @@ const consoleMenuHints = <String, String>{
   '/admin/vendeurs': 'Commission, suspension, articles',
   '/admin/signalements': 'Articles et boutiques signalés',
   '/admin/badges': 'Documents à contrôler',
-  '/admin/retraits': 'Retraits à envoyer aux vendeurs',
-  '/admin/argent-vendeurs': 'Minimum, délai, limite de dette',
-  '/admin/livraison-vendeurs': 'Qui livre, délais, relances',
-  '/admin/place-de-marche': 'Options des vendeurs, commission',
+  '/admin/retraits': 'Retraits à envoyer, sommes dues',
   '/admin/captures': 'Paiements mobiles à vérifier',
   '/admin/retours': 'Demandes de retour et d\'échange',
   '/admin/faq': 'Centre d\'aide des clients',
   '/admin/tableau-de-bord': 'Ventes, périodes, rapports',
-  '/admin/paiements': 'Encaissements, reçus, journal',
-  '/admin/caisse': 'Espèces détenues, remises, clôture',
+  '/admin/paiements': 'Encaissements, reçus, caisse',
   '/admin/depenses': 'Loyer, transport, emballage…',
   '/admin/fournisseurs': 'Réceptions, historique des achats',
   '/admin/paiement-mobile': 'Numéros Orange Money et Moov Money',
   '/admin/clients': 'Fiches, historique, suspension',
   '/admin/avis': 'Modération',
   '/admin/guides-tailles': 'Tableaux affichés sur les fiches',
-  '/admin/tarification': 'Règles de prix',
-  '/admin/personnalisation': 'Zones et modèles',
   '/admin/notifications': 'Modèles, envois',
   '/admin/accueil-boutique': 'Bannières de l\'accueil',
   '/admin/promotions': 'Promotions groupées, codes promo',
@@ -156,8 +128,8 @@ const consoleMenuHints = <String, String>{
 };
 
 /// Menu « Plus » filtré : seulement les modules livrés que le rôle ouvre ; groupes vides retirés.
-List<(String, List<AdminModule>)> consoleMenuFor(Set<String> permissions, {bool personalization = false}) {
-  final visible = {for (final m in visibleAdminModules(permissions, personalization: personalization)) m.route: m};
+List<(String, List<AdminModule>)> consoleMenuFor(Set<String> permissions) {
+  final visible = {for (final m in visibleAdminModules(permissions)) m.route: m};
   if (permissions.contains('stock.read')) {
     visible[consoleStockRoute] = const AdminModule(consoleStockRoute, 'Stock', ['stock.read']);
   }

@@ -13,7 +13,7 @@ import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../cart/presentation/cart_page.dart';
 import '../../catalog/data/catalog_repository.dart';
-import '../../personalization/data/imports_repository.dart' show newAssetId;
+import '../../../core/ids.dart';
 import '../../loyalty/data/loyalty_repository.dart';
 import '../../loyalty/presentation/loyalty_checkout.dart';
 import '../../pricing/presentation/quote_widgets.dart' show sampleTariffMessage;

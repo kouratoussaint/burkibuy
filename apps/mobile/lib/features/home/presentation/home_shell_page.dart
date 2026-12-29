@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/features.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -14,7 +13,6 @@ import '../../catalog/presentation/shop/product_page.dart';
 import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_tab.dart';
 import '../../orders/presentation/my_orders_section.dart' show MyOrdersPage;
-import '../../personalization/presentation/creations_providers.dart';
 import '../../profile/presentation/account_tab.dart';
 import '../../legal/terms_update_page.dart';
 import '../../profile/presentation/profile_providers.dart';
@@ -94,15 +92,6 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       _tab = asked.clamp(0, homeAccountTab);
       Future.microtask(() => ref.read(homeTabRequestProvider.notifier).clear());
     }
-    // Reprise après fermeture forcée : les brouillons restés sur le téléphone sont renvoyés.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      try {
-        ref.read(creationSyncProvider).pushPending().catchError((_) {});
-      } catch (_) {
-        // Stockage ou client indisponible : nouvel essai à l'ouverture de « Mes créations ».
-      }
-    });
   }
 
   /// Après connexion, propose « Compléter mon profil » une fois par lancement
@@ -192,7 +181,6 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     ref.listen(currentTermsVersionProvider, (_, _) => _maybeRemindProfile());
     _maybeRemindProfile();
-    final customize = personalizationEnabled(ref);
     final body = switch (_tab) {
       0 => HomeTab(
         onOpenShop: (categoryId) => _openArticles(ShopFilter(categoryId: categoryId)),
@@ -200,10 +188,6 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
         onSearch: _openSearch,
         onOpenCategories: () => _goTab(homeCategoriesTab),
         onOpenOrders: () => openMyOrders(context),
-        onCreate: () {
-          _openArticles();
-          if (customize) MmToast.show(context, 'Choisissez l\'article à personnaliser.');
-        },
       ),
       homeCategoriesTab => CategoriesView(onOpen: _openArticles, onSearch: _openSearch),
       homeShopTab => ShopTab(onSearch: _openSearch, onBack: _history.isEmpty ? null : _onBack),

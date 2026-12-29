@@ -16,7 +16,7 @@ import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
-import '../../personalization/data/imports_repository.dart' show newAssetId;
+import '../../../core/ids.dart';
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/orders_repository.dart';
 import '../data/payments_repository.dart';

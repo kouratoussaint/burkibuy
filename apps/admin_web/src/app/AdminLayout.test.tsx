@@ -14,7 +14,6 @@ vi.mock('./session-context', () => ({
     signOut: vi.fn(),
   }),
 }))
-vi.mock('../lib/features', () => ({ usePersonalizationEnabled: () => false }))
 const api = vi.hoisted(() => ({ fetchOverview: vi.fn(), fetchConsoleHeader: vi.fn() }))
 vi.mock('../features/v2/v2Api', async (orig) => ({ ...(await orig<object>()), ...api }))
 

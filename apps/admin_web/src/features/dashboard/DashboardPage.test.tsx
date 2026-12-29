@@ -146,7 +146,7 @@ describe('Tableau de bord v3', () => {
     expect(screen.getByRole('link', { name: /À confirmer, boutique BurkiBuy/ }).getAttribute('href')).toBe(
       '/commandes?onglet=received',
     )
-    expect(screen.getByRole('link', { name: /Captures à vérifier/ }).getAttribute('href')).toBe('/paiements')
+    expect(screen.getByRole('link', { name: /Captures à vérifier/ }).getAttribute('href')).toBe('/captures')
     expect(screen.queryByText('Retours à traiter')).toBeNull()
     // Lot C1 : seulement ce qui attend ; le reste est cité en une ligne.
     expect(screen.queryByRole('link', { name: /Livraisons sans livreur/ })).toBeNull()

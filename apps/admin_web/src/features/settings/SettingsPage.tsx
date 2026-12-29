@@ -1,8 +1,10 @@
 import { LoyaltySettings } from './LoyaltySettings'
 import { AdminEmailSettingsTab } from './AdminEmailSettings'
 import { ClientEmailSettingsTab } from './ClientEmailSettings'
-import { MarketSettingsTab } from '../shops/MarketSettings'
-import { Link } from 'react-router'
+import { MarketSettingsTab, SiteHomeSettings } from '../shops/MarketSettings'
+import { useMarketForm } from '../shops/useMarketForm'
+import { useSearchParams } from 'react-router'
+import { Icon, type IconName } from '../../ui/Icon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
@@ -23,28 +25,26 @@ import {
   TextSettings,
 } from './SettingsSections'
 
-type Tab =
-  | 'marche'
-  | 'commandes'
-  | 'boutique'
-  | 'paiements'
-  | 'textes'
-  | 'catalogue'
-  | 'identite'
-  | 'fidelite'
-  | 'emails'
-  | 'emails-clients'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'commandes', label: 'Commandes et livraison' },
-  { id: 'marche', label: 'Place de marché' },
-  { id: 'boutique', label: 'Boutique en ligne' },
-  { id: 'paiements', label: 'Paiements' },
-  { id: 'textes', label: 'Textes et messages' },
-  { id: 'catalogue', label: 'Catalogue et clients' },
-  { id: 'identite', label: 'Identité' },
-  { id: 'fidelite', label: 'Fidélité' },
-  { id: 'emails', label: 'E-mails à l’administrateur' },
-  { id: 'emails-clients', label: 'E-mails aux clients' },
+type Tab = 'marche' | 'commandes' | 'paiements' | 'boutique' | 'catalogue' | 'textes' | 'fidelite' | 'emails' | 'identite'
+type Tone = 'ok' | 'wait' | 'info' | 'mute'
+
+/** Paramètres en liste (lot C2, maquette C2-3-W-Parametres), dans le même ordre que l'application. */
+const SECTIONS: { id: Tab; label: string; hint: string; icon: IconName; tone: Tone }[] = [
+  {
+    id: 'marche',
+    label: 'Place de marché',
+    hint: 'Boutiques, paiement à la livraison, argent des vendeurs, livraison des vendeurs, retours, articles',
+    icon: 'shop',
+    tone: 'ok',
+  },
+  { id: 'commandes', label: 'Commandes et livraison', hint: 'Délais, frais de livraison, retrait, annulation', icon: 'box', tone: 'info' },
+  { id: 'paiements', label: 'Paiements', hint: 'Orange Money, Moov Money, captures', icon: 'wallet', tone: 'ok' },
+  { id: 'boutique', label: 'Site et application', hint: 'Accueil, rayons, ventes flash, application Android', icon: 'eye', tone: 'info' },
+  { id: 'catalogue', label: 'Catalogue et clients', hint: 'Teintes, clients, rapport', icon: 'bag', tone: 'info' },
+  { id: 'textes', label: 'Textes et messages', hint: 'Messages rapides, garanties, fiche', icon: 'chat', tone: 'mute' },
+  { id: 'fidelite', label: 'Fidélité', hint: 'Points gagnés, réductions, expiration', icon: 'star', tone: 'wait' },
+  { id: 'emails', label: 'E-mails', hint: 'À l’administrateur et aux clients, quota Brevo', icon: 'msg', tone: 'mute' },
+  { id: 'identite', label: 'Identité de BurkiBuy', hint: 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', icon: 'doc', tone: 'mute' },
 ]
 
 const CANCEL_LABELS: Record<CancelRule, string> = {
@@ -67,7 +67,9 @@ export function SettingsPage() {
   const [draft, setDraft] = useState<ShopSettings | null>(null)
   const form = draft ?? query.data ?? null
   const [saved, setSaved] = useState(false)
-  const [tab, setTab] = useState<Tab>('commandes')
+  const [params, setParams] = useSearchParams()
+  const tab = SECTIONS.find((x) => x.id === params.get('section'))?.id ?? null
+  const market = useMarketForm(allowed && tab === 'boutique')
   const save = useMutation({
     mutationFn: () => saveSettings(form!),
     onSuccess: async () => {
@@ -98,15 +100,52 @@ export function SettingsPage() {
   }
   const used = new Set(form.cityFees.map((f) => f.city))
 
+  const open = (id: Tab | null) => {
+    setSaved(false)
+    setParams(id ? { section: id } : {})
+  }
+  const section = SECTIONS.find((x) => x.id === tab)
+
+  if (!section) {
+    return (
+      <section className="mm-stack">
+        <header className="mm-page-header">
+          <h1>Paramètres</h1>
+        </header>
+        <nav className="mm-tile set-list" aria-label="Sections des paramètres">
+          {SECTIONS.map((x) => (
+            <button key={x.id} type="button" className="set-list__row" onClick={() => open(x.id)}>
+              <span className={`pm-ib pm-ib--${x.tone}`}>
+                <Icon name={x.icon} size={20} />
+              </span>
+              <span className="set-list__text">
+                <b>{x.label}</b>
+                <small>{x.hint}</small>
+              </span>
+              <Icon name="chev" size={18} />
+            </button>
+          ))}
+        </nav>
+      </section>
+    )
+  }
+
   return (
     <section className="mm-stack">
       <header className="mm-page-header">
-        <h1>Paramètres</h1>
-        {/* Données de test : rangées dans Paramètres (console Web v3). */}
-        <Link to="/donnees-test" className="mm-button mm-button--secondary v3-btn-link">
-          Données de test
-        </Link>
+        <button type="button" className="v3-link set-back" onClick={() => open(null)}>
+          <Icon name="back" size={16} />
+          Paramètres
+        </button>
+        <h1>{section.label}</h1>
       </header>
+      {/* Le titre de page de la console reste « Paramètres » : la section est nommée ici. */}
+      <h2 className="set-title">
+        <span className={`pm-ib pm-ib--${section.tone}`}>
+          <Icon name={section.icon} size={20} />
+        </span>
+        {section.label}
+      </h2>
       {saved && (
         <p className="mm-banner mm-banner--success" role="status">
           Paramètres enregistrés.
@@ -117,23 +156,22 @@ export function SettingsPage() {
           {save.error.message}
         </p>
       )}
+      {tab === 'boutique' && market.save.isError && (
+        <p className="mm-banner mm-banner--error" role="alert">
+          {market.save.error.message}
+        </p>
+      )}
 
-      <nav className="mm-tabs" role="tablist" aria-label="Sections des paramètres">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'mm-tab mm-tab--active' : 'mm-tab'}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
-      {tab === 'boutique' && <ShopDisplaySettings form={form} set={set} />}
+      {tab === 'boutique' && (
+        <>
+          <ShopDisplaySettings form={form} set={set} />
+          {market.form && (
+            <div className="st-settings-grid">
+              <SiteHomeSettings form={market.form} set={market.set} />
+            </div>
+          )}
+        </>
+      )}
       {tab === 'paiements' && <PaymentSettings form={form} set={set} />}
       {tab === 'textes' && <TextSettings form={form} set={set} />}
       {tab === 'catalogue' && <CatalogClientSettings form={form} set={set} />}
@@ -300,12 +338,27 @@ export function SettingsPage() {
       )}
 
       {tab === 'marche' && <MarketSettingsTab />}
-      {tab === 'emails' && <AdminEmailSettingsTab />}
-      {tab === 'emails-clients' && <ClientEmailSettingsTab />}
+      {tab === 'emails' && (
+        <>
+          <h2 className="set-sub">À l’administrateur</h2>
+          <AdminEmailSettingsTab />
+          <h2 className="set-sub">Aux clients</h2>
+          <ClientEmailSettingsTab />
+        </>
+      )}
 
-      {tab !== 'marche' && tab !== 'emails' && tab !== 'emails-clients' && (
+      {tab !== 'marche' && tab !== 'emails' && (
         <div>
-          <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
+          <button
+            type="button"
+            className="mm-button"
+            disabled={save.isPending || market.save.isPending}
+            onClick={() => {
+              save.mutate()
+              // Site et application : les accueils de l'application et du site partent avec le reste.
+              if (tab === 'boutique' && market.dirty) market.save.mutate()
+            }}
+          >
             {save.isPending ? 'Enregistrement…' : 'Enregistrer les paramètres'}
           </button>
         </div>

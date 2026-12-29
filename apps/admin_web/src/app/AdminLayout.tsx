@@ -2,7 +2,6 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from './session-context'
-import { usePersonalizationEnabled } from '../lib/features'
 import { groupedNavItems, navItemFor, visibleNavItems, type NavBadge } from './navigation'
 import { CommandPalette } from './CommandPalette'
 import { supabase } from '../lib/supabase'
@@ -22,7 +21,6 @@ import { showFx } from '../lib/fx'
  */
 export function AdminLayout() {
   const { session, loading, permissions, permissionsLoading, signOut } = useSession()
-  const personalization = usePersonalizationEnabled()
   const location = useLocation()
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Le tiroir du menu (tablette) se referme dès qu'on change de page.
@@ -91,7 +89,7 @@ export function AdminLayout() {
         {
           kind: 'info',
           title: proofs - before.proofs > 1 ? 'Nouvelles captures à vérifier' : 'Nouvelle capture à vérifier',
-          to: '/paiements',
+          to: '/captures',
         },
         'tap',
       )
@@ -143,7 +141,7 @@ export function AdminLayout() {
   // Un client n'a pas de console : il est sur le site.
   if (!staff) return <Navigate to="/" replace />
 
-  const items = visibleNavItems(permissions, { personalization })
+  const items = visibleNavItems(permissions)
   const current = navItemFor(location.pathname)
   const badgeValue = (badge: NavBadge | undefined): number | null => {
     if (!badge) return null

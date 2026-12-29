@@ -1,39 +1,28 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useSession } from '../../app/session-context'
 import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
-import { Icon } from '../../ui/Icon'
-import { APP_SECTIONS, type Carrier, getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission, SITE_SECTIONS } from './shopsApi'
+import { Icon, type IconName } from '../../ui/Icon'
+import { APP_SECTIONS, type Carrier, type MarketSettings, SITE_SECTIONS } from './shopsApi'
+import { useMarketForm } from './useMarketForm'
 
-/** Paramètres › Place de marché (B21) : toutes les options des vendeurs, en un seul endroit. */
+/** Sommaire de la page Place de marché (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
+const MARKET_SECTIONS: [string, IconName, string][] = [
+  ['boutiques', 'shop', 'Boutiques'],
+  ['paiement', 'wallet', 'Paiement'],
+  ['argent', 'send', 'Argent des vendeurs'],
+  ['livraison', 'truck', 'Livraison des vendeurs'],
+  ['retours', 'ret', 'Retours'],
+  ['articles', 'bag', 'Articles des vendeurs'],
+  ['signalements', 'flag', 'Signalements et pièces'],
+  ['equipe', 'users', 'Équipe'],
+]
+
+/**
+ * Paramètres › Place de marché (B21 ; une page avec sommaire au lot C2) : boutiques, paiement, argent et livraison
+ * des vendeurs, retours, articles, signalements et pièces, équipe. Un seul « Enregistrer ».
+ */
 export function MarketSettingsTab() {
-  const { permissions } = useSession()
-  const queryClient = useQueryClient()
-  const q = useQuery({ queryKey: ['market-settings'], queryFn: getMarketSettings })
-  const [draft, setDraft] = useState<MarketSettings | null>(null)
-  const [saved, setSaved] = useState(false)
+  const { q, form, set, saved, save, canRate } = useMarketForm()
   const [word, setWord] = useState('')
-  const form = draft ?? q.data ?? null
-  const canRate = permissions.has('shops.commission')
-  const save = useMutation({
-    mutationFn: async () => {
-      const f = form!
-      const rate = parseRate(f.rate)
-      const rateChanged = canRate && f.rate.trim() !== q.data?.rate
-      if (rateChanged && (rate === null || Number.isNaN(rate))) {
-        throw new Error('Commission générale : un taux entre 0 et 100, avec deux décimales au plus.')
-      }
-      await saveMarketSettings(f)
-      if (rateChanged) await setCommission(rate, null)
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['market-settings'] })
-      await queryClient.invalidateQueries({ queryKey: ['shops'] })
-      await queryClient.invalidateQueries({ queryKey: ['setting', 'returns.no_delay'] })
-      setDraft(null)
-      setSaved(true)
-    },
-  })
   if (q.isError) {
     return (
       <p className="mm-banner mm-banner--error" role="alert">
@@ -42,10 +31,6 @@ export function MarketSettingsTab() {
     )
   }
   if (!form) return <p>Chargement…</p>
-  const set = (patch: Partial<MarketSettings>) => {
-    setSaved(false)
-    setDraft({ ...form, ...patch })
-  }
   const addWord = () => {
     const w = word.trim()
     if (w && !form.blockedWords.some((x) => x.toLowerCase() === w.toLowerCase())) set({ blockedWords: [...form.blockedWords, w] })
@@ -63,9 +48,28 @@ export function MarketSettingsTab() {
           {save.error.message}
         </p>
       )}
-      <div className="st-settings-grid">
-        <div className="mm-tile">
-          <h2>Vendeurs</h2>
+      <div className="pm-layout">
+        <nav className="mm-tile pm-toc" aria-label="Sections de la place de marché">
+          {MARKET_SECTIONS.map(([id, icon, title]) => (
+            <button
+              key={id}
+              type="button"
+              className="pm-toc__item"
+              onClick={() => document.getElementById(`pm-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              <Icon name={icon} size={18} />
+              {title}
+            </button>
+          ))}
+        </nav>
+        <div className="pm-sections">
+        <section className="mm-tile pm-sec" id="pm-boutiques" aria-labelledby="pm-boutiques-t">
+          <h2 className="pm-sec__title" id="pm-boutiques-t">
+            <span className="pm-ib pm-ib--ok">
+              <Icon name="shop" size={18} />
+            </span>
+            Boutiques
+          </h2>
           <SettingRow label="Ouverture de nouvelles boutiques" hint="Coupée : les boutiques déjà ouvertes continuent">
             <Toggle label="Ouverture de nouvelles boutiques" checked={form.openEnabled} onChange={(v) => set({ openEnabled: v })} />
           </SettingRow>
@@ -94,10 +98,84 @@ export function MarketSettingsTab() {
               <span className="set-num__unit">%</span>
             </span>
           </SettingRow>
-        </div>
-
-        <div className="mm-tile">
-          <h2>Livraison des vendeurs</h2>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-paiement" aria-labelledby="pm-paiement-t">
+          <h2 className="pm-sec__title" id="pm-paiement-t">
+            <span className="pm-ib pm-ib--ok">
+              <Icon name="wallet" size={18} />
+            </span>
+            Paiement
+          </h2>
+          <SettingRow
+            label="Paiement à la livraison pour les nouvelles boutiques"
+            hint="Chaque boutique se règle dans sa fiche. Les boutiques déjà ouvertes ne changent pas"
+          >
+            <Toggle
+              label="Paiement à la livraison pour les nouvelles boutiques"
+              checked={form.codDefault}
+              onChange={(v) => set({ codDefault: v })}
+            />
+          </SettingRow>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-argent" aria-labelledby="pm-argent-t">
+          <h2 className="pm-sec__title" id="pm-argent-t">
+            <span className="pm-ib pm-ib--ok">
+              <Icon name="send" size={18} />
+            </span>
+            Argent des vendeurs
+          </h2>
+          <SettingRow label="Montant minimum d’un retrait">
+            <UnitInput label="Montant minimum d’un retrait" unit="F" value={form.payoutMin} onChange={(v) => set({ payoutMin: v })} />
+          </SettingRow>
+          <SettingRow label="Retrait envoyé en" hint="Au plus, après la demande">
+            <UnitInput label="Retrait envoyé en" unit="h" value={form.payoutHours} onChange={(v) => set({ payoutHours: v })} />
+          </SettingRow>
+          <SettingRow label="Pièce d’identité au premier retrait">
+            <Toggle
+              label="Pièce d’identité au premier retrait"
+              checked={form.payoutIdentity}
+              onChange={(v) => set({ payoutIdentity: v })}
+            />
+          </SettingRow>
+          <SettingRow
+            label="Argent disponible dès la confirmation du client"
+            hint="Après « Livrée » et « J’ai bien reçu ». Sans confirmation : après le délai de retour"
+          >
+            <Toggle
+              label="Argent disponible dès la confirmation du client"
+              checked={form.releaseOnConfirm}
+              onChange={(v) => set({ releaseOnConfirm: v })}
+            />
+          </SettingRow>
+          <SettingRow label="Sans délai de retour (tests)" hint="L’argent est disponible dès la livraison, et les retours sont fermés">
+            <Toggle label="Sans délai de retour (tests)" checked={form.noDelay} onChange={(v) => set({ noDelay: v })} />
+          </SettingRow>
+          {form.noDelay && (
+            <p className="mm-banner mm-banner--warning" role="status" data-testid="no-delay-alert">
+              Délai de retour désactivé : à réserver aux tests des demandes de retrait.
+            </p>
+          )}
+          <h3>Sommes dues à BurkiBuy</h3>
+          <SettingRow label="Limite avant blocage">
+            <UnitInput label="Limite avant blocage" unit="F" value={form.debtLimit} onChange={(v) => set({ debtLimit: v })} />
+          </SettingRow>
+          <SettingRow label="Prévenir le vendeur à" hint="De la limite">
+            <UnitInput label="Prévenir le vendeur à" unit="%" value={form.debtWarn} onChange={(v) => set({ debtWarn: v })} />
+          </SettingRow>
+          <SettingRow label="Bloquer automatiquement" hint="Articles cachés, plus de nouvelles commandes ; celles en cours continuent">
+            <Toggle label="Bloquer automatiquement" checked={form.debtBlock} onChange={(v) => set({ debtBlock: v })} />
+          </SettingRow>
+          <SettingRow label="Rouvrir dès le paiement vérifié">
+            <Toggle label="Rouvrir dès le paiement vérifié" checked={form.debtReopen} onChange={(v) => set({ debtReopen: v })} />
+          </SettingRow>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-livraison" aria-labelledby="pm-livraison-t">
+          <h2 className="pm-sec__title" id="pm-livraison-t">
+            <span className="pm-ib pm-ib--info">
+              <Icon name="truck" size={18} />
+            </span>
+            Livraison des vendeurs
+          </h2>
           <fieldset className="sh-commission">
             <legend>Qui livre</legend>
             {(
@@ -191,68 +269,14 @@ export function MarketSettingsTab() {
           <SettingRow label="Annuler automatiquement" hint="Au moment de l’alerte">
             <Toggle label="Annuler automatiquement" checked={form.autoCancel} onChange={(v) => set({ autoCancel: v })} />
           </SettingRow>
-        </div>
-
-        <div className="mm-tile">
-          <h2>Argent des vendeurs</h2>
-          <SettingRow label="Montant minimum d’un retrait">
-            <UnitInput label="Montant minimum d’un retrait" unit="F" value={form.payoutMin} onChange={(v) => set({ payoutMin: v })} />
-          </SettingRow>
-          <SettingRow label="Retrait envoyé en" hint="Au plus, après la demande">
-            <UnitInput label="Retrait envoyé en" unit="h" value={form.payoutHours} onChange={(v) => set({ payoutHours: v })} />
-          </SettingRow>
-          <SettingRow label="Pièce d’identité au premier retrait">
-            <Toggle
-              label="Pièce d’identité au premier retrait"
-              checked={form.payoutIdentity}
-              onChange={(v) => set({ payoutIdentity: v })}
-            />
-          </SettingRow>
-          <SettingRow
-            label="Argent disponible dès la confirmation du client"
-            hint="Après « Livrée » et « J’ai bien reçu ». Sans confirmation : après le délai de retour"
-          >
-            <Toggle
-              label="Argent disponible dès la confirmation du client"
-              checked={form.releaseOnConfirm}
-              onChange={(v) => set({ releaseOnConfirm: v })}
-            />
-          </SettingRow>
-          <SettingRow label="Sans délai de retour (tests)" hint="L’argent est disponible dès la livraison, et les retours sont fermés">
-            <Toggle label="Sans délai de retour (tests)" checked={form.noDelay} onChange={(v) => set({ noDelay: v })} />
-          </SettingRow>
-          {form.noDelay && (
-            <p className="mm-banner mm-banner--warning" role="status" data-testid="no-delay-alert">
-              Délai de retour désactivé : à réserver aux tests des demandes de retrait.
-            </p>
-          )}
-          <SettingRow
-            label="Paiement à la livraison pour les nouvelles boutiques"
-            hint="Chaque boutique se règle dans sa fiche. Les boutiques déjà ouvertes ne changent pas"
-          >
-            <Toggle
-              label="Paiement à la livraison pour les nouvelles boutiques"
-              checked={form.codDefault}
-              onChange={(v) => set({ codDefault: v })}
-            />
-          </SettingRow>
-          <h3>Sommes dues à BurkiBuy</h3>
-          <SettingRow label="Limite avant blocage">
-            <UnitInput label="Limite avant blocage" unit="F" value={form.debtLimit} onChange={(v) => set({ debtLimit: v })} />
-          </SettingRow>
-          <SettingRow label="Prévenir le vendeur à" hint="De la limite">
-            <UnitInput label="Prévenir le vendeur à" unit="%" value={form.debtWarn} onChange={(v) => set({ debtWarn: v })} />
-          </SettingRow>
-          <SettingRow label="Bloquer automatiquement" hint="Articles cachés, plus de nouvelles commandes ; celles en cours continuent">
-            <Toggle label="Bloquer automatiquement" checked={form.debtBlock} onChange={(v) => set({ debtBlock: v })} />
-          </SettingRow>
-          <SettingRow label="Rouvrir dès le paiement vérifié">
-            <Toggle label="Rouvrir dès le paiement vérifié" checked={form.debtReopen} onChange={(v) => set({ debtReopen: v })} />
-          </SettingRow>
-        </div>
-
-        <div className="mm-tile">
-          <h2>Retours</h2>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-retours" aria-labelledby="pm-retours-t">
+          <h2 className="pm-sec__title" id="pm-retours-t">
+            <span className="pm-ib pm-ib--wait">
+              <Icon name="ret" size={18} />
+            </span>
+            Retours
+          </h2>
           <SettingRow label="Le vendeur répond en" hint="Sans réponse, BurkiBuy décide">
             <UnitInput label="Le vendeur répond en" unit="h" value={form.returnHours} onChange={(v) => set({ returnHours: v })} />
           </SettingRow>
@@ -265,18 +289,24 @@ export function MarketSettingsTab() {
           <SettingRow label="Transport payé par le client" hint="Affiché au client et au vendeur">
             <Toggle label="Transport payé par le client" checked={form.returnClientPays} onChange={(v) => set({ returnClientPays: v })} />
           </SettingRow>
-        </div>
-
-        <div className="mm-tile">
-          <h2>Articles des vendeurs</h2>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-articles" aria-labelledby="pm-articles-t">
+          <h2 className="pm-sec__title" id="pm-articles-t">
+            <span className="pm-ib pm-ib--info">
+              <Icon name="bag" size={18} />
+            </span>
+            Articles des vendeurs
+          </h2>
           <SettingRow label="Articles par boutique" hint="0 = sans limite ; les articles archivés ne comptent pas">
             <UnitInput label="Articles par boutique" value={form.maxProducts} onChange={(v) => set({ maxProducts: v })} />
           </SettingRow>
           <SettingRow label="Photos par article">
             <UnitInput label="Photos par article" unit="photos" value={form.maxPhotos} onChange={(v) => set({ maxPhotos: v })} />
           </SettingRow>
-          <SettingRow label="Les vendeurs peuvent proposer une marque" hint="Coupé : ils choisissent dans la liste">
+          <SettingRow label="Les vendeurs répondent aux avis de leurs articles" hint="Coupé : seule l’équipe BurkiBuy répond">
             <Toggle label="Les vendeurs répondent aux avis de leurs articles" checked={form.reviewReplies} onChange={(v) => set({ reviewReplies: v })} />
+          </SettingRow>
+          <SettingRow label="Les vendeurs peuvent proposer une marque" hint="Coupé : ils choisissent dans la liste">
             <Toggle label="Les vendeurs peuvent proposer une marque" checked={form.brandProposals} onChange={(v) => set({ brandProposals: v })} />
           </SettingRow>
           {form.brandProposals && (
@@ -338,44 +368,14 @@ export function MarketSettingsTab() {
               </button>
             </div>
           </div>
-        </div>
-
-        <div className="mm-tile">
-          <h2>Application Android</h2>
-          <h3>Accueil, dans l’ordre</h3>
-          <Sections names={APP_SECTIONS} value={form.appSections} onChange={(appSections) => set({ appSections })} suffix=" (application)" />
-        </div>
-
-        <div className="mm-tile">
-          <h2>Site des clients</h2>
-          <h3>Accueil, dans l’ordre</h3>
-          <Sections names={SITE_SECTIONS} value={form.siteSections} onChange={(siteSections) => set({ siteSections })} />
-          <h3>Contenu</h3>
-          <SettingRow label="Bannières dans le grand cadre" hint="Les suivantes passent en petites bannières">
-            <UnitInput label="Bannières dans le grand cadre" value={form.siteHero} onChange={(v) => set({ siteHero: v })} />
-          </SettingRow>
-          <SettingRow label="Vente flash" hint="Une promotion qui finit dans ce délai, ou avant">
-            <UnitInput label="Vente flash" unit="jours" value={form.siteFlashDays} onChange={(v) => set({ siteFlashDays: v })} />
-          </SettingRow>
-          <SettingRow label="Raccourci « Moins de »">
-            <UnitInput label="Raccourci « Moins de »" unit="F" value={form.siteBudget} onChange={(v) => set({ siteBudget: v })} />
-          </SettingRow>
-          <SettingRow label="Produits détaillés" hint="Ceux qui ont le plus d’articles">
-            <UnitInput label="Produits détaillés" value={form.siteBlocks} onChange={(v) => set({ siteBlocks: v })} />
-          </SettingRow>
-          <SettingRow label="Articles par page">
-            <UnitInput label="Articles par page" value={form.sitePage} onChange={(v) => set({ sitePage: v })} />
-          </SettingRow>
-          <SettingRow label="Montrer les types de produits sans article">
-            <Toggle label="Montrer les types de produits sans article" checked={form.siteEmptyTypes} onChange={(v) => set({ siteEmptyTypes: v })} />
-          </SettingRow>
-          <SettingRow label="Lien vers l’application Android" hint="À activer quand elle est sur Google Play">
-            <Toggle label="Lien vers l’application Android" checked={form.siteApp} onChange={(v) => set({ siteApp: v })} />
-          </SettingRow>
-        </div>
-
-        <div className="mm-tile">
-          <h2>Signalements, pièces et équipe</h2>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-signalements" aria-labelledby="pm-signalements-t">
+          <h2 className="pm-sec__title" id="pm-signalements-t">
+            <span className="pm-ib pm-ib--bad">
+              <Icon name="flag" size={18} />
+            </span>
+            Signalements et pièces
+          </h2>
           <SettingRow label="Signalements par les clients">
             <Toggle label="Signalements par les clients" checked={form.reportsEnabled} onChange={(v) => set({ reportsEnabled: v })} />
           </SettingRow>
@@ -390,10 +390,20 @@ export function MarketSettingsTab() {
           <SettingRow label="Lecture d’une pièce après ouverture" hint="Ensuite, il faut la rouvrir (inscrit au journal)">
             <UnitInput label="Lecture d’une pièce après ouverture" unit="min" value={form.documentMinutes} onChange={(v) => set({ documentMinutes: v })} />
           </SettingRow>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-equipe" aria-labelledby="pm-equipe-t">
+          <h2 className="pm-sec__title" id="pm-equipe-t">
+            <span className="pm-ib pm-ib--mute">
+              <Icon name="users" size={18} />
+            </span>
+            Équipe
+          </h2>
           <SettingRow label="Durée d’une invitation dans l’équipe">
             <UnitInput label="Durée d’une invitation dans l’équipe" unit="jours" value={form.invitationDays} onChange={(v) => set({ invitationDays: v })} />
           </SettingRow>
-          <Toggle label="Envoyer l’invitation par e-mail à la personne" checked={form.invitationEmail} onChange={(v) => set({ invitationEmail: v })} />
+          <SettingRow label="Envoyer l’invitation par e-mail à la personne" hint="Coupé : à prévenir par WhatsApp ou en copiant le message">
+            <Toggle label="Envoyer l’invitation par e-mail à la personne" checked={form.invitationEmail} onChange={(v) => set({ invitationEmail: v })} />
+          </SettingRow>
           <label className="mm-field">
             <span>Message à la personne invitée</span>
             <textarea
@@ -408,6 +418,7 @@ export function MarketSettingsTab() {
               {'{{roles}}, {{email}} et {{date}} sont remplacés par ses rôles, son adresse et la date limite.'}
             </small>
           </label>
+        </section>
         </div>
       </div>
       <div>
@@ -416,6 +427,46 @@ export function MarketSettingsTab() {
         </button>
       </div>
     </div>
+  )
+}
+
+/** Accueils de l'application et du site (rangés dans « Site et application » au lot C2). */
+export function SiteHomeSettings({ form, set }: { form: MarketSettings; set: (patch: Partial<MarketSettings>) => void }) {
+  return (
+    <>
+      <div className="mm-tile">
+        <h2>Application Android</h2>
+        <h3>Accueil, dans l’ordre</h3>
+        <Sections names={APP_SECTIONS} value={form.appSections} onChange={(appSections) => set({ appSections })} suffix=" (application)" />
+      </div>
+      <div className="mm-tile">
+        <h2>Site des clients</h2>
+        <h3>Accueil, dans l’ordre</h3>
+        <Sections names={SITE_SECTIONS} value={form.siteSections} onChange={(siteSections) => set({ siteSections })} />
+        <h3>Contenu</h3>
+        <SettingRow label="Bannières dans le grand cadre" hint="Les suivantes passent en petites bannières">
+          <UnitInput label="Bannières dans le grand cadre" value={form.siteHero} onChange={(v) => set({ siteHero: v })} />
+        </SettingRow>
+        <SettingRow label="Vente flash" hint="Une promotion qui finit dans ce délai, ou avant">
+          <UnitInput label="Vente flash" unit="jours" value={form.siteFlashDays} onChange={(v) => set({ siteFlashDays: v })} />
+        </SettingRow>
+        <SettingRow label="Raccourci « Moins de »">
+          <UnitInput label="Raccourci « Moins de »" unit="F" value={form.siteBudget} onChange={(v) => set({ siteBudget: v })} />
+        </SettingRow>
+        <SettingRow label="Produits détaillés" hint="Ceux qui ont le plus d’articles">
+          <UnitInput label="Produits détaillés" value={form.siteBlocks} onChange={(v) => set({ siteBlocks: v })} />
+        </SettingRow>
+        <SettingRow label="Articles par page">
+          <UnitInput label="Articles par page" value={form.sitePage} onChange={(v) => set({ sitePage: v })} />
+        </SettingRow>
+        <SettingRow label="Montrer les types de produits sans article">
+          <Toggle label="Montrer les types de produits sans article" checked={form.siteEmptyTypes} onChange={(v) => set({ siteEmptyTypes: v })} />
+        </SettingRow>
+        <SettingRow label="Lien vers l’application Android" hint="À activer quand elle est sur Google Play">
+          <Toggle label="Lien vers l’application Android" checked={form.siteApp} onChange={(v) => set({ siteApp: v })} />
+        </SettingRow>
+      </div>
+    </>
   )
 }
 

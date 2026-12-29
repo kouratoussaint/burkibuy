@@ -8,7 +8,6 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-vi.mock('../../lib/features', () => ({ usePersonalizationEnabled: () => false }))
 const api = vi.hoisted(() => ({
   createProductFull: vi.fn(),
   setProductChoices: vi.fn(),

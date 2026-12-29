@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/feedback/feedback.dart';
 import '../../../../design_system/components/mm_motion.dart';
 
-import '../../../../core/features.dart';
 import '../../../cart/presentation/cart_page.dart';
 import '../../../orders/presentation/checkout_page.dart';
 import '../../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider, supportWhatsappProvider;
@@ -18,15 +17,10 @@ import '../../../reviews/presentation/product_reviews_section.dart';
 import '../../../reviews/presentation/review_widgets.dart';
 import '../../data/catalog_repository.dart' show CatalogFailure;
 import '../../../../design_system/components/mm_banner.dart';
-import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../../core/supabase/providers.dart' show myPermissionsProvider;
-import '../../../personalization/data/templates_repository.dart';
-import '../../../personalization/presentation/creation_thumbnail.dart';
-import '../../../personalization/presentation/editor/design_editor_page.dart';
-import '../../../personalization/presentation/templates_providers.dart';
 import '../../domain/shop_models.dart';
 import '../admin/admin_product_editor_page.dart';
 import '../../../shops/presentation/public_shop_page.dart';
@@ -41,23 +35,15 @@ import 'product_share.dart';
 import 'product_v2_widgets.dart';
 import '../../../home/presentation/home_shell_page.dart';
 
-/// Fiche produit client (maquette planche 01, écran « Fiche produit ») : photos à faire
-/// défiler avec points, nom, description, couleurs, tailles, bouton « Personnaliser ».
-/// Le prix « À partir de » sera affiché avec la Tarification (jalon 6) ; « Personnaliser »
-/// ouvre l'atelier de création 2D (lot 4.3) sur la variante choisie.
-///
-/// Ouverte depuis un modèle ([templateId], lot 4.6), elle présente le modèle et applique la
-/// décision D12 : « Commander » + « Personnaliser » si le modèle est personnalisable,
-/// « Commander » seul sinon.
+/// Fiche produit client : photos à faire défiler, nom, prix, choix, quantité, description.
+/// La personnalisation (éditeur, modèles) est retirée de l'application (lot C2, 29/12/2026).
 class ProductPage extends ConsumerStatefulWidget {
-  const ProductPage({super.key, required this.productId, this.templateId});
+  const ProductPage({super.key, required this.productId});
 
   static const route = '/boutique/produit/:id';
-  static String routeFor(String id, {String? templateId}) =>
-      Uri(path: '/boutique/produit/$id', queryParameters: {'modele': ?templateId}).toString();
+  static String routeFor(String id) => '/boutique/produit/$id';
 
   final String productId;
-  final String? templateId;
 
   @override
   ConsumerState<ProductPage> createState() => _ProductPageState();
@@ -124,10 +110,8 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     final missing = missingChoice(product, selection);
     final selectedVariant = missing == null ? variant : null;
     final text = Theme.of(context).textTheme;
-    final templates = widget.templateId == null ? null : ref.watch(templateCatalogProvider);
-    final template = templates?.value?.byId(widget.templateId!);
 
-    /// Variante choisie, prête à personnaliser ou commander ; sinon message et null.
+    /// Variante choisie, prête à commander ; sinon message et null.
     ShopVariant? chosenVariant() {
       if (missing != null) {
         MmToast.show(context, 'Choisissez : ${missing.name.toLowerCase()}.', kind: MmBannerKind.warning);
@@ -146,39 +130,11 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     }
 
     final canAct = product.hasAvailableVariant || product.variants.isEmpty;
-    void customize() {
-      final chosen = chosenVariant();
-      if (chosen == null) return;
-      context.push(
-        DesignEditorPage.routeFor(product.id, chosen.id, productName: product.name, templateId: template?.id),
-      );
-    }
-
-    // D12 : un modèle se commande aussi tel quel. La commande arrive au jalon 6.
-    // D12 « Commander » : le modèle tel quel, dans la variante choisie, ajouté au panier (lot 6.3).
-    Future<void> order() async {
-      final v = chosenVariant();
-      final version = template?.current;
-      if (v == null || version == null) return;
-      try {
-        await ref
-            .read(cartRepositoryProvider)
-            .addTemplate(productId: product.id, templateVersionId: version.id, lines: [(variantId: v.id, quantity: 1)]);
-        ref.invalidate(cartProvider);
-        if (!context.mounted) return;
-        MmToast.show(context, 'Ajouté au panier.', kind: MmBannerKind.success);
-        unawaited(context.push(CartPage.route));
-      } on CatalogFailure catch (e) {
-        if (context.mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
-      }
-    }
-
     // Boutique (D20) : l'article lui-même, à son prix, dans la variante choisie.
-    final personalization = personalizationEnabled(ref);
     final now = DateTime.now();
     final shownVariant = selectedVariant;
     final shownPrice = shownVariant == null ? product.fromPrice(now) : product.priceOf(shownVariant, now);
-    final forSale = template == null && product.isForSale;
+    final forSale = product.isForSale;
     final display = shopDisplay(ref);
     // Quantité plafonnée au stock disponible (si la boutique l'a choisi) et au maximum par article (lot F1).
     final available = forSale && display.limitToStock ? ref.watch(availableStockProvider(product.id)).value : null;
@@ -237,7 +193,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     final rating = ratings?[product.id];
     // « Modifier » : le vendeur sur ses articles, l'équipe du catalogue sur ceux de la boutique BurkiBuy.
     final seller = product.seller;
-    final editRoute = seller == null || template != null
+    final editRoute = seller == null
         ? null
         : ref.watch(myShopProvider).value?.id == seller.id
         ? AdminProductEditorPage.sellerRouteFor(product.id)
@@ -368,17 +324,16 @@ class _ProductPageState extends ConsumerState<ProductPage> {
             current: _page,
             onTap: (i) => _pages.animateToPage(i, duration: MmMotion.transition, curve: Curves.easeOut),
           ),
-          if (template == null && shownPrice != null && shownPrice.onPromo && product.promoEndsAt != null)
+          if (shownPrice != null && shownPrice.onPromo && product.promoEndsAt != null)
             PromoCountdownStrip(endsAt: product.promoEndsAt!),
           section([
-            if (template == null)
-              ShopPriceText(
-                key: const ValueKey('product-price'),
-                price: shownPrice,
-                fromPrefix: shownVariant == null && product.hasVariablePrice,
-                large: true,
-                discount: discount,
-              ),
+            ShopPriceText(
+              key: const ValueKey('product-price'),
+              price: shownPrice,
+              fromPrefix: shownVariant == null && product.hasVariablePrice,
+              large: true,
+              discount: discount,
+            ),
             if (product.brand case final brand?)
               Text(
                 brand,
@@ -405,7 +360,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ],
               ],
             ),
-            if (template == null && (ratings != null || sold != null))
+            if (ratings != null || sold != null)
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
@@ -420,17 +375,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 ],
               ),
           ]),
-          if (template == null && product.seller != null) _SellerRow(product: product),
-          if (widget.templateId != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, MmSpace.s2, 12, 0),
-              child: template == null
-                  ? MmBanner(
-                      kind: templates!.isLoading ? MmBannerKind.info : MmBannerKind.warning,
-                      message: templates.isLoading ? 'Chargement du modèle…' : 'Ce modèle n\'est plus disponible.',
-                    )
-                  : _TemplateTile(template: template),
-            ),
+          if (product.seller != null) _SellerRow(product: product),
           section([
             if (product.choiceList.isNotEmpty)
               ChoicePicker(
@@ -540,80 +485,48 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   ),
                 ),
             ]),
-          if (template == null)
-            Padding(
-              padding: const EdgeInsets.only(top: MmSpace.s2),
-              child: ProductReviewsSection(
-                productId: product.id,
-                canReply:
-                    seller != null &&
-                    ref.watch(myShopProvider).value?.id == seller.id &&
-                    (ref.watch(marketplaceInfoProvider).value?.reviewReplies ?? false),
-              ),
+          Padding(
+            padding: const EdgeInsets.only(top: MmSpace.s2),
+            child: ProductReviewsSection(
+              productId: product.id,
+              canReply:
+                  seller != null &&
+                  ref.watch(myShopProvider).value?.id == seller.id &&
+                  (ref.watch(marketplaceInfoProvider).value?.reviewReplies ?? false),
             ),
+          ),
           if (catalog.value != null)
             SimilarProductsStrip(
-              products: similarProducts(
-                product,
-                const ShopFilter().apply(catalog.value!, forSaleOnly: !personalization),
-              ),
+              products: similarProducts(product, const ShopFilter().apply(catalog.value!, forSaleOnly: true)),
               onOpen: (p) => context.push(ProductPage.routeFor(p.id)),
             ),
         ],
       ),
       bottomNavigationBar: MmActionBar(
         children: [
-          if (template == null && forSale && (!canAct || soldOut) && product.variants.isNotEmpty)
+          if (forSale && (!canAct || soldOut) && product.variants.isNotEmpty)
             BackInStockButton(product: product, variantId: selectedVariant?.id)
-          else if (template == null) ...[
-            if (forSale || !personalization)
-              Row(
-                children: [
-                  Expanded(
-                    child: PillButton(
-                      key: _addKey,
-                      label: 'Ajouter au panier',
-                      outlined: true,
-                      onPressed: canAct && forSale && !_buying ? () => buy(checkout: false) : null,
-                    ),
-                  ),
-                  const SizedBox(width: MmSpace.s2),
-                  Expanded(
-                    child: PillButton(
-                      label: 'Commander',
-                      loading: _buying,
-                      onPressed: canAct && forSale && !_buying ? () => buy(checkout: true) : null,
-                    ),
-                  ),
-                ],
-              ),
-            if (personalization) ...[
-              if (forSale) const SizedBox(height: MmSpace.s2),
-              MmButton(
-                label: 'Personnaliser',
-                icon: Icons.arrow_forward,
-                variant: forSale ? MmButtonVariant.text : MmButtonVariant.primary,
-                onPressed: canAct && widget.templateId == null ? customize : null,
-              ),
-            ],
-          ] else if (template.customizable)
+          else
             Row(
               children: [
                 Expanded(
-                  child: MmButton(
-                    label: 'Commander',
-                    variant: MmButtonVariant.secondary,
-                    onPressed: canAct ? order : null,
+                  child: PillButton(
+                    key: _addKey,
+                    label: 'Ajouter au panier',
+                    outlined: true,
+                    onPressed: canAct && forSale && !_buying ? () => buy(checkout: false) : null,
                   ),
                 ),
-                const SizedBox(width: MmSpace.s3),
+                const SizedBox(width: MmSpace.s2),
                 Expanded(
-                  child: MmButton(label: 'Personnaliser', onPressed: canAct ? customize : null),
+                  child: PillButton(
+                    label: 'Commander',
+                    loading: _buying,
+                    onPressed: canAct && forSale && !_buying ? () => buy(checkout: true) : null,
+                  ),
                 ),
               ],
-            )
-          else
-            MmButton(label: 'Commander', icon: Icons.arrow_forward, onPressed: canAct ? order : null),
+            ),
         ],
       ),
     );
@@ -663,45 +576,6 @@ class _SellerRow extends ConsumerWidget {
           onTap: () => context.push(PublicShopPage.routeFor(s.id)),
         ),
       ),
-    );
-  }
-}
-
-/// Modèle choisi : aperçu de la version publiée, nom, réglage D12.
-class _TemplateTile extends StatelessWidget {
-  const _TemplateTile({required this.template});
-  final DesignTemplate template;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return MmTile(
-      children: [
-        Row(
-          children: [
-            SizedBox(width: 72, height: 88, child: DocumentThumbnail(document: template.current!.document)),
-            const SizedBox(width: MmSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Modèle', style: text.labelSmall?.copyWith(color: MmColors.inkMuted)),
-                  Text(template.name, style: text.titleSmall),
-                  if (template.description != null)
-                    Text(template.description!, style: text.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: MmSpace.s1),
-                  Text(
-                    template.customizable
-                        ? 'Personnalisable : textes et couleurs modifiables, éléments du modèle conservés.'
-                        : 'Se commande tel quel.',
-                    style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

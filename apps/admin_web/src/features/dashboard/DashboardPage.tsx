@@ -43,7 +43,7 @@ const TODO: readonly { key: string; label: string; icon: IconName; tone: Tone; t
   { key: 'sellers_to_confirm', label: 'À confirmer par les boutiques', icon: 'box', tone: 'blue', to: '/commandes?onglet=received' },
   { key: 'late_sellers', label: 'Boutiques en retard', icon: 'clock', tone: 'red', to: '/commandes?onglet=late' },
   { key: 'awaiting_payment', label: 'Attendent le paiement du client', icon: 'hour', tone: 'amber', to: '/commandes?onglet=awaiting' },
-  { key: 'proofs', label: 'Captures à vérifier', icon: 'receipt', tone: 'amber', to: '/paiements' },
+  { key: 'proofs', label: 'Captures à vérifier', icon: 'receipt', tone: 'amber', to: '/captures' },
   { key: 'payouts_to_send', label: 'Retraits à envoyer', icon: 'send', tone: 'amber', to: '/retraits' },
   { key: 'to_prepare', label: 'À préparer', icon: 'box', tone: 'blue', to: '/commandes?onglet=prepare' },
   { key: 'unassigned', label: 'Livraisons sans livreur', icon: 'truck', tone: 'red', to: '/livraisons' },
