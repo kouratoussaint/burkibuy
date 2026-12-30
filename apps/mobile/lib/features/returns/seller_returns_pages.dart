@@ -29,9 +29,10 @@ class SellerReturnsPage extends ConsumerStatefulWidget {
 }
 
 class _SellerReturnsPageState extends ConsumerState<SellerReturnsPage> {
-  String _tab = 'to_answer';
+  String _tab = 'all';
 
   static const _tabs = [
+    ('all', 'Tous', 'Aucun retour'),
     ('to_answer', 'À répondre', 'Aucun retour à traiter'),
     ('open', 'En cours', 'Aucun retour en cours'),
     ('done', 'Terminés', 'Aucun retour terminé'),
@@ -59,9 +60,7 @@ class _SellerReturnsPageState extends ConsumerState<SellerReturnsPage> {
   }
 
   List<Widget> _content(ReturnList l) {
-    final shown = l.items.where((r) => _tabOf(r) == _tab).toList();
-    // Sous « À répondre », les retours en cours restent à portée de main.
-    final others = _tab == 'to_answer' ? l.items.where((r) => _tabOf(r) == 'open').toList() : const <ReturnInfo>[];
+    final shown = l.items.where((r) => _tab == 'all' || _tabOf(r) == _tab).toList();
     Widget row(ReturnInfo r) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ReturnRow(
@@ -83,14 +82,14 @@ class _SellerReturnsPageState extends ConsumerState<SellerReturnsPage> {
           for (final (id, label, _) in _tabs)
             MarketChip(
               key: ValueKey('tab-$id'),
-              label: '$label ${l.count(id)}',
+              label: '$label ${id == 'all' ? l.total : l.count(id)}',
               selected: _tab == id,
               onSelected: () => setState(() => _tab = id),
             ),
         ],
       ),
       const SizedBox(height: 12),
-      if (_tab == 'to_answer' && shown.isNotEmpty) ...[
+      if ((_tab == 'to_answer' || _tab == 'all') && l.count('to_answer') > 0) ...[
         PartNotice(
           icon: Icons.schedule,
           text: 'Sans réponse en ${l.sellerHours} h, BurkiBuy décide à votre place.',
@@ -101,16 +100,6 @@ class _SellerReturnsPageState extends ConsumerState<SellerReturnsPage> {
       if (shown.isEmpty)
         MmEmptyState(icon: Icons.assignment_return_outlined, title: _tabs.firstWhere((t) => t.$1 == _tab).$3),
       for (final r in shown) row(r),
-      if (others.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(0, 6, 0, 10),
-          child: Text(
-            'En cours',
-            style: TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        ),
-        for (final r in others) row(r),
-      ],
     ];
   }
 }

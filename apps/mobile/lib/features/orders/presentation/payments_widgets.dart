@@ -177,7 +177,7 @@ class PaymentsTile extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: MmColors.inkMuted);
     final perms = staff ? (ref.watch(myPermissionsProvider).value ?? const <String>{}) : const <String>{};
-    final balance = order.balanceFcfa ?? (order.totalFcfa - order.paidFcfa);
+    final balance = order.balanceFcfa ?? (order.dueFcfa - order.paidFcfa);
     final canRecord = perms.contains('payments.record') && balance > 0 && order.status != 'cancelled';
     final canVoid = perms.contains('payments.void');
 
@@ -276,6 +276,8 @@ class PaymentsTile extends ConsumerWidget {
             ),
           ],
         ),
+        if (order.courierFeeFcfa > 0)
+          Text('Livraison non comprise : ${fcfa(order.courierFeeFcfa)} en espèces au livreur.', style: muted),
         if (canRecord) MmButton(label: 'Encaisser', icon: Icons.add_card, onPressed: record),
       ],
     );

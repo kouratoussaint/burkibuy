@@ -324,7 +324,7 @@ function CustomerPanel(props: { id: string }) {
             <li key={o.id}>
               <Link to={`/commandes?commande=${o.id}`}>{o.number}</Link> · {fcfa(o.total_fcfa)} ·{' '}
               {statusLabel(o.status)} · {day(o.created_at)} · {o.articles} article{o.articles > 1 ? 's' : ''}
-              {o.status !== 'cancelled' && o.paid_fcfa < o.total_fcfa && ` · reste ${fcfa(o.total_fcfa - o.paid_fcfa)}`}
+              {o.status !== 'cancelled' && o.paid_fcfa < (o.due_fcfa ?? o.total_fcfa) && ` · reste ${fcfa((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa)}`}
               {orderPoints(o.id) && <Pill tone="info" icon="star">{orderPoints(o.id)}</Pill>}
             </li>
           ))}

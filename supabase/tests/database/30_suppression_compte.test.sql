@@ -60,7 +60,7 @@ select public.transition_order(id, 'production_preparation', 'out_for_delivery')
 select public.transition_order(id, 'out_for_delivery', 'delivered') from o1;
 select is((select public.record_payment(id, 3000, 'orange_money', gen_random_uuid(), 'OM-77') ->> 'receipt_number' from o1),
   'REC-000001', 'Livreur : encaissement Orange Money');
-select is((select public.record_payment(id, 3000, 'moov_money', gen_random_uuid()) ->> 'receipt_number' from o1),
+select is((select public.record_payment(id, 2000, 'moov_money', gen_random_uuid()) ->> 'receipt_number' from o1),
   'REC-000002', 'Livreur : encaissement Moov Money, commande soldée');
 select throws_ok($$select public.void_payment(id, 'Erreur') from public.payments limit 1$$, '42501', null,
   'Livreur : annulation toujours réservée au manager');

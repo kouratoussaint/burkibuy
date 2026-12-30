@@ -148,7 +148,7 @@ void main() {
       ],
     );
     when(repo.pending).thenAnswer((_) async => [pending]);
-    when(() => repo.list(status: 'pending'))
+    when(() => repo.list(status: any(named: 'status')))
         .thenAnswer((_) async => (items: [pending], counts: {'all': 1, 'pending': 1, 'validated': 0, 'rejected': 0}));
     when(() => repo.review('p2', accept: true, amountFcfa: 32000, parts: any(named: 'parts')))
         .thenAnswer((_) async => 'REC-000008');
@@ -195,7 +195,7 @@ void main() {
       createdAt: DateTime(2026, 12, 16),
     );
     when(repo.pending).thenAnswer((_) async => [pending]);
-    when(() => repo.list(status: 'pending'))
+    when(() => repo.list(status: any(named: 'status')))
         .thenAnswer((_) async => (items: [pending], counts: {'all': 1, 'pending': 1, 'validated': 0, 'rejected': 0}));
     when(() => repo.review('p1', accept: true, amountFcfa: 5000, parts: null)).thenAnswer((_) async => 'REC-000007');
     tester.view.physicalSize = const Size(1080, 2400);
@@ -276,10 +276,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Aucune capture à vérifier'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('proofs-filter-all')));
-    await tester.tap(find.byKey(const ValueKey('proofs-filter-all')));
-    await tester.pumpAndSettle();
     expect(find.text('Toutes (2)'), findsOneWidget);
     expect(find.text('Zongo Awa'), findsOneWidget);
     expect(find.text('BB-000002'), findsOneWidget);
@@ -287,6 +283,9 @@ void main() {
     expect(find.textContaining('Validée le 18/12/2026 à 10:30 par Ouédraogo Ali · reçu REC-000009'), findsOneWidget);
     expect(find.textContaining('Montant illisible'), findsOneWidget);
     expect(find.byKey(const ValueKey('validate-p2')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('proofs-filter-pending')));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune capture à vérifier'), findsOneWidget);
   });
 }
 

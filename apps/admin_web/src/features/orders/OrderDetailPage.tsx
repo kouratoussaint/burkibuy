@@ -112,8 +112,8 @@ export function OrderDetailPage() {
   const o = order.data
   if (!o) return <p>Chargement…</p>
 
-  const balance = o.balance_fcfa ?? Math.max(o.total_fcfa - o.paid_fcfa, 0)
-  const paidPct = o.total_fcfa > 0 ? Math.min(100, Math.round((o.paid_fcfa / o.total_fcfa) * 100)) : 0
+  const balance = o.balance_fcfa ?? Math.max((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa, 0)
+  const paidPct = o.total_fcfa > 0 ? Math.min(100, Math.round((o.paid_fcfa / ((o.due_fcfa ?? o.total_fcfa) || 1)) * 100)) : 0
   const steps = orderSteps(o)
   const forward = o.transitions.filter((t) => !['cancelled', 'correction_requested'].includes(t.to_status))
   const backward = o.transitions.filter((t) => ['cancelled', 'correction_requested'].includes(t.to_status))
@@ -345,7 +345,7 @@ export function OrderDetailPage() {
               </div>
             ))}
             <div className="v3-sum">
-              {o.fulfillment === 'delivery' && <span>Livraison {money(o.delivery_fee_fcfa)}</span>}
+              {o.fulfillment === 'delivery' && <span>{o.delivery_apart ? 'Livraison, au livreur' : 'Livraison'} {money(o.delivery_fee_fcfa)}</span>}
               {o.discount_fcfa - o.loyalty_discount_fcfa > 0 && (
                 <span>
                   Remise{o.promo_code ? ` (code ${o.promo_code})` : ''} −

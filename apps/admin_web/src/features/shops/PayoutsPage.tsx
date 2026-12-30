@@ -32,7 +32,7 @@ export function PayoutsPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('shops.payouts')
   const queryClient = useQueryClient()
-  const [filter, setFilter] = useState<PayoutFilter>('requested')
+  const [filter, setFilter] = useState<PayoutFilter>('all')
   const [picked, setPicked] = useState<Picked | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['payouts', filter], queryFn: () => fetchPayouts(filter), enabled: allowed, refetchInterval: 60_000 })
@@ -59,7 +59,7 @@ export function PayoutsPage() {
           <Chip
             key={f.id}
             active={filter === f.id}
-            count={d ? (d.counts[f.id] ?? 0) : null}
+            count={d ? (f.id === 'all' ? ['requested', 'paid', 'refused'].reduce((a, k) => a + (d.counts[k] ?? 0), 0) : (d.counts[f.id] ?? 0)) : null}
             onClick={() => {
               setFilter(f.id)
               setPicked(null)
@@ -99,7 +99,7 @@ export function PayoutsPage() {
                 />
               )}
             </Card>
-            {filter === 'requested' && d.settlements.length > 0 && (
+            {(filter === 'requested' || filter === 'all') && d.settlements.length > 0 && (
               <Card className="sh-list">
                 <h2 className="po-title">Règlements à vérifier</h2>
                 <table className="mm-table">
@@ -128,7 +128,7 @@ export function PayoutsPage() {
                 </table>
               </Card>
             )}
-            {filter === 'requested' && d.debtors.length > 0 && (
+            {(filter === 'requested' || filter === 'all') && d.debtors.length > 0 && (
               <Card className="sh-list">
                 <h2 className="po-title">Ils vous doivent</h2>
                 <table className="mm-table">
@@ -203,7 +203,7 @@ function PayoutTable({ items, selected, onPick }: { items: Payout[]; selected: s
           <th className="sh-num">Montant</th>
           <th>Recevoir sur</th>
           <th>Demandé</th>
-          <th>{items[0]?.status === 'requested' ? 'Reste' : 'Traité'}</th>
+          <th>{items.every((p) => p.status === 'requested') ? 'Reste' : items.some((p) => p.status === 'requested') ? 'Reste ou traité' : 'Traité'}</th>
         </tr>
       </thead>
       <tbody>

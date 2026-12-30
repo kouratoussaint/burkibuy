@@ -117,7 +117,10 @@ class MoneyMovement {
   final bool awaitingClient;
 }
 
-typedef MoneyMonth = ({DateTime from, int salesFcfa, int deliveryFcfa, int commissionFcfa, int earningsFcfa});
+typedef MoneyMonth = ({DateTime from, int salesFcfa, int commissionFcfa, int earningsFcfa});
+
+/// Frais de livraison payés par les clients dans le mois : pour le livreur, hors de l'argent du vendeur.
+typedef CourierFees = ({int fcfa, int count});
 typedef DebtReason = ({int cashFcfa, int commissionFcfa, int otherFcfa});
 typedef Settlement = ({int amountFcfa, String method, String status, String? reason, DateTime createdAt});
 
@@ -141,6 +144,7 @@ class SellerMoney {
     this.settlement,
     this.debtReason = (cashFcfa: 0, commissionFcfa: 0, otherFcfa: 0),
     required this.month,
+    this.courier = (fcfa: 0, count: 0),
     this.movements = const [],
   });
 
@@ -184,10 +188,10 @@ class SellerMoney {
       month: (
         from: DateTime.parse(month['from'] as String),
         salesFcfa: _int(month['sales_fcfa']),
-        deliveryFcfa: _int(month['delivery_fcfa']),
         commissionFcfa: _int(month['commission_fcfa']),
         earningsFcfa: _int(month['earnings_fcfa']),
       ),
+      courier: (fcfa: _int((j['courier'] as Map?)?['fcfa']), count: _int((j['courier'] as Map?)?['count'])),
       movements: [
         for (final m in (j['movements'] as List? ?? const []).cast<Map<String, dynamic>>()) MoneyMovement.fromJson(m),
       ],
@@ -224,6 +228,7 @@ class SellerMoney {
   final Settlement? settlement;
   final DebtReason debtReason;
   final MoneyMonth month;
+  final CourierFees courier;
   final List<MoneyMovement> movements;
 
   bool get canRequest => payout == null && availableFcfa >= minAmountFcfa && availableFcfa > 0;

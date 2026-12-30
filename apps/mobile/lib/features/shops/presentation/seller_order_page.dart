@@ -157,7 +157,7 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
           kind: MmPillKind.bad,
         ),
       _items(o),
-      if (o.status != 'cancelled') ...[_client(o), _delivery(o), _money(o)],
+      if (o.status != 'cancelled') ...[_client(o), _delivery(o), _money(o), if (o.deliveryFeeFcfa > 0) _fee(o)],
     ];
   }
 
@@ -302,7 +302,7 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
         ? (Icons.local_shipping_outlined, 'Vous livrez : arrivée ${when ?? 'dès que possible'}.')
         : (Icons.local_shipping_outlined, 'BurkiBuy livre : préparez l’article, un livreur passe le prendre.');
     return MmTile(
-      title: o.fulfillment == Fulfillment.pickup ? 'Retrait' : 'Livraison',
+      title: o.fulfillment == Fulfillment.pickup ? 'Retrait et paiement' : 'Livraison et paiement',
       icon: Icons.local_shipping_outlined,
       children: [
         if (partIsOpen(o.status)) PartNotice(icon: icon, text: text),
@@ -315,18 +315,17 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
       ? 'Déjà payé'
       : o.proofPending
       ? 'Mobile money, en vérification${o.proofFcfa == null ? '' : ' : ${mmF(o.proofFcfa!)} pour votre commande'}'
-      : o.balanceFcfa < o.totalFcfa
+      : o.balanceFcfa < o.dueFcfa
       ? 'Reste ${mmF(o.balanceFcfa)} à la réception'
       : partIsDone(o.status)
       ? 'Par mobile money : capture attendue du client'
       : 'À la réception, ${mmF(o.balanceFcfa)}';
 
   Widget _money(SellerOrder o) => MmTile(
-    title: 'Ce que vous recevez',
+    title: 'Votre argent',
     icon: Icons.account_balance_wallet_outlined,
     children: [
       AmountLine(o.items.length > 1 || o.items.first.quantity > 1 ? 'Articles' : 'Article', o.itemsFcfa),
-      if (o.deliveryFcfa > 0) AmountLine('Livraison, pour vous', o.deliveryFcfa),
       AmountLine('Commission BurkiBuy, ${rateLabel(o.commissionRate)}', -o.commissionFcfa),
       const Divider(height: 1, color: MmColors.border),
       AmountLine('Vous gagnez', o.earningsFcfa, strong: true, valueKey: const ValueKey('earnings')),
@@ -336,6 +335,23 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
           style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
         ),
       ..._whenAvailable(o),
+    ],
+  );
+
+  /// Livraison : pour le livreur, jamais dans l'argent de la boutique (B87).
+  Widget _fee(SellerOrder o) => MmTile(
+    key: const ValueKey('delivery-fee'),
+    title: 'Livraison',
+    icon: Icons.local_shipping_outlined,
+    trailing: Align(
+      alignment: Alignment.centerRight,
+      child: Text(mmF(o.deliveryFeeFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    children: const [
+      Text(
+        'Pour le livreur, payée en espèces par le client. Ne compte pas dans votre argent.',
+        style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+      ),
     ],
   );
 
@@ -393,6 +409,12 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
             color: MmColors.highlight,
           ),
         ),
+        if (o.deliveryFeeFcfa > 0)
+          Text(
+            'Livraison en plus : ${mmF(o.deliveryFeeFcfa)} en espèces, pour le livreur',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
+          ),
       ],
     ),
   );

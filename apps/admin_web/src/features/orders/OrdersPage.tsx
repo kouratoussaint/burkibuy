@@ -35,7 +35,7 @@ function payState(o: OrderRow): { tone: 'ok' | 'warn' | 'mute'; label: string; i
   // Lot C1 : ambre = en attente (capture, paiement d'abord), vert = payé, gris = rien encore.
   if (o.proof_pending) return { tone: 'warn', label: 'Capture à vérifier', icon: 'receipt' }
   if (o.awaiting_payment) return { tone: 'warn', label: 'À payer d’abord', icon: 'hour' }
-  if (o.paid_fcfa >= o.total_fcfa && o.total_fcfa > 0) return { tone: 'ok', label: 'Payé', icon: 'check' }
+  if (o.paid_fcfa >= (o.due_fcfa ?? o.total_fcfa) && o.total_fcfa > 0) return { tone: 'ok', label: 'Payé', icon: 'check' }
   if (o.paid_fcfa > 0) return { tone: 'warn', label: `Partiel ${money(o.paid_fcfa, '')}`.trim(), icon: 'cash' }
   return { tone: 'mute', label: 'Non payé', icon: 'cash' }
 }
@@ -290,7 +290,7 @@ export function OrdersPage() {
                 { header: 'Payé (FCFA)', value: (o) => o.paid_fcfa, money: true, width: 14 },
                 {
                   header: 'Reste (FCFA)',
-                  value: (o) => Math.max(o.total_fcfa - o.paid_fcfa, 0),
+                  value: (o) => Math.max((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa, 0),
                   money: true,
                   width: 14,
                 },
@@ -518,7 +518,7 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
     )
   const o = order.data
   if (!o) return <aside className="v3-preview v3-preview--empty">Chargement…</aside>
-  const balance = o.balance_fcfa ?? Math.max(o.total_fcfa - o.paid_fcfa, 0)
+  const balance = o.balance_fcfa ?? Math.max((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa, 0)
   const pendingProof = o.can_review_proofs ? o.proofs?.find((p) => p.status === 'pending') : undefined
   const next = o.transitions.find(
     (t) => !['cancelled', 'correction_requested'].includes(t.to_status) && !t.blocked_reason && !t.requires_comment,
@@ -545,6 +545,7 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
           <b>{money(o.total_fcfa)}</b>
           <span>
             Payé {money(o.paid_fcfa)} · reste {money(balance)}
+            {o.fulfillment === 'delivery' && o.delivery_apart && o.delivery_fee_fcfa > 0 && ` · livreur ${money(o.delivery_fee_fcfa)}`}
           </span>
         </div>
       </div>

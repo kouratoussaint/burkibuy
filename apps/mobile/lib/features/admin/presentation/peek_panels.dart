@@ -407,6 +407,7 @@ class OrderPeekPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final created = DateTime.tryParse(o['created_at'] as String? ?? '');
     final total = (o['total_fcfa'] as num? ?? 0).toInt();
+    final due = (o['due_fcfa'] as num?)?.toInt() ?? total;
     final paid = (o['paid_fcfa'] as num? ?? 0).toInt();
     final method = PaymentMethod.values.where((m) => m.code == o['pay_method']).firstOrNull;
     final thumbs = [for (final t in (o['thumbs'] as List? ?? const [])) t as String];
@@ -434,10 +435,10 @@ class OrderPeekPanel extends StatelessWidget {
               o['fulfillment'] == 'pickup'
                   ? 'retrait boutique'
                   : 'livraison${o['city'] == null ? '' : ' · ${o['city']}'}',
-              if (paid >= total && total > 0)
+              if (paid >= due && total > 0)
                 'payée${method == null ? '' : ' ${method.label}'}'
               else
-                'reste ${fcfa(total - paid)}',
+                'reste ${fcfa(due - paid)}',
             ].join(' · '),
             style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
           ),

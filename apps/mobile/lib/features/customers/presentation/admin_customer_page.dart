@@ -392,8 +392,8 @@ class _OrdersCard extends StatelessWidget {
                         [
                           mmDateTime(o.createdAt),
                           '${o.articles} article${o.articles > 1 ? 's' : ''}',
-                          if (o.status != 'cancelled' && o.paidFcfa < o.totalFcfa)
-                            'reste ${fcfa(o.totalFcfa - o.paidFcfa)}',
+                          if (o.status != 'cancelled' && o.paidFcfa < o.dueFcfa)
+                            'reste ${fcfa(o.dueFcfa - o.paidFcfa)}',
                         ].join(' · '),
                         style: _muted,
                       ),

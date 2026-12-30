@@ -173,10 +173,10 @@ class _AdminOrderGroupPageState extends ConsumerState<AdminOrderGroupPage> {
           else
             PartSteps(status: p.status, pickup: p.fulfillment == Fulfillment.pickup, times: p.steps),
           AmountLine('${p.articles} article${p.articles > 1 ? 's' : ''}', p.itemsFcfa),
-          if (p.fulfillment == Fulfillment.delivery) AmountLine('Livraison', p.deliveryFcfa),
+          if (p.fulfillment == Fulfillment.delivery) AmountLine('Livraison, au livreur', p.deliveryFcfa),
           if (p.discountFcfa > 0) AmountLine('Remise', -p.discountFcfa),
           MarketLine('Paiement', switch (p) {
-            _ when p.paidFcfa >= p.totalFcfa => 'Payé',
+            _ when p.paidFcfa >= p.dueFcfa => 'Payé',
             _ when p.paidFcfa > 0 => 'Payé ${mmF(p.paidFcfa)}',
             _ => 'Non payé',
           }),

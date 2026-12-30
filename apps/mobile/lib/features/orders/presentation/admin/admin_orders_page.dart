@@ -215,11 +215,7 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                         ExportColumn('Articles', (o) => o.articles, width: 9),
                         ExportColumn('Total (FCFA)', (o) => o.totalFcfa, money: true),
                         ExportColumn('Payé (FCFA)', (o) => o.paidFcfa, money: true),
-                        ExportColumn(
-                          'Reste (FCFA)',
-                          (o) => (o.totalFcfa - o.paidFcfa).clamp(0, o.totalFcfa),
-                          money: true,
-                        ),
+                        ExportColumn('Reste (FCFA)', (o) => (o.dueFcfa - o.paidFcfa).clamp(0, o.dueFcfa), money: true),
                       ],
                     );
                   },

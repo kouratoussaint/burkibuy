@@ -58,7 +58,8 @@ class AdminOrderRow {
     this.sellerDelivers = false,
     this.late = false,
     this.parts = 1,
-  });
+    int? dueFcfa,
+  }) : dueFcfa = dueFcfa ?? totalFcfa;
 
   factory AdminOrderRow.fromJson(Map<String, dynamic> j) => AdminOrderRow(
     id: j['id'] as String,
@@ -66,6 +67,7 @@ class AdminOrderRow {
     status: j['status'] as String,
     fulfillment: j['fulfillment'] == 'pickup' ? Fulfillment.pickup : Fulfillment.delivery,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
+    dueFcfa: (j['due_fcfa'] as num?)?.toInt(),
     createdAt: DateTime.parse(j['created_at'] as String),
     articles: (j['articles'] as num? ?? 0).toInt(),
     customerName: j['customer_name'] as String?,
@@ -88,6 +90,9 @@ class AdminOrderRow {
   final String status;
   final Fulfillment fulfillment;
   final int totalFcfa;
+
+  /// Dû à la boutique ou à BurkiBuy, sans la livraison payée au livreur (B87).
+  final int dueFcfa;
   final DateTime createdAt;
   final int articles;
   final String? customerName;
@@ -132,7 +137,8 @@ class AdminOrderPart {
     this.late = false,
     this.remindedAt,
     this.steps = const {},
-  });
+    int? dueFcfa,
+  }) : dueFcfa = dueFcfa ?? totalFcfa;
 
   factory AdminOrderPart.fromJson(Map<String, dynamic> j) => AdminOrderPart(
     id: j['id'] as String,
@@ -147,6 +153,7 @@ class AdminOrderPart {
     discountFcfa: (j['discount_fcfa'] as num? ?? 0).toInt(),
     paidFcfa: (j['paid_fcfa'] as num? ?? 0).toInt(),
     totalFcfa: (j['total_fcfa'] as num).toInt(),
+    dueFcfa: (j['due_fcfa'] as num?)?.toInt(),
     late: j['late'] as bool? ?? false,
     remindedAt: j['reminded_at'] == null ? null : DateTime.parse(j['reminded_at'] as String).toLocal(),
     steps: {
@@ -171,6 +178,9 @@ class AdminOrderPart {
   final int discountFcfa;
   final int paidFcfa;
   final int totalFcfa;
+
+  /// Dû à la boutique ou à BurkiBuy, sans la livraison payée au livreur (B87).
+  final int dueFcfa;
   final bool late;
   final DateTime? remindedAt;
   final Map<String, DateTime> steps;
@@ -410,12 +420,14 @@ class DeliveryRow {
     required this.articles,
     required this.transitions,
     this.balanceFcfa = 0,
+    this.courierFeeFcfa = 0,
     this.address,
     this.deliveryDate,
     this.courierId,
     this.courierName,
     this.customerName,
-  });
+    int? dueFcfa,
+  }) : dueFcfa = dueFcfa ?? totalFcfa;
 
   factory DeliveryRow.fromJson(Map<String, dynamic> j) => DeliveryRow(
     id: j['id'] as String,
@@ -423,8 +435,10 @@ class DeliveryRow {
     status: j['status'] as String,
     contactPhone: j['contact_phone'] as String?,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
+    dueFcfa: (j['due_fcfa'] as num?)?.toInt(),
     articles: (j['articles'] as num? ?? 0).toInt(),
     balanceFcfa: (j['balance_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
+    courierFeeFcfa: j['delivery_apart'] == true ? (j['delivery_fee_fcfa'] as num? ?? 0).toInt() : 0,
     address: j['address'] == null ? null : Map<String, dynamic>.from(j['address'] as Map),
     deliveryDate: j['delivery_date'] == null ? null : DateTime.parse(j['delivery_date'] as String),
     courierId: j['courier_id'] as String?,
@@ -445,8 +459,14 @@ class DeliveryRow {
   final String? contactPhone;
   final int totalFcfa;
 
-  /// Reste à payer (lot 8.3).
+  /// Dû à la boutique ou à BurkiBuy, sans la livraison payée au livreur (B87).
+  final int dueFcfa;
+
+  /// Reste à payer (lot 8.3), sans la livraison.
   final int balanceFcfa;
+
+  /// Livraison que le client remet au livreur en espèces.
+  final int courierFeeFcfa;
   final int articles;
   final Map<String, dynamic>? address;
   final DateTime? deliveryDate;
@@ -748,7 +768,10 @@ class NewOrderDraft {
     }
     if (lines.isEmpty) return 'Ajoutez au moins un article.';
     if (delivery && city.trim().isEmpty) return 'Ville de livraison obligatoire.';
-    if (paymentAmount > total) return 'Le montant payé dépasse le total.';
+    // La livraison se paie en espèces au livreur (B87).
+    if (paymentAmount > total - fee) {
+      return 'Le montant payé dépasse le prix des articles : la livraison se paie en espèces au livreur.';
+    }
     return null;
   }
 

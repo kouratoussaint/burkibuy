@@ -75,7 +75,7 @@ select ok(public.console_overview() ? 'for_sellers', 'accueil : pour les vendeur
 select ok(public.console_overview() ? 'to_collect', 'accueil : reste à encaisser');
 select ok((public.admin_dashboard(current_date - 6, current_date) -> 'finance') ?& array['cashed_sellers_fcfa', 'for_sellers_fcfa', 'cod_upcoming_fcfa', 'to_collect_orders'],
           'tableau de bord : nouveaux chiffres d''argent');
-select is((public.admin_dashboard(current_date - 6, current_date) #>> '{finance,cod_upcoming_fcfa}')::integer, 13500,
+select is((public.admin_dashboard(current_date - 6, current_date) #>> '{finance,cod_upcoming_fcfa}')::integer, 12500,
           'à payer à la livraison : seulement la partie envoyée à sa boutique (Faso Électro), pas celle qui attend le paiement');
 select is((public.console_overview() ->> 'for_sellers')::integer, 0, 'pour les vendeurs : rien de disponible ni demandé');
 

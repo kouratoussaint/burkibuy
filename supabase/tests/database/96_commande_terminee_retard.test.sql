@@ -70,7 +70,7 @@ set local role authenticated;
 select pg_temp.as_user('a1');
 select is((select count(*)::integer from jsonb_array_elements(public.admin_list_orders() -> 'items') x where x -> 'late' = 'null'::jsonb or not (x ? 'late')), 0, 'console : « en retard » toujours oui ou non');
 select pg_temp.as_user('c3');
-select lives_ok(format($$select public.submit_payment_proof('%s', 'orange_money', 19000, pg_temp.file('payment-proofs', '%s/c.jpg'), false, null)$$,
+select lives_ok(format($$select public.submit_payment_proof('%s', 'orange_money', 18000, pg_temp.file('payment-proofs', '%s/c.jpg'), false, null)$$,
                        pg_temp.ord('BB-000001-2'), pg_temp.ord('BB-000001-2')), 'capture d''une seule partie');
 select pg_temp.as_user('a1');
 select is((select count(*)::integer from jsonb_array_elements(to_jsonb(public.pending_payment_proofs())) x, jsonb_array_elements(x -> 'parts') pt where not (pt ? 'cod_enabled')), 0,

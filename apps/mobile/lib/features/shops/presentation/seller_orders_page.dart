@@ -3,15 +3,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/date_time.dart';
+import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
+import '../../catalog/domain/shop_models.dart' show foldText;
 import '../../orders/data/orders_repository.dart' show Fulfillment;
 import '../../orders/presentation/order_parts.dart';
 import '../admin/market_widgets.dart' show MarketChip;
 import '../seller_orders.dart';
+import '../shops.dart';
 import 'seller_order_page.dart';
 
-/// Commandes de ma boutique (maquette V2-V-Commandes).
+/// Commandes de ma boutique (maquette V2-A-Commandes) : toutes par défaut, à faire en premier.
 class SellerOrdersPage extends ConsumerStatefulWidget {
   const SellerOrdersPage({super.key, this.initial});
 
@@ -25,7 +30,10 @@ class SellerOrdersPage extends ConsumerStatefulWidget {
 }
 
 class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
-  late SellerTab _tab = widget.initial == null ? SellerTab.toConfirm : SellerTab.parse(widget.initial);
+  late SellerTab _tab = widget.initial == null ? SellerTab.all : SellerTab.parse(widget.initial);
+
+  String _search = '';
+  String? _busy;
 
   @override
   Widget build(BuildContext context) {
@@ -49,27 +57,36 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
   }
 
   List<Widget> _content(SellerOrders o) {
-    final shown = o.items.where((x) => x.tab == _tab).toList();
-    // Sous « À confirmer », les commandes déjà en cours restent à portée de main.
-    final others = _tab == SellerTab.toConfirm
-        ? o.items.where((x) => x.tab == SellerTab.toPrepare || x.tab == SellerTab.toDeliver).toList()
-        : const <SellerOrderRow>[];
+    final q = foldText(_search);
+    final shown = o.items
+        .where((x) => _tab == SellerTab.all || x.tab == _tab)
+        .where((x) => q.isEmpty || foldText('${x.number} ${x.customer} ${x.city ?? ''} ${x.summary}').contains(q))
+        .toList();
     return [
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final t in SellerTab.values)
-            MarketChip(
-              key: ValueKey('tab-${t.db}'),
-              label: '${t.label} ${o.count(t)}',
-              selected: _tab == t,
-              onSelected: () => setState(() => _tab = t),
-            ),
-        ],
+      TextField(
+        key: const ValueKey('orders-search'),
+        decoration: const InputDecoration(hintText: 'Numéro, client ou article', prefixIcon: Icon(Icons.search)),
+        textInputAction: TextInputAction.search,
+        onChanged: (v) => setState(() => _search = v.trim()),
       ),
       const SizedBox(height: 12),
-      if (_tab == SellerTab.toConfirm && shown.isNotEmpty) ...[
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final t in SellerTab.values)
+              MarketChip(
+                key: ValueKey('tab-${t.db}'),
+                label: '${t.label} ${o.count(t)}',
+                selected: _tab == t,
+                onSelected: () => setState(() => _tab = t),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      if ((_tab == SellerTab.toConfirm || _tab == SellerTab.all) && o.count(SellerTab.toConfirm) > 0) ...[
         PartNotice(
           icon: Icons.schedule,
           text: 'BurkiBuy est prévenu si une commande attend plus de ${o.alertHours} h.',
@@ -80,25 +97,47 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
       if (shown.isEmpty)
         MmEmptyState(
           icon: Icons.inventory_2_outlined,
-          title: switch (_tab) {
-            SellerTab.toConfirm => 'Aucune commande à confirmer',
-            SellerTab.toPrepare => 'Rien à préparer',
-            SellerTab.toDeliver => 'Rien à livrer',
-            SellerTab.done => 'Aucune commande terminée',
-          },
+          title: q.isNotEmpty
+              ? 'Aucune commande trouvée'
+              : switch (_tab) {
+                  SellerTab.all => 'Aucune commande pour le moment',
+                  SellerTab.toConfirm => 'Aucune commande à confirmer',
+                  SellerTab.toPrepare => 'Rien à préparer',
+                  SellerTab.toDeliver => 'Rien à livrer',
+                  SellerTab.done => 'Aucune commande terminée',
+                },
         ),
-      for (final x in shown) _Card(order: x, onTap: () => _open(x)),
-      if (others.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(0, 6, 0, 10),
-          child: Text(
-            'En cours',
-            style: TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),
-          ),
+      for (final x in shown)
+        _Card(order: x, busy: _busy == x.id, onTap: () => _open(x), onStep: _busy == null ? (a) => _step(x, a) : null),
+      if (shown.isNotEmpty)
+        const Text(
+          'À faire en premier, puis les plus récentes. Montants des articles, sans la livraison.',
+          style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
         ),
-        for (final x in others) _Card(order: x, onTap: () => _open(x)),
-      ],
     ];
+  }
+
+  Future<void> _step(SellerOrderRow o, String action) async {
+    // À la remise, le vendeur indique comment le client a payé : cela se fait sur la commande.
+    if (action == 'deliver') return _open(o);
+    setState(() => _busy = o.id);
+    try {
+      await ref.read(shopsRepositoryProvider).orderStep(o.id, action);
+      if (mounted) {
+        MmToast.show(context, switch (action) {
+          'confirm' => '${o.number} confirmée. Le client est prévenu.',
+          'ready' => '${o.number} prête.',
+          _ => 'Le client est prévenu de votre départ.',
+        }, kind: MmBannerKind.success);
+      }
+    } on CatalogFailure catch (e) {
+      if (mounted) MmToast.show(context, e.message, kind: MmBannerKind.error);
+    } finally {
+      ref
+        ..invalidate(sellerOrdersProvider)
+        ..invalidate(sellerOrderProvider(o.id));
+      if (mounted) setState(() => _busy = null);
+    }
   }
 
   Future<void> _open(SellerOrderRow o) async {
@@ -108,21 +147,26 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.order, required this.onTap});
+  const _Card({required this.order, required this.onTap, required this.onStep, this.busy = false});
 
   final SellerOrderRow order;
   final VoidCallback onTap;
+  final ValueChanged<String>? onStep;
+  final bool busy;
+
+  static const _labels = {'confirm': 'Confirmer', 'ready': 'Prête', 'depart': 'Je pars livrer', 'deliver': 'Livrée'};
 
   @override
   Widget build(BuildContext context) {
     final o = order;
-    final info = o.tab == SellerTab.toConfirm || o.tab == SellerTab.done
-        ? mmDateTime(o.createdAt)
+    final way = partIsDone(o.status)
+        ? null
         : o.fulfillment == Fulfillment.pickup
         ? 'Retrait chez vous'
         : o.sellerDelivers
-        ? 'Vous livrez'
+        ? null
         : 'Livrée par BurkiBuy';
+    final action = _labels.keys.where(o.actions.contains).firstOrNull;
     return Container(
       key: ValueKey('seller-order-${o.id}'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -134,45 +178,63 @@ class _Card extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-            child: Row(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 2,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(o.number, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                          ),
-                          MmStatusPill(
-                            label: o.tab == SellerTab.toPrepare ? 'À préparer' : partStatusLabel(o.status),
-                            kind: partStatusKind(o.status),
-                          ),
-                        ],
-                      ),
-                      Text([o.customer, ?o.city].join(', ')),
-                      Text(
-                        o.summary,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(mmF(o.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
-                          ),
-                          Text(info, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
-                        ],
-                      ),
-                    ],
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(o.number, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    ),
+                    Text(mmF(o.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: Text([o.customer, ?o.city].join(', '))),
+                    Text(mmDateTimeShort(o.createdAt), style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+                  ],
+                ),
+                Text(
+                  [o.summary, ?way].where((t) => t.isNotEmpty).join('. '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: MmStatusPill(
+                          label: o.tab == SellerTab.toPrepare ? 'À préparer' : partStatusLabel(o.status),
+                          kind: partStatusKind(o.status),
+                        ),
+                      ),
+                    ),
+                    if (action != null)
+                      FilledButton(
+                        key: ValueKey('step-${o.id}'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+                        ),
+                        onPressed: onStep == null ? null : () => onStep!(action),
+                        child: Text(
+                          busy
+                              ? 'Un instant…'
+                              : action == 'deliver' && o.fulfillment == Fulfillment.pickup
+                              ? 'Retirée'
+                              : _labels[action]!,
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

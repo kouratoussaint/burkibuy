@@ -26,6 +26,7 @@ const orderPeekSchema = z.object({
   fulfillment: z.string().nullable(),
   created_at: z.string(),
   total_fcfa: z.number(),
+  due_fcfa: z.number().optional(),
   city: z.string().nullable().optional(),
   paid_fcfa: z.number().optional(),
   pay_method: z.string().nullable().optional(),

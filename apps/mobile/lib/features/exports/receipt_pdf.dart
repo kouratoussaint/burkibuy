@@ -28,6 +28,8 @@ class Receipt {
     this.discountFcfa = 0,
     this.promoCode,
     required this.totalFcfa,
+    this.dueFcfa,
+    this.deliveryApart = false,
     required this.customer,
     required this.phone,
     required this.items,
@@ -58,6 +60,8 @@ class Receipt {
       discountFcfa: n(o['discount_fcfa']),
       promoCode: o['promo_code'] as String?,
       totalFcfa: n(o['total_fcfa']),
+      dueFcfa: (o['due_fcfa'] as num?)?.toInt(),
+      deliveryApart: o['delivery_apart'] == true,
       customer: o['customer'] as String? ?? 'Client',
       phone: o['phone'] as String?,
       items: [
@@ -91,12 +95,16 @@ class Receipt {
   final int discountFcfa;
   final String? promoCode;
   final int totalFcfa;
+
+  /// Sans la livraison, payée au livreur ; vide : le total.
+  final int? dueFcfa;
+  final bool deliveryApart;
   final String customer;
   final String? phone;
   final List<({String title, int quantity, int totalFcfa})> items;
   final int paidAtReceiptFcfa;
 
-  int get restAtReceipt => (totalFcfa - paidAtReceiptFcfa).clamp(0, totalFcfa);
+  int get restAtReceipt => ((dueFcfa ?? totalFcfa) - paidAtReceiptFcfa).clamp(0, totalFcfa);
 }
 
 const _months = [
@@ -206,7 +214,12 @@ Future<Uint8List> buildReceiptPdf(Receipt r, {DateTime? now}) async {
                 headers: const ['Article', 'Qté', 'Montant'],
                 data: [
                   for (final i in r.items) [i.title, '${i.quantity}', pdfMoney(i.totalFcfa)],
-                  if (r.delivery) ['Livraison', '', pdfMoney(r.deliveryFeeFcfa)],
+                  if (r.delivery)
+                    [
+                      r.deliveryApart ? 'Livraison, en espèces au livreur' : 'Livraison',
+                      '',
+                      pdfMoney(r.deliveryFeeFcfa),
+                    ],
                   if (r.discountFcfa > 0)
                     [
                       r.promoCode != null ? 'Remise (code ${r.promoCode})' : 'Remise',

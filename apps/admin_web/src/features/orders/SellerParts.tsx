@@ -111,7 +111,7 @@ function Part({
         ))}
         {p.fulfillment === 'delivery' && (
           <div>
-            <dt>Livraison</dt>
+            <dt>Livraison, au livreur</dt>
             <dd>{money(p.delivery_fee_fcfa)}</dd>
           </div>
         )}

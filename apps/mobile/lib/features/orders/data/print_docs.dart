@@ -36,6 +36,8 @@ class PrintOrder {
     required this.total,
     required this.paid,
     required this.balance,
+    this.due = 0,
+    this.courierFee = 0,
     this.phone,
     this.city,
     this.district,
@@ -72,6 +74,8 @@ class PrintOrder {
       total: n(j['total_fcfa']),
       paid: n(j['paid_fcfa']),
       balance: n(j['balance_fcfa']),
+      due: n(j['due_fcfa'] ?? j['total_fcfa']),
+      courierFee: j['delivery_apart'] == true ? n(j['delivery_fee_fcfa']) : 0,
       courier: j['courier'] as String?,
     );
   }
@@ -92,6 +96,10 @@ class PrintOrder {
   final int total;
   final int paid;
   final int balance;
+
+  /// Dû sans la livraison, et livraison remise au livreur en espèces.
+  final int due;
+  final int courierFee;
   final String? courier;
 
   int get pieces => items.fold(0, (a, i) => a + i.quantity);
@@ -298,7 +306,7 @@ pw.Widget _slip(PdfKit kit, PrintOrder o) {
           pw.Text('${o.pieces} pièce${o.pieces > 1 ? 's' : ''}', style: pw.TextStyle(font: kit.semi, fontSize: 8.5)),
           pw.Spacer(),
           pw.Text(
-            'Total ${_money(o.total)} · payé ${_money(o.paid)} · reste à encaisser ${_money(o.balance)}',
+            'Total ${_money(o.total)} · payé ${_money(o.paid)} · reste à encaisser ${_money(o.balance)}${o.courierFee > 0 ? ' · livreur ${_money(o.courierFee)}' : ''}',
             style: const pw.TextStyle(fontSize: 8.5),
           ),
         ],
@@ -368,7 +376,7 @@ pw.Widget _label(PdfKit kit, PrintOrder o) {
                       style: pw.TextStyle(font: kit.semi, fontSize: 7, color: paid ? _ink : PdfColors.white),
                     ),
                     pw.Text(
-                      _money(paid ? o.total : o.balance),
+                      _money(paid ? (o.due == 0 ? o.total : o.due) : o.balance),
                       style: pw.TextStyle(font: kit.title, fontSize: 17, color: paid ? _ink : PdfColors.white),
                     ),
                   ],
@@ -379,6 +387,8 @@ pw.Widget _label(PdfKit kit, PrintOrder o) {
             pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.end,
               children: [
+                if (o.courierFee > 0)
+                  pw.Text('Livraison ${_money(o.courierFee)}', style: pw.TextStyle(font: kit.semi, fontSize: 9)),
                 if (!o.pickup) pw.Text('Livreur', style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
                 pw.Text(o.courier ?? '—', style: pw.TextStyle(font: kit.semi, fontSize: 9)),
               ],

@@ -43,7 +43,8 @@ export function BoutiqueLayout() {
 export const useShop = () => useOutletContext<MyShop>()
 
 const NAV: { to: string; icon: SiteIconName; label: string; short?: string }[] = [
-  { to: '/ma-boutique', icon: 'chart', label: 'Vue d’ensemble', short: 'Boutique' },
+  { to: '/ma-boutique', icon: 'home', label: 'Vue d’ensemble', short: 'Boutique' },
+  { to: '/ma-boutique/statistiques', icon: 'chart', label: 'Statistiques' },
   { to: '/ma-boutique/articles', icon: 'shirt', label: 'Mes articles', short: 'Articles' },
   { to: '/ma-boutique/commandes', icon: 'box', label: 'Commandes', short: 'Commandes' },
   { to: '/ma-boutique/retours', icon: 'ret', label: 'Retours' },

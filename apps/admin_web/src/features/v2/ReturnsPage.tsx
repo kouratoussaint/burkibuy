@@ -9,7 +9,8 @@ import { Card, Chip, Pill, type Tone } from '../../ui/ui'
 import { PeekLinks } from '../peek/Peek'
 import { decideReturn, fetchReturns, finishReturn, type ReturnBucket } from './v2Api'
 
-const TABS: { id: ReturnBucket; label: string; empty: string }[] = [
+const TABS: { id: ReturnBucket | 'all'; label: string; empty: string }[] = [
+  { id: 'all', label: 'Tous', empty: 'Aucun retour.' },
   { id: 'to_decide', label: 'À trancher', empty: 'Aucun retour à trancher.' },
   { id: 'at_shops', label: 'Chez les vendeurs', empty: 'Aucun retour chez les vendeurs.' },
   { id: 'to_finish', label: 'À rembourser', empty: 'Aucun client à rembourser.' },
@@ -22,7 +23,7 @@ export function ReturnsPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('orders.manage')
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<ReturnBucket>('to_decide')
+  const [tab, setTab] = useState<ReturnBucket | 'all'>('all')
   const [picked, setPicked] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['returns', tab], queryFn: () => fetchReturns(tab), enabled: allowed, refetchInterval: 60_000 })
@@ -48,7 +49,7 @@ export function ReturnsPage() {
           <Chip
             key={t.id}
             active={t.id === tab}
-            count={q.data?.counts[t.id]}
+            count={t.id === 'all' ? q.data && Object.values(q.data.counts).reduce((a, n) => a + n, 0) : q.data?.counts[t.id]}
             onClick={() => {
               setTab(t.id)
               setPicked(null)

@@ -229,6 +229,8 @@ export interface OrderSummary {
   status: string
   fulfillment: 'delivery' | 'pickup'
   total_fcfa: number
+  /** Sans la livraison, payée au livreur (B87). */
+  due_fcfa?: number
   paid_fcfa: number
   created_at: string
   shop_name: string | null
@@ -267,6 +269,10 @@ export interface OrderPart {
   delivery_fee_fcfa: number
   discount_fcfa: number
   total_fcfa: number
+  /** À payer à la boutique ou à BurkiBuy : le total sans la livraison (B87). */
+  due_fcfa?: number
+  /** La livraison se paie en espèces au livreur. */
+  delivery_apart?: boolean
   paid_fcfa: number
   balance_fcfa: number | null
   step_messages: { to_status: string; message: string }[]
@@ -285,6 +291,8 @@ export interface OrderGroup {
   total_fcfa: number
   paid_fcfa: number
   balance_fcfa: number
+  /** Livraisons à payer en espèces aux livreurs, hors du reste à payer. */
+  delivery_fcfa?: number
   proof_pending: boolean
   parts: OrderPart[]
 }

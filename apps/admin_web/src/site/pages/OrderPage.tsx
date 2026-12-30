@@ -58,6 +58,7 @@ export function OrderPage() {
   const items = g.parts.reduce((a, p) => a + (p.status === 'cancelled' ? 0 : p.items_total_fcfa), 0)
   const fees = alive.reduce((a, p) => a + p.delivery_fee_fcfa, 0)
   const off = alive.reduce((a, p) => a + p.discount_fcfa, 0)
+  const courier = g.delivery_fcfa ?? 0
   const address = g.parts.find((p) => p.fulfillment === 'delivery')?.address
   // Parties à payer tout de suite (après la commande) : capture rattachée à ces parties.
   const asked = (params.get('payer') ?? '').split(',').filter(Boolean)
@@ -108,9 +109,15 @@ export function OrderPage() {
             )}
             <hr />
             <div className="s-sums__total">
-              <b>{g.balance_fcfa > 0 ? 'Reste à payer' : 'Total payé'}</b>
-              <strong>{money(g.balance_fcfa > 0 ? g.balance_fcfa : g.total_fcfa)}</strong>
+              <b>{g.balance_fcfa > 0 ? (courier > 0 ? 'Reste à payer, articles' : 'Reste à payer') : 'Total payé'}</b>
+              <strong>{money(g.balance_fcfa > 0 ? g.balance_fcfa : courier > 0 ? g.paid_fcfa : g.total_fcfa)}</strong>
             </div>
+            {courier > 0 && going.length > 0 && (
+              <div>
+                <span>Livraison, en espèces au livreur</span>
+                <b>{money(courier)}</b>
+              </div>
+            )}
           </section>
           {payNow.length > 0 && <PayBox parts={payNow} orderId={id} open={thanks} />}
           {address && (
@@ -176,7 +183,7 @@ function Steps({ p }: { p: OrderPart }) {
 
 /** Reste à payer pour une partie ; rien quand une capture est en vérification ou la partie close. */
 function dueOf(p: OrderPart): number {
-  const due = p.balance_fcfa ?? p.total_fcfa - p.paid_fcfa
+  const due = p.balance_fcfa ?? (p.due_fcfa ?? p.total_fcfa) - p.paid_fcfa
   return due <= 0 || p.part_proof_fcfa != null || ['cancelled', 'closed'].includes(p.status) ? 0 : due
 }
 
@@ -229,7 +236,8 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
       await queryClient.invalidateQueries({ queryKey: ['site', 'orders'] })
     },
   })
-  const due = p.balance_fcfa ?? p.total_fcfa - p.paid_fcfa
+  const due = p.balance_fcfa ?? (p.due_fcfa ?? p.total_fcfa) - p.paid_fcfa
+  const courier = p.fulfillment === 'delivery' && p.delivery_apart !== false ? p.delivery_fee_fcfa : 0
   const message = p.step_messages.filter((m) => m.to_status === p.status).at(-1)?.message
   const eta = p.estimated_delivery_at ? arrivalAt(p.estimated_delivery_at) : null
   const who = p.shop.is_platform ? 'BurkiBuy' : 'Le vendeur'
@@ -244,7 +252,8 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
     ) : p.status === 'out_for_delivery' ? (
       <Notice kind="ok">
         {eta && `Arrivée prévue ${eta.toLowerCase()}. `}
-        {due > 0 && `Préparez ${money(due)}.`}
+        {due > 0 && `Préparez ${money(due)}${courier > 0 ? ' pour les articles' : ''}. `}
+        {courier > 0 && `${money(courier)} en espèces pour le livreur.`}
       </Notice>
     ) : p.status === 'ready_for_pickup' ? (
       <Notice kind="ok">
@@ -299,7 +308,7 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
         )
       })}
       <div className="s-row">
-        <span>{p.fulfillment === 'pickup' ? 'Retrait' : 'Livraison'}</span>
+        <span>{p.fulfillment === 'pickup' ? 'Retrait' : courier > 0 ? 'Livraison, au livreur' : 'Livraison'}</span>
         <b>{p.delivery_fee_fcfa > 0 ? money(p.delivery_fee_fcfa) : 'Gratuit'}</b>
       </div>
       {dueOf(p) > 0 && setting(menu, 'payments.proofs_enabled', true) && mobileMoney(menu).length > 0 && (
@@ -347,6 +356,7 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
 function PayBox({ parts, orderId, open }: { parts: OrderPart[]; orderId: string; open: boolean }) {
   const [paying, setPaying] = useState(open)
   const total = parts.reduce((a, p) => a + dueOf(p), 0)
+  const fees = parts.reduce((a, p) => a + (p.delivery_apart === false ? 0 : p.delivery_fee_fcfa), 0)
   return (
     <section className="s-box">
       <h2 className="s-h3 s-h3--icon">
@@ -357,7 +367,7 @@ function PayBox({ parts, orderId, open }: { parts: OrderPart[]; orderId: string;
       </h2>
       <p className="s-muted">
         {parts.length === 1 ? `${money(total)} à payer.` : `${parts.map((p) => p.shop.name).join(', ')} : ${money(total)} en une fois.`} La boutique reçoit
-        sa commande une fois votre paiement vérifié par BurkiBuy.
+        sa commande une fois votre paiement vérifié par BurkiBuy.{fees > 0 && ` La livraison (${money(fees)}) se paie en espèces au livreur.`}
       </p>
       <button type="button" className="s-btn" onClick={() => setPaying(true)}>
         Payer maintenant

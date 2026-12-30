@@ -86,10 +86,11 @@ export function CheckoutPage() {
   const total = fees == null ? null : items + fees - discount
   // Paiement boutique par boutique (maquette P-Valider, 29/12/2026).
   const now = (shop: CartShop) => shop.cod === false || (canPayNow && payNow.includes(shop.id))
+  // La livraison se paie en espèces au livreur : jamais à l'avance (B87).
   const partTotal = (g: (typeof groups)[number]) => {
     const sub = g.items.reduce((a, i) => a + (i.quote?.total_fcfa ?? 0), 0)
     const share = items ? Math.round((discount * sub) / items) : 0
-    return sub + (modes[g.shop.id] === 'delivery' ? (fee.data ?? 0) : 0) - share
+    return sub - share
   }
   const nowGroups = groups.filter((g) => now(g.shop))
   const payNowFcfa = nowGroups.reduce((a, g) => a + partTotal(g), 0)
@@ -360,7 +361,7 @@ export function CheckoutPage() {
                     </label>
                   </div>
                 ) : (
-                  <small className="s-muted">À la livraison, en espèces ou par mobile money.</small>
+                  <small className="s-muted">Articles à la réception, en espèces ou par mobile money.</small>
                 )}
               </div>
             ))}
@@ -445,13 +446,19 @@ export function CheckoutPage() {
                   <span>À payer maintenant</span>
                   <b>{money(payNowFcfa)}</b>
                 </div>
-                {total - payNowFcfa > 0 && (
+                {total - (fees ?? 0) - payNowFcfa > 0 && (
                   <div>
-                    <span>À payer à la livraison</span>
-                    <b>{money(total - payNowFcfa)}</b>
+                    <span>Articles, à payer à la réception</span>
+                    <b>{money(total - (fees ?? 0) - payNowFcfa)}</b>
                   </div>
                 )}
               </>
+            )}
+            {(fees ?? 0) > 0 && (
+              <div>
+                <span>Livraison, en espèces au livreur</span>
+                <b>{money(fees)}</b>
+              </div>
             )}
             <button type="submit" className="s-btn s-btn--yellow" disabled={!ready}>
               {send.isPending ? 'Envoi…' : payNowFcfa > 0 && total != null ? `Commander et payer ${money(payNowFcfa)}` : 'Confirmer la commande'}

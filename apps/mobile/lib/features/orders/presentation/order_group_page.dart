@@ -145,12 +145,21 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
           AmountLine(alive == g.parts.length ? 'Total des $alive parties' : 'Total', g.totalFcfa, strong: true),
           if (g.balanceFcfa > 0)
             AmountLine(
-              g.balanceFcfa < g.totalFcfa ? 'Reste à payer' : 'À payer',
+              g.deliveryFcfa > 0
+                  ? (g.paidFcfa > 0 ? 'Reste à payer, articles' : 'À payer, articles')
+                  : g.paidFcfa > 0
+                  ? 'Reste à payer'
+                  : 'À payer',
               g.balanceFcfa,
               valueKey: const ValueKey('group-balance'),
             )
           else if (alive > 0)
-            const PartNotice(icon: Icons.check_circle_outline, text: 'Commande entièrement payée.'),
+            PartNotice(
+              icon: Icons.check_circle_outline,
+              text: g.deliveryFcfa > 0 ? 'Articles entièrement payés.' : 'Commande entièrement payée.',
+            ),
+          if (g.deliveryFcfa > 0 && open > 0)
+            AmountLine('Livraison, en espèces au livreur', g.deliveryFcfa, valueKey: const ValueKey('group-courier')),
           if (g.proofPending)
             const PartNotice(
               icon: Icons.schedule,
@@ -182,7 +191,7 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
 
   Widget _part(OrderDetail p) {
     final pickup = p.fulfillment == Fulfillment.pickup;
-    final due = p.balanceFcfa ?? p.totalFcfa;
+    final due = p.balanceFcfa ?? p.dueFcfa;
     return MmTile(
       key: ValueKey('part-${p.part}'),
       children: [
@@ -228,12 +237,12 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
               ),
             ],
           ),
-        if (!pickup) AmountLine('Livraison', p.deliveryFeeFcfa),
+        if (!pickup) AmountLine(p.courierFeeFcfa > 0 ? 'Livraison, au livreur' : 'Livraison', p.deliveryFeeFcfa),
         if (p.discountFcfa > 0) AmountLine('Remise', -p.discountFcfa),
         if (p.status != 'cancelled' && p.paidFcfa > 0) AmountLine(due > 0 ? 'Déjà payé' : 'Payé', p.paidFcfa),
         if (PartPayButton.dueOf(p) != null && !p.awaitingPayment && partIsOpen(p.status))
           AmountLine(
-            p.fulfillment == Fulfillment.pickup ? 'À payer au retrait' : 'À payer à la livraison',
+            p.fulfillment == Fulfillment.pickup ? 'À payer au retrait' : 'Articles, à payer à la livraison',
             due,
             strong: true,
           ),
@@ -278,8 +287,15 @@ final partButtonStyle = OutlinedButton.styleFrom(
 PartNotice? partClientNotice(OrderDetail p, {DateTime? now}) {
   final at = now ?? DateTime.now();
   final eta = p.estimatedDeliveryAt;
-  final due = p.balanceFcfa ?? p.totalFcfa;
-  final prepare = due > 0 ? ' Préparez ${mmF(due)}.' : '';
+  final due = p.balanceFcfa ?? p.dueFcfa;
+  final courier = p.courierFeeFcfa;
+  final prepare = due > 0
+      ? courier > 0
+            ? ' Préparez ${mmF(due)} pour les articles et ${mmF(courier)} en espèces pour le livreur.'
+            : ' Préparez ${mmF(due)}.'
+      : courier > 0
+      ? ' Préparez ${mmF(courier)} en espèces pour le livreur.'
+      : '';
   final when = eta == null || eta.isBefore(at)
       ? null
       : DateUtils.isSameDay(eta, at)

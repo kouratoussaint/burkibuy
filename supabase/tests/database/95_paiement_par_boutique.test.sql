@@ -70,7 +70,7 @@ select is((public.my_shop_orders() -> 'items')::text, '[]', 'Awa Mode ne voit pa
 select throws_ok(format($$select public.my_shop_order('%s')$$, pg_temp.ord('BB-000001-2')), 'P0002', NULL, 'ni son détail');
 select pg_temp.as_user('c2');
 select is(jsonb_array_length(public.my_shop_orders() -> 'items'), 1, 'Faso Électro voit sa partie');
-select is((public.my_shop_order(pg_temp.ord('BB-000001-1')) ->> 'total_fcfa')::integer, 13500, 'seulement son montant');
+select is((public.my_shop_order(pg_temp.ord('BB-000001-1')) ->> 'due_fcfa')::integer, 12500, 'seulement son montant, sans la livraison');
 
 -- 3. Choix du client : payer maintenant aussi chez une boutique qui prend la livraison.
 select pg_temp.as_user('c3');
@@ -85,7 +85,7 @@ select throws_ok($$select public.place_order(gen_random_uuid(), 'delivery', '700
 select pg_temp.set('payments.mobile_money', '{"orange_money": {"enabled": true, "number": "+22670000010", "holder": "BurkiBuy"}}');
 
 -- 4. Capture commune : l'équipe choisit les parties.
-select lives_ok(format($$select public.submit_payment_proof('%s', 'orange_money', 19000, pg_temp.file('payment-proofs', '%s/c.jpg'), true, array['%s']::uuid[])$$,
+select lives_ok(format($$select public.submit_payment_proof('%s', 'orange_money', 18000, pg_temp.file('payment-proofs', '%s/c.jpg'), true, array['%s']::uuid[])$$,
                        pg_temp.ord('BB-000001-1'), pg_temp.ord('BB-000001-1'), pg_temp.ord('BB-000001-2')), 'capture commune pour la partie d''Awa Mode');
 select pg_temp.as_user('c2');
 select is(public.my_shop_order(pg_temp.ord('BB-000001-1')) ->> 'proof_pending', 'false', 'Faso Électro : cette capture n''est pas pour lui');
@@ -94,10 +94,10 @@ create temp table pf on commit drop as select (x ->> 'id')::uuid as id, x from j
 select is((select jsonb_array_length(x -> 'parts') from pf), 2, 'console : les deux parties proposées');
 select is((select string_agg(p ->> 'number' || ':' || (p ->> 'intended'), ',' order by p ->> 'number') from pf, jsonb_array_elements(x -> 'parts') p),
           'BB-000001-1:false,BB-000001-2:true', 'pré-cochée : la partie voulue par le client');
-select throws_ok(format($$select public.review_payment_proof('%s', true, 19000, null, array['%s', '%s']::uuid[])$$, (select id from pf), pg_temp.ord('BB-000001-1'), pg_temp.ord('BB-000001-2')),
+select throws_ok(format($$select public.review_payment_proof('%s', true, 18000, null, array['%s', '%s']::uuid[])$$, (select id from pf), pg_temp.ord('BB-000001-1'), pg_temp.ord('BB-000001-2')),
                  '22023', NULL, 'parties cochées différentes du montant lu');
-select throws_ok(format($$select public.review_payment_proof('%s', true, 19000, null, '{}'::uuid[])$$, (select id from pf)), '22023', 'Cochez au moins une partie.', 'au moins une partie');
-select lives_ok(format($$select public.review_payment_proof('%s', true, 19000, null, array['%s']::uuid[])$$, (select id from pf), pg_temp.ord('BB-000001-2')),
+select throws_ok(format($$select public.review_payment_proof('%s', true, 18000, null, '{}'::uuid[])$$, (select id from pf)), '22023', 'Cochez au moins une partie.', 'au moins une partie');
+select lives_ok(format($$select public.review_payment_proof('%s', true, 18000, null, array['%s']::uuid[])$$, (select id from pf), pg_temp.ord('BB-000001-2')),
                 'validée pour la partie d''Awa Mode seulement');
 select is(pg_temp.paid('BB-000001-1'), 0, 'Faso Électro non touchée');
 select isnt((pg_temp.o('BB-000001-2')).released_at, null, 'paiement vérifié : envoyée à Awa Mode');
@@ -115,7 +115,7 @@ select throws_ok(format($$select public.confirm_order_received('%s')$$, pg_temp.
 select pg_temp.as_user('c2');
 select public.my_shop_order_step(pg_temp.ord('BB-000001-1'), 'deliver', null, 'cash');
 select pg_temp.as_user('c3');
-select is((public.get_order(pg_temp.ord('BB-000001-1')) ->> 'cash_to_confirm_fcfa')::integer, 13500, 'espèces à confirmer');
+select is((public.get_order(pg_temp.ord('BB-000001-1')) ->> 'cash_to_confirm_fcfa')::integer, 12500, 'espèces à confirmer');
 select is(public.get_order(pg_temp.ord('BB-000001-1')) ->> 'can_confirm_receipt', 'true', 'bouton proposé');
 select lives_ok(format($$select public.confirm_order_received('%s')$$, pg_temp.ord('BB-000001-1')), 'J''ai bien reçu et payé 13 500 F');
 select is((public.get_order(pg_temp.ord('BB-000001-1')) ->> 'cash_to_confirm_fcfa')::integer, 0, 'espèces confirmées');
@@ -129,17 +129,17 @@ select public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'confirm');
 select public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'ready');
 select public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'depart');
 select public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'deliver');
-select is(pg_temp.bal('c1'), '0/18100/0', 'livrée et payée : en attente du client');
+select is(pg_temp.bal('c1'), '0/17100/0', 'livrée et payée : en attente du client');
 select is(public.my_shop_money() #>> '{movements,0,awaiting_client}', 'true', 'mouvement : en attente du client');
 select pg_temp.as_user('c3');
 select public.confirm_order_received(pg_temp.ord('BB-000001-2'));
-select is(pg_temp.bal('c1'), '18100/0/0', 'le client confirme : disponible tout de suite');
+select is(pg_temp.bal('c1'), '17100/0/0', 'le client confirme : disponible tout de suite');
 select pg_temp.set('payouts.release_on_confirm', 'false');
-select is(pg_temp.bal('c1'), '0/18100/0', 'réglage coupé : délai de retour');
+select is(pg_temp.bal('c1'), '0/17100/0', 'réglage coupé : délai de retour');
 
 -- 6. Sans délai (tests).
 select pg_temp.set('returns.no_delay', 'true');
-select is(pg_temp.bal('c1'), '18100/0/0', 'sans délai : disponible tout de suite');
+select is(pg_temp.bal('c1'), '17100/0/0', 'sans délai : disponible tout de suite');
 select is(pg_temp.rdays('BB-000001-2'), 0, 'sans délai : aucun retour');
 select pg_temp.as_user('c1');
 select is(public.my_shop_money() ->> 'return_days', '0', 'Mon argent : aucun délai');

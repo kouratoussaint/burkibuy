@@ -166,6 +166,7 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                 ExportColumn('Articles', (d) => d.articles, width: 9),
                 ExportColumn('Montant (FCFA)', (d) => d.totalFcfa, money: true),
                 ExportColumn('Reste (FCFA)', (d) => d.balanceFcfa, money: true),
+                ExportColumn('Livreur (FCFA)', (d) => d.courierFeeFcfa, money: true),
               ],
             ),
           ),
@@ -257,11 +258,16 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                             ],
                           ),
                         Text(
-                          d.balanceFcfa < d.totalFcfa
-                              ? 'Reste à encaisser : ${fcfa(d.balanceFcfa)} sur ${fcfa(d.totalFcfa)}'
-                              : 'À encaisser : ${fcfa(d.totalFcfa)}',
+                          d.balanceFcfa < d.dueFcfa
+                              ? 'Reste à encaisser : ${fcfa(d.balanceFcfa)} sur ${fcfa(d.dueFcfa)}'
+                              : 'À encaisser : ${fcfa(d.dueFcfa)}',
                           style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
+                        if (d.courierFeeFcfa > 0)
+                          Text(
+                            'Livraison pour le livreur, en espèces : ${fcfa(d.courierFeeFcfa)}',
+                            style: text.bodyMedium,
+                          ),
                         Text(
                           [
                             d.deliveryDate == null ? 'Date à fixer' : 'Prévue le ${_day(d.deliveryDate!)}',

@@ -30,7 +30,9 @@ typedef PendingSettlement = ({
   DateTime createdAt,
 });
 
-const payoutFilters = [('requested', 'À envoyer'), ('paid', 'Envoyés'), ('refused', 'Refusés')];
+int payoutTotal(Map<String, int>? counts) => ['requested', 'paid', 'refused'].fold(0, (n, k) => n + (counts?[k] ?? 0));
+
+const payoutFilters = [('all', 'Tous'), ('requested', 'À envoyer'), ('paid', 'Envoyés'), ('refused', 'Refusés')];
 
 class AdminPayouts {
   const AdminPayouts({

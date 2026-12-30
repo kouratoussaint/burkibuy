@@ -267,13 +267,10 @@ export function MarketSettingsTab() {
             Pour un seul vendeur, réglez-le dans Boutiques. Les frais par ville et les délais annoncés se règlent dans
             « Commandes et livraison » ; les frais sont comptés une fois par vendeur.
           </p>
-          <SettingRow label="Frais de livraison pour celui qui livre" hint="Sans commission dessus">
-            <Toggle
-              label="Frais de livraison pour celui qui livre"
-              checked={form.feeToCarrier}
-              onChange={(v) => set({ feeToCarrier: v })}
-            />
-          </SettingRow>
+          <p className="mm-muted">
+            Les frais de livraison se paient en espèces au livreur, à la réception. Ils ne comptent ni dans les ventes, ni
+            dans l’argent des boutiques, ni dans la commission.
+          </p>
           <h3>Commandes sans réponse</h3>
           <SettingRow label="Rappel au vendeur après">
             <UnitInput label="Rappel au vendeur après" unit="h" value={form.remindHours} onChange={(v) => set({ remindHours: v })} />

@@ -95,7 +95,6 @@ class _FormState extends ConsumerState<_Form> {
   late final TextEditingController _otherLead;
   late final TextEditingController _remind;
   late final TextEditingController _alert;
-  bool _feeToCarrier = true;
   bool _autoCancel = false;
 
   bool _busy = false;
@@ -130,7 +129,6 @@ class _FormState extends ConsumerState<_Form> {
     _otherLead = number('delivery.default_lead_hours', 24);
     _remind = number('orders.seller_remind_hours', 2);
     _alert = number('orders.seller_alert_hours', 6);
-    _feeToCarrier = _v['delivery.fee_to_carrier'] as bool? ?? true;
     _autoCancel = _v['orders.seller_auto_cancel'] as bool? ?? false;
   }
 
@@ -219,7 +217,6 @@ class _FormState extends ConsumerState<_Form> {
       'delivery.city_carriers': _cities,
       'delivery.lead_hours': lead,
       'delivery.default_lead_hours': other,
-      'delivery.fee_to_carrier': _feeToCarrier,
       'orders.seller_remind_hours': remind,
       'orders.seller_alert_hours': alert,
       'orders.seller_auto_cancel': _autoCancel,
@@ -561,12 +558,13 @@ class _FormState extends ConsumerState<_Form> {
                   ),
                 ),
                 const MmSettingDivider(),
-                MmSettingSwitch(
-                  key: const ValueKey('fee-to-carrier'),
-                  label: 'Vont à celui qui livre',
-                  hint: 'Sans commission dessus',
-                  value: _feeToCarrier,
-                  onChanged: (v) => setState(() => _feeToCarrier = v),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    'Payés en espèces au livreur, à la réception. Ils ne comptent ni dans les ventes, ni dans l’argent des '
+                    'boutiques, ni dans la commission.',
+                    style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                  ),
                 ),
               ],
             ),

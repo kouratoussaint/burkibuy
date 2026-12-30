@@ -187,8 +187,19 @@ void main() {
     String? text(OrderDetail o) =>
         partClientNotice(o, now: now) == null ? null : _plain(partClientNotice(o, now: now)!.text);
     final eta = {'estimated_delivery_at': DateTime(2026, 12, 25, 16, 30).toUtc().toIso8601String()};
-    expect(text(d('out_for_delivery', eta)), 'Arrivée prévue avant 16:30. Préparez 13 500 F.');
-    expect(text(d('out_for_delivery', {...eta, 'balance_fcfa': 0})), 'Arrivée prévue avant 16:30.');
+    expect(
+      text(d('out_for_delivery', {...eta, 'balance_fcfa': 12500})),
+      'Arrivée prévue avant 16:30. Préparez 12 500 F pour les articles et 1 000 F en espèces pour le livreur.',
+    );
+    expect(
+      text(d('out_for_delivery', {...eta, 'balance_fcfa': 0})),
+      'Arrivée prévue avant 16:30. Préparez 1 000 F en espèces pour le livreur.',
+    );
+    expect(
+      text(d('out_for_delivery', {...eta, 'balance_fcfa': 0, 'delivery_apart': false})),
+      'Arrivée prévue avant 16:30.',
+      reason: 'ancienne commande, livraison déjà payée',
+    );
     expect(
       text(d('ready_for_pickup', {'pickup_place': 'Chez Faso, Ouagadougou'})),
       startsWith('À retirer : Chez Faso'),

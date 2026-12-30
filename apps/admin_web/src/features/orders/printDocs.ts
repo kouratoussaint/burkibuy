@@ -25,11 +25,17 @@ const printOrderSchema = z.object({
     z.object({ product: z.string(), color: z.string().nullable(), size: z.string().nullable(), quantity: z.number() }),
   ),
   total_fcfa: z.number(),
+  /** Dû sans la livraison, payée en espèces au livreur (B87). */
+  due_fcfa: z.number().optional(),
+  delivery_apart: z.boolean().optional(),
+  delivery_fee_fcfa: z.number().optional(),
   paid_fcfa: z.number(),
   balance_fcfa: z.number(),
   courier: z.string().nullable(),
 })
 export type PrintOrder = z.infer<typeof printOrderSchema>
+/** Livraison que le client remet au livreur en espèces. */
+const courierFee = (o: PrintOrder) => (o.fulfillment === 'delivery' && o.delivery_apart ? (o.delivery_fee_fcfa ?? 0) : 0)
 export type PrintKind = 'slips' | 'labels' | 'both'
 
 export async function getPrintOrders(ids: string[], teamNotes: boolean): Promise<PrintOrder[]> {
@@ -210,7 +216,7 @@ function drawSlip(
   doc
     .setFont('helvetica', 'normal')
     .text(
-      t(`Total ${money(o.total_fcfa)} · payé ${money(o.paid_fcfa)} · reste à encaisser ${money(o.balance_fcfa)}`),
+      t(`Total ${money(o.total_fcfa)} · payé ${money(o.paid_fcfa)} · reste à encaisser ${money(o.balance_fcfa)}${courierFee(o) ? ` · livreur ${money(courierFee(o))}` : ''}`),
       W - M,
       y,
       { align: 'right' },
@@ -295,11 +301,12 @@ function drawLabel(doc: Doc, o: PrintOrder, x: number, y: number, lg: { data: st
     .setFontSize(7)
     .setTextColor(...(paid ? INK : ([255, 255, 255] as [number, number, number])))
     .text(paid ? 'PAYÉ' : t('À ENCAISSER'), x + p + 3, by + 5)
-  doc.setFontSize(16).text(money(paid ? o.total_fcfa : o.balance_fcfa), x + p + 3, by + 13)
+  doc.setFontSize(16).text(money(paid ? (o.due_fcfa ?? o.total_fcfa) : o.balance_fcfa), x + p + 3, by + 13)
   doc
     .setFont('helvetica', 'normal')
     .setFontSize(7.5)
     .setTextColor(...MUTED)
+  if (courierFee(o)) doc.text(t(`Livraison ${money(courierFee(o))}`), x + w - p, by + 2.5, { align: 'right' })
   if (o.fulfillment === 'delivery') doc.text('Livreur', x + w - p, by + 7, { align: 'right' })
   doc
     .setFont('helvetica', 'bold')

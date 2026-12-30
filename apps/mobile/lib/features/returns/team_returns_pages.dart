@@ -26,9 +26,10 @@ class AdminReturnsPage extends ConsumerStatefulWidget {
 }
 
 class _AdminReturnsPageState extends ConsumerState<AdminReturnsPage> {
-  String _tab = 'to_decide';
+  String _tab = 'all';
 
   static const _tabs = [
+    ('all', 'Tous', 'Aucun retour'),
     ('to_decide', 'À trancher', 'Aucun retour à trancher'),
     ('at_shops', 'Chez les vendeurs', 'Aucun retour chez les vendeurs'),
     ('to_finish', 'À rembourser', 'Aucun client à rembourser'),
@@ -57,7 +58,9 @@ class _AdminReturnsPageState extends ConsumerState<AdminReturnsPage> {
                   for (final (id, label, _) in _tabs)
                     MarketChip(
                       key: ValueKey('tab-$id'),
-                      label: list?.value == null ? label : '$label ${list!.value!.count(id)}',
+                      label: list?.value == null
+                          ? label
+                          : '$label ${id == 'all' ? list!.value!.total : list!.value!.count(id)}',
                       selected: _tab == id,
                       onSelected: () => setState(() => _tab = id),
                     ),

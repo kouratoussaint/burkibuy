@@ -8,6 +8,8 @@ import { BoutiqueLayout } from './BoutiqueLayout'
 import { MoneyPage } from './pages/MoneyPage'
 import { OpenShopPage } from './pages/OpenPage'
 import { SellerOrderPage } from './pages/OrderPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { SellerStatsPage } from './pages/StatsPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { ShopReturnsPage } from './pages/ReturnsPage'
 import { SellerProductPage } from './pages/ProductPage'
@@ -54,8 +56,14 @@ const money: Money = {
 const orders = { counts: {}, oldest_at: null, alert_hours: 6, items: [] }
 const products = { counts: { all: 0, published: 0, draft: 0, archived: 0, withdrawn: 0, low_stock: 0 }, items: [] }
 
+const stats = {
+  step: 'week', sales_fcfa: 185500, prev_sales_fcfa: 157200, earnings_fcfa: 179935, series: [{ from: '2026-12-01', to: '2026-12-07', sales_fcfa: 41500 }], orders: 14, done: 10, open: 4, cancelled: 0, cancelled_by_shop: 0,
+  pieces: 19, basket_fcfa: 13250, customers: 11, returning_customers: 3, top: [{ id: 'p1', name: 'T-shirt FasoSoft', thumb: null, pieces: 8, sales_fcfa: 80000 }], confirm_minutes: 45, returns: 1, handed: 10, receipts: 8,
+  cities: [{ city: 'Koudougou', orders: 9 }], rating: 4.6, reviews: 9, out_of_stock: 1, low_stock: 1, unsold: ['Casquette unie'],
+}
+
 function open(path: string, replies: Record<string, unknown> = {}) {
-  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_returns: { seller_hours: 48, counts: { to_answer: 0, open: 0, done: 0 }, items: [] }, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], ...replies }
+  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_returns: { seller_hours: 48, counts: { to_answer: 0, open: 0, done: 0 }, items: [] }, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], my_shop_stats: stats, ...replies }
   db.rpc.mockImplementation(async (name: string) => (all[name] instanceof Error ? { data: null, error: { code: '22023', message: (all[name] as Error).message } } : { data: all[name] ?? null, error: null }))
   const router = createMemoryRouter(
     [
@@ -64,6 +72,8 @@ function open(path: string, replies: Record<string, unknown> = {}) {
         element: <BoutiqueLayout />,
         children: [
           { index: true, element: <OverviewPage /> },
+          { path: 'statistiques', element: <SellerStatsPage /> },
+          { path: 'commandes', element: <OrdersPage /> },
           { path: 'articles', element: <ProductsPage /> },
           { path: 'articles/nouveau', element: <SellerProductPage /> },
           { path: 'articles/:id', element: <p>fiche</p> },
@@ -115,6 +125,21 @@ describe('Ma boutique', () => {
     who.session = { user: { id: 'u1', email: 'awa@exemple.bf' } }
     const b = open('/ma-boutique', { my_shop: null })
     await waitFor(() => expect(b.state.location.pathname).toBe('/ma-boutique/ouvrir'))
+  })
+
+  it('chiffres du vendeur : articles seulement, commission sans pourcentage, période au choix', async () => {
+    open('/ma-boutique')
+    expect(await screen.findByText('Articles seulement, livraison non comptée')).toBeInTheDocument()
+    for (const t of ['+18 %', '10 terminées, 4 en cours', 'Commission déduite', '4,6 / 5', 'dont 3 déjà venus', '41,5k', '1–7']) expect(screen.getByText(t)).toBeInTheDocument()
+    click('7 jours')
+    await waitFor(() => expect(db.rpc.mock.calls.filter((c) => c[0] === 'my_shop_stats')).toHaveLength(2))
+  })
+
+  it('statistiques complètes, et commandes toutes affichées par défaut', async () => {
+    open('/ma-boutique/statistiques')
+    for (const t of ['T-shirt FasoSoft', '45 min', 'Koudougou', 'Casquette unie']) expect(await screen.findByText(t)).toBeInTheDocument()
+    open('/ma-boutique/commandes')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('my_shop_orders', expect.objectContaining({ p_filter: 'all', p_limit: 50 })))
   })
 
   it('ouvre une boutique : saisies contrôlées, puis envoyées', async () => {

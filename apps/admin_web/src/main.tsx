@@ -62,6 +62,7 @@ const UnsubscribePage = page(() => import('./features/emails/UnsubscribePage'), 
 const BoutiqueLayout = page(() => import('./boutique/BoutiqueLayout'), 'BoutiqueLayout')
 const OpenShopPage = page(() => import('./boutique/pages/OpenPage'), 'OpenShopPage')
 const OverviewPage = page(() => import('./boutique/pages/OverviewPage'), 'OverviewPage')
+const SellerStatsPage = page(() => import('./boutique/pages/StatsPage'), 'SellerStatsPage')
 const ShopProductsPage = page(() => import('./boutique/pages/ProductsPage'), 'ProductsPage')
 const SellerProductPage = page(() => import('./boutique/pages/ProductPage'), 'SellerProductPage')
 const ShopOrdersPage = page(() => import('./boutique/pages/OrdersPage'), 'OrdersPage')
@@ -118,6 +119,7 @@ const router = createBrowserRouter(
       element: <BoutiqueLayout />,
       children: [
         { index: true, element: <OverviewPage /> },
+        { path: 'statistiques', element: <SellerStatsPage /> },
         { path: 'articles', element: <ShopProductsPage /> },
         { path: 'articles/nouveau', element: <SellerProductPage /> },
         { path: 'articles/:id', element: <SellerProductPage /> },

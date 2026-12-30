@@ -107,7 +107,7 @@ const returnListSchema = z.object({
 })
 export type ReturnList = z.infer<typeof returnListSchema>
 /** File des retours de l'équipe (`admin_returns`, B11). */
-export const fetchReturns = (filter: ReturnBucket) =>
+export const fetchReturns = (filter: ReturnBucket | 'all') =>
   rpc('admin_returns', { p_filter: filter, p_limit: 200, p_offset: 0 }, returnListSchema)
 export const decideReturn = (id: string, status: 'accepted' | 'rejected', note?: string) =>
   rpc('decide_return_request', { p_id: id, p_status: status, p_note: note?.trim() || null }, z.unknown())

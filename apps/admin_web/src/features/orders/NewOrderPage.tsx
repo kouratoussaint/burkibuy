@@ -99,8 +99,8 @@ export function NewOrderPage() {
   const customerName = found ? [found.last_name, found.first_name].filter(Boolean).join(' ') || 'Le client' : ''
   const willEarn =
     cfg?.enabled && found ? pointsFor(cfg, totals.items - totals.points, found.orders_count + 1).total : 0
-  const paidTooMuch = form.paymentAmount > totals.total
-  const problem = newOrderProblem(form) ?? (paidTooMuch ? 'Le montant payé dépasse le total.' : null)
+  const paidTooMuch = form.paymentAmount > totals.total - totals.fee
+  const problem = newOrderProblem(form) ?? (paidTooMuch ? 'Le montant payé dépasse le prix des articles : la livraison se paie en espèces au livreur.' : null)
   const onPhoneBlur = () => {
     const phone = normalizePhone(form.phone)
     if (phone) lookup.mutate(phone)
@@ -338,7 +338,7 @@ export function NewOrderPage() {
             <dd>{money(totals.items)}</dd>
             {form.fulfillment === 'delivery' && (
               <>
-                <dt>Livraison</dt>
+                <dt>Livraison, au livreur</dt>
                 <dd>{form.deliveryFee == null ? 'à indiquer' : money(totals.fee)}</dd>
               </>
             )}

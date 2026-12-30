@@ -13,12 +13,12 @@ import { useShop } from '../BoutiqueLayout'
 import { moment } from '../logic'
 import { Box, Choices, Confirm, Field, Head, Line, Pill, Switch, Tabs, Thumb } from '../parts'
 
-const TABS: { id: ReturnTab; label: string; empty: string }[] = [
+const TABS: { id: ReturnTab | 'all'; label: string; empty: string }[] = [
+  { id: 'all', label: 'Tous', empty: 'Aucun retour' },
   { id: 'to_answer', label: 'À répondre', empty: 'Aucun retour à traiter' },
   { id: 'open', label: 'En cours', empty: 'Aucun retour en cours' },
   { id: 'done', label: 'Terminés', empty: 'Aucun retour terminé' },
 ]
-const tabOf = (r: ReturnInfo): ReturnTab => (r.stage === 'shop' ? 'to_answer' : r.stage === 'closed' || r.stage === 'rejected' ? 'done' : 'open')
 
 /** Retours des clients (maquettes B-Retours et B-M-Retour) : liste et réponse côte à côte, une page chacune au téléphone. */
 export function ShopReturnsPage() {
@@ -28,11 +28,11 @@ export function ShopReturnsPage() {
   const [params, setParams] = useSearchParams()
   const picked = useQuery({ queryKey: [KEY, 'return', id], queryFn: () => getShopReturn(id!), enabled: Boolean(id), refetchInterval: 120_000 })
   const asked = TABS.find((t) => t.id === params.get('etat'))
-  const tab = asked ?? TABS.find((t) => picked.data && t.id === tabOf(picked.data)) ?? TABS[0]!
-  const list = useQuery({ queryKey: [KEY, 'returns', tab.id], queryFn: () => getShopReturns(tab.id), enabled: !id || !picked.isPending, refetchInterval: 120_000 })
+  const tab = asked ?? TABS[0]!
+  const list = useQuery({ queryKey: [KEY, 'returns', tab.id], queryFn: () => getShopReturns(tab.id), refetchInterval: 120_000 })
   const items = list.data?.items ?? []
   const current = id ? picked.data : items[0]
-  const first = id ? (current?.stage === 'shop' ? current : undefined) : tab.id === 'to_answer' ? items[0] : undefined
+  const first = id ? (current?.stage === 'shop' ? current : undefined) : items.find((r) => r.stage === 'shop')
   return (
     <div className={id ? 'b-rets b-rets--one' : 'b-rets'}>
       <Head title={id ? 'Retour' : 'Retours'} back={id ? { to: `/ma-boutique/retours?etat=${tab.id}`, label: 'Retours' } : undefined} />
@@ -40,7 +40,7 @@ export function ShopReturnsPage() {
         <Tabs
           label="État"
           value={tab.id}
-          tabs={TABS.map((t) => ({ id: t.id, label: t.label, count: list.data?.counts[t.id] ?? 0 }))}
+          tabs={TABS.map((t) => ({ id: t.id, label: t.label, count: t.id === 'all' ? Object.values(list.data?.counts ?? {}).reduce((a, n) => a + n, 0) : (list.data?.counts[t.id] ?? 0) }))}
           onChange={(etat) => (id ? void navigate(`/ma-boutique/retours?etat=${etat}`) : setParams({ etat }))}
         />
       </div>

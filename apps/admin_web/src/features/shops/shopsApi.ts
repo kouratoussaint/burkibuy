@@ -212,7 +212,6 @@ export interface MarketSettings {
   defaultCarrier: Carrier
   cityCarriers: { city: string; carrier: Carrier }[]
   cities: string[]
-  feeToCarrier: boolean
   remindHours: string
   alertHours: string
   autoCancel: boolean
@@ -320,7 +319,6 @@ export async function getMarketSettings(): Promise<MarketSettings> {
         ? Object.entries(byCity).map(([city, c]) => ({ city, carrier: c === 'platform' ? 'platform' : 'seller' }))
         : [],
     cities: Array.isArray(cities) ? cities.filter((c): c is string => typeof c === 'string') : [],
-    feeToCarrier: v['delivery.fee_to_carrier'] !== false,
     remindHours: n(v['orders.seller_remind_hours'], 2),
     alertHours: n(v['orders.seller_alert_hours'], 6),
     autoCancel: v['orders.seller_auto_cancel'] === true,
@@ -404,7 +402,6 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'team.invitation_message': s.invitationMessage.trim(),
       'delivery.default_carrier': s.defaultCarrier,
       'delivery.city_carriers': Object.fromEntries(s.cityCarriers.filter((c) => c.city).map((c) => [c.city, c.carrier])),
-      'delivery.fee_to_carrier': s.feeToCarrier,
       'orders.seller_remind_hours': remind,
       'orders.seller_alert_hours': alert,
       'orders.seller_auto_cancel': s.autoCancel,

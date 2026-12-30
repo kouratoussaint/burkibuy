@@ -99,6 +99,7 @@ export function movementTitle(m: Movement): string {
 export function movementDetail(m: Movement): string {
   if (m.held_by_return) return 'En attente : retour en cours'
   if (m.kind === 'order' && m.cash_fcfa > 0) return `Vous avez reçu ${money(m.cash_fcfa)} en espèces`
+  if (m.kind === 'correction') return `Montant recalculé, ${dateTime(m.created_at)}`
   if (m.available_at) return `Mobile money, disponible le ${dateOnly(m.available_at)}`
   return m.kind === 'order' ? `Mobile money, ${dateTime(m.created_at)}` : dateTime(m.created_at)
 }

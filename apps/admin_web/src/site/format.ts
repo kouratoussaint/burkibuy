@@ -167,7 +167,7 @@ export function overallStatus(statuses: string[]): string {
   if (!alive.length) return 'cancelled'
   return alive.reduce((a, b) => ((stepIndex(b) ?? 9) < (stepIndex(a) ?? 9) ? b : a))
 }
-export const isToPay = (o: OrderRow) => o.parts.some((p) => p.status !== 'cancelled' && !isDone(p.status) && p.paid_fcfa < p.total_fcfa && !p.proof_pending)
+export const isToPay = (o: OrderRow) => o.parts.some((p) => p.status !== 'cancelled' && !isDone(p.status) && p.paid_fcfa < (p.due_fcfa ?? p.total_fcfa) && !p.proof_pending)
 
 export const priceRangeLabel = (min: number | null, max: number | null) =>
   min && max ? `${money(min)} à ${money(max)}` : max ? `Moins de ${money(max)}` : `Plus de ${money(min ?? 0)}`

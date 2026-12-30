@@ -58,8 +58,7 @@ const orderStages = <(String, String, Set<String>?)>[
 ];
 
 /// Commande à payer : ni annulée, ni retournée, ni close, payée en partie ou pas du tout (« Mon compte », D109).
-bool orderToPay(OrderSummary o) =>
-    !const {'cancelled', 'returned', 'closed'}.contains(o.status) && o.paidFcfa < o.totalFcfa;
+bool orderToPay(OrderSummary o) => !const {'cancelled', 'returned', 'closed'}.contains(o.status) && o.balanceFcfa > 0;
 
 /// Commande livrée ou retirée dont l'article n'a pas encore d'avis.
 bool orderToReview(OrderSummary o) => const {'delivered', 'collected'}.contains(o.status) && !o.reviewed;

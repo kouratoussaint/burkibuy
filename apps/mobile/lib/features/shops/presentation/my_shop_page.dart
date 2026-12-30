@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/format/date_time.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_tile.dart';
+import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../orders/presentation/order_parts.dart' show AmountLine, mmF, waitingFor;
@@ -19,14 +20,16 @@ import 'shop_form_page.dart';
 import '../admin/market_widgets.dart' show MarketCount;
 import '../seller_money.dart';
 import '../seller_orders.dart';
+import '../seller_stats.dart';
 import 'money_widgets.dart';
 import 'seller_money_page.dart';
 import 'seller_orders_page.dart';
+import 'seller_stats_page.dart';
 import 'shop_widgets.dart';
 
 const _all = (filter: 'all', search: '');
 
-/// « Ma boutique » (maquettes V1-M-EspaceVendeur et V2-V-Boutique).
+/// « Ma boutique » (maquettes V2-A-MaBoutique, validée le 30/12/2026).
 class MyShopPage extends ConsumerWidget {
   const MyShopPage({super.key});
 
@@ -44,6 +47,7 @@ class MyShopPage extends ConsumerWidget {
             ref
               ..invalidate(myShopProductsProvider)
               ..invalidate(sellerOrdersProvider)
+              ..invalidate(sellerStatsProvider)
               ..invalidate(sellerMoneyProvider);
             await ref.refresh(myShopProvider.future).then((_) {}, onError: (_) {});
           },
@@ -83,7 +87,9 @@ class _Body extends ConsumerWidget {
     final toConfirm = orders.count(SellerTab.toConfirm);
     final toPrepare = orders.count(SellerTab.toPrepare);
     final toDeliver = orders.count(SellerTab.toDeliver);
-    final returns = ref.watch(shopReturnsProvider).value?.count('to_answer') ?? 0;
+    final back = ref.watch(shopReturnsProvider).value;
+    final returns = back?.count('to_answer') ?? 0;
+    final returnTotal = back == null ? 0 : back.count('to_answer') + back.count('open') + back.count('done');
     const gap = SizedBox(height: MmSpace.s4);
     void openProducts(String filter) => context.push(MyProductsPage.routeFor(filter));
     Future<void> openOrders(SellerTab tab) async {
@@ -96,6 +102,11 @@ class _Body extends ConsumerWidget {
       ref.invalidate(shopReturnsProvider);
     }
 
+    final steps = [
+      (tab: SellerTab.toConfirm, count: toConfirm, icon: Icons.inventory_2_outlined, tone: MmTone.wait),
+      (tab: SellerTab.toPrepare, count: toPrepare, icon: Icons.inventory_outlined, tone: MmTone.info),
+      (tab: SellerTab.toDeliver, count: toDeliver, icon: Icons.local_shipping_outlined, tone: MmTone.info),
+    ];
     final todo = [
       if (returns > 0)
         _Todo(
@@ -105,22 +116,6 @@ class _Body extends ConsumerWidget {
           icon: Icons.assignment_return_outlined,
           color: const Color(0xFFB91C1C),
           onTap: openReturns,
-        ),
-      if (toPrepare > 0)
-        _Todo(
-          key: const ValueKey('todo-prepare'),
-          count: toPrepare,
-          label: 'À préparer',
-          icon: Icons.inventory_2_outlined,
-          onTap: () => openOrders(SellerTab.toPrepare),
-        ),
-      if (toDeliver > 0)
-        _Todo(
-          key: const ValueKey('todo-deliver'),
-          count: toDeliver,
-          label: 'À livrer',
-          icon: Icons.local_shipping_outlined,
-          onTap: () => openOrders(SellerTab.toDeliver),
         ),
       if (withdrawn > 0)
         _Todo(
@@ -136,65 +131,7 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: MmColors.ink, borderRadius: BorderRadius.circular(MmRadius.tile)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  ShopLogo(name: shop.name, path: shop.logoPath, size: 52),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          shop.name,
-                          style: const TextStyle(
-                            fontFamily: MmFonts.heading,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          '${shop.type.label}, ${shop.city}',
-                          style: const TextStyle(fontSize: 13, color: Color(0xFFD1D5DB)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  MmStatusPill(
-                    label: shop.debtBlocked ? 'Bloquée' : (shop.suspended ? 'Suspendue' : 'Ouverte'),
-                    kind: shop.suspended ? MmPillKind.bad : MmPillKind.ok,
-                  ),
-                ],
-              ),
-              if (!shop.suspended) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const ValueKey('see-as-client'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFF4B5563)),
-                    minimumSize: const Size.fromHeight(46),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
-                  ),
-                  onPressed: () => context.push(PublicShopPage.routeFor(shop.id)),
-                  icon: const Icon(Icons.visibility_outlined, size: 20),
-                  label: const Text('Voir comme un client'),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (toConfirm > 0) ...[
-          gap,
-          _ToConfirm(count: toConfirm, oldest: orders.oldestAt, onTap: () => openOrders(SellerTab.toConfirm)),
-        ],
+        _Header(shop: shop),
         if (shop.debtBlocked) ...[gap, _Blocked(shop: shop, money: money)],
         if (shop.suspended && !shop.debtBlocked) ...[
           gap,
@@ -239,20 +176,47 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ],
-        if (todo.isNotEmpty) ...[
-          gap,
-          Text('À traiter', style: Theme.of(context).textTheme.titleMedium),
-          for (var i = 0; i < todo.length; i += 2) ...[
-            const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 10,
-                children: [for (final t in todo.skip(i).take(2)) Expanded(child: t)],
-              ),
-            ),
-          ],
+        gap,
+        const MoneyTitle('À traiter'),
+        const SizedBox(height: 10),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              for (final t in steps)
+                Expanded(
+                  child: _StepCount(
+                    key: ValueKey('todo-${t.tab.db}'),
+                    count: t.count,
+                    label: t.tab.label,
+                    icon: t.icon,
+                    tone: t.tone,
+                    onTap: () => openOrders(t.tab),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (toConfirm > 0 && orders.oldestAt != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            '${toConfirm > 1 ? 'La plus ancienne attend' : 'Elle attend'} depuis ${waitingFor(orders.oldestAt!)}.',
+            style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+          ),
         ],
+        for (var i = 0; i < todo.length; i += 2) ...[
+          const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [for (final t in todo.skip(i).take(2)) Expanded(child: t)],
+            ),
+          ),
+        ],
+        gap,
+        const _Figures(),
         gap,
         MmTile(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -264,7 +228,8 @@ class _Body extends ConsumerWidget {
                   icon: Icons.inventory_2_outlined,
                   label: 'Commandes',
                   badge: toConfirm,
-                  onTap: () => openOrders(SellerTab.toConfirm),
+                  value: orders.total == 0 ? null : '${orders.total}',
+                  onTap: () => openOrders(SellerTab.all),
                 ),
                 const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
                 _Link(
@@ -272,6 +237,7 @@ class _Body extends ConsumerWidget {
                   icon: Icons.assignment_return_outlined,
                   label: 'Retours',
                   badge: returns,
+                  value: returnTotal == 0 ? null : '$returnTotal',
                   onTap: openReturns,
                 ),
                 const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
@@ -425,7 +391,7 @@ class _Link extends StatelessWidget {
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (badge > 0) MarketCount(badge),
+        if (badge > 0) ...[MarketCount(badge), const SizedBox(width: 8)],
         if (value != null) Text(value!, style: const TextStyle(color: MmColors.inkMuted)),
         const Icon(Icons.chevron_right, color: MmColors.inkMuted),
       ],
@@ -434,57 +400,235 @@ class _Link extends StatelessWidget {
   );
 }
 
-/// « 2 commandes à confirmer » : la première chose à faire (maquette V2-V-Boutique).
-class _ToConfirm extends StatelessWidget {
-  const _ToConfirm({required this.count, required this.oldest, required this.onTap});
+/// En-tête vert foncé : logo, nom, état, aperçu client (maquette V2-A-MaBoutique).
+class _Header extends StatelessWidget {
+  const _Header({required this.shop});
+
+  final MyShop shop;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: mmConsoleDark, borderRadius: BorderRadius.circular(MmRadius.tile)),
+    child: Row(
+      children: [
+        ShopLogo(name: shop.name, path: shop.logoPath, size: 46),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                shop.name,
+                style: const TextStyle(
+                  fontFamily: MmFonts.heading,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  color: Colors.white,
+                ),
+              ),
+              Text('${shop.type.label}, ${shop.city}', style: const TextStyle(fontSize: 13, color: Colors.white)),
+              const SizedBox(height: 6),
+              MmStatusPill(
+                label: shop.debtBlocked ? 'Bloquée' : (shop.suspended ? 'Suspendue' : 'Ouverte'),
+                kind: shop.suspended ? MmPillKind.bad : MmPillKind.ok,
+                icon: shop.suspended ? Icons.block : Icons.check,
+              ),
+            ],
+          ),
+        ),
+        if (!shop.suspended) ...[
+          const SizedBox(width: 8),
+          IconButton.outlined(
+            key: const ValueKey('see-as-client'),
+            tooltip: 'Voir comme un client',
+            style: IconButton.styleFrom(
+              foregroundColor: Colors.white,
+              fixedSize: const Size.square(46),
+              side: const BorderSide(color: Colors.white54),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+            ),
+            onPressed: () => context.push(PublicShopPage.routeFor(shop.id)),
+            icon: const Icon(Icons.visibility_outlined, size: 22),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Une étape à traiter : nombre et libellé.
+class _StepCount extends StatelessWidget {
+  const _StepCount({
+    super.key,
+    required this.count,
+    required this.label,
+    required this.icon,
+    required this.tone,
+    required this.onTap,
+  });
 
   final int count;
-  final DateTime? oldest;
+  final String label;
+  final IconData icon;
+  final MmTone tone;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Material(
-    key: const ValueKey('to-confirm'),
-    color: MmColors.primary,
-    borderRadius: BorderRadius.circular(MmRadius.tile),
+    color: MmColors.tile,
+    borderRadius: BorderRadius.circular(MmRadius.lg),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
           children: [
-            Text(
-              '$count',
-              style: const TextStyle(
-                fontFamily: MmFonts.heading,
-                fontSize: 32,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-                color: MmColors.highlight,
-              ),
+            Row(
+              spacing: 8,
+              children: [
+                MmToneIcon(icon, tone: count > 0 ? tone : MmTone.mute, size: 28),
+                Text(
+                  '$count',
+                  style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 19),
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    count > 1 ? 'commandes à confirmer' : 'commande à confirmer',
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.onPrimary),
-                  ),
-                  if (oldest != null)
-                    Text(
-                      '${count > 1 ? 'La plus ancienne' : 'Elle'} attend depuis ${waitingFor(oldest!)}.',
-                      style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
-                    ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: MmColors.onPrimary),
+            Text(label, style: const TextStyle(fontSize: 13)),
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// « Mes chiffres » : ventes, commandes, gain, articles vendus et note, avant les boutons (demande du 30/12/2026).
+class _Figures extends ConsumerWidget {
+  const _Figures();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = ref.watch(sellerStatsPeriodProvider);
+    final stats = ref.watch(sellerStatsProvider(period));
+    final s = stats.value;
+    String n(int v, String one, String many) => '$v ${v > 1 ? many : one}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        const MoneyTitle('Mes chiffres'),
+        const StatsPeriodChips(),
+        if (s != null) ...[
+          SalesHero(stats: s),
+          for (final pair in [
+            [
+              _Figure(
+                icon: MmIcons.orders,
+                tone: MmTone.info,
+                label: 'Commandes',
+                value: '${s.orders}',
+                note: '${n(s.done, 'terminée', 'terminées')}, ${s.open} en cours',
+              ),
+              _Figure(
+                icon: MmIcons.cashedPlatform,
+                tone: MmTone.ok,
+                label: 'Vous gagnez',
+                value: mmF(s.earningsFcfa),
+                note: 'Commission déduite',
+              ),
+            ],
+            [
+              _Figure(
+                icon: MmIcons.sales,
+                tone: MmTone.ok,
+                label: 'Articles vendus',
+                value: '${s.pieces}',
+                note: 'Panier moyen ${mmF(s.basketFcfa)}',
+              ),
+              _Figure(
+                icon: Icons.star_outline_rounded,
+                tone: MmTone.wait,
+                label: 'Note',
+                value: s.rating == null ? '—' : '${s.rating!.toStringAsFixed(1).replaceAll('.', ',')} / 5',
+                note: s.reviews == 0 ? 'Aucun avis' : '${s.reviews} avis',
+              ),
+            ],
+          ])
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [for (final f in pair) Expanded(child: f)],
+              ),
+            ),
+          OutlinedButton.icon(
+            key: const ValueKey('all-stats'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: MmColors.primary,
+              backgroundColor: MmColors.tile,
+              side: const BorderSide(color: MmColors.primary),
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.lg)),
+            ),
+            onPressed: () => context.push(SellerStatsPage.route),
+            icon: const Icon(Icons.bar_chart_rounded),
+            label: const Text('Toutes mes statistiques'),
+          ),
+        ] else if (stats.hasError)
+          MmErrorState(
+            message: mmErrorMessage(stats.error!, 'Chiffres indisponibles.'),
+            offline: mmIsOffline(stats.error!),
+            onRetry: () => ref.invalidate(sellerStatsProvider(period)),
+          )
+        else
+          const MmListSkeleton(rows: 3, thumbnail: false, padding: EdgeInsets.zero),
+      ],
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({required this.icon, required this.tone, required this.label, required this.value, required this.note});
+
+  final IconData icon;
+  final MmTone tone;
+  final String label;
+  final String value;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: MmColors.tile,
+      borderRadius: BorderRadius.circular(MmRadius.lg),
+      border: Border.all(color: MmColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Row(
+          spacing: 8,
+          children: [
+            MmToneIcon(icon, tone: tone, size: 28),
+            Expanded(
+              child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(note, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+      ],
     ),
   );
 }

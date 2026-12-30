@@ -55,6 +55,8 @@ const rowSchema = z.object({
   status: statusSchema,
   fulfillment: z.enum(['delivery', 'pickup']),
   total_fcfa: z.number(),
+  /** Dû sans la livraison, payée en espèces au livreur (B87). */
+  due_fcfa: z.number().optional(),
   created_at: z.string(),
   is_sample_pricing: z.boolean(),
   customer_name: z.string().nullable(),
@@ -176,6 +178,9 @@ const detailSchema = z.object({
   items_total_fcfa: z.number(),
   delivery_fee_fcfa: z.number(),
   total_fcfa: z.number(),
+  /** Dû sans la livraison, payée en espèces au livreur (B87). */
+  due_fcfa: z.number().optional(),
+  delivery_apart: z.boolean().optional(),
   is_sample_pricing: z.boolean(),
   created_at: z.string(),
   pickup_place: z.string().nullable(),

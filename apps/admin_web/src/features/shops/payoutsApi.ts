@@ -14,6 +14,7 @@ async function run(name: string, args: Record<string, unknown>): Promise<void> {
 }
 
 export const PAYOUT_FILTERS = [
+  { id: 'all', label: 'Tous' },
   { id: 'requested', label: 'À envoyer' },
   { id: 'paid', label: 'Envoyés' },
   { id: 'refused', label: 'Refusés' },

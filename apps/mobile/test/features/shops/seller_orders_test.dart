@@ -7,7 +7,9 @@ import 'package:burkibuy/features/orders/presentation/order_parts.dart';
 import 'package:burkibuy/features/shops/presentation/my_shop_page.dart';
 import 'package:burkibuy/features/shops/presentation/seller_order_page.dart';
 import 'package:burkibuy/features/shops/presentation/seller_orders_page.dart';
+import 'package:burkibuy/features/shops/presentation/seller_stats_page.dart';
 import 'package:burkibuy/features/shops/seller_orders.dart';
+import 'package:burkibuy/features/shops/seller_stats.dart';
 import 'package:burkibuy/features/shops/shops.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,10 @@ Map<String, dynamic> _row(String id, String status, String tab, {String fulfillm
   'customer': 'Zongo Mariam',
   'city': 'Ouagadougou',
   'summary': 'Robe longue brodée, Vert M',
+  'actions': [
+    if (tab == 'to_confirm') ...['confirm', 'refuse'],
+    if (tab == 'to_prepare') 'ready',
+  ],
 };
 final _orders = SellerOrders.fromJson({
   'counts': {'to_confirm': 2, 'to_prepare': 1, 'done': 14},
@@ -45,10 +51,47 @@ final _orders = SellerOrders.fromJson({
   ],
 });
 
+final _stats = SellerStats.fromJson({
+  'step': 'week',
+  'sales_fcfa': 185500,
+  'prev_sales_fcfa': 157200,
+  'earnings_fcfa': 179935,
+  'series': [
+    for (final (a, b, v) in [(1, 7, 32000), (8, 14, 41500), (15, 21, 48000), (22, 30, 64000)])
+      {'from': '2026-12-${'$a'.padLeft(2, '0')}', 'to': '2026-12-${'$b'.padLeft(2, '0')}', 'sales_fcfa': v},
+  ],
+  'orders': 14,
+  'done': 10,
+  'open': 4,
+  'cancelled': 0,
+  'cancelled_by_shop': 0,
+  'pieces': 19,
+  'basket_fcfa': 13250,
+  'customers': 11,
+  'returning_customers': 3,
+  'top': [
+    {'name': 'T-shirt FasoSoft', 'pieces': 8, 'sales_fcfa': 80000},
+    {'name': 'Sac à dos', 'pieces': 3, 'sales_fcfa': 52500},
+  ],
+  'confirm_minutes': 45,
+  'returns': 1,
+  'handed': 10,
+  'receipts': 8,
+  'cities': [
+    {'city': 'Bobo-Dioulasso', 'orders': 9},
+    {'city': 'Ouagadougou', 'orders': 4},
+  ],
+  'rating': 4.6,
+  'reviews': 9,
+  'out_of_stock': 1,
+  'low_stock': 1,
+  'unsold': ['Casquette unie'],
+});
+
 SellerOrder _order(
   String status,
   List<String> actions, {
-  int balance = 19000,
+  int balance = 18000,
   bool seller = true,
   int available = 8,
   Map<String, dynamic> extra = const {},
@@ -66,13 +109,15 @@ SellerOrder _order(
   'phone': status == 'cancelled' ? null : '+22670000003',
   'address': {'city': 'Ouagadougou', 'district': 'Gounghin', 'landmark': 'Près de la pharmacie'},
   'total_fcfa': 19000,
+  'due_fcfa': 18000,
+  'delivery_fee_fcfa': 1000,
   'balance_fcfa': balance,
   'money': {
     'items_fcfa': 18000,
-    'delivery_fcfa': seller ? 1000 : 0,
+    'delivery_fcfa': 0,
     'commission_rate': 5.00,
     'commission_fcfa': 900,
-    'earnings_fcfa': seller ? 18100 : 17100,
+    'earnings_fcfa': 17100,
   },
   'actions': actions,
   'steps': <String, dynamic>{},
@@ -93,6 +138,7 @@ SellerOrder _order(
 void main() {
   late _Shops shops;
   final opened = <Uri>[];
+  final asked = <(DateTime, DateTime)>[];
   setUp(() {
     opened.clear();
     shops = _Shops();
@@ -141,6 +187,7 @@ void main() {
     final router = GoRouter(
       initialLocation: location,
       routes: [
+        GoRoute(path: SellerStatsPage.route, builder: (_, _) => const SellerStatsPage()),
         GoRoute(path: MyShopPage.route, builder: (_, _) => const MyShopPage()),
         GoRoute(
           path: SellerOrdersPage.route,
@@ -158,6 +205,10 @@ void main() {
         overrides: [
           shopsRepositoryProvider.overrideWithValue(shops),
           isGuestProvider.overrideWithValue(false),
+          sellerStatsLoaderProvider.overrideWithValue((from, to) async {
+            asked.add((from, to));
+            return _stats;
+          }),
           externalLinkLauncherProvider.overrideWithValue((uri) async {
             opened.add(uri);
             return true;
@@ -174,21 +225,78 @@ void main() {
 
   testWidgets('Ma boutique : commandes à confirmer en premier, puis la liste', (tester) async {
     await pump(tester, MyShopPage.route);
-    expect(find.text('commandes à confirmer'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('todo-to_confirm')), matching: find.text('2')),
+      findsOneWidget,
+    );
     expect(find.text('La plus ancienne attend depuis 1 h 40.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('todo-prepare')), findsOneWidget);
-    expect(find.byKey(const ValueKey('todo-deliver')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('to-confirm')));
+    expect(find.byKey(const ValueKey('todo-to_prepare')), findsOneWidget);
+    // Mes chiffres, avant les boutons : articles seulement, sans pourcentage de commission.
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('sales-total'))).data!), '185 500 F');
+    expect(find.text('+18 %'), findsOneWidget);
+    expect(find.text('10 terminées, 4 en cours'), findsOneWidget);
+    expect(find.text('Commission déduite'), findsOneWidget);
+    expect(find.textContaining('Commission de'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Mes chiffres')).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('my-orders'))).dy),
+    );
+    await tester.tap(find.byKey(const ValueKey('todo-to_confirm')));
     await tester.pumpAndSettle();
     expect(find.text('À confirmer 2'), findsOneWidget);
     expect(find.text('BurkiBuy est prévenu si une commande attend plus de 6 h.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('seller-order-3')), findsOneWidget, reason: 'en cours, sous les nouvelles');
-    expect(find.text('Retrait chez vous'), findsOneWidget);
+    expect(find.byKey(const ValueKey('seller-order-3')), findsNothing);
     expect(find.byKey(const ValueKey('seller-order-4')), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('tab-done')));
     await tester.tap(find.byKey(const ValueKey('tab-done')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('seller-order-4')), findsOneWidget);
     expect(find.byKey(const ValueKey('seller-order-1')), findsNothing);
+  });
+
+  testWidgets('Commandes : toutes par défaut, recherche, étape faite depuis la liste', (tester) async {
+    await pump(tester, SellerOrdersPage.route);
+    expect(find.text('Toutes 17'), findsOneWidget);
+    for (final id in ['1', '2', '3', '4']) {
+      expect(find.byKey(ValueKey('seller-order-$id')), findsOneWidget);
+    }
+    expect(find.textContaining('Retrait chez vous'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('step-1')));
+    await tester.pumpAndSettle();
+    verify(() => shops.orderStep('1', 'confirm')).called(1);
+    await tester.enterText(find.byKey(const ValueKey('orders-search')), '00124');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('seller-order-4')), findsOneWidget);
+    expect(find.byKey(const ValueKey('seller-order-1')), findsNothing);
+  });
+
+  testWidgets('Mes statistiques : période, meilleurs articles, qualité, villes, articles à surveiller', (tester) async {
+    await pump(tester, SellerStatsPage.route);
+    for (final t in ['Meilleurs articles', 'T-shirt FasoSoft', '45 min', 'Bobo-Dioulasso', 'dont 3 déjà venus']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text('1–7'), findsOneWidget);
+    expect(find.text('41,5k'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('period-week')));
+    await tester.pumpAndSettle();
+    expect(asked.last.$2.difference(asked.last.$1).inDays, 6);
+    await tester.scrollUntilVisible(
+      find.text('Sans vente sur la période'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Sans vente sur la période'));
+    await tester.pumpAndSettle();
+    expect(find.text('Casquette unie'), findsOneWidget);
+  });
+
+  test('périodes et montants courts', () {
+    final now = DateTime(2026, 12, 30);
+    expect(StatsPeriod.days30.range(now).from, DateTime(2026, 12));
+    expect(StatsPeriod.month.range(now).from, DateTime(2026, 12));
+    expect(StatsPeriod.year.range(now).from, DateTime(2026));
+    expect([shortAmount(900), shortAmount(48000), shortAmount(1250000)], ['900', '48k', '1,3M']);
+    expect([statsDuration(45), statsDuration(130), statsDuration(4320)], ['45 min', '2 h 10', '3 jours']);
   });
 
   testWidgets('commande reçue : stock, client, gain ; confirmer ou refuser avec un motif', (tester) async {
@@ -196,7 +304,8 @@ void main() {
     expect(find.textContaining('À confirmer avant'), findsOneWidget);
     expect(find.text('Stock après cette vente : 7'), findsOneWidget);
     expect(find.text('Commission BurkiBuy, 5 %'), findsOneWidget);
-    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('earnings'))).data!), '18 100 F');
+    expect(find.byKey(const ValueKey('delivery-fee')), findsOneWidget, reason: 'livraison à part, pour le livreur');
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('earnings'))).data!), '17 100 F');
     await tester.tap(find.byKey(const ValueKey('call-client')));
     await tester.pumpAndSettle();
     expect(opened.single.toString(), contains('22670000003'));
@@ -224,7 +333,7 @@ void main() {
 
   testWidgets('remise : montant à encaisser, mode de paiement, client absent', (tester) async {
     await pump(tester, SellerOrderPage.routeFor('o1'), order: _order('out_for_delivery', ['deliver', 'absent']));
-    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('to-collect'))).data!), '19 000 F');
+    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('to-collect'))).data!), '18 000 F');
     await tester.tap(find.byKey(const ValueKey('absent')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('reason')), 'Ne répond pas');
@@ -269,9 +378,9 @@ void main() {
     await pump(
       tester,
       SellerOrderPage.routeFor('o1'),
-      order: _order('approved', const ['ready', 'refuse'], extra: {'proof_pending': true, 'proof_fcfa': 19000}),
+      order: _order('approved', const ['ready', 'refuse'], extra: {'proof_pending': true, 'proof_fcfa': 18000}),
     );
-    expect(find.textContaining('Mobile money, en vérification : 19'), findsOneWidget);
+    expect(find.textContaining('Mobile money, en vérification : 18'), findsOneWidget);
   });
 
   testWidgets('déjà payée : rien à encaisser', (tester) async {
@@ -287,10 +396,9 @@ void main() {
     verify(() => shops.orderStep('o1', 'deliver')).called(1);
   });
 
-  testWidgets('BurkiBuy livre : ni frais pour le vendeur ni bouton après « prête »', (tester) async {
+  testWidgets('BurkiBuy livre : aucun bouton après « prête »', (tester) async {
     await pump(tester, SellerOrderPage.routeFor('o1'), order: _order('ready', const [], seller: false));
     expect(find.textContaining('BurkiBuy livre'), findsOneWidget);
-    expect(find.text('Livraison, pour vous'), findsNothing);
     expect(find.byKey(const ValueKey('depart')), findsNothing);
   });
 

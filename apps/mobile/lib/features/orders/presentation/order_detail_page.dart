@@ -425,8 +425,10 @@ class _OrderView extends ConsumerWidget {
                 key: const ValueKey('loyalty-pending'),
                 style: const TextStyle(color: Color(0xFF5B21B6), fontWeight: FontWeight.w600),
               ),
-            if (!o.awaitingPayment && (o.balanceFcfa ?? o.totalFcfa) > 0)
+            if (!o.awaitingPayment && (o.balanceFcfa ?? o.dueFcfa) > 0)
               Text(o.shop.cod ? 'Paiement à la réception.' : 'Paiement à la commande.', style: muted),
+            if (o.courierFeeFcfa > 0 && partIsOpen(o.status))
+              Text('La livraison se paie en espèces au livreur, à la réception.', style: muted),
           ],
         ),
         if (o.payments.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), PaymentsTile(order: o)],
@@ -435,11 +437,12 @@ class _OrderView extends ConsumerWidget {
         const SizedBox(height: MmSpace.s3),
         OrderReturnsSection(order: o),
         // Paiement de cette partie seule (capture rattachée à la partie, 29/12/2026).
-        if (o.status != 'cancelled' && (o.balanceFcfa ?? o.totalFcfa) > 0 && o.partProofFcfa == null) ...[
+        if (o.status != 'cancelled' && (o.balanceFcfa ?? o.dueFcfa) > 0 && o.partProofFcfa == null) ...[
           const SizedBox(height: MmSpace.s3),
           MobileMoneyPayment(
             orderId: o.id,
-            amountFcfa: o.balanceFcfa ?? o.totalFcfa,
+            amountFcfa: o.balanceFcfa ?? o.dueFcfa,
+            courierFcfa: o.courierFeeFcfa,
             orderNumber: o.number,
             title: o.awaitingPayment ? 'Payer ${o.shop.name}' : null,
             subtitle: o.awaitingPayment

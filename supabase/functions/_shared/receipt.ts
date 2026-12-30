@@ -49,6 +49,9 @@ export interface ReceiptData {
     discount_fcfa?: number
     promo_code?: string | null
     total_fcfa: number
+    /** Sans la livraison, payée en espèces au livreur (B87) ; absent : le total. */
+    due_fcfa?: number
+    delivery_apart?: boolean
     customer: string
     phone: string | null
     items: { title: string; quantity: number; total_fcfa: number }[]
@@ -130,7 +133,7 @@ export function drawReceipt(
     head: [['Article', 'Qté', 'Montant']],
     body: [
       ...r.order.items.map((i) => [spaces(i.title), String(i.quantity), pdfMoney(i.total_fcfa)]),
-      ...(r.order.fulfillment === 'delivery' ? [['Livraison', '', pdfMoney(r.order.delivery_fee_fcfa)]] : []),
+      ...(r.order.fulfillment === 'delivery' ? [[r.order.delivery_apart ? 'Livraison, en espèces au livreur' : 'Livraison', '', pdfMoney(r.order.delivery_fee_fcfa)]] : []),
       ...(r.order.discount_fcfa
         ? [
             [
@@ -152,7 +155,7 @@ export function drawReceipt(
     theme: 'striped',
   })
   const end = (doc.lastAutoTable as { finalY: number }).finalY + 6
-  const rest = Math.max(r.order.total_fcfa - r.paid_at_receipt_fcfa, 0)
+  const rest = Math.max((r.order.due_fcfa ?? r.order.total_fcfa) - r.paid_at_receipt_fcfa, 0)
   doc
     .setFontSize(9)
     .setTextColor(...MUTED)

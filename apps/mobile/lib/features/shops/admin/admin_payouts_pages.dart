@@ -38,7 +38,7 @@ class AdminPayoutsPage extends ConsumerStatefulWidget {
 }
 
 class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
-  String _filter = 'requested';
+  String _filter = 'all';
 
   void _refresh() => ref
     ..invalidate(adminPayoutsProvider)
@@ -67,7 +67,7 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           children: [
             for (final w in [
-              if (v != null && _filter == 'requested')
+              if (v != null && (_filter == 'requested' || _filter == 'all'))
                 MoneyHero(
                   label: 'À envoyer',
                   amountFcfa: v.dueFcfa,
@@ -81,7 +81,7 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
                   for (final (code, label) in payoutFilters)
                     MarketChip(
                       key: ValueKey('payouts-$code'),
-                      label: '$label ${v?.counts[code] ?? 0}',
+                      label: '$label ${code == 'all' ? payoutTotal(v?.counts) : v?.counts[code] ?? 0}',
                       selected: _filter == code,
                       onSelected: () => setState(() => _filter = code),
                     ),
@@ -98,7 +98,11 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
                 if (v.items.isEmpty)
                   MmEmptyState(
                     icon: Icons.payments_outlined,
-                    title: _filter == 'requested' ? 'Aucun retrait à envoyer' : 'Rien ici pour le moment',
+                    title: _filter == 'requested'
+                        ? 'Aucun retrait à envoyer'
+                        : _filter == 'all'
+                        ? 'Aucun retrait'
+                        : 'Rien ici pour le moment',
                   ),
                 for (final (:payout, :shop) in v.items)
                   _Row(
@@ -110,7 +114,7 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
                     pill: payout.open ? _left(payout.dueAt) : _decided(payout),
                     onTap: () => _open(AdminPayoutPage.routeFor(payout.id)),
                   ),
-                if (_filter == 'requested') ...[
+                if (_filter == 'requested' || _filter == 'all') ...[
                   if (v.settlements.isNotEmpty) const MoneyTitle('Règlements à vérifier'),
                   for (final s in v.settlements)
                     _Row(
