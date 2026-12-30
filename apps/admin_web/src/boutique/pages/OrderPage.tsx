@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { Fragment, useState } from 'react'
 import { useParams } from 'react-router'
 import { PaymentLogo } from '../../components/PaymentLogo'
@@ -286,7 +287,9 @@ function Client({ o }: { o: SellerOrder }) {
       <div className="b-client">
         <span>{initialsOf(o.customer)}</span>
         <div>
-          <b>{o.customer}</b>
+          <b>
+            <QuickPeek kind="customer" id={o.id} side="shop" label={o.customer} />
+          </b>
           <small>{place || plural(o.items.length, 'article')}</small>
         </div>
       </div>

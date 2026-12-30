@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
@@ -122,7 +123,9 @@ function Detail({ group }: { group: ReportGroup }) {
             <span className="sh-noimg">Sans photo</span>
           )}
           <div>
-            <h2>{r.product_name}</h2>
+            <h2>
+              <QuickPeek kind="product" id={r.product_id} label={r.product_name ?? ''} />
+            </h2>
             <b>{money(r.product_price)}</b>
             <p>
               {r.product_status === 'published' ? <Pill tone="ok">En ligne</Pill> : <Pill tone="mute">Hors ligne</Pill>}
@@ -143,7 +146,9 @@ function Detail({ group }: { group: ReportGroup }) {
       <div className="v3-person">
         <Avatar name={r.shop_name} size={40} />
         <span className="v3-grow">
-          <b>{r.shop_name}</b>
+          <b>
+            <QuickPeek kind="shop" id={r.shop_id} label={r.shop_name} />
+          </b>
           <small className="mm-muted">{r.shop_verified ? 'Boutique vérifiée' : 'Sans badge'}</small>
         </span>
         <Link to={`/vendeurs?q=${encodeURIComponent(r.shop_name)}`} className="v3-link">

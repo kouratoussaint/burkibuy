@@ -72,9 +72,11 @@ class ReviewItem {
     this.repliedAt,
     this.replyBy,
     this.photos = const [],
+    this.avatar,
   });
 
   factory ReviewItem.fromJson(Map<String, dynamic> j) => ReviewItem(
+    avatar: j['avatar'] as String?,
     photos: _photos(j['photos']),
     reply: j['reply'] as String?,
     repliedAt: DateTime.tryParse(j['replied_at'] as String? ?? ''),
@@ -91,7 +93,10 @@ class ReviewItem {
   final int rating;
   final String? comment;
 
-  /// Prénom et initiale du nom seulement.
+  /// Photo du client ; vide : ses initiales (pas de photo, ou avis anonyme).
+  final String? avatar;
+
+  /// Prénom et initiale du nom, ou nom masqué (« A*i Z***o ») pour un avis anonyme.
   final String author;
   final String? variant;
   final DateTime createdAt;
@@ -166,9 +171,13 @@ class AdminReview {
     this.repliedAt,
     this.replyBy,
     this.photos = const [],
+    this.productId,
+    this.anonymous = false,
   });
 
   factory AdminReview.fromJson(Map<String, dynamic> j) => AdminReview(
+    productId: j['product_id'] as String?,
+    anonymous: j['anonymous'] as bool? ?? false,
     photos: _photos(j['photos']),
     reply: j['reply'] as String?,
     repliedAt: DateTime.tryParse(j['replied_at'] as String? ?? ''),
@@ -213,6 +222,11 @@ class AdminReview {
 
   /// Toutes les photos de l'avis, masquées comprises (R2).
   final List<ReviewPhoto> photos;
+
+  final String? productId;
+
+  /// Nom et photo cachés aux autres clients ; l'équipe voit toujours qui a écrit.
+  final bool anonymous;
 
   bool get hidden => status == 'hidden';
 }
@@ -265,10 +279,10 @@ class ReviewsRepository {
   );
 
   /// Publie ou modifie l'avis ; renvoie son identifiant.
-  Future<String> submit(String orderItemId, {required int rating, String? comment}) => _guard(
+  Future<String> submit(String orderItemId, {required int rating, String? comment, bool anonymous = false}) => _guard(
     () async => await _client.rpc<dynamic>(
       'submit_review',
-      params: {'p_order_item_id': orderItemId, 'p_rating': rating, 'p_comment': comment},
+      params: {'p_order_item_id': orderItemId, 'p_rating': rating, 'p_comment': comment, 'p_anonymous': anonymous},
     ) as String,
   );
 
@@ -315,6 +329,10 @@ class ReviewsRepository {
       params: {'p_photo_id': photoId, 'p_visible': visible, 'p_reason': reason},
     ),
   );
+
+  /// Lien signé de la photo d'un client (lisible par tous si son avis en ligne n'est pas anonyme).
+  Future<String> avatarUrl(String path) =>
+      _guard(() async => _client.storage.from('avatars').createSignedUrl(path, 3600));
 
   Future<void> delete(String reviewId) =>
       _guard(() async => _client.rpc<dynamic>('delete_my_review', params: {'p_id': reviewId}));

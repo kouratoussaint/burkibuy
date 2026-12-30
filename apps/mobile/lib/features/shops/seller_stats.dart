@@ -85,6 +85,7 @@ class SellerStats {
     top: [
       for (final t in (j['top'] as List? ?? const []).cast<Map<String, dynamic>>())
         (
+          id: t['id'] as String?,
           name: t['name'] as String? ?? 'Article',
           thumb: t['thumb'] as String?,
           pieces: _int(t['pieces']),
@@ -123,7 +124,7 @@ class SellerStats {
   final int basketFcfa;
   final int customers;
   final int returningCustomers;
-  final List<({String name, String? thumb, int pieces, int salesFcfa})> top;
+  final List<({String? id, String name, String? thumb, int pieces, int salesFcfa})> top;
   final int? confirmMinutes;
   final int returns;
   final int handed;

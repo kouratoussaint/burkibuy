@@ -176,6 +176,7 @@ class _Body extends ConsumerWidget {
               rows: [
                 for (final x in moves)
                   (
+                    orderId: x.orderId,
                     title: movementTitle(x),
                     detail: movementDetail(x),
                     trailing: Text(

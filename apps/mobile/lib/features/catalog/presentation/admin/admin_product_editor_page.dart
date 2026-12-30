@@ -620,7 +620,8 @@ class _EditorState extends ConsumerState<_Editor> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          icon: const Icon(Icons.event_outlined),
+                          style: _dateButton,
+                          icon: const Icon(Icons.event_outlined, size: 18),
                           label: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(_promoStart == null ? 'Début : immédiat' : 'Début : ${_day(_promoStart!)}'),
@@ -631,11 +632,15 @@ class _EditorState extends ConsumerState<_Editor> {
                       const SizedBox(width: MmSpace.s2),
                       Expanded(
                         child: OutlinedButton.icon(
-                          icon: const Icon(Icons.event_busy_outlined),
-                          label: Text(
-                            _promoEnd == null
-                                ? 'Fin : sans limite'
-                                : 'Fin : ${_day(_promoEnd!.subtract(const Duration(days: 1)))}',
+                          style: _dateButton,
+                          icon: const Icon(Icons.event_busy_outlined, size: 18),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _promoEnd == null
+                                  ? 'Fin : sans limite'
+                                  : 'Fin : ${_day(_promoEnd!.subtract(const Duration(days: 1)))}',
+                            ),
                           ),
                           onPressed: () => _pickDate(start: false),
                         ),
@@ -1388,3 +1393,9 @@ String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toStri
 
 /// Message quand un article est publié sans catégorie (le même que celui du serveur, lot C3).
 const noCategoryMessage = 'Choisissez une catégorie (type de produit) pour publier cet article.';
+
+/// Début et fin de promotion : même petite taille pour les deux, sur une ligne.
+final _dateButton = OutlinedButton.styleFrom(
+  padding: const EdgeInsets.symmetric(horizontal: 10),
+  textStyle: const TextStyle(fontFamily: MmFonts.heading, fontSize: 13, fontWeight: FontWeight.w600),
+);

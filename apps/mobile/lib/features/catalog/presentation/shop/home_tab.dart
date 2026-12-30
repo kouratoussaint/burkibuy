@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -766,6 +768,7 @@ class _Again extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => onOpen(p),
+              onLongPress: () => showPeek(context, PeekType.product, p.id),
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Row(
@@ -845,6 +848,7 @@ class _NearShops extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => context.push(PublicShopPage.routeFor(s.id)),
+                    onLongPress: () => showPeek(context, PeekType.shop, s.id),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(

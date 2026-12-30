@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { CustomerPeek, OrderPeek } from '../peek/Peek'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { Pill } from '../../ui/ui'
 import { useSession } from '../../app/session-context'
 import { Card, CardTitle, Chip } from '../../ui/ui'
@@ -57,12 +57,12 @@ export function UnpaidCard() {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <Link className="v3-link" to={`/commandes/${r.id}`}>
-                      {r.number}
-                    </Link>
+                    <OrderPeek orderId={r.id} number={r.number} />
                     <small className="v3-hint"> · {dm(r.created_at.slice(0, 10))}</small>
                   </td>
-                  <td>{r.customer}</td>
+                  <td>
+                    <CustomerPeek name={r.customer} orderId={r.id} />
+                  </td>
                   <td>
                     {/* Remise mais pas payée : en attente d'argent (ambre), pas un problème (rouge réservé). */}
                     <Pill tone={r.handed_over ? 'warn' : 'mute'} icon={r.handed_over ? 'hour' : 'box'}>

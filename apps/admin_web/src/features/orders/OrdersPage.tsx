@@ -1,4 +1,6 @@
 import { PrintDialog } from './PrintDialog'
+import { CustomerPeek } from '../peek/Peek'
+import { QuickPeek } from '../peek/QuickPeek'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { exportName } from '../../lib/exporter'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -558,7 +560,7 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
         <div className="v3-person">
           <Avatar name={o.customer?.name} size={40} />
           <span className="v3-grow">
-            <b>{o.contact_phone === null ? 'Compte supprimé' : (o.customer?.name ?? 'Client sans nom')}</b>
+            <b>{o.contact_phone === null ? 'Compte supprimé' : <CustomerPeek name={o.customer?.name ?? 'Client sans nom'} customerId={o.customer?.id} />}</b>
             <small>{o.contact_phone ?? ''}</small>
           </span>
           {wa && (
@@ -638,7 +640,9 @@ function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promi
           {o.items.map((i) => (
             <div key={i.id} className="v3-line">
               <span className="v3-grow">
-                <b>{i.title}</b>
+                <b>
+                  <QuickPeek kind="product" id={i.product_id} label={i.title} />
+                </b>
                 <small>
                   {i.lines
                     .map((l) => [l.color_name, l.size].filter(Boolean).join(' · ') + ` × ${l.quantity}`)

@@ -153,8 +153,8 @@ class _PeekLinksState extends ConsumerState<PeekLinks> {
               canOpen: perms.contains('customers.read'),
               onClose: () => _toggle(PeekKind.customer),
             ),
-            AsyncError() || AsyncData() => const _PeekMessage('Client introuvable.'),
-            _ => const _PeekLoading(),
+            AsyncError() || AsyncData() => const PeekMessage('Client introuvable.'),
+            _ => const PeekLoading(),
           };
         case PeekKind.order:
           final v = ref.watch(orderPeekProvider(w.orderId!));
@@ -165,8 +165,8 @@ class _PeekLinksState extends ConsumerState<PeekLinks> {
               canOpen: perms.contains('orders.read'),
               onClose: () => _toggle(PeekKind.order),
             ),
-            AsyncError() || AsyncData() => const _PeekMessage('Commande introuvable.'),
-            _ => const _PeekLoading(),
+            AsyncError() || AsyncData() => const PeekMessage('Commande introuvable.'),
+            _ => const PeekLoading(),
           };
         case null:
           return const SizedBox(width: double.infinity);
@@ -220,8 +220,8 @@ class _PeekLinksState extends ConsumerState<PeekLinks> {
   }
 }
 
-class _PeekLoading extends StatelessWidget {
-  const _PeekLoading();
+class PeekLoading extends StatelessWidget {
+  const PeekLoading({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -237,8 +237,8 @@ class _PeekLoading extends StatelessWidget {
   );
 }
 
-class _PeekMessage extends StatelessWidget {
-  const _PeekMessage(this.text);
+class PeekMessage extends StatelessWidget {
+  const PeekMessage(this.text, {super.key});
 
   final String text;
 
@@ -256,7 +256,11 @@ Widget _mini(String label, String value) => Expanded(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(label, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+        ),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -308,12 +312,16 @@ class CustomerPeekPanel extends ConsumerWidget {
     this.fallbackName,
     required this.canOpen,
     required this.onClose,
+    this.onOpen,
   });
 
   final Map<String, dynamic> c;
   final String? fallbackName;
   final bool canOpen;
   final VoidCallback onClose;
+
+  /// Par défaut : la page de la console.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -378,7 +386,7 @@ class CustomerPeekPanel extends ConsumerWidget {
                   _panelButton(
                     'Fiche client',
                     Icons.person_outline,
-                    () => context.push(AdminCustomerPage.routeFor(c['id'] as String)),
+                    onOpen ?? () => context.push(AdminCustomerPage.routeFor(c['id'] as String)),
                   ),
               ],
             ),
@@ -396,12 +404,16 @@ class OrderPeekPanel extends StatelessWidget {
     required this.number,
     required this.canOpen,
     required this.onClose,
+    this.onOpen,
   });
 
   final Map<String, dynamic> o;
   final String number;
   final bool canOpen;
   final VoidCallback onClose;
+
+  /// Par défaut : la page de la console.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -442,6 +454,7 @@ class OrderPeekPanel extends StatelessWidget {
             ].join(' · '),
             style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
           ),
+          if (o['customer'] case final String who) Text(who, style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -475,7 +488,7 @@ class OrderPeekPanel extends StatelessWidget {
                 _panelButton(
                   'Ouvrir la commande',
                   Icons.inventory_2_outlined,
-                  () => context.push(AdminOrderPage.routeFor(o['id'] as String)),
+                  onOpen ?? () => context.push(AdminOrderPage.routeFor(o['id'] as String)),
                 ),
               ],
             ),
@@ -484,4 +497,84 @@ class OrderPeekPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Carte commune aux aperçus d'un article et d'une boutique (B88).
+class PeekCard extends StatelessWidget {
+  const PeekCard({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.figures,
+    required this.onClose,
+    this.extra,
+    this.actions = const [],
+  });
+
+  final Widget leading;
+  final String title;
+  final String subtitle;
+  final Widget? extra;
+  final List<(String, String)> figures;
+  final List<PeekButton> actions;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 10),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(12)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            leading,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+                  ?extra,
+                ],
+              ),
+            ),
+            IconButton(tooltip: 'Fermer', onPressed: onClose, icon: const Icon(Icons.close, size: 20)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final (i, (label, value)) in figures.indexed) ...[
+              if (i > 0) const SizedBox(width: 6),
+              _mini(label, value),
+            ],
+          ],
+        ),
+        if (actions.isNotEmpty) ...[const SizedBox(height: 10), Row(spacing: 8, children: actions)],
+      ],
+    ),
+  );
+}
+
+class PeekButton extends StatelessWidget {
+  const PeekButton(this.label, this.icon, this.onTap, {super.key});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _panelButton(label, icon, onTap);
 }

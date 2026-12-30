@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { Icon } from '../../ui/Icon'
@@ -94,10 +95,15 @@ export function ReviewsAdminPage() {
       {reviews.data?.length === 0 && <p className="mm-tile">Aucun avis.</p>}
       {reviews.data?.map((r) => (
         <article key={r.id} className="mm-tile mm-stack" aria-label={`Avis sur ${r.product_name}`}>
-          <h2>{r.product_name}</h2>
+          <h2>
+            <QuickPeek kind="product" id={r.product_id} label={r.product_name} />
+          </h2>
           <p>
             <span aria-label={`${r.rating} sur 5`}>{stars(r.rating)}</span>{' '}
-            <span className="mm-muted">{dateTime(r.created_at)}</span>
+            <span className="mm-muted">
+              {dateTime(r.created_at)}
+              {r.anonymous && ', avis anonyme pour les clients'}
+            </span>
           </p>
           <p>
             <PeekLinks

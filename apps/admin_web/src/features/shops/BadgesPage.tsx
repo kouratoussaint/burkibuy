@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { dateTime } from '../../ui/format'
@@ -170,7 +171,9 @@ function Decision({
   ]
   return (
     <Card className="sh-panel">
-      <h2>{request.shop_name}</h2>
+      <h2>
+        <QuickPeek kind="shop" id={request.shop_id} label={request.shop_name} />
+      </h2>
       <dl className="sh-lines">
         {rows
           .filter(([, v]) => v)

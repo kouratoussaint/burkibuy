@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react'
+import { QuickPeek } from '../features/peek/QuickPeek'
 import { Link } from 'react-router'
 import { Failed, Loading } from '../site/parts'
 import { money, plural } from '../site/format'
@@ -87,7 +88,7 @@ function Tile({ icon, tone, label, value, note }: { icon: SiteIconName; tone: st
   )
 }
 
-function Bar({ label, value, note, part, tone = 'ok' }: { label: string; value: string; note: string; part?: number; tone?: string }) {
+function Bar({ label, value, note, part, tone = 'ok' }: { label: ReactNode; value: string; note: string; part?: number; tone?: string }) {
   return (
     <div className={`b-prop is-${tone}`}>
       <span>
@@ -112,7 +113,7 @@ export function TopBox({ s }: { s: SellerStats }) {
         s.top.map((t, i) => (
           <div key={t.id ?? i} className="b-best">
             <Thumb path={t.thumb} size={44} />
-            <Bar label={t.name} value={money(t.sales_fcfa)} note={plural(t.pieces, 'vendu')} part={t.sales_fcfa / best} tone="ink" />
+            <Bar label={<QuickPeek kind="product" id={t.id} side="shop" label={t.name} />} value={money(t.sales_fcfa)} note={plural(t.pieces, 'vendu')} part={t.sales_fcfa / best} tone="ink" />
           </div>
         ))
       ) : (

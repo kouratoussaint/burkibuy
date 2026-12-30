@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/format/date_time.dart';
@@ -239,6 +241,8 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   children: [
                     ShopHeader(
                       name: o.shop.name,
+                      shopId: o.shop.id,
+                      side: PeekSide.team,
                       logoPath: o.shop.logoPath,
                       subtitle: [
                         if (o.parts > 1) 'Partie ${o.part} sur ${o.parts}',
@@ -268,8 +272,10 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            PeekName(
                               d.customerName ?? 'Client sans nom',
+                              type: PeekType.customer,
+                              id: d.customerId,
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                             ),
                             Text(
@@ -418,7 +424,13 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(i.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              PeekName(
+                                i.title,
+                                type: PeekType.product,
+                                id: i.productId,
+                                maxLines: 2,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
                               Text(i.lines.join(' · '), style: muted),
                               if (i.techniques.isNotEmpty)
                                 Text(i.techniques.entries.map((e) => '${e.key} : ${e.value}').join(', '), style: muted),

@@ -94,6 +94,7 @@ class _SellerPayoutsPageState extends ConsumerState<SellerPayoutsPage> {
                       rows: [
                         for (final p in past)
                           (
+                            orderId: null,
                             title: mmF(p.amountFcfa),
                             detail: switch (p.status) {
                               'paid' => '${mmDateTime(p.decidedAt!)}, réf. ${p.reference}',

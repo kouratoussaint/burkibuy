@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -347,8 +349,8 @@ class BrandGrid extends StatelessWidget {
                             key: ValueKey('brand-${brands[k].name}'),
                             onTap: () => onOpen(brands[k]),
                             child: Container(
-                              height: 56,
-                              padding: const EdgeInsets.all(8),
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                               alignment: Alignment.center,
                               child: brands[k].logo == null
                                   ? FittedBox(
@@ -358,12 +360,15 @@ class BrandGrid extends StatelessWidget {
                                         style: const TextStyle(
                                           fontFamily: MmFonts.heading,
                                           fontWeight: FontWeight.w700,
-                                          fontSize: 17,
+                                          fontSize: 14,
                                           color: MmColors.ink,
                                         ),
                                       ),
                                     )
-                                  : CatalogImage(path: brands[k].logo, decodeWidth: 240, fit: BoxFit.contain),
+                                  : SizedBox(
+                                      height: 24,
+                                      child: CatalogImage(path: brands[k].logo, decodeWidth: 160, fit: BoxFit.contain),
+                                    ),
                             ),
                           ),
                         ),
@@ -735,6 +740,7 @@ class _ShopCard extends StatelessWidget {
         child: InkWell(
           key: ValueKey('shop-${s.id}'),
           onTap: () => context.push(PublicShopPage.routeFor(s.id)),
+          onLongPress: () => showPeek(context, PeekType.shop, s.id),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

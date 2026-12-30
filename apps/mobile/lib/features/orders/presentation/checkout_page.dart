@@ -946,6 +946,7 @@ class _SellerCard extends StatelessWidget {
     children: [
       ShopHeader(
         name: group.shop.name,
+        shopId: group.shop.id,
         logoPath: group.shop.logoPath,
         subtitle: '${group.quantity} article${group.quantity > 1 ? 's' : ''}',
       ),

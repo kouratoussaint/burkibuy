@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { OrderPeek } from '../peek/Peek'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { dateTime, money } from '../../ui/format'
 import { Icon } from '../../ui/Icon'
 import { Avatar, Pill } from '../../ui/ui'
@@ -83,9 +84,11 @@ function Part({
       <div className="v3-row">
         <Avatar name={p.shop.name} size={36} />
         <span className="v3-grow v3-part__who">
-          <b>{p.shop.name}</b>
+          <b>
+            <QuickPeek kind="shop" id={p.shop.id} label={p.shop.name} />
+          </b>
           <small>
-            {current ? p.number : <Link to={`/commandes/${p.id}`}>{p.number}</Link>}, {handedLabel(p, p.shop.is_platform).toLowerCase()}
+            {current ? p.number : <OrderPeek orderId={p.id} number={p.number} />}, {handedLabel(p, p.shop.is_platform).toLowerCase()}
           </small>
         </span>
         {p.late ? <Pill tone="bad">En retard</Pill> : <Pill tone={statusTone(p.status)}>{STATUS_LABELS[p.status]}</Pill>}

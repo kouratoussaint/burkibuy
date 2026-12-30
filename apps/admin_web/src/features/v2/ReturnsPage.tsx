@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { REASONS, type ReturnInfo, returnSteps, teamStage, WISHES } from '../../returns/api'
@@ -6,7 +7,7 @@ import { StepList, Thread } from '../../returns/parts'
 import { localPhone, type Tone as SiteTone } from '../../site/format'
 import { dateTime, money } from '../../ui/format'
 import { Card, Chip, Pill, type Tone } from '../../ui/ui'
-import { PeekLinks } from '../peek/Peek'
+import { CustomerPeek, PeekLinks } from '../peek/Peek'
 import { decideReturn, fetchReturns, finishReturn, type ReturnBucket } from './v2Api'
 
 const TABS: { id: ReturnBucket | 'all'; label: string; empty: string }[] = [
@@ -102,10 +103,14 @@ export function ReturnsPage() {
                           </button>
                         </td>
                         <td>
-                          <b>{r.shop.name}</b>
+                          <b>
+                            <QuickPeek kind="shop" id={r.shop.id} label={r.shop.name} />
+                          </b>
                           <small className="mm-muted mm-block">{r.shop.city}</small>
                         </td>
-                        <td>{r.customer}</td>
+                        <td>
+                          <CustomerPeek name={r.customer} customerId={r.customer_id} orderId={r.order_id} />
+                        </td>
                         <td>
                           <Pill tone={TONES[s.tone]}>{s.label}</Pill>
                         </td>

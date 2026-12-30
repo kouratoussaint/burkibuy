@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -251,7 +253,15 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
       title: 'Client',
       icon: Icons.person_outline,
       children: [
-        MarketLine('Nom', o.customer),
+        PeekScope(
+          child: PeekName(
+            o.customer,
+            type: PeekType.customer,
+            id: o.id,
+            side: PeekSide.shop,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
         if (a.isNotEmpty) MarketLine('Adresse', [a['district'], a['sector'], a['city']].whereType<String>().join(', ')),
         if (a['landmark'] case final String l) MarketLine('Repère', l),
         if (phone != null) ...[

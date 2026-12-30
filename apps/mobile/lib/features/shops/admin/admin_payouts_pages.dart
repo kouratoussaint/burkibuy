@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -201,7 +203,12 @@ class _Row extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(shop.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: PeekName(
+                shop.name,
+                type: PeekType.shop,
+                id: shop.id,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(width: 8),
             Text(mmF(amountFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),

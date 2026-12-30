@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,8 +57,20 @@ String waitingFor(DateTime since, {DateTime? now}) {
 
 /// Logo, nom, précision et état d'un vendeur.
 class ShopHeader extends StatelessWidget {
-  const ShopHeader({super.key, required this.name, this.logoPath, this.subtitle, this.trailing, this.size = 40});
+  const ShopHeader({
+    super.key,
+    required this.name,
+    this.logoPath,
+    this.subtitle,
+    this.trailing,
+    this.size = 40,
+    this.shopId,
+    this.side = PeekSide.client,
+  });
 
+  /// Donné : le nom ouvre l'aperçu de la boutique.
+  final String? shopId;
+  final PeekSide side;
   final String name;
   final String? logoPath;
   final String? subtitle;
@@ -64,30 +78,36 @@ class ShopHeader extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      ShopLogo(name: name, path: logoPath, size: size),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              name,
-              style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+  Widget build(BuildContext context) => PeekScope(
+    child: Row(
+      children: [
+        ShopLogo(name: name, path: logoPath, size: size),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PeekName(
+                name,
+                type: PeekType.shop,
+                id: shopId,
+                side: side,
+                maxLines: 2,
+                style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 15, fontWeight: FontWeight.w600),
               ),
-          ],
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                ),
+            ],
+          ),
         ),
-      ),
-      if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-    ],
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+      ],
+    ),
   );
 }
 

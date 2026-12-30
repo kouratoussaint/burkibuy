@@ -165,7 +165,7 @@ describe('Statistiques v6', () => {
     expect(screen.getByText('22 % des ventes')).toBeTruthy()
     expect(screen.getByText('Encaissé par les vendeurs')).toBeTruthy()
     expect(screen.getByText('2 boutiques')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Awa Mode' }).getAttribute('href')).toBe('/vendeurs?q=Awa%20Mode')
+    expect(screen.getByTestId('peek-shop-s1').textContent).toBe('Awa Mode')
     expect(screen.getByText('3 annulées sur 8 · 2 retards')).toBeTruthy()
     expect(screen.getByText('Annulations')).toBeTruthy()
     expect(screen.getByText('Signalements')).toBeTruthy()

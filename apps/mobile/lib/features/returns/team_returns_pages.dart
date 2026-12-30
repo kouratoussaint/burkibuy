@@ -1,3 +1,5 @@
+import '../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,6 +87,7 @@ class _AdminReturnsPageState extends ConsumerState<AdminReturnsPage> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: ReturnRow(
                             r,
+                            side: PeekSide.team,
                             status: teamStatus(r, l.sellerHours),
                             subtitle: '${r.shopName}, ${r.orderNumber}',
                             detail: '${mmF(r.totalFcfa)}, ${r.customer ?? 'Client'}',

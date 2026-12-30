@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSite } from '../../site/context'
@@ -116,9 +117,7 @@ export function OrdersTable({ items, compact }: { items: SellerOrderRow[]; compa
           return (
             <tr key={o.id}>
               <td className="b-cell-main">
-                <Link to={`/ma-boutique/commandes/${o.id}`} className="b-link">
-                  {o.number}
-                </Link>
+                <QuickPeek kind="order" id={o.id} side="shop" label={o.number} />
                 <small>{o.status === 'received' ? `Reçue il y a ${since(o.created_at)}` : dateTime(o.created_at)}</small>
               </td>
               {!compact && (
@@ -129,7 +128,7 @@ export function OrdersTable({ items, compact }: { items: SellerOrderRow[]; compa
                 </td>
               )}
               <td>
-                {o.customer}
+                <QuickPeek kind="customer" id={o.id} side="shop" label={o.customer} />
                 <small>{o.fulfillment === 'pickup' ? 'Retrait chez vous' : (o.city ?? '')}</small>
               </td>
               <td className="is-num">

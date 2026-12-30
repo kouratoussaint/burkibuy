@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { Link } from 'react-router'
 import { type CartItem, type CartShop, removeFromCart, search, setFavorite, setQuantity } from '../api'
 import { mobileMoney, setting, useCart, useSite } from '../context'
@@ -178,12 +179,12 @@ export function ShopLine({ shop, children }: { shop: Pick<CartShop, 'id' | 'name
   return (
     <div className="s-shopline">
       <ShopLogo shop={shop} size={38} />
-      <Link to={`/boutique/${shop.id}`}>
+      <span className="s-shopline__name">
         <b>
-          {shop.name} {shop.verified && <Verified />}
+          <QuickPeek kind="shop" id={shop.id} side="client" label={shop.name} /> {shop.verified && <Verified />}
         </b>
         <small>{shop.city}</small>
-      </Link>
+      </span>
       {children}
     </div>
   )

@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/mm_v2.dart';
@@ -383,125 +385,131 @@ class OrderRowCard extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        InitialsAvatar(name: name, size: 38),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                child: PeekScope(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          InitialsAvatar(name: name, size: 38),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                PeekName(
+                                  name,
+                                  type: PeekType.customer,
+                                  id: o.customerName == null ? null : o.id,
+                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                                ),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      o.fulfillment == Fulfillment.delivery
+                                          ? Icons.local_shipping_outlined
+                                          : Icons.storefront_outlined,
+                                      size: 14,
+                                      color: MmColors.inkMuted,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        o.fulfillment == Fulfillment.delivery
+                                            ? 'Livraison${o.city == null ? '' : ' · ${o.city}'}'
+                                            : (o.shopName == null ? 'Retrait boutique' : 'Retrait chez le vendeur'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                                fcfa(o.totalFcfa),
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                               ),
-                              Row(
-                                children: [
-                                  Icon(
-                                    o.fulfillment == Fulfillment.delivery
-                                        ? Icons.local_shipping_outlined
-                                        : Icons.storefront_outlined,
-                                    size: 14,
-                                    color: MmColors.inkMuted,
+                              PeekName(o.number, type: PeekType.order, id: o.id, style: muted),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          for (final t in o.thumbs.take(MediaQuery.sizeOf(context).width < 400 ? 2 : 3))
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: SizedBox.square(
+                                  dimension: 36,
+                                  child: ColoredBox(
+                                    color: MmColors.surfaceMuted,
+                                    child: CatalogImage(path: t, decodeWidth: 120),
                                   ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      o.fulfillment == Fulfillment.delivery
-                                          ? 'Livraison${o.city == null ? '' : ' · ${o.city}'}'
-                                          : (o.shopName == null ? 'Retrait boutique' : 'Retrait chez le vendeur'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: muted,
-                                    ),
-                                  ),
-                                ],
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: Text(
+                              '${o.articles} art. · $timeLabel',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: muted,
+                            ),
+                          ),
+                          PayMethodBadge(method: o.payMethod),
+                          const SizedBox(width: 6),
+                          StaffStatusBadge(status: o.status),
+                        ],
+                      ),
+                      if (o.shopName != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.storefront_outlined, size: 14, color: MmColors.inkMuted),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: PeekName(
+                                  o.fulfillment == Fulfillment.pickup
+                                      ? o.shopName!
+                                      : '${o.shopName}, livré par ${o.sellerDelivers ? 'le vendeur' : 'BurkiBuy'}',
+                                  type: PeekType.shop,
+                                  id: o.id,
+                                  style: muted.copyWith(fontWeight: FontWeight.w600),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(fcfa(o.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                            Text(o.number, style: muted),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final t in o.thumbs.take(MediaQuery.sizeOf(context).width < 400 ? 2 : 3))
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: SizedBox.square(
-                                dimension: 36,
-                                child: ColoredBox(
-                                  color: MmColors.surfaceMuted,
-                                  child: CatalogImage(path: t, decodeWidth: 120),
-                                ),
-                              ),
-                            ),
-                          ),
-                        Expanded(
-                          child: Text(
-                            '${o.articles} art. · $timeLabel',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: muted,
+                      if (o.pendingChange || o.proofPending || o.awaitingPayment || o.isSamplePricing || o.late)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (o.late) const MmStatusPill(label: 'En retard', kind: MmPillKind.bad),
+                              if (o.proofPending)
+                                const MmStatusPill(label: 'Capture à vérifier', kind: MmPillKind.info),
+                              if (o.awaitingPayment)
+                                const MmStatusPill(label: 'En attente du paiement', kind: MmPillKind.warn),
+                              if (o.pendingChange)
+                                const MmStatusPill(label: 'Demande de modification en attente', kind: MmPillKind.warn),
+                              if (o.isSamplePricing) const MmStatusPill(label: 'Tarifs fictifs', kind: MmPillKind.mute),
+                            ],
                           ),
                         ),
-                        PayMethodBadge(method: o.payMethod),
-                        const SizedBox(width: 6),
-                        StaffStatusBadge(status: o.status),
-                      ],
-                    ),
-                    if (o.shopName != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.storefront_outlined, size: 14, color: MmColors.inkMuted),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                o.fulfillment == Fulfillment.pickup
-                                    ? o.shopName!
-                                    : '${o.shopName}, livré par ${o.sellerDelivers ? 'le vendeur' : 'BurkiBuy'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: muted.copyWith(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (o.pendingChange || o.proofPending || o.awaitingPayment || o.isSamplePricing || o.late)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            if (o.late) const MmStatusPill(label: 'En retard', kind: MmPillKind.bad),
-                            if (o.proofPending) const MmStatusPill(label: 'Capture à vérifier', kind: MmPillKind.info),
-                            if (o.awaitingPayment)
-                              const MmStatusPill(label: 'En attente du paiement', kind: MmPillKind.warn),
-                            if (o.pendingChange)
-                              const MmStatusPill(label: 'Demande de modification en attente', kind: MmPillKind.warn),
-                            if (o.isSamplePricing) const MmStatusPill(label: 'Tarifs fictifs', kind: MmPillKind.mute),
-                          ],
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

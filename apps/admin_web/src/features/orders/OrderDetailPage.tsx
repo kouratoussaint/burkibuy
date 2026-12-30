@@ -1,4 +1,6 @@
 import { SellerParts } from './SellerParts'
+import { CustomerPeek } from '../peek/Peek'
+import { QuickPeek } from '../peek/QuickPeek'
 import { PrintMenu } from './PrintMenu'
 import { OrderEditDialog } from './OrderEditDialog'
 import { CHANNEL_LABELS } from './newOrderApi'
@@ -333,7 +335,9 @@ export function OrderDetailPage() {
             {o.items.map((i) => (
               <div key={i.id} className="v3-line v3-line--big">
                 <span className="v3-grow">
-                  <b>{i.title}</b>
+                  <b>
+                    <QuickPeek kind="product" id={i.product_id} label={i.title} />
+                  </b>
                   <small>
                     {i.lines
                       .map((l) => [l.color_name, l.size].filter(Boolean).join(' · ') + ` × ${l.quantity}`)
@@ -459,7 +463,9 @@ export function OrderDetailPage() {
                 <div className="v3-person">
                   <Avatar name={o.customer?.name} size={44} />
                   <span className="v3-grow">
-                    <b>{o.customer?.name ?? 'Client sans nom'}</b>
+                    <b>
+                      <CustomerPeek name={o.customer?.name ?? 'Client sans nom'} customerId={o.customer?.id} />
+                    </b>
                     <small>{o.contact_phone}</small>
                     {o.customer?.email && <small>{o.customer.email}</small>}
                     {o.channel !== 'app' && (

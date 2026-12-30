@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -179,63 +181,82 @@ class _Card extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 2,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(o.number, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    ),
-                    Text(mmF(o.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ],
-                ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(child: Text([o.customer, ?o.city].join(', '))),
-                    Text(mmDateTimeShort(o.createdAt), style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
-                  ],
-                ),
-                Text(
-                  [o.summary, ?way].where((t) => t.isNotEmpty).join('. '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: MmStatusPill(
-                          label: o.tab == SellerTab.toPrepare ? 'À préparer' : partStatusLabel(o.status),
-                          kind: partStatusKind(o.status),
+            child: PeekScope(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 2,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PeekName(
+                          o.number,
+                          type: PeekType.order,
+                          id: o.id,
+                          side: PeekSide.shop,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                         ),
                       ),
-                    ),
-                    if (action != null)
-                      FilledButton(
-                        key: ValueKey('step-${o.id}'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
-                        ),
-                        onPressed: onStep == null ? null : () => onStep!(action),
-                        child: Text(
-                          busy
-                              ? 'Un instant…'
-                              : action == 'deliver' && o.fulfillment == Fulfillment.pickup
-                              ? 'Retirée'
-                              : _labels[action]!,
+                      Text(mmF(o.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: PeekName(
+                          [o.customer, ?o.city].join(', '),
+                          type: PeekType.customer,
+                          id: o.id,
+                          side: PeekSide.shop,
+                          style: const TextStyle(),
                         ),
                       ),
-                  ],
-                ),
-              ],
+                      Text(
+                        mmDateTimeShort(o.createdAt),
+                        style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    [o.summary, ?way].where((t) => t.isNotEmpty).join('. '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: MmStatusPill(
+                            label: o.tab == SellerTab.toPrepare ? 'À préparer' : partStatusLabel(o.status),
+                            kind: partStatusKind(o.status),
+                          ),
+                        ),
+                      ),
+                      if (action != null)
+                        FilledButton(
+                          key: ValueKey('step-${o.id}'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+                          ),
+                          onPressed: onStep == null ? null : () => onStep!(action),
+                          child: Text(
+                            busy
+                                ? 'Un instant…'
+                                : action == 'deliver' && o.fulfillment == Fulfillment.pickup
+                                ? 'Retirée'
+                                : _labels[action]!,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

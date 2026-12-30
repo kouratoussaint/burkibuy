@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -223,6 +225,8 @@ class ProductCard extends ConsumerWidget {
               MmOpenFrom.capture(context);
               onTap();
             },
+            // Appui long : aperçu sans quitter la liste (B88).
+            onLongPress: () => showPeek(context, PeekType.product, product.id),
             child: LayoutBuilder(
               builder: (context, c) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -194,6 +194,7 @@ const detailSchema = z.object({
     z.object({
       id: z.uuid(),
       title: z.string(),
+      product_id: z.string().nullish(),
       product_name: z.string(),
       quantity: z.number(),
       total_fcfa: z.number(),

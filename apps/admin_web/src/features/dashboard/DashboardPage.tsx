@@ -1,4 +1,5 @@
 import { ExportMenu } from '../../ui/ExportMenu'
+import { QuickPeek } from '../peek/QuickPeek'
 import { exportName } from '../../lib/exporter'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
@@ -324,7 +325,9 @@ function Body({
               {d.top_products.map((t, i) => (
                 <li key={t.product_id}>
                   <b className="v3-rank__n">{i + 1}</b>
-                  <span className="v3-grow">{t.name}</span>
+                  <span className="v3-grow">
+                    <QuickPeek kind="product" id={t.product_id} label={t.name} />
+                  </span>
                   <span className="v3-hint">
                     {t.quantity} vendu{t.quantity > 1 ? 's' : ''}
                     {t.amount_fcfa !== undefined && ` · ${money(t.amount_fcfa)}`}

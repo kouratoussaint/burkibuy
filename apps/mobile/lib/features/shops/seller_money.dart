@@ -80,6 +80,7 @@ class MoneyMovement {
     required this.amountFcfa,
     required this.createdAt,
     this.cashFcfa = 0,
+    this.orderId,
     this.orderNumber,
     this.payoutNumber,
     this.availableAt,
@@ -92,6 +93,7 @@ class MoneyMovement {
     amountFcfa: _int(j['amount_fcfa']),
     createdAt: _date(j['created_at'])!,
     cashFcfa: _int(j['cash_fcfa']),
+    orderId: j['order_id'] as String?,
     orderNumber: j['order_number'] as String?,
     payoutNumber: j['payout_number'] as String?,
     availableAt: _date(j['available_at']),
@@ -106,6 +108,7 @@ class MoneyMovement {
 
   /// Espèces gardées par le vendeur sur cette vente.
   final int cashFcfa;
+  final String? orderId;
   final String? orderNumber;
   final String? payoutNumber;
 

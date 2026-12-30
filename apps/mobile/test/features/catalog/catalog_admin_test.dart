@@ -566,7 +566,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('stock-filter-low')));
       await tester.pumpAndSettle();
       expect(find.text('Mug blanc'), findsNothing);
-      await tester.tap(find.text('T-shirt unisexe'));
+      await tester.tap(find.text('2 couleurs · 3 tailles · seuil 5'));
       await tester.pumpAndSettle();
       expect(find.text('Disponible'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('stock-value')), '10');
@@ -593,7 +593,7 @@ void main() {
       await pump(tester, AdminCatalogPage.route);
       await tester.tap(find.text('Stocks'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('T-shirt unisexe'));
+      await tester.tap(find.text('2 couleurs · 3 tailles · seuil 5'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('stock-value')), '20');
       await tester.tap(find.byKey(const ValueKey('receipt-supplier')));

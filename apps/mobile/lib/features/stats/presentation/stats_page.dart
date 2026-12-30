@@ -1,3 +1,4 @@
+import '../../admin/presentation/peek.dart';
 import '../../admin/data/console_settings.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1055,36 +1056,43 @@ class _SalesView extends ConsumerWidget {
               for (var i = 0; i < s.topProducts.length; i++)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        child: Text('${i + 1}', style: const TextStyle(color: MmColors.inkMuted)),
-                      ),
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
-                        child: const Icon(Icons.shopping_bag_outlined, size: 20, color: MmColors.primary),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(s.topProducts[i].name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            Text(
-                              '${s.topProducts[i].quantity} pièces${s.canFinance ? ' · ${fcfaOr(s.topProducts[i].amountFcfa)}' : ''}',
-                              style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
-                            ),
-                          ],
+                  child: PeekScope(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          child: Text('${i + 1}', style: const TextStyle(color: MmColors.inkMuted)),
                         ),
-                      ),
-                      if (growth(s.topProducts[i].quantity, s.topProducts[i].previousQuantity) == null)
-                        const Text('nouveau', style: TextStyle(fontSize: 12, color: MmColors.inkMuted))
-                      else
-                        _TrendText(trend(s.topProducts[i].quantity, s.topProducts[i].previousQuantity)),
-                    ],
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
+                          child: const Icon(Icons.shopping_bag_outlined, size: 20, color: MmColors.primary),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PeekName(
+                                s.topProducts[i].name,
+                                type: PeekType.product,
+                                id: s.topProducts[i].id,
+                                maxLines: 2,
+                              ),
+                              Text(
+                                '${s.topProducts[i].quantity} pièces${s.canFinance ? ' · ${fcfaOr(s.topProducts[i].amountFcfa)}' : ''}',
+                                style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (growth(s.topProducts[i].quantity, s.topProducts[i].previousQuantity) == null)
+                          const Text('nouveau', style: TextStyle(fontSize: 12, color: MmColors.inkMuted))
+                        else
+                          _TrendText(trend(s.topProducts[i].quantity, s.topProducts[i].previousQuantity)),
+                      ],
+                    ),
                   ),
                 ),
             ],

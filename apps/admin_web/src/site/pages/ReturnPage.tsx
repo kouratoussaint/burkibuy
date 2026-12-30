@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { clientStage, contestReturn, getMyReturns, REASONS, type ReturnInfo, returnSteps, WISHES } from '../../returns/api'
@@ -61,7 +62,7 @@ function Follow({ r }: { r: ReturnInfo }) {
             <span>
               <b>{r.shop.name}</b>
               <small>
-                <Link to={`/commande/${r.order_id}`}>Commande {r.order_number}</Link>
+                <QuickPeek kind="order" id={r.order_id} side="client" label={`Commande ${r.order_number}`} />
               </small>
             </span>
             <span className={`s-status s-status--${s.tone}`}>{s.label}</span>

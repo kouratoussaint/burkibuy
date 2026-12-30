@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/date_time.dart';
@@ -232,6 +234,7 @@ class _OrderView extends ConsumerWidget {
             children: [
               ShopHeader(
                 name: o.shop.name,
+                shopId: o.shop.id,
                 logoPath: o.shop.logoPath,
                 subtitle: o.parts > 1
                     ? 'Partie ${o.part} sur ${o.parts} de la commande ${o.groupNumber}'
@@ -319,31 +322,56 @@ class _OrderView extends ConsumerWidget {
           icon: Icons.shopping_bag_outlined,
           children: [
             for (final i in o.items) ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: SizedBox.square(
-                      dimension: 56,
-                      child: ColoredBox(
-                        color: MmColors.surfaceMuted,
-                        child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160, zoomTitle: i.title),
+              PeekScope(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox.square(
+                        dimension: 56,
+                        child: ColoredBox(
+                          color: MmColors.surfaceMuted,
+                          child: CatalogImage(path: o.thumbs[i.id], decodeWidth: 160, zoomTitle: i.title),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: MmSpace.s3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        row(i.title, fcfa(i.totalFcfa), style: text.bodyLarge),
-                        Text('${i.productName}${i.originLabel}', style: muted),
-                        Text(i.lines.join(' · '), style: text.bodyMedium),
-                      ],
+                    const SizedBox(width: MmSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: PeekName(
+                                    i.title,
+                                    type: PeekType.product,
+                                    id: i.productId,
+                                    side: PeekSide.client,
+                                    maxLines: 2,
+                                    style: text.bodyLarge,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: MmSpace.s2),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Text(fcfa(i.totalFcfa), style: text.bodyLarge),
+                              ),
+                            ],
+                          ),
+                          if ('${i.productName}${i.originLabel}' != i.title)
+                            Text('${i.productName}${i.originLabel}', style: muted),
+                          Text(i.lines.join(' · '), style: text.bodyMedium),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               if (i.review case final review?) ...[
                 const SizedBox(height: MmSpace.s1),
@@ -704,6 +732,7 @@ class ReviewSheet extends ConsumerStatefulWidget {
 class _ReviewSheetState extends ConsumerState<ReviewSheet> {
   late int _rating = widget.item.review?.rating ?? 0;
   late final _comment = TextEditingController(text: widget.item.review?.comment);
+  late bool _anonymous = widget.item.review?.anonymous ?? false;
   bool _saving = false;
   String? _error;
 
@@ -786,6 +815,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
       widget.item.id,
       rating: _rating,
       comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
+      anonymous: _anonymous,
     );
     if (_added.isEmpty && _removed.isEmpty) return;
     final paths = [
@@ -967,9 +997,20 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
             const SizedBox(height: MmSpace.s3),
             _photos(text),
             const SizedBox(height: MmSpace.s3),
-            Text(
-              'Votre prénom et l’initiale de votre nom s’afficheront avec votre avis et vos photos.',
-              style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+            CheckboxListTile(
+              key: const ValueKey('review-anonymous'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: MmColors.primary,
+              value: _anonymous,
+              onChanged: _saving ? null : (v) => setState(() => _anonymous = v ?? false),
+              title: const Text('Avis anonyme'),
+              subtitle: Text(
+                _anonymous
+                    ? 'Vos initiales remplacent votre photo et votre nom est masqué : « A*i Z***o ».'
+                    : 'Votre photo, votre prénom et l’initiale de votre nom s’affichent avec l’avis.',
+                style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+              ),
             ),
             const SizedBox(height: MmSpace.s3),
             MmButton(

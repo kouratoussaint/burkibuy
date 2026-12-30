@@ -116,7 +116,7 @@ describe('Tableau de bord v3', () => {
     permissions.add('payments.record')
     renderPage()
     expect(await screen.findByText('Pas encore encaissées (2)')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'BB-000098' }).getAttribute('href')).toBe('/commandes/o1')
+    expect(screen.getByTestId('peek-order-o1').textContent).toBe('BB-000098')
     expect(screen.getByText('Kaboré Issa')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Déjà remises/ }))
     expect(screen.queryByText('Kaboré Issa')).toBeNull()

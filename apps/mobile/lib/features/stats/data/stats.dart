@@ -88,7 +88,7 @@ class StatsSummary {
 }
 
 typedef StatsPoint = ({DateTime at, int orders, int? orderedFcfa, int? cashedFcfa});
-typedef StatsProduct = ({String name, int quantity, int? amountFcfa, int previousQuantity});
+typedef StatsProduct = ({String? id, String name, int quantity, int? amountFcfa, int previousQuantity});
 typedef StatsCategory = ({String name, int quantity, int? amountFcfa});
 typedef StatsCustomer = ({String id, String name, int orders, int? amountFcfa});
 typedef StatsRelaunch = ({String id, String name, int orders, int days, String? whatsapp});
@@ -163,6 +163,7 @@ class Stats {
       topProducts: [
         for (final t in _list(j['top_products']))
           (
+            id: t['product_id'] as String?,
             name: t['name'] as String,
             quantity: _int(t['quantity']),
             amountFcfa: _intN(t['amount_fcfa']),

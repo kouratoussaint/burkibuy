@@ -1,7 +1,7 @@
 import { LoadError } from '../../ui/LoadError'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
-import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { dateTime, money } from '../../ui/format'
 import { ImageViewer } from '../../ui/ImageViewer'
@@ -144,7 +144,7 @@ export function PayoutsPage() {
                     {d.debtors.map((s) => (
                       <tr key={s.id}>
                         <td>
-                          <Link className="v3-link" to={`/vendeurs?q=${encodeURIComponent(s.name)}`}>{s.name}</Link>
+                          <QuickPeek kind="shop" id={s.id} label={s.name} />
                           <small className="mm-muted mm-block">{s.city}</small>
                         </td>
                         <td className="sh-num">
@@ -299,7 +299,9 @@ function PayoutForm({ p, onDone }: { p: PayoutDetail; onDone: (text: string) => 
   return (
     <Card className="sh-panel">
       <div className="po-hero">
-        <h2>{p.shop.name}</h2>
+        <h2>
+          <QuickPeek kind="shop" id={p.shop.id} label={p.shop.name} />
+        </h2>
         <b>{money(p.amount_fcfa)}</b>
         <span>
           {open
@@ -472,7 +474,9 @@ function SettlementPanel({ settlement: s, onDone }: { settlement: Settlement; on
   return (
     <Card className="sh-panel">
       <div className="po-hero">
-        <h2>Règlement de {s.shop.name}</h2>
+        <h2>
+          Règlement de <QuickPeek kind="shop" id={s.shop.id} label={s.shop.name} />
+        </h2>
         <b>{money(s.amount_fcfa)}</b>
         <span>
           {METHOD_LABELS[s.method]}, envoyé le {dateTime(s.created_at)}

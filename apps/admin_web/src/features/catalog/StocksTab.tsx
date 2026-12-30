@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../peek/QuickPeek'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session-context'
@@ -177,7 +178,9 @@ export function StocksTab() {
                   )}
                   <span>
                     <Link to={`/catalogue/produits/${r.product_id}`} onClick={(e) => e.stopPropagation()}>
-                      <b>{r.product_name}</b>
+                      <b>
+                        <QuickPeek kind="product" id={r.product_id} label={r.product_name} />
+                      </b>
                     </Link>
                     <small>{optionsLabel(r)}</small>
                   </span>

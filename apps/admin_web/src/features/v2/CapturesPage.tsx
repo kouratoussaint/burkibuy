@@ -2,7 +2,7 @@ import { LoadError } from '../../ui/LoadError'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { PeekLinks } from '../peek/Peek'
+import { OrderPeek, PeekLinks } from '../peek/Peek'
 import { useSession } from '../../app/session-context'
 import {
   fetchPendingProofs,
@@ -418,7 +418,7 @@ function Check({
                 <span className="v3-grow">
                   <b>{p.shop}</b>
                   <small className="mm-muted">
-                    {p.number}
+                    <OrderPeek orderId={p.id} number={p.number} />
                     {p.awaiting_payment ? ', à payer d’abord' : p.cod_enabled ? ', paiement à la livraison possible' : ''}
                   </small>
                 </span>

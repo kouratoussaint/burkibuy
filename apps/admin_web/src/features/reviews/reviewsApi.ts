@@ -23,6 +23,7 @@ export const reviewSchema = z.object({
   hidden_reason: z.string().nullable(),
   created_at: z.string(),
   product_id: z.string(),
+  anonymous: z.boolean().default(false),
   product_name: z.string(),
   author: z.string(),
   order_number: z.string(),

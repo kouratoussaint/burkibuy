@@ -9,6 +9,7 @@ import { fcfa, STATUS_LABELS, statusTone, type OrderStatus } from '../orders/ord
 import { METHOD_LABELS, type PaymentMethod } from '../payments/paymentsApi'
 import { customerFigures, fetchCustomerPeek, fetchOrderPeek } from './peekApi'
 import { dateOnly, dateTime } from '../../ui/format'
+import './peek.css'
 
 /**
  * Aperçus « client » et « commande » (D106, lot R1) : la carte rapide de la console Android, sur la console Web.
@@ -18,14 +19,14 @@ import { dateOnly, dateTime } from '../../ui/format'
 
 const day = (iso: string | null | undefined) => (iso ? dateTime(iso) : null)
 
-function PeekAnchor({
+export function PeekAnchor({
   label,
   icon,
   testId,
   children,
 }: {
   label: string
-  icon: IconName
+  icon?: IconName
   testId: string
   children: (close: () => void) => ReactNode
 }) {
@@ -67,16 +68,17 @@ function PeekAnchor({
     <span className="pk" ref={ref}>
       <button
         type="button"
-        className={`pk-link${open ? ' is-open' : ''}`}
+        className={`pk-link${icon ? '' : ' pk-link--name'}${open ? ' is-open' : ''}`}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         data-testid={testId}
         onClick={(e) => {
+          e.preventDefault()
           e.stopPropagation()
           setOpen((v) => !v)
         }}
       >
-        <Icon name={icon} size={14} />
+        {icon && <Icon name={icon} size={14} />}
         <span>{label}</span>
       </button>
       {open && (
