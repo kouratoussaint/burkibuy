@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/rules/service_calendar.dart';
 import '../domain/shop_display.dart';
 import '../domain/shop_models.dart';
 import 'catalog_repository.dart';
@@ -143,7 +144,11 @@ class ShopRepository {
     final rows = await _client.from('app_settings').select('key, value').inFilter('key', [
       'delivery.lead_hours',
       'delivery.default_lead_hours',
+      'delivery.service_hours',
+      'delivery.holidays',
     ]);
+    final all = {for (final r in rows) r['key']: r['value']};
+    ServiceCalendar.current = ServiceCalendar.fromJson(all['delivery.service_hours'], all['delivery.holidays']);
     var byCity = <String, int>{};
     var fallback = 24;
     for (final r in rows) {

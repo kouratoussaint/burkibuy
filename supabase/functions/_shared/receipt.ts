@@ -133,7 +133,7 @@ export function drawReceipt(
     head: [['Article', 'Qté', 'Montant']],
     body: [
       ...r.order.items.map((i) => [spaces(i.title), String(i.quantity), pdfMoney(i.total_fcfa)]),
-      ...(r.order.fulfillment === 'delivery' ? [[r.order.delivery_apart ? 'Livraison, en espèces au livreur' : 'Livraison', '', pdfMoney(r.order.delivery_fee_fcfa)]] : []),
+      ...(r.order.fulfillment === 'delivery' ? [r.order.delivery_fee_fcfa === 0 ? ['Livraison', '', 'Gratuite'] : [r.order.delivery_apart ? 'Livraison, en espèces au livreur' : 'Livraison', '', pdfMoney(r.order.delivery_fee_fcfa)]] : []),
       ...(r.order.discount_fcfa
         ? [
             [

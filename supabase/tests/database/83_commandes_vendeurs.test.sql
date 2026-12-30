@@ -57,7 +57,7 @@ select is((select j #>> '{orders,1,number}' from r), 'BB-000001-2', 'une command
 select is((select public.place_order('90000000-0000-4000-8000-000000000001', 'delivery', '70000000-0000-4000-8000-000000000001') ->> 'replayed'), 'true', 'rejeu : même commande');
 select is((select public.place_order('90000000-0000-4000-8000-000000000001', 'delivery', '70000000-0000-4000-8000-000000000001') ->> 'parts'), '2', 'rejeu : les deux parts');
 reset role;
-select is((select array_agg(s.name || '/' || o.items_total_fcfa || '/' || o.delivery_fee_fcfa || '/' || o.handed_by || '/' || o.commission_rate order by o.part)
+select is((select array_agg(s.name || '/' || o.items_total_fcfa || '/' || o.delivery_fee_fcfa || '/' || o.handed_by || '/' || round(o.commission_rate, 2) order by o.part)
            from public.orders o join public.shops s on s.id = o.shop_id), array['Faso Électro/12500/1000/seller/5.00', 'Awa Mode/18000/1000/seller/5.00'],
   'montants, qui livre et taux figés');
 select is(pg_temp.notes('c1', 'shop.order_received') + pg_temp.notes('c2', 'shop.order_received'), 2, 'chaque vendeur prévenu');

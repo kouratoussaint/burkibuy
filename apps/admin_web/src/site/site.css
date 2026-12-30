@@ -4240,3 +4240,174 @@
     padding-right: 0;
   }
 }
+
+/* Lot 5 : bandeau, maintenance, règles du panier, préférences. */
+.s-news .s-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.s-news p,
+.s-news a {
+  flex: 1;
+  margin: 0;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.s-news a:hover {
+  text-decoration: underline;
+}
+.s-news svg {
+  flex: none;
+}
+.s-news button {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.site.s-closed {
+  min-height: 100dvh;
+  padding: 32px 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  background: #14361a;
+  color: #fff;
+}
+.s-closed__logo {
+  background: #fff;
+  border-radius: 14px;
+  padding: 8px 14px;
+}
+.s-closed__icon {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #306e35;
+  color: #ffe15a;
+}
+.s-closed .s-closed__until {
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #306e35;
+}
+.s-closed h1,
+.s-closed p {
+  margin: 0;
+  color: #fff;
+  max-width: 46ch;
+}
+.s-closed__until b {
+  display: block;
+  font-size: 20px;
+  color: #ffe15a;
+}
+.s-closed .s-btn {
+  background: #ffe15a;
+  border-color: #ffe15a;
+  color: #111827;
+}
+.s-closed .s-btn--line {
+  background: none;
+  border-color: #fff;
+  color: #fff;
+}
+.s-closed .s-textbtn {
+  color: #fff;
+  text-decoration: underline;
+}
+.s-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #e2efe3;
+}
+.s-rule svg {
+  flex: none;
+  color: var(--g);
+}
+.s-rule > span {
+  flex: 1;
+}
+.s-rule progress {
+  flex: 1 1 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  appearance: none;
+}
+.s-rule progress::-webkit-progress-bar {
+  background: #fff;
+}
+.s-rule progress::-webkit-progress-value {
+  background: var(--g);
+  border-radius: 4px;
+}
+.s-rule progress::-moz-progress-bar {
+  background: var(--g);
+}
+.s-rule--wait {
+  background: #fef3c7;
+  color: #78350f;
+}
+.s-rule--wait svg {
+  color: inherit;
+}
+.s-prefs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+fieldset.s-pays {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+fieldset.s-pays legend {
+  font-weight: 600;
+  padding: 0 0 8px;
+}
+.s-pays--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.s-pays--three {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.s-pays--three > small {
+  grid-column: 1 / -1;
+}
+.s-pays--three label:has(:checked) {
+  border-color: var(--g);
+  background: var(--tint);
+}
+.s-golink {
+  color: inherit;
+  text-decoration: none;
+}

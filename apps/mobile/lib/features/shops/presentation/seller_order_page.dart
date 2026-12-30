@@ -159,7 +159,12 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
           kind: MmPillKind.bad,
         ),
       _items(o),
-      if (o.status != 'cancelled') ...[_client(o), _delivery(o), _money(o), if (o.deliveryFeeFcfa > 0) _fee(o)],
+      if (o.status != 'cancelled') ...[
+        _client(o),
+        _delivery(o),
+        _money(o),
+        if (o.deliveryFeeFcfa > 0 || o.offeredFcfa > 0) _fee(o),
+      ],
     ];
   }
 
@@ -338,6 +343,7 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
       AmountLine(o.items.length > 1 || o.items.first.quantity > 1 ? 'Articles' : 'Article', o.itemsFcfa + o.codeFcfa),
       if (o.codeFcfa > 0) AmountLine('Votre code de réduction', -o.codeFcfa),
       AmountLine('Commission BurkiBuy, ${rateLabel(o.commissionRate)}', -o.commissionFcfa),
+      if (o.offeredByShop) AmountLine('Livraison offerte, à votre charge', -o.offeredFcfa),
       const Divider(height: 1, color: MmColors.border),
       AmountLine('Vous gagnez', o.earningsFcfa, strong: true, valueKey: const ValueKey('earnings')),
       if (o.discountFcfa > o.codeFcfa)
@@ -352,16 +358,25 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
   /// Livraison : pour le livreur, jamais dans l'argent de la boutique (B87).
   Widget _fee(SellerOrder o) => MmTile(
     key: const ValueKey('delivery-fee'),
-    title: 'Livraison',
+    title: o.offeredFcfa > 0 ? 'Livraison offerte' : 'Livraison',
     icon: Icons.local_shipping_outlined,
     trailing: Align(
       alignment: Alignment.centerRight,
-      child: Text(mmF(o.deliveryFeeFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+      child: Text(
+        mmF(o.offeredFcfa > 0 ? o.offeredFcfa : o.deliveryFeeFcfa),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
     ),
-    children: const [
+    children: [
       Text(
-        'Pour le livreur, payée en espèces par le client. Ne compte pas dans votre argent.',
-        style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+        o.offeredFcfa == 0
+            ? 'Pour le livreur, payée en espèces par le client. Ne compte pas dans votre argent.'
+            : o.offeredByShop
+            ? 'Le client ne paie pas la livraison : ${o.sellerDelivers ? 'vous payez le livreur' : 'BurkiBuy retient ce montant pour le livreur'}.'
+            : o.sellerDelivers
+            ? 'Payée par BurkiBuy : ajoutée à votre argent, pour votre livreur.'
+            : 'Payée au livreur par BurkiBuy.',
+        style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
       ),
     ],
   );

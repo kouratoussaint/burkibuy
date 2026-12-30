@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
+import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/notifications_repository.dart';
@@ -46,7 +47,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
     final p = _local;
     return Scaffold(
       backgroundColor: MmColors.background,
-      appBar: AppBar(title: const Text('Préférences de notification')),
+      appBar: AppBar(title: const Text('Notifications')),
       body: switch (prefs) {
         AsyncError(:final error) when p == null => MmErrorState(
           message: mmErrorMessage(error, 'Chargement impossible.'),
@@ -62,22 +63,64 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
               children: [
                 _Toggle(
                   keyName: 'orders',
-                  title: 'Mes commandes',
-                  subtitle: 'Confirmation, préparation, livraison, paiements',
+                  icon: Icons.inventory_2_outlined,
+                  tone: MmTone.info,
+                  title: 'Suivi de mes commandes',
+                  subtitle: 'Confirmée, en route, livrée',
                   value: p.orders,
                   onChanged: _set,
                 ),
                 _Toggle(
+                  keyName: 'payments',
+                  icon: Icons.payments_outlined,
+                  tone: MmTone.ok,
+                  title: 'Paiements et rappels',
+                  subtitle: null,
+                  value: p.payments,
+                  onChanged: _set,
+                ),
+                _Toggle(
                   keyName: 'promotions',
-                  title: 'Promotions et alertes',
-                  subtitle: 'Points, baisses de prix et retours en stock de mes favoris',
+                  icon: Icons.percent_rounded,
+                  tone: MmTone.bad,
+                  title: 'Promotions',
+                  subtitle: 'Une à deux par semaine au plus',
                   value: p.promotions,
                   onChanged: _set,
                 ),
                 _Toggle(
+                  keyName: 'favorites',
+                  icon: Icons.favorite_border_rounded,
+                  tone: MmTone.bad,
+                  title: 'Mes favoris',
+                  subtitle: 'Baisse de prix, retour en stock',
+                  value: p.favorites,
+                  onChanged: _set,
+                ),
+                _Toggle(
+                  keyName: 'reopen',
+                  icon: Icons.storefront_outlined,
+                  tone: MmTone.ok,
+                  title: 'Réouverture d’une boutique',
+                  subtitle: null,
+                  value: p.reopen,
+                  onChanged: _set,
+                ),
+                _Toggle(
+                  keyName: 'points',
+                  icon: Icons.star_outline_rounded,
+                  tone: MmTone.wait,
+                  title: 'Points de fidélité',
+                  subtitle: null,
+                  value: p.points,
+                  onChanged: _set,
+                ),
+                _Toggle(
                   keyName: 'account',
+                  icon: Icons.person_outline,
+                  tone: MmTone.mute,
                   title: 'Mon compte',
-                  subtitle: 'Sécurité, conditions, messages de BurkiBuy',
+                  subtitle: 'Conditions, messages de BurkiBuy',
                   value: p.account,
                   onChanged: _set,
                 ),
@@ -88,7 +131,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
               children: [
                 _Toggle(
                   keyName: 'push',
-                  title: 'Notifications sur le téléphone',
+                  title: 'Sur le téléphone',
                   subtitle: 'Même quand l\'application est fermée',
                   value: p.push,
                   onChanged: _set,
@@ -130,8 +173,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
               padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
               child: Text(
                 'Les étapes de vos commandes restent toujours visibles dans l\'application, '
-                'dans Commandes et dans les notifications. Les e-mails de sécurité du compte (confirmation, '
-                'mot de passe) sont toujours envoyés.',
+                'dans Commandes et dans les notifications. La sécurité de votre compte est toujours notifiée.',
                 style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
               ),
             ),
@@ -182,13 +224,17 @@ class _Toggle extends StatelessWidget {
     required this.keyName,
     required this.title,
     required this.subtitle,
+    this.icon,
+    this.tone = MmTone.ok,
     required this.value,
     required this.onChanged,
   });
 
   final String keyName;
   final String title;
-  final String subtitle;
+  final String? subtitle;
+  final IconData? icon;
+  final MmTone tone;
   final bool value;
   final Future<void> Function(String key, bool value) onChanged;
 
@@ -196,7 +242,8 @@ class _Toggle extends StatelessWidget {
   Widget build(BuildContext context) => SwitchListTile(
     key: ValueKey('pref-$keyName'),
     title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-    subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
+    secondary: icon == null ? null : MmToneIcon(icon!, tone: tone),
+    subtitle: subtitle == null ? null : Text(subtitle!, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
     value: value,
     activeThumbColor: MmColors.onPrimary,
     activeTrackColor: MmColors.primary,

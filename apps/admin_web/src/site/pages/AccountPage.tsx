@@ -13,6 +13,7 @@ import { SellTile } from '../SiteLayout'
 import { usePageTitle } from '../usePageTitle'
 import { clientStage, getMyReturns } from '../../returns/api'
 import { StatusBadge } from './OrderPage'
+import { PreferencesPage } from './PreferencesPage'
 
 const PAGES = {
   commandes: 'Mes commandes',
@@ -22,9 +23,10 @@ const PAGES = {
   adresses: 'Mes adresses',
   notifications: 'Notifications',
   profil: 'Mon profil',
+  preferences: 'Mes préférences',
 } as const
 type Page = keyof typeof PAGES
-const ICONS: Record<Page, SiteIconName> = { commandes: 'box', favoris: 'heart', retours: 'ret', points: 'star', adresses: 'pin', notifications: 'bell', profil: 'user' }
+const ICONS: Record<Page, SiteIconName> = { commandes: 'box', favoris: 'heart', retours: 'ret', points: 'star', adresses: 'pin', notifications: 'bell', profil: 'user', preferences: 'gear' }
 
 export function AccountPage() {
   const { page } = useParams()
@@ -37,7 +39,7 @@ export function AccountPage() {
   if (page && !current) return <Navigate to="/compte" replace />
   // Sans compte : les commandes passées sur cet appareil restent visibles, le reste demande un compte.
   if (!member) return <GuestAccount withOrders={Boolean(session)} />
-  const list = (Object.keys(PAGES) as Page[]).filter((p) => p !== 'points' || menu.loyalty)
+  const list = (Object.keys(PAGES) as Page[]).filter((p) => p !== 'preferences' && (p !== 'points' || menu.loyalty))
   const out = () => void signOut().then(() => navigate('/'))
   return (
     <div className={current ? 's-acc s-acc--sub' : 's-acc'}>
@@ -76,6 +78,7 @@ export function AccountPage() {
         {current === 'adresses' && <Addresses />}
         {current === 'notifications' && <Notices />}
         {current === 'profil' && <ProfileForm />}
+        {current === 'preferences' && <PreferencesPage />}
       </div>
     </div>
   )
@@ -503,7 +506,7 @@ function ProfileForm() {
       const phone = toE164(String(f.get('phone') ?? ''))
       if (!phone) throw new SiteError('Numéro WhatsApp : saisissez les 8 chiffres.')
       const text = (k: string) => String(f.get(k) ?? '').trim() || null
-      await saveProfile(session!.user.id, { first_name: text('first'), last_name: text('last'), whatsapp_e164: phone })
+      await saveProfile(session!.user.id, { first_name: text('first'), last_name: text('last'), whatsapp_e164: phone, gender: f.get('gender') === 'female' ? 'female' : f.get('gender') === 'male' ? 'male' : null })
     },
     onSuccess: async () => {
       notify('Profil enregistré.')
@@ -532,6 +535,22 @@ function ProfileForm() {
           Numéro WhatsApp
           <input name="phone" type="tel" autoComplete="tel-national" placeholder="70 00 00 00" defaultValue={localPhone(q.data?.whatsapp_e164)} />
         </label>
+        <fieldset className="s-pays s-pays--three">
+          <legend>Sexe (facultatif)</legend>
+          {(
+            [
+              ['female', 'Femme'],
+              ['male', 'Homme'],
+              ['', 'Ne pas préciser'],
+            ] as const
+          ).map(([v, label]) => (
+            <label key={v}>
+              <input type="radio" name="gender" value={v} defaultChecked={(q.data?.gender ?? '') === v} />
+              {label}
+            </label>
+          ))}
+          <small className="s-muted">Sert seulement à nos statistiques, jamais montré aux vendeurs ni aux autres clients.</small>
+        </fieldset>
         <p>
           <small className="s-muted">Adresse e-mail</small>
           <br />
@@ -542,6 +561,13 @@ function ProfileForm() {
           Enregistrer
         </button>
       </form>
+      <Link to="/compte/preferences" className="s-row s-golink">
+        <span>
+          <b>Mes préférences</b>
+          <small>Paiement, ville, adresse, notifications</small>
+        </span>
+        <SiteIcon name="chev" size={18} />
+      </Link>
       <Link to={LEGAL_PATHS['suppression-compte']} className="s-textbtn s-textbtn--muted">
         Supprimer mon compte
       </Link>

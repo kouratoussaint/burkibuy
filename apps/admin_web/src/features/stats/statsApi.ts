@@ -74,6 +74,18 @@ export const statsSchema = z.object({
     basket_returning_fcfa: optNum,
   }),
   top_customers: z.array(z.object({ id: z.string(), name: personName, orders: num, amount_fcfa: optNum })).nullable(),
+  /** Sexe des acheteurs (lot 5) : facultatif ; un groupe de moins de 5 personnes n'est pas détaillé. */
+  genders: z
+    .object({
+      buyers: num,
+      min_group: num,
+      groups: z.record(
+        z.string(),
+        z.object({ buyers: optNum, hidden: z.boolean(), orders: optNum, cashed_fcfa: optNum, basket_fcfa: optNum, back_percent: optNum }),
+      ),
+      categories: z.array(z.object({ name: z.string(), female: num, male: num })),
+    })
+    .optional(),
   to_relaunch: z
     .array(z.object({ id: z.string(), name: personName, orders: num, days: num, whatsapp: z.string().nullable() }))
     .nullable(),

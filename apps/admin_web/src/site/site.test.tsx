@@ -6,6 +6,7 @@ import { vi } from 'vitest'
 import type { Card, Menu } from './api'
 import { CartPage } from './pages/CartPage'
 import { HomePage } from './pages/HomePage'
+import { PreferencesPage } from './pages/PreferencesPage'
 import { ProductPage } from './pages/ProductPage'
 import { SearchPage } from './pages/SearchPage'
 import { ShopPage } from './pages/ShopPage'
@@ -215,5 +216,65 @@ describe('Site des clients', () => {
     open('/article/savon', <ProductPage />, { site_product: product, site_menu: off })
     fireEvent.click(await screen.findByRole('button', { name: /agrandir l’image/ }))
     expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Télécharger' })).toBeNull()
+  })
+
+  const cartShop = { id: 's1', name: 'Karité du Nord', city: 'Ouagadougou', district: null, logo_path: null, verified: true, is_platform: false, pickup: true, cod: true }
+  const cart = (total: number, rules: object) => ({
+    items: [{ id: 'i1', product_id: 'p1', title: 'Savon noir', lines: [{ quantity: 1, size: null, color_name: null }], quote: { total_fcfa: total }, error: null, shop: cartShop }],
+    total_fcfa: total,
+    complete: true,
+    rules,
+  })
+
+  it('panier (lot 5) : minimum d’une boutique puis livraison offerte', async () => {
+    who.session = { user: { id: 'u1' } }
+    open('/panier', <CartPage />, { get_cart: cart(1500, { min_shop: 2000, free_min: 25000, free_cities: [] }) })
+    expect(await screen.findByText(/Commande minimum/)).toHaveTextContent('Il manque 500 F chez cette boutique.')
+    expect(screen.queryByRole('link', { name: 'Commander' })).toBeNull()
+    expect(screen.getByText('Complétez ou retirez Karité du Nord pour valider.')).toBeInTheDocument()
+    cleanup()
+    open('/panier', <CartPage />, { get_cart: cart(12500, { min_shop: 2000, free_min: 25000, free_cities: ['Ouagadougou'] }) })
+    expect(await screen.findByText(/la livraison est offerte à Ouagadougou/)).toHaveTextContent('Encore 12 500 F chez Karité du Nord')
+    expect(screen.getByRole('link', { name: 'Commander' })).toBeInTheDocument()
+    cleanup()
+    open('/panier', <CartPage />, { get_cart: cart(30000, { min_shop: 0, free_min: 25000, free_cities: [] }) })
+    expect(await screen.findByText('Livraison offerte à Ouagadougou')).toBeInTheDocument()
+    expect(screen.getByText('Offertes')).toBeInTheDocument()
+  })
+
+  it('bandeau et maintenance (lot 5) : l’équipe garde le site', async () => {
+    const news = { ...menu, settings: { ...menu.settings, 'app.notice': { on: true, text: 'Fermé le 1er janvier', color: 'red', link: 'shops' } } }
+    open('/', <HomePage />, { site_home: empty, site_menu: news })
+    expect(await screen.findByRole('link', { name: 'Fermé le 1er janvier' })).toHaveAttribute('href', '/boutiques')
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer le message' }))
+    expect(screen.queryByText('Fermé le 1er janvier')).toBeNull()
+    cleanup()
+    sessionStorage.clear()
+    const off = { ...menu, settings: { ...menu.settings, 'app.maintenance': { on: true, message: 'Travaux', until: '2026-12-31T06:00:00Z' } } }
+    open('/', <HomePage />, { site_home: empty, site_menu: off })
+    expect(await screen.findByRole('heading', { name: 'BurkiBuy s’améliore' })).toBeInTheDocument()
+    expect(screen.getByText('31/12/2026 à 06:00')).toBeInTheDocument()
+    expect(screen.queryByText('Les premiers articles arrivent')).toBeNull()
+    cleanup()
+    who.session = { user: { id: 'u1', email: 'moussa@exemple.bf' } }
+    who.permissions = new Set(['orders.read'])
+    open('/', <HomePage />, { site_home: empty, site_menu: off })
+    expect(await screen.findByText('Les premiers articles arrivent')).toBeInTheDocument()
+  })
+
+  it('mes préférences (lot 5) : chaque choix part tout de suite', async () => {
+    who.session = { user: { id: 'u1', email: 'a@b.bf' } }
+    open('/compte/preferences', <PreferencesPage />, {
+      get_cart: { items: [], total_fcfa: 0, complete: false },
+      my_shopping_preferences: { payment: 'ask', city: null, address_id: null },
+      set_my_shopping_preferences: { payment: 'cod', city: null, address_id: null },
+      get_my_notification_preferences: { orders: true, favorites: true },
+    })
+    fireEvent.click(await screen.findByRole('radio', { name: /À la livraison/ }))
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_my_shopping_preferences', { p_payment: 'cod' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Mes favoris' }))
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_my_notification_preferences', { p_prefs: { favorites: false } }))
+    // Pas de programme de fidélité : pas de ligne « Points ».
+    expect(screen.queryByText('Points de fidélité')).toBeNull()
   })
 })

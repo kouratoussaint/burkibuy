@@ -268,6 +268,11 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                             'Livraison pour le livreur, en espèces : ${fcfa(d.courierFeeFcfa)}',
                             style: text.bodyMedium,
                           ),
+                        if (d.offeredFcfa > 0)
+                          Text(
+                            'Livraison offerte : ${fcfa(d.offeredFcfa)} payés au livreur par BurkiBuy. Rien à demander au client.',
+                            style: text.bodyMedium,
+                          ),
                         Text(
                           [
                             d.deliveryDate == null ? 'Date à fixer' : 'Prévue le ${_day(d.deliveryDate!)}',

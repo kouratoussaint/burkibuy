@@ -280,6 +280,8 @@ class OrderDetail {
     this.deliveryDate,
     int? dueFcfa,
     this.deliveryApart = true,
+    this.offeredFcfa = 0,
+    this.offeredByShop = false,
     this.paidFcfa = 0,
     this.balanceFcfa,
     this.payments = const [],
@@ -342,6 +344,8 @@ class OrderDetail {
       totalFcfa: (j['total_fcfa'] as num).toInt(),
       dueFcfa: (j['due_fcfa'] as num?)?.toInt(),
       deliveryApart: j['delivery_apart'] as bool? ?? true,
+      offeredFcfa: (j['delivery_offered_fcfa'] as num? ?? 0).toInt(),
+      offeredByShop: j['delivery_offered_by'] == 'shop',
       discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
       promoCode: j['promo_code'] as String?,
       loyaltyPointsUsed: (j['loyalty_points_used'] as num?)?.toInt() ?? 0,
@@ -460,6 +464,17 @@ class OrderDetail {
   final bool deliveryApart;
 
   /// Ce que le client remet au livreur à la réception.
+  /// Livraison offerte (lot 5) : frais du livreur, payés par BurkiBuy ou par la boutique ; 0 sinon.
+  final int offeredFcfa;
+  final bool offeredByShop;
+
+  /// « Livraison offerte par BurkiBuy », « Livraison, au livreur » ou « Livraison ».
+  String get deliveryLabel => offeredFcfa > 0
+      ? 'Livraison offerte par ${offeredByShop ? 'la boutique' : 'BurkiBuy'}'
+      : courierFeeFcfa > 0
+      ? 'Livraison, au livreur'
+      : 'Livraison';
+
   int get courierFeeFcfa => deliveryApart && fulfillment == Fulfillment.delivery ? deliveryFeeFcfa : 0;
 
   /// Remise sur la commande (lots C2 et C3) et code promo utilisé.

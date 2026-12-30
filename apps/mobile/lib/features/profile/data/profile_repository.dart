@@ -11,6 +11,7 @@ class Profile {
     this.avatarPath,
     this.completedAt,
     this.termsVersion,
+    this.gender,
   });
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -21,6 +22,7 @@ class Profile {
     avatarPath: j['avatar_path'] as String?,
     completedAt: j['profile_completed_at'] == null ? null : DateTime.parse(j['profile_completed_at'] as String),
     termsVersion: j['terms_version'] as String?,
+    gender: j['gender'] as String?,
   );
 
   /// Compte auquel appartient ce profil : évite d'utiliser celui de la session précédente pendant un changement
@@ -34,6 +36,9 @@ class Profile {
 
   /// Version des CGU et de la politique de confidentialité acceptée (lot 9.3).
   final String? termsVersion;
+
+  /// `female`, `male` ou null (non précisé) : facultatif, pour les statistiques de BurkiBuy seulement (lot 5).
+  final String? gender;
 
   bool get isComplete => completedAt != null;
 }
@@ -123,7 +128,7 @@ class ProfileRepository {
   Future<Profile> fetchProfile() => _guard(() async {
     final row = await _client
         .from('profiles')
-        .select('id, first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at, terms_version')
+        .select('id, first_name, last_name, whatsapp_e164, avatar_path, profile_completed_at, terms_version, gender')
         .eq('id', _uid)
         .single();
     return Profile.fromJson(row);
@@ -137,6 +142,9 @@ class ProfileRepository {
         .update({'last_name': clean(lastName), 'first_name': clean(firstName), 'whatsapp_e164': whatsapp})
         .eq('id', _uid);
   });
+
+  Future<void> setGender(String? gender) =>
+      _guard(() async => _client.from('profiles').update({'gender': gender}).eq('id', _uid));
 
   /// Dépose la photo dans avatars/`uid`/ et enregistre son chemin dans le profil.
   Future<String> uploadAvatar(Uint8List bytes, {required String extension}) => _guard(() async {

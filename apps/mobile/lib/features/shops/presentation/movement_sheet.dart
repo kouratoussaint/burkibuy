@@ -166,6 +166,13 @@ class _Sale extends StatelessWidget {
             AmountLine(sale ? 'Prix des articles' : 'Ventes', d.fcfa('sales') + code),
             if (code > 0) AmountLine('Votre code ${d.text('code') ?? ''}', -code),
             AmountLine('Commission de BurkiBuy, ${rateLabel(d.rate)}', -d.fcfa('commission')),
+            if (d.fcfa('delivery') != 0)
+              AmountLine(
+                d.fcfa('delivery') < 0
+                    ? 'Livraison offerte, à votre charge'
+                    : 'Livraison payée par BurkiBuy, pour votre livreur',
+                d.fcfa('delivery'),
+              ),
             if (d.fcfa('cash') > 0) AmountLine('Déjà reçu en espèces', -d.fcfa('cash')),
             const Divider(height: 1, color: MmColors.border),
             AmountLine(

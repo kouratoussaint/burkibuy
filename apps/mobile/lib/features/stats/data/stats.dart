@@ -126,6 +126,7 @@ class Stats {
     this.topCustomers,
     this.toRelaunch,
     this.dues,
+    this.genders,
   });
 
   factory Stats.fromJson(Map<String, dynamic> j) {
@@ -170,6 +171,7 @@ class Stats {
             previousQuantity: _int(t['previous_quantity']),
           ),
       ],
+      genders: j['genders'] == null ? null : GenderStats.fromJson(j['genders'] as Map<String, dynamic>),
       delivery: _int(f['delivery']),
       pickup: _int(f['pickup']),
       districts: [for (final d in _list(j['districts'])) (name: d['name'] as String, orders: _int(d['orders']))],
@@ -223,6 +225,8 @@ class Stats {
     );
   }
 
+  /// Sexe des acheteurs (lot 5).
+  final GenderStats? genders;
   final DateTime from;
   final DateTime to;
   final DateTime prevFrom;
@@ -593,3 +597,40 @@ StatsReport buildReport(Stats s, String periodName, [ReportRules rules = default
 
 /// Client sans nom (fiche créée par la boutique, invité) : jamais de page refusée pour autant.
 String _person(Object? v) => v is String && v.trim().isNotEmpty ? v : 'Client sans nom';
+
+typedef GenderGroup = ({int? buyers, bool hidden, int? orders, int? cashedFcfa, int? basketFcfa, int? backPercent});
+
+/// Acheteurs par sexe : facultatif ; un groupe de moins de [minGroup] personnes n'est pas détaillé.
+class GenderStats {
+  const GenderStats({required this.buyers, required this.groups, required this.categories, this.minGroup = 5});
+
+  factory GenderStats.fromJson(Map<String, dynamic> j) => GenderStats(
+    buyers: _int(j['buyers']),
+    minGroup: _intN(j['min_group']) ?? 5,
+    groups: {
+      for (final MapEntry(:key, :value) in (j['groups'] as Map? ?? const {}).cast<String, dynamic>().entries)
+        key: (
+          buyers: _intN((value as Map)['buyers']),
+          hidden: value['hidden'] == true,
+          orders: _intN(value['orders']),
+          cashedFcfa: _intN(value['cashed_fcfa']),
+          basketFcfa: _intN(value['basket_fcfa']),
+          backPercent: _intN(value['back_percent']),
+        ),
+    },
+    categories: [
+      for (final c in _list(j['categories']))
+        (name: c['name'] as String, female: _int(c['female']), male: _int(c['male'])),
+    ],
+  );
+
+  final int buyers;
+  final int minGroup;
+
+  /// Clés : female, male, unknown.
+  final Map<String, GenderGroup> groups;
+  final List<({String name, int female, int male})> categories;
+
+  int of(String key) => groups[key]?.buyers ?? 0;
+  bool get anyHidden => groups.values.any((g) => g.hidden);
+}

@@ -40,13 +40,6 @@ export function leadHours(settings: Record<string, unknown>, city: string, shopC
   return typeof hit?.[1] === 'number' ? hit[1] : fallback
 }
 
-/** Livraison rapide dans cette ville : « Livré aujourd’hui », « Livré en 6 h » le soir, rien si la ville suit le délai commun. */
-export function quickLabel(settings: Record<string, unknown>, city: string, now = new Date()): string | null {
-  const fast = leadHours(settings, city, city)
-  if (settings['orders.delivery_enabled'] === false || fast >= leadHours(settings, city, '')) return null
-  return arrivalDay(fast, now) === 'aujourd’hui' ? 'Livré aujourd’hui' : `Livré en ${fast} h`
-}
-
 export const discountPercent = (price: number, regular: number) => (regular > price ? Math.round(((regular - price) * 100) / regular) : 0)
 export const decimal = (n: number) => String(n).replace('.', ',')
 export const plural = (n: number, one: string, many = `${one}s`) => `${new Intl.NumberFormat('fr-FR').format(n).replace(/\s/g, ' ')} ${n > 1 ? many : one}`

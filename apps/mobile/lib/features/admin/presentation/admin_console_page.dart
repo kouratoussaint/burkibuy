@@ -12,6 +12,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/presentation/admin/admin_catalog_page.dart';
 import '../data/console_repository.dart';
 import 'console_home_page.dart';
+import 'team_settings_page.dart';
 import '../../orders/presentation/admin/admin_deliveries_page.dart';
 import '../../orders/presentation/admin/admin_orders_page.dart';
 import '../../profile/presentation/profile_providers.dart';
@@ -349,10 +350,20 @@ class ConsoleMorePage extends ConsumerWidget {
               color: MmColors.tile,
               borderRadius: BorderRadius.circular(14),
               clipBehavior: Clip.antiAlias,
-              child: _Row(
-                icon: Icons.storefront_outlined,
-                label: 'Retour à la boutique',
-                onTap: () => context.go(Routes.home),
+              child: Column(
+                children: [
+                  _Row(
+                    key: const ValueKey('my-team-settings'),
+                    icon: Icons.tune_rounded,
+                    label: 'Mes réglages',
+                    onTap: () => context.push(TeamSettingsPage.route),
+                  ),
+                  _Row(
+                    icon: Icons.storefront_outlined,
+                    label: 'Retour à la boutique',
+                    onTap: () => context.go(Routes.home),
+                  ),
+                ],
               ),
             ),
           ),
@@ -419,7 +430,7 @@ class _ModuleTile extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.label, required this.onTap});
+  const _Row({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;

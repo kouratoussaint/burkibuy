@@ -6,7 +6,7 @@ import '../../data/catalog_repository.dart';
 import '../../data/shop_repository.dart';
 import '../../domain/shop_display.dart';
 import '../../domain/shop_models.dart';
-import '../../../profile/presentation/profile_providers.dart' show addressesProvider;
+import '../../../profile/presentation/profile_providers.dart' show addressesProvider, shoppingPreferencesProvider;
 
 final shopRepositoryProvider = Provider<ShopRepository>(
   (ref) => ShopRepository(ref.watch(supabaseClientProvider), SharedPreferences.getInstance()),
@@ -235,6 +235,8 @@ final shopsListProvider = FutureProvider.autoDispose<List<ShopCardInfo>>(
 /// Ville de livraison du client : son adresse principale ; null sans adresse.
 final deliveryCityProvider = Provider.autoDispose<String?>((ref) {
   if (ref.watch(currentUserIdProvider) == null) return null;
+  // Ville choisie dans « Mes préférences », sinon celle de l'adresse par défaut.
+  if (ref.watch(shoppingPreferencesProvider).value?.city case final city? when city.isNotEmpty) return city;
   final a = ref.watch(addressesProvider).value ?? const [];
   return a.isEmpty ? null : (a.where((x) => x.isDefault).firstOrNull ?? a.first).city;
 });

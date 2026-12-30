@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../orders/data/order_shop.dart';
 import '../../pricing/data/quote_repository.dart';
+import 'cart_rules.dart';
 
 /// Quantité d'une variante dans une ligne du panier (répartition par tailles, M3).
 class CartLine {
@@ -123,13 +124,20 @@ class CartGroup {
 }
 
 class Cart {
-  const Cart({required this.items, required this.totalFcfa, required this.isSample, required this.complete});
+  const Cart({
+    required this.items,
+    required this.totalFcfa,
+    required this.isSample,
+    required this.complete,
+    this.rules = const CartRules(),
+  });
 
   factory Cart.fromJson(Map<String, dynamic> j) => Cart(
     items: [for (final i in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>()) CartItem.fromJson(i)],
     totalFcfa: (j['total_fcfa'] as num? ?? 0).toInt(),
     isSample: j['is_sample'] as bool? ?? false,
     complete: j['complete'] as bool? ?? false,
+    rules: CartRules.fromJson(j['rules']),
   );
 
   static const empty = Cart(items: [], totalFcfa: 0, isSample: false, complete: false);
@@ -147,6 +155,15 @@ class Cart {
 
   final int totalFcfa;
   final bool isSample;
+
+  /// Commande minimum et livraison offerte.
+  final CartRules rules;
+
+  /// Boutiques sous la commande minimum : la commande attend.
+  List<CartGroup> get tooSmall => [
+    for (final g in groups)
+      if (rules.missingMin(g.totalFcfa) > 0) g,
+  ];
 
   /// Toutes les lignes sont chiffrées.
   final bool complete;

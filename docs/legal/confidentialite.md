@@ -1,7 +1,7 @@
 ---
 id: confidentialite
 title: Politique de confidentialité
-version: 2026-12-30
+version: 2026-12-31
 ---
 
 # Politique de confidentialité
@@ -25,6 +25,7 @@ Le traitement est soumis à la loi n° 037-2026/ALP portant protection des perso
 - **Compte** : adresse e-mail et mot de passe. Le mot de passe est stocké sous forme chiffrée et nous ne le connaissons pas.
 - **E-mail facultatif** : si vous commandez sans compte, ou si vous commandez auprès de la boutique, l'adresse e-mail que vous choisissez de donner pour recevoir le suivi de vos commandes.
 - **Profil** : nom, prénom, numéro WhatsApp et, si vous l'ajoutez, une photo.
+- **Sexe** : vous pouvez indiquer votre sexe. C'est facultatif et modifiable à tout moment. Il sert seulement à nos statistiques et n'est jamais montré aux vendeurs.
 - **Adresses** : ville, quartier, secteur, repère et téléphone de contact.
 - **Commandes** : articles, tailles, couleurs, quantités, prix, mode de remise, adresse et contact de livraison, note éventuelle, historique des étapes.
 - **Paiements** : montant, moyen de paiement, référence de transaction éventuelle, reçu et, si vous payez à l'avance par Orange Money ou Moov Money, la capture de la transaction que vous envoyez. Nous ne collectons aucune donnée de carte bancaire ni code secret de paiement.
@@ -117,7 +118,7 @@ BurkiBuy s'adresse aux personnes d'au moins 18 ans, ou aux mineurs avec l'accord
 
 ## 10. Stockage sur l'appareil
 
-L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de BurkiBuy n'utilisent que le stockage nécessaire à la connexion.
+L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de BurkiBuy n'utilisent que le stockage nécessaire à la connexion. Quand vous ouvrez le lien d'une boutique, un identifiant anonyme gardé sur votre appareil sert à compter les visites.
 
 ## 11. Modification de la politique
 

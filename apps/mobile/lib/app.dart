@@ -6,6 +6,7 @@ import 'core/push/push_service.dart';
 import 'core/router/app_router.dart';
 import 'design_system/components/mm_toast.dart';
 import 'design_system/theme.dart';
+import 'features/home/presentation/app_gate.dart';
 
 class BurkiBuyApp extends ConsumerStatefulWidget {
   const BurkiBuyApp({super.key});
@@ -43,6 +44,7 @@ class _BurkiBuyAppState extends ConsumerState<BurkiBuyApp> {
       theme: MmTheme.light(),
       routerConfig: ref.watch(routerProvider),
       locale: const Locale('fr'),
+      builder: (_, child) => AppGate(router: ref.read(routerProvider), child: child ?? const SizedBox.shrink()),
     );
   }
 }

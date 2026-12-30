@@ -432,6 +432,7 @@ class DeliveryRow {
     required this.transitions,
     this.balanceFcfa = 0,
     this.courierFeeFcfa = 0,
+    this.offeredFcfa = 0,
     this.address,
     this.deliveryDate,
     this.courierId,
@@ -450,6 +451,7 @@ class DeliveryRow {
     articles: (j['articles'] as num? ?? 0).toInt(),
     balanceFcfa: (j['balance_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
     courierFeeFcfa: j['delivery_apart'] == true ? (j['delivery_fee_fcfa'] as num? ?? 0).toInt() : 0,
+    offeredFcfa: (j['delivery_offered_fcfa'] as num? ?? 0).toInt(),
     address: j['address'] == null ? null : Map<String, dynamic>.from(j['address'] as Map),
     deliveryDate: j['delivery_date'] == null ? null : DateTime.parse(j['delivery_date'] as String),
     courierId: j['courier_id'] as String?,
@@ -478,6 +480,9 @@ class DeliveryRow {
 
   /// Livraison que le client remet au livreur en espèces.
   final int courierFeeFcfa;
+
+  /// Livraison offerte : à payer au livreur par BurkiBuy.
+  final int offeredFcfa;
   final int articles;
   final Map<String, dynamic>? address;
   final DateTime? deliveryDate;

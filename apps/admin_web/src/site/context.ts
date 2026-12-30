@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 import { useSession } from '../app/session-context'
-import { type Card, type Cart, type Category, getAddresses, getCart, getFavorites, getMenu, getOrders, getProfile, type Menu } from './api'
+import { type Card, type Cart, type Category, getAddresses, getCart, getFavorites, getMenu, getOrders, getPreferences, getProfile, type Menu } from './api'
 
 export interface SiteState {
   menu: Menu
@@ -100,6 +100,8 @@ export const useCart = (userId: string | undefined) =>
   useQuery({ queryKey: ['site', 'cart', userId], queryFn: getCart, enabled: Boolean(userId), staleTime: 30_000 })
 export const useFavorites = (userId: string | undefined, member: boolean) =>
   useQuery({ queryKey: ['site', 'favorites', userId], queryFn: getFavorites, enabled: Boolean(userId) && member, staleTime: 60_000 })
+export const usePreferences = (userId: string | undefined, member: boolean) =>
+  useQuery({ queryKey: ['site', 'preferences', userId], queryFn: getPreferences, enabled: Boolean(userId) && member, staleTime: 300_000 })
 export function useProfile() {
   const { session } = useSession()
   const id = session?.user.id

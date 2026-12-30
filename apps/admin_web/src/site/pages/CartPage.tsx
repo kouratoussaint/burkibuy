@@ -3,7 +3,8 @@ import { QuickPeek } from '../../features/peek/QuickPeek'
 import { Link } from 'react-router'
 import { type CartItem, type CartShop, removeFromCart, search, setFavorite, setQuantity } from '../api'
 import { mobileMoney, setting, useCart, useSite } from '../context'
-import { arrivalDay, leadHours, money, plural } from '../format'
+import { arrivalDay, money, plural } from '../format'
+import { arrivalHours, missingFree, missingMin } from '../rules'
 import { Empty, Failed, Loading, Notice, Photo, Qty, Section, ShopLogo, Verified, Cards } from '../parts'
 import { SiteIcon } from '../SiteIcon'
 import { cartGroups, itemCount, lineLabel, regularOf } from '../logic'
@@ -59,6 +60,9 @@ export function CartPage() {
     )
   }
   const count = itemCount(cart.items)
+  const totalOf = (g: (typeof groups)[number]) => g.items.reduce((a, i) => a + (i.quote?.total_fcfa ?? 0), 0)
+  const short = groups.filter((g) => missingMin(cart.rules, totalOf(g)) > 0)
+  const payable = groups.filter((g) => missingFree(cart.rules, city, totalOf(g)) !== 0).length
   const before = cart.items.reduce((a, i) => a + (regularOf(i, cards.get(i.product_id)) ?? i.quote?.total_fcfa ?? 0), 0)
   const more = (same.data?.items ?? []).filter((c) => !ids.has(c.id)).slice(0, 6)
   const pay = ['Espèces à la livraison', ...mobileMoney(menu).map((m) => m.label)]
@@ -77,6 +81,7 @@ export function CartPage() {
           {groups.map((g) => (
             <section className="s-box" key={g.shop.id}>
               <ShopLine shop={g.shop} />
+              <ShopRules shop={g.shop.name} city={city} missing={missingMin(cart.rules, totalOf(g))} min={cart.rules?.min_shop ?? 0} free={missingFree(cart.rules, city, totalOf(g))} from={cart.rules?.free_min ?? 0} />
               {g.items.map((i) => {
                 const card = cards.get(i.product_id)
                 const old = regularOf(i, card)
@@ -112,7 +117,7 @@ export function CartPage() {
                 <div className="s-line__ship">
                   <SiteIcon name="truck" />
                   <span>
-                    Livré {arrivalDay(leadHours(menu.settings, city, g.shop.city))} à {city}
+                    Livré {arrivalDay(arrivalHours(menu.settings, city, g.shop.city))} à {city}
                   </span>
                 </div>
               )}
@@ -134,8 +139,11 @@ export function CartPage() {
             )}
             {fee != null && setting(menu, 'orders.delivery_enabled', true) && (
               <div>
-                <span>{plural(groups.length, 'livraison')}, à partir de</span>
-                <b>{money(fee * groups.length)}</b>
+                <span>
+                  {plural(groups.length, 'livraison')}
+                  {payable > 0 && ', à partir de'}
+                </span>
+                <b>{payable > 0 ? money(fee * payable) : groups.length > 1 ? 'Offertes' : 'Offerte'}</b>
               </div>
             )}
             <hr />
@@ -143,7 +151,11 @@ export function CartPage() {
               <span>Articles</span>
               <strong>{money(cart.total_fcfa)}</strong>
             </div>
-            {cart.complete ? (
+            {short.length > 0 ? (
+              <p>
+                Complétez ou retirez {short.map((g) => g.shop.name).join(', ')} pour valider.
+              </p>
+            ) : cart.complete ? (
               <Link to="/valider" className="s-btn s-btn--yellow">
                 Commander
               </Link>
@@ -172,6 +184,28 @@ export function CartPage() {
         </Section>
       )}
     </>
+  )
+}
+
+/** Commande minimum et livraison offerte d'une boutique (lot 5, maquette L5-7). */
+function ShopRules({ shop, city, missing, min, free, from }: { shop: string; city: string; missing: number; min: number; free: number | null; from: number }) {
+  if (missing > 0) {
+    return (
+      <p className="s-rule s-rule--wait" role="status">
+        <SiteIcon name="clock" size={19} />
+        <span>
+          Commande minimum : {money(min)}. Il manque <b>{money(missing)}</b> chez cette boutique.
+        </span>
+      </p>
+    )
+  }
+  if (free === null) return null
+  return (
+    <div className="s-rule" role="status">
+      <SiteIcon name="truck" size={19} />
+      <span>{free === 0 ? `Livraison offerte à ${city}` : <>Encore <b>{money(free)}</b> chez {shop} et la livraison est offerte à {city}.</>}</span>
+      {free > 0 && <progress max={from} value={from - free} aria-label="Montant déjà atteint" />}
+    </div>
   )
 }
 

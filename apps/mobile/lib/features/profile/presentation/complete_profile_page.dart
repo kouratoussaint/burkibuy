@@ -16,10 +16,13 @@ import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
+import '../../../design_system/components/mm_tone.dart';
+import '../../shops/presentation/options/option_parts.dart' show OptionRow;
 import 'crop_sheet.dart';
 import '../data/profile_repository.dart';
 import '../domain/avatar_crop.dart';
 import '../domain/phone.dart';
+import 'preferences_pages.dart' show MyPreferencesPage;
 import 'profile_providers.dart';
 import 'widgets/address_fields.dart';
 import 'widgets/profile_fields.dart';
@@ -46,6 +49,7 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
   bool _saving = false;
   bool _uploading = false;
   String? _avatarUrl;
+  String? _gender, _savedGender;
   String? _error;
 
   @override
@@ -65,6 +69,7 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
     final (dial, local) = splitE164(p.whatsapp);
     _dial = dial;
     _phone.text = local;
+    _gender = _savedGender = p.gender;
     final repo = ref.read(profileRepositoryProvider);
     final url = await repo.avatarUrl(p.avatarPath);
     final addresses = await repo.listAddresses().catchError((_) => <Address>[]);
@@ -127,6 +132,7 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
         firstName: _firstName.text,
         whatsapp: toE164(_dial, _phone.text),
       );
+      if (_gender != _savedGender) await repo.setGender(_gender);
       if (!_hasAddress) {
         await repo.saveAddress(
           Address(
@@ -167,8 +173,9 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
       _prefill(profile.requireValue);
     }
 
+    final complete = profile.value?.isComplete ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Compléter mon profil')),
+      appBar: AppBar(title: Text(complete ? 'Mes informations' : 'Compléter mon profil')),
       body: (profile.isLoading || !profile.hasValue) && !_prefilled
           ? const Center(child: CircularProgressIndicator(color: MmColors.primary))
           : Form(
@@ -226,8 +233,25 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
                         onDialChanged: (d) => setState(() => _dial = d),
                         helper: 'Pour le suivi de vos commandes.',
                       ),
+                      GenderField(value: _gender, onChanged: (v) => setState(() => _gender = v)),
                     ],
                   ),
+                  if (complete) ...[
+                    const SizedBox(height: MmSpace.s4),
+                    MmTile(
+                      children: [
+                        OptionRow(
+                          key: const ValueKey('my-preferences'),
+                          divider: false,
+                          icon: Icons.tune_rounded,
+                          tone: MmTone.info,
+                          label: 'Mes préférences',
+                          value: 'Paiement, ville, adresse par défaut',
+                          onTap: () => context.push(MyPreferencesPage.route),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (!_hasAddress) ...[
                     const SizedBox(height: MmSpace.s4),
                     MmTile(
@@ -242,8 +266,10 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
       bottomNavigationBar: MmActionBar(
         children: [
           MmButton(label: 'Enregistrer', loading: _saving, onPressed: _saving ? null : _save),
-          const SizedBox(height: 4),
-          MmButton(label: 'Plus tard', variant: MmButtonVariant.text, onPressed: _saving ? null : _later),
+          if (!complete) ...[
+            const SizedBox(height: 4),
+            MmButton(label: 'Plus tard', variant: MmButtonVariant.text, onPressed: _saving ? null : _later),
+          ],
         ],
       ),
     );

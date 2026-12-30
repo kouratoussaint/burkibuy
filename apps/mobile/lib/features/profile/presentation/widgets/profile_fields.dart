@@ -159,3 +159,61 @@ class _CityFieldState extends State<CityField> {
     );
   }
 }
+
+/// Sexe, facultatif (lot 5, maquette L5-16) : pour les statistiques de BurkiBuy seulement.
+class GenderField extends StatelessWidget {
+  const GenderField({super.key, required this.value, required this.onChanged});
+
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Text('Sexe (facultatif)', style: _labelStyle),
+      const SizedBox(height: 6),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          for (final (code, label) in const [('female', 'Femme'), ('male', 'Homme'), (null, 'Ne pas préciser')])
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: value == code,
+                child: InkWell(
+                  key: ValueKey('gender-${code ?? 'none'}'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => onChanged(code),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: value == code ? const Color(0xFFF0F6F0) : null,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: value == code ? MmColors.primary : MmColors.border,
+                        width: value == code ? 2 : 1,
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      const Text(
+        'Sert seulement à nos statistiques, jamais montré aux vendeurs ni aux autres clients.',
+        style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+      ),
+    ],
+  );
+}

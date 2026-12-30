@@ -349,7 +349,13 @@ export function OrderDetailPage() {
               </div>
             ))}
             <div className="v3-sum">
-              {o.fulfillment === 'delivery' && <span>{o.delivery_apart ? 'Livraison, au livreur' : 'Livraison'} {money(o.delivery_fee_fcfa)}</span>}
+              {o.fulfillment === 'delivery' && (
+                <span>
+                  {o.delivery_offered_fcfa
+                    ? `Livraison offerte, ${money(o.delivery_offered_fcfa)} au livreur, ${o.delivery_offered_by === 'shop' ? 'payés par la boutique' : 'payés par BurkiBuy'}`
+                    : `${o.delivery_apart ? 'Livraison, au livreur' : 'Livraison'} ${money(o.delivery_fee_fcfa)}`}
+                </span>
+              )}
               {o.discount_fcfa - o.loyalty_discount_fcfa > 0 && (
                 <span>
                   Remise{o.promo_code ? ` (code ${o.promo_code})` : ''} −
@@ -526,7 +532,7 @@ export function OrderDetailPage() {
               <p className="v3-addr">
                 {[o.address?.label, o.address?.district, o.address?.landmark].filter(Boolean).join(' · ') || '—'}
                 <small>
-                  {o.address?.city ?? ''} · frais {money(o.delivery_fee_fcfa)}
+                  {o.address?.city ?? ''} · frais {money(o.delivery_offered_fcfa || o.delivery_fee_fcfa)}
                 </small>
               </p>
             ) : (

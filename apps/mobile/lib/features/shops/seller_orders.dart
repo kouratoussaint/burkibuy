@@ -162,6 +162,8 @@ class SellerOrder {
     this.returnDays = 7,
     this.handedAt,
     this.deliveryFeeFcfa = 0,
+    this.offeredFcfa = 0,
+    this.offeredByShop = false,
     this.dueFcfa = 0,
     this.commissionRate = 0,
     this.actions = const {},
@@ -199,6 +201,8 @@ class SellerOrder {
       handedAt: j['handed_at'] == null ? null : DateTime.parse(j['handed_at'] as String).toLocal(),
       itemsFcfa: (money['items_fcfa'] as num).toInt(),
       codeFcfa: (money['code_fcfa'] as num? ?? 0).toInt(),
+      offeredFcfa: (money['offered_fcfa'] as num? ?? 0).toInt(),
+      offeredByShop: money['offered_by'] == 'shop',
       deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num? ?? 0).toInt(),
       dueFcfa: (j['due_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
       commissionRate: money['commission_rate'] as num? ?? 0,
@@ -256,6 +260,10 @@ class SellerOrder {
 
   /// Livraison, payée au livreur : hors de l'argent du vendeur.
   final int deliveryFeeFcfa;
+
+  /// Livraison offerte au client : frais du livreur, à la charge de la boutique ou de BurkiBuy.
+  final int offeredFcfa;
+  final bool offeredByShop;
 
   /// À payer pour cette commande, sans la livraison.
   final int dueFcfa;

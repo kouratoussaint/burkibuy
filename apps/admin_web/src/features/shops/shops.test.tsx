@@ -335,7 +335,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(await screen.findByLabelText('Ouverture de nouvelles boutiques'))
     fireEvent.change(screen.getByLabelText('Nouveau mot refusé'), { target: { value: 'tabac' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
-    fireEvent.change(screen.getByLabelText('Commission générale'), { target: { value: '7,5' } })
+    fireEvent.change(screen.getByLabelText('Taux appliqué par défaut'), { target: { value: '7,5' } })
     fireEvent.change(screen.getByLabelText('Ajouter une ville'), { target: { value: 'Koudougou' } })
     fireEvent.click(screen.getByLabelText('Annuler automatiquement'))
     fireEvent.change(screen.getByLabelText('Limite avant blocage'), { target: { value: '15000' } })
@@ -363,6 +363,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     const toc = screen.getByRole('navigation', { name: 'Sections de la place de marché' })
     expect([...toc.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
       'Boutiques',
+      'Commission',
       'Options des vendeurs',
       'Bannières des boutiques',
       'Paiement',

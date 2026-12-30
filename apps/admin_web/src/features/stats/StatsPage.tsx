@@ -1,3 +1,4 @@
+import '../../ui/list/window.css'
 import { useQuery } from '@tanstack/react-query'
 import { QuickPeek } from '../peek/QuickPeek'
 import logoUrl from '../../assets/brand/logo.png'
@@ -940,6 +941,120 @@ function TopCustomers({ s, limit = 5 }: { s: Stats; limit?: number }) {
 }
 
 // ------------------------------------------------------------------------------------------------ Clients
+const SEXES = { female: 'Femmes', male: 'Hommes', unknown: 'Non précisé' } as const
+type Sex = keyof typeof SEXES
+/** Sexe des acheteurs, leurs achats et leurs catégories (lot 5, maquette L5-6). */
+function GenderCards({ g, finance }: { g: NonNullable<Stats['genders']>; finance: boolean }) {
+  const [only, setOnly] = useState<'all' | 'female' | 'male'>('all')
+  const all = Object.keys(SEXES) as Sex[]
+  const shown = only === 'all' ? all : [only]
+  const of = (k: Sex) => g.groups[k]
+  const n = (k: Sex) => of(k)?.buyers ?? 0
+  const hidden = all.some((k) => of(k)?.hidden)
+  const cell = (k: Sex, v: number | null | undefined, format: (v: number) => string) => (of(k)?.hidden || v == null ? '—' : format(v))
+  return (
+    <>
+      <div className="st-grid st-sex">
+        <div className="st-sex__col">
+          <Card>
+            <CardTitle icon="users" right={<small className="v3-hint">{fmt(g.buyers)} acheteur{g.buyers > 1 ? 's' : ''}</small>}>
+              Sexe des acheteurs
+            </CardTitle>
+            <div className="st-sexbar" aria-hidden="true">
+              {all.filter((k) => n(k) > 0).map((k) => (
+                <span key={k} className={`is-${k}`} style={{ flexGrow: n(k) }} />
+              ))}
+            </div>
+            <div className="st-sexes">
+              {all.map((k) => (
+                <span key={k}>
+                  <small>
+                    <i className={`is-${k}`} />
+                    {SEXES[k]}
+                  </small>
+                  {of(k)?.hidden ? (
+                    <b title="Groupe trop petit pour être détaillé">Moins de {g.min_group}</b>
+                  ) : (
+                    <span>
+                      <b>{fmt(n(k))}</b> <small>{pct(n(k), g.buyers)} %</small>
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+          </Card>
+          <Card>
+            <CardTitle
+              icon="bag"
+              right={
+                <select className="mm-input st-sexpick" aria-label="Femmes et hommes" value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
+                  <option value="all">Femmes et hommes</option>
+                  <option value="female">Femmes</option>
+                  <option value="male">Hommes</option>
+                </select>
+              }
+            >
+              Achats
+            </CardTitle>
+            <table className="st-sextable">
+              <thead>
+                <tr>
+                  <td />
+                  {shown.map((k) => (
+                    <th key={k} scope="col">
+                      {SEXES[k]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ['Commandes', (k: Sex) => cell(k, of(k)?.orders, fmt)],
+                    ...(finance
+                      ? ([
+                          ['Encaissé', (k: Sex) => cell(k, of(k)?.cashed_fcfa, fcfa)],
+                          ['Panier moyen', (k: Sex) => cell(k, of(k)?.basket_fcfa, fcfa)],
+                        ] as const)
+                      : []),
+                    ['Déjà revenus', (k: Sex) => cell(k, of(k)?.back_percent, (v) => `${fmt(v)} %`)],
+                  ] as const
+                ).map(([label, value]) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    {shown.map((k) => (
+                      <td key={k}>{value(k)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </div>
+        <Card>
+          <CardTitle icon="list">Par catégorie</CardTitle>
+          {g.categories.length === 0 && <p className="v3-hint">Pas encore assez d’acheteurs par catégorie.</p>}
+          {g.categories.map((c) => (
+            <div key={c.name} className="st-sexcat">
+              <b>{c.name}</b>
+              {only !== 'male' && <span>{c.female} %</span>}
+              <span className="st-sexbar" role="img" aria-label={`Femmes ${c.female} %, hommes ${c.male} %`}>
+                {c.female > 0 && <span className="is-female" style={{ flexGrow: c.female }} />}
+                {c.male > 0 && <span className="is-male" style={{ flexGrow: c.male }} />}
+              </span>
+              {only !== 'female' && <span>{c.male} %</span>}
+            </div>
+          ))}
+        </Card>
+      </div>
+      <p className="v3-hint st-sexnote">
+        <Icon name="lock" size={16} />
+        {hidden || g.categories.length === 0 ? `Un groupe de moins de ${g.min_group} personnes n’est pas détaillé.` : 'Donné librement par les clients, jamais montré aux vendeurs.'}
+      </p>
+    </>
+  )
+}
+
 function CustomersTab({ s }: { s: Stats }) {
   const settings = usePublicSettings()
   const c = s.current
@@ -1043,6 +1158,7 @@ function CustomersTab({ s }: { s: Stats }) {
           />
         </Card>
       </div>
+      {s.genders && <GenderCards g={s.genders} finance={s.can_finance} />}
       <div className="st-grid st-grid--three">
         <Card>
           <CardTitle icon="trophy" right={<small className="v3-hint">sur la période</small>}>
@@ -1500,6 +1616,7 @@ function ProfitTab({ pr }: { pr: Profit }) {
             </span>
           )}
         </div>
+        {(c.offered_fcfa ?? 0) > 0 && <p className="v3-hint">Livraisons offertes, payées au livreur par BurkiBuy : {fcfa(c.offered_fcfa!)}. Non déduites du gain.</p>}
         {c.unknown_pieces > 0 && (
           <p className="mm-banner mm-banner--warning pf-warn" role="status">
             <span>

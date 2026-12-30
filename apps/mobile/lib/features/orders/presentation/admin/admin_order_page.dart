@@ -444,7 +444,12 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                   const Divider(height: 20),
                   row('Articles', fcfa(o.itemsTotalFcfa)),
                   if (o.fulfillment == Fulfillment.delivery)
-                    row(o.courierFeeFcfa > 0 ? 'Livraison, au livreur' : 'Livraison', fcfa(o.deliveryFeeFcfa)),
+                    row(
+                      o.offeredFcfa > 0
+                          ? 'Livraison offerte, payée par ${o.offeredByShop ? 'la boutique' : 'BurkiBuy'} au livreur'
+                          : o.deliveryLabel,
+                      fcfa(o.offeredFcfa > 0 ? o.offeredFcfa : o.deliveryFeeFcfa),
+                    ),
                   if (o.discountFcfa - o.loyaltyDiscountFcfa > 0)
                     row(
                       o.promoCode != null ? 'Remise (code ${o.promoCode})' : 'Remise',

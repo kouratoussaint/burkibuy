@@ -432,7 +432,8 @@ class _OrderView extends ConsumerWidget {
               const SizedBox(height: MmSpace.s3),
             ],
             row('Articles', fcfa(o.itemsTotalFcfa)),
-            if (o.fulfillment == Fulfillment.delivery) row('Livraison', fcfa(o.deliveryFeeFcfa)),
+            if (o.fulfillment == Fulfillment.delivery)
+              row(o.offeredFcfa > 0 ? o.deliveryLabel : 'Livraison', fcfa(o.deliveryFeeFcfa)),
             if (o.discountFcfa - o.loyaltyDiscountFcfa > 0)
               row(
                 o.promoCode != null ? 'Remise (code ${o.promoCode})' : 'Remise',

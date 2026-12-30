@@ -237,6 +237,9 @@ void main() {
     when(r.preferences).thenAnswer((_) async => const NotificationPreferences());
     when(() => r.setPreferences({'push': false})).thenAnswer((_) async => const NotificationPreferences(push: false));
     when(() => r.setPreferences({'promotions': false})).thenThrow(Exception('réseau'));
+    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [notificationsRepositoryProvider.overrideWithValue(r)],

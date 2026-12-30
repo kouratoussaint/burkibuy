@@ -428,7 +428,8 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                       text: shop.commissionRate == null
                           ? 'Commission de BurkiBuy : pas encore fixée.'
                           : 'Commission de BurkiBuy : ${rateLabel(shop.commissionRate!)} du prix des articles vendus, '
-                                'sans la livraison.',
+                                'sans la livraison.'
+                                '${shop.categoryRates.isEmpty ? '' : ' Autre taux : ${[for (final c in shop.categoryRates) '${c.name}, ${rateLabel(c.rate)}'].join(' ; ')}.'}',
                     ),
                   ],
                 ),

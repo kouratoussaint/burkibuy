@@ -1,3 +1,4 @@
+import '../profile/presentation/profile_providers.dart' show shoppingPreferencesProvider;
 import '../catalog/presentation/shop/shop_providers.dart' show shopDisplay;
 
 import 'package:flutter/services.dart';
@@ -256,7 +257,10 @@ class ProofSheet extends ConsumerStatefulWidget {
 }
 
 class _ProofSheetState extends ConsumerState<ProofSheet> {
-  late String _method = widget.methods.first.code;
+  // Moyen préféré du client d'abord (lot 5).
+  late String _method =
+      widget.methods.where((m) => m.code == ref.read(shoppingPreferencesProvider).value?.payment).firstOrNull?.code ??
+      widget.methods.first.code;
   late final _amount = TextEditingController(text: '${widget.amountFcfa}');
   PickedProof? _image;
   bool _busy = false;

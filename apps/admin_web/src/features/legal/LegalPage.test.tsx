@@ -24,7 +24,7 @@ const wrap = (node: ReactNode) => (
 
 describe('Pages publiques des textes juridiques (lot 9.3, P2-D)', () => {
   it('copies intégrées au 26/12/2026, FasoSoft seulement comme développeur (B26)', () => {
-    expect(LEGAL_DOCS.confidentialite!.version).toBe('2026-12-30')
+    expect(LEGAL_DOCS.confidentialite!.version).toBe('2026-12-31')
     expect(LEGAL_DOCS.cgu!.version).toBe('2026-12-30')
     const all = JSON.stringify(LEGAL_DOCS)
     expect(all.match(/fasosoft/gi)).toEqual(['FasoSoft'])

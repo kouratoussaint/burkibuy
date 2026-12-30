@@ -2,6 +2,7 @@
 /// hors connexion : la dernière version chargée est conservée sur le téléphone.
 library;
 
+import '../../../core/rules/service_calendar.dart';
 import '../../../design_system/components/mm_rich_text.dart';
 import 'catalog_helpers.dart';
 
@@ -693,7 +694,7 @@ int leadHoursFor(({Map<String, int> byCity, int fallback}) lead, String? city, S
 
 /// « Aujourd’hui », « Demain » ou « En 3 jours ».
 String arrivalDay(int hours, DateTime now) {
-  final d = now.add(Duration(hours: hours));
+  final d = ServiceCalendar.current.arrival(now, hours);
   final days = DateTime(d.year, d.month, d.day).difference(DateTime(now.year, now.month, now.day)).inDays;
   return days <= 0 ? 'Aujourd’hui' : (days == 1 ? 'Demain' : 'En $days jours');
 }
@@ -1094,5 +1095,5 @@ DateTime estimatedArrival(String? city, Map<String, int> byCity, int fallback, {
   final key = shopCity != null && shopCity.trim().toLowerCase() != to
       ? null
       : byCity.keys.where((k) => k.toLowerCase() == to).firstOrNull;
-  return at.add(Duration(hours: key == null ? fallback : byCity[key]!));
+  return ServiceCalendar.current.arrival(at, key == null ? fallback : byCity[key]!);
 }

@@ -180,6 +180,8 @@ export interface MovementDetail {
   code_fcfa: number
   code: string | null
   delivery_fee_fcfa: number
+  /** Livraison offerte : part sur l'argent de la boutique (− payée par elle, + rendue pour son livreur). */
+  delivery_fcfa?: number
   items: { name: string; quantity: number; thumb: string | null; detail: string | null }[]
   methods: string[]
   paid_at: string | null

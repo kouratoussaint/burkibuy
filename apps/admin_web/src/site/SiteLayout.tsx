@@ -5,7 +5,9 @@ import { useSession } from '../app/session-context'
 import { LEGAL_PATHS } from '../features/legal/legalPaths'
 import { initialsOf } from '../ui/format'
 import { childrenOf, cities, identity, mobileMoney, rootCategories, searchPath, setting, useProfile, useSite, whatsappUrl } from './context'
-import { localPhone, money, quickLabel } from './format'
+import { localPhone, money } from './format'
+import { MaintenancePage, NoticeBar } from './NoticeBar'
+import { maintenance, quickLabel } from './rules'
 import { BrandTile, Dialog, Loading, RayonImage } from './parts'
 import { PromoLabel } from './PromoLabel'
 import { RayonIcon, SiteIcon, type SiteIconName } from './SiteIcon'
@@ -23,11 +25,16 @@ export function SiteLayout() {
 
 function Shell() {
   const { pathname } = useLocation()
+  const { menu, staff } = useSite()
+  // L'équipe garde le site pour vérifier son travail ; les autres voient la page de maintenance.
+  const closed = staff ? null : maintenance(menu.settings)
+  if (closed) return <MaintenancePage {...closed} />
   return (
     <div className="site">
       <a href="#contenu" className="s-skip">
         Aller au contenu
       </a>
+      <NoticeBar />
       <Header key={pathname} />
       <main id="contenu" className="s-main">
         <Suspense fallback={<Loading />}>

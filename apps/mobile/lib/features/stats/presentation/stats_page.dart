@@ -1,3 +1,4 @@
+import 'gender_cards.dart';
 import '../../admin/presentation/peek.dart';
 import '../../admin/data/console_settings.dart';
 
@@ -1446,6 +1447,7 @@ class _ClientsView extends ConsumerWidget {
             ],
           ),
         ),
+        if (s.genders case final g?) GenderCards(g: g, finance: s.canFinance),
         _Section(
           icon: Icons.emoji_events_outlined,
           title: 'Meilleurs clients',

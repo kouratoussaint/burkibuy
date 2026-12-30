@@ -40,6 +40,7 @@ class CustomerRow {
     this.name,
     this.email,
     this.whatsapp,
+    this.gender,
     this.isGuest = false,
   });
 
@@ -49,6 +50,7 @@ class CustomerRow {
     name: j['name'] as String?,
     email: j['email'] as String?,
     whatsapp: j['whatsapp'] as String?,
+    gender: j['gender'] as String?,
     suspended: j['status'] == 'suspended',
     createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
     stats: CustomerStats.fromJson(j),
@@ -61,6 +63,14 @@ class CustomerRow {
   final String? name;
   final String? email;
   final String? whatsapp;
+
+  /// `female`, `male` ou null : facultatif, vu par l'équipe seulement (lot 5).
+  final String? gender;
+  String? get genderLabel => switch (gender) {
+    'female' => 'Femme',
+    'male' => 'Homme',
+    _ => null,
+  };
   final bool suspended;
   final DateTime createdAt;
   final CustomerStats stats;

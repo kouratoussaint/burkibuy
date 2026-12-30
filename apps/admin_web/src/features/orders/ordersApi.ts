@@ -187,6 +187,8 @@ const detailSchema = z.object({
   /** Dû sans la livraison, payée en espèces au livreur (B87). */
   due_fcfa: z.number().optional(),
   delivery_apart: z.boolean().optional(),
+  delivery_offered_fcfa: z.number().optional(),
+  delivery_offered_by: z.enum(['platform', 'shop']).nullable().optional(),
   is_sample_pricing: z.boolean(),
   created_at: z.string(),
   pickup_place: z.string().nullable(),

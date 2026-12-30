@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router'
 import { LEGAL_PATHS } from '../../features/legal/legalPaths'
 import { PaymentLogo } from '../../components/PaymentLogo'
 import { type CartShop, placeOrder, rpc, saveAddress, saveProfile, SiteError } from '../api'
-import { cities, mobileMoney, setting, useAddresses, useCart, useProfile, useSite } from '../context'
-import { arrivalLabel, leadHours, localPhone, money, plural, toE164 } from '../format'
+import { cities, mobileMoney, setting, useAddresses, useCart, usePreferences, useProfile, useSite } from '../context'
+import { arrivalLabel, localPhone, money, plural, toE164 } from '../format'
+import { arrivalHours, missingFree, missingMin, shareDiscount } from '../rules'
 import { Empty, Failed, Loading, Notice, Photo } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
 import { usePageTitle } from '../usePageTitle'
@@ -43,10 +44,14 @@ export function CheckoutPage() {
   const [picking, setPicking] = useState(false)
   const [adding, setAdding] = useState(false)
   // Boutiques payées maintenant par choix du client ; celles sans paiement à la livraison le sont toujours.
-  const [payNow, setPayNow] = useState<string[]>([])
+  const [chosenNow, setPayNow] = useState<string[] | null>(null)
+  const preferred = usePreferences(userId, member).data?.payment
   const [note, setNote] = useState('')
   const [code, setCode] = useState('')
   const [promo, setPromo] = useState<{ code: string; discount_fcfa: number; shop_id?: string | null; shop?: string | null } | null>(null)
+
+  // Paiement préféré : déjà choisi, modifiable à chaque commande.
+  const payNow = chosenNow ?? (preferred === 'orange_money' || preferred === 'moov_money' ? groups.map((g) => g.shop.id) : [])
 
   const modesOf = (s: CartShop): Mode[] => [
     ...(setting(menu, 'orders.delivery_enabled', true) ? (['delivery'] as const) : []),
@@ -81,19 +86,23 @@ export function CheckoutPage() {
   })
   const methods = mobileMoney(menu)
   const canPayNow = methods.length > 0 && setting(menu, 'payments.proofs_enabled', true)
-  const fees = deliveries === 0 ? 0 : fee.data != null ? fee.data * deliveries : null
   const items = cart?.total_fcfa ?? 0
   const discount = Math.min(promo?.discount_fcfa ?? 0, items)
+  const totals = groups.map((g) => g.items.reduce((a, i) => a + (i.quote?.total_fcfa ?? 0), 0))
+  // Le code d'une boutique ne baisse que sa partie.
+  const shares = shareDiscount(totals, discount, promo?.shop_id ? groups.findIndex((g) => g.shop.id === promo.shop_id) : null)
+  /** Livraison offerte par boutique, après réduction ; même calcul que le serveur. */
+  const offered = (i: number) => modes[groups[i]!.shop.id] === 'delivery' && Boolean(target) && missingFree(cart?.rules, target!, totals[i]! - shares[i]!) === 0
+  const paidDeliveries = groups.filter((g, i) => modes[g.shop.id] === 'delivery' && !offered(i)).length
+  const short = groups.filter((_, i) => missingMin(cart?.rules, totals[i]!) > 0)
+  const fees = deliveries === 0 ? 0 : fee.data != null ? fee.data * paidDeliveries : null
   const total = fees == null ? null : items + fees - discount
   // Paiement boutique par boutique (maquette P-Valider, 29/12/2026).
   const now = (shop: CartShop) => shop.cod === false || (canPayNow && payNow.includes(shop.id))
   // La livraison se paie en espèces au livreur : jamais à l'avance (B87).
   const partTotal = (g: (typeof groups)[number]) => {
-    const sub = g.items.reduce((a, i) => a + (i.quote?.total_fcfa ?? 0), 0)
-    // Le code d'une boutique ne baisse que sa partie.
-    if (promo?.shop_id) return sub - (promo.shop_id === g.shop.id ? discount : 0)
-    const share = items ? Math.round((discount * sub) / items) : 0
-    return sub - share
+    const i = groups.indexOf(g)
+    return totals[i]! - shares[i]!
   }
   const nowGroups = groups.filter((g) => now(g.shop))
   const payNowFcfa = nowGroups.reduce((a, g) => a + partTotal(g), 0)
@@ -131,7 +140,11 @@ export function CheckoutPage() {
       await navigate(`/commande/${o.id}?merci=1${pay.length ? `&payer=${pay.join(',')}` : ''}`, { replace: true })
     },
     // Prix revu ou article épuisé : le panier est relu pour montrer l'état réel.
-    onError: () => void queryClient.invalidateQueries({ queryKey: ['site', 'cart'] }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ['site', 'cart'] })
+      // BurkiBuy vient peut-être de fermer pour maintenance.
+      void queryClient.invalidateQueries({ queryKey: ['site', 'menu'] })
+    },
   })
 
   if (session && cartQuery.isPending) return <Loading cards={3} />
@@ -148,7 +161,7 @@ export function CheckoutPage() {
   const count = itemCount(cart.items)
   const before = cart.items.reduce((a, i) => a + (regularOf(i, cards.get(i.product_id)) ?? i.quote?.total_fcfa ?? 0), 0)
   const ready =
-    cart.complete && total != null && Object.keys(modes).length === groups.length && !blocked && !send.isPending && profile.isSuccess && addresses.isSuccess
+    cart.complete && short.length === 0 && total != null && Object.keys(modes).length === groups.length && !blocked && !send.isPending && profile.isSuccess && addresses.isSuccess
   const head = (icon: SiteIconName, title: string) => (
     <h2 className="s-h3 s-h3--icon">
       <i>
@@ -300,7 +313,7 @@ export function CheckoutPage() {
               {fee.isError && <Notice>{fee.error.message}</Notice>}
             </section>
           )}
-          {groups.map((g) => {
+          {groups.map((g, at) => {
             const allowed = modesOf(g.shop)
             const mode = modes[g.shop.id]
             return (
@@ -333,8 +346,8 @@ export function CheckoutPage() {
                   </div>
                 ))}
                 <div className="s-row">
-                  <span>{mode === 'pickup' ? pickupPlace(g.shop) : target ? `Livré ${arrivalLabel(leadHours(menu.settings, target, g.shop.city)).toLowerCase()}` : 'Livraison'}</span>
-                  <b>{mode === 'pickup' ? 'Gratuit' : fee.data != null ? money(fee.data) : '…'}</b>
+                  <span>{mode === 'pickup' ? pickupPlace(g.shop) : target ? `Livré ${arrivalLabel(arrivalHours(menu.settings, target, g.shop.city)).toLowerCase()}` : 'Livraison'}</span>
+                  <b>{mode === 'pickup' ? 'Gratuit' : offered(at) ? 'Offerte' : fee.data != null ? money(fee.data) : '…'}</b>
                 </div>
               </section>
             )
@@ -404,7 +417,7 @@ export function CheckoutPage() {
             {deliveries > 0 && (
               <div>
                 <span>{plural(deliveries, 'livraison')}</span>
-                <b>{fees == null ? '…' : money(fees)}</b>
+                <b>{fees == null ? '…' : fees === 0 ? (deliveries > 1 ? 'Offertes' : 'Offerte') : money(fees)}</b>
               </div>
             )}
             {promo && (
@@ -471,6 +484,7 @@ export function CheckoutPage() {
               {send.isPending ? 'Envoi…' : payNowFcfa > 0 && total != null ? `Commander et payer ${money(payNowFcfa)}` : 'Confirmer la commande'}
             </button>
           </section>
+          {short.length > 0 && <Notice kind="wait">Commande minimum : {money(cart.rules!.min_shop)} par boutique. Complétez ou retirez {short.map((g) => g.shop.name).join(', ')}.</Notice>}
           {send.isError && <Notice>{send.error.message}</Notice>}
           <p className="s-muted">
             En commandant, vous acceptez les <Link to={LEGAL_PATHS.cgu}>conditions d’utilisation</Link> de BurkiBuy.
