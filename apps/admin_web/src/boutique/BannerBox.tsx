@@ -9,7 +9,7 @@ import { bannerCrop } from './logic'
 import { Box, Logo, PickImage } from './parts'
 
 /** Bannière en haut de la boutique (maquettes B5-7 et B5-8, B97) : changer, recadrer, retirer ; en ligne tout de suite. */
-export function ShopBannerBox({ shop }: { shop: MyShop }) {
+export function ShopBannerBox({ shop, title = 'Bannière' }: { shop: MyShop; title?: string }) {
   const { notify } = useSite()
   const queryClient = useQueryClient()
   const [picked, setPicked] = useState<ImageBitmap | null>(null)
@@ -36,7 +36,7 @@ export function ShopBannerBox({ shop }: { shop: MyShop }) {
   if (shop.banner_state === 'off' && !shop.banner_path) return null
   const allowed = shop.banner_state === 'on'
   return (
-    <Box title="Bannière">
+    <Box title={title}>
       {shop.banner_path && <img className="b-banner" src={imageUrl(shop.banner_path)} alt="Votre bannière" />}
       {(allowed || shop.banner_path) && (
         <div className="s-actions">

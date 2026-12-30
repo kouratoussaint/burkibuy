@@ -363,7 +363,9 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     const toc = screen.getByRole('navigation', { name: 'Sections de la place de marché' })
     expect([...toc.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
       'Boutiques',
-      'Bannières des boutiques', 'Paiement',
+      'Options des vendeurs',
+      'Bannières des boutiques',
+      'Paiement',
       'Argent des vendeurs',
       'Livraison des vendeurs',
       'Retours',

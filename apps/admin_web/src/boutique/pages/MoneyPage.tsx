@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { parseFcfa } from '../../features/catalog/api'
 import { rpc, SiteError } from '../../site/api'
 import { mobileMoney, useSite } from '../../site/context'
@@ -10,9 +10,10 @@ import { SiteIcon } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
 import { type Courier, getMoney, getMonth, getPayouts, KEY, type Money, type Movement, type Payout, removeImages, sendImage, WALLETS, type Wallet } from '../api'
 import { useShop } from '../BoutiqueLayout'
-import { monthLabel, monthsSince, movementDetail, movementTitle, moment, signed } from '../logic'
-import { Box, Choices, Confirm, Field, Head, Line, PickImage, Pill, Two } from '../parts'
-import { MonthBox, Wallet as WalletCard } from './OverviewPage'
+import { isWaiting, monthLabel, monthsSince, type MoveFilter, moveMatches, movementDetail, movementTitle, moment, signed } from '../logic'
+import { MovementDialog } from '../MovementDialog'
+import { Box, Choices, Confirm, Field, Head, Line, PickImage, Pill, Tabs, Two } from '../parts'
+import { MonthBox } from './OverviewPage'
 import { StatementList } from '../../features/shops/statements'
 import { fetchMyStatements } from '../../features/shops/shopsApi'
 
@@ -34,6 +35,7 @@ export function MoneyPage() {
   return (
     <>
       <Head title="Mon argent" />
+      {!debt && <Hero m={m} />}
       <Two
         main={
           <>
@@ -67,29 +69,32 @@ export function MoneyPage() {
         }
         side={
           <>
-            {debt ? <Settle m={m} shopId={shop.id} /> : <WalletCard m={m} />}
-            {m.pending_fcfa > 0 && (
-              <Box className="b-pending">
-                <SiteIcon name="clock" size={24} />
-                <span>
-                  <b>En attente</b>
-                  <small>
-                    {m.return_days > 0
-                      ? `${m.release_on_confirm ? 'Dès que le client confirme la réception, sinon ' : 'Disponible '}${m.return_days} jour${m.return_days > 1 ? 's' : ''} après la livraison`
-                      : 'Disponible dès la livraison'}
-                    {(m.month.awaiting_client ?? 0) > 0 && `. ${m.month.awaiting_client} commande${m.month.awaiting_client! > 1 ? 's' : ''} attend${m.month.awaiting_client! > 1 ? 'ent' : ''} la confirmation du client.`}
-                  </small>
-                </span>
-                <strong>{money(m.pending_fcfa)}</strong>
-              </Box>
-            )}
+            {debt && <Settle m={m} shopId={shop.id} />}
             {(!other || past.data) && <MonthBox title={other ? monthLabel(month) : 'Ce mois-ci'} month={other ? past.data!.month : m.month} commission={m.commission_rate} />}
             <CourierBox c={other ? past.data?.courier : m.courier} />
             <Statements />
+            <AccountBox m={m} />
           </>
         }
       />
     </>
+  )
+}
+
+function AccountBox({ m }: { m: Money }) {
+  const a = m.accounts.find((x) => x.is_default) ?? m.accounts[0]
+  return (
+    <Box title="Compte de retrait" more={{ to: '/ma-boutique/reglages/compte', label: a ? 'Changer' : 'Ajouter' }}>
+      {a ? (
+        <p>
+          <b>{WALLETS[a.method]}</b>
+          <br />
+          {localPhone(a.phone)}, au nom de {a.holder}
+        </p>
+      ) : (
+        <p className="s-muted">Ajoutez le numéro où recevoir votre argent.</p>
+      )}
+    </Box>
   )
 }
 
@@ -104,21 +109,86 @@ function CourierBox({ c }: { c: Courier | undefined }) {
   )
 }
 
+const MOVES: [MoveFilter, string][] = [
+  ['all', 'Tous'],
+  ['sales', 'Ventes'],
+  ['pending', 'En attente'],
+  ['payouts', 'Retraits'],
+  ['returns', 'Retours'],
+]
 function Movements({ list }: { list: Movement[] }) {
+  const [filter, setFilter] = useState<MoveFilter>('all')
+  const [open, setOpen] = useState<Movement | null>(null)
+  const n = (f: MoveFilter) => list.filter((m) => moveMatches(f, m)).length
+  const shown = list.filter((m) => moveMatches(filter, m))
   return (
-    <ul className="b-moves">
-      {list.map((x) => (
-        <li key={x.id}>
-          <span>
-            <b>
-              <QuickPeek kind="order" id={x.order_number ? x.order_id : null} side="shop" label={movementTitle(x)} />
-            </b>
-            <small>{movementDetail(x)}</small>
-          </span>
-          <b className={x.amount_fcfa > 0 ? 'is-in' : undefined}>{signed(x.amount_fcfa)}</b>
-        </li>
-      ))}
-    </ul>
+    <>
+      <Tabs label="Mouvements" value={filter} onChange={setFilter} tabs={MOVES.filter(([id]) => id === 'all' || n(id) > 0).map(([id, label]) => ({ id, label, count: id === 'pending' ? n(id) : undefined }))} />
+      <ul className="b-mvts">
+        {shown.map((x) => {
+          const wait = isWaiting(x)
+          const kind = x.kind === 'payout' || x.kind === 'payout_back' ? 'out' : x.kind === 'return' || x.kind === 'correction' ? 'back' : wait ? 'wait' : 'in'
+          return (
+            <li key={x.id}>
+              <button type="button" onClick={() => setOpen(x)}>
+                <span className={`b-mvt b-mvt--${kind}`}>
+                  <SiteIcon name={kind === 'out' ? 'send' : kind === 'back' ? 'ret' : 'box'} size={20} />
+                </span>
+                <span>
+                  <b>{movementTitle(x)}</b>
+                  <small>{movementDetail(x)}</small>
+                </span>
+                <span className="is-num">
+                  <b className={x.amount_fcfa > 0 ? 'is-in' : undefined}>{signed(x.amount_fcfa)}</b>
+                  {(wait || (x.kind === 'payout' && x.payout_status === 'requested')) && <small className="is-wait">{x.held_by_return ? 'Retour en cours' : wait ? 'En attente' : 'En cours'}</small>}
+                </span>
+                <SiteIcon name="chev" size={18} />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {open && <MovementDialog m={open} onClose={() => setOpen(null)} />}
+    </>
+  )
+}
+
+/** Disponible, en attente et déjà retiré, sur une seule ligne (maquette L4-19). */
+function Hero({ m }: { m: Money }) {
+  const can = !m.payout && m.available_fcfa >= m.min_amount_fcfa && m.available_fcfa > 0
+  return (
+    <section className="b-cash">
+      <div>
+        <span>Disponible</span>
+        <strong>{money(m.available_fcfa)}</strong>
+        <small>Vente des articles, commission déduite</small>
+      </div>
+      <div className="is-wait">
+        <span>En attente</span>
+        <b>{money(m.pending_fcfa)}</b>
+        <small>
+          {m.pending_fcfa === 0
+            ? 'Bientôt disponible'
+            : m.return_days === 0
+              ? 'Disponible dès la livraison'
+              : `${m.release_on_confirm ? 'Dès que le client confirme, sinon ' : ''}${plural(m.return_days, 'jour')} après la livraison`}
+        </small>
+      </div>
+      <div>
+        <span>Déjà retiré</span>
+        <b>{money(m.paid_fcfa ?? 0)}</b>
+        <small>Depuis l’ouverture</small>
+      </div>
+      {m.payout ? (
+        <span className="b-cash__note">Retrait de {money(m.payout.amount_fcfa)} en cours</span>
+      ) : can ? (
+        <Link to="/ma-boutique/retrait" className="s-btn s-btn--yellow">
+          Demander un retrait
+        </Link>
+      ) : (
+        <span className="b-cash__note">Un retrait se demande à partir de {money(m.min_amount_fcfa)}.</span>
+      )}
+    </section>
   )
 }
 

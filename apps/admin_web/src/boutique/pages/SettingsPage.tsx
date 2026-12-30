@@ -1,22 +1,67 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { rpc, SiteError } from '../../site/api'
 import { cities, useSite } from '../../site/context'
 import { localPhone, toE164 } from '../../site/format'
 import { Notice } from '../../site/parts'
-import { SiteIcon } from '../../site/SiteIcon'
+import { SiteIcon, type SiteIconName } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
 import { rememberSpace } from '../../app/space'
 import { KEY, sendImage, useMarketInfo } from '../api'
 import { useShop } from '../BoutiqueLayout'
-import { ShopBannerBox } from '../BannerBox'
+import { AccountSettings, HoursSettings, NoticeSettings, OrderSettings } from './OptionSettings'
 import { rate, shopChanges } from '../logic'
-import { Box, Confirm, Field, Head, Line, Logo, PickImage, Switch, Two } from '../parts'
+import { Box, Confirm, Field, Head, Line, Logo, PickImage, Switch } from '../parts'
 
+const SECTIONS: { id: string; label: string; icon: SiteIconName; tone: string }[] = [
+  { id: '', label: 'Ma boutique', icon: 'shop', tone: 'ok' },
+  { id: 'horaires', label: 'Horaires et pause', icon: 'clock', tone: 'info' },
+  { id: 'commandes', label: 'Commandes et stock', icon: 'box', tone: 'info' },
+  { id: 'retours', label: 'Livraison et retours', icon: 'truck', tone: 'info' },
+  { id: 'compte', label: 'Compte de retrait', icon: 'wallet', tone: 'ok' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', tone: 'note' },
+]
+
+/** Réglages de la boutique, une rubrique à la fois (maquette L4-21). */
 export function ShopSettingsPage() {
-  const shop = useShop()
+  const { section = '' } = useParams()
   usePageTitle('Réglages de la boutique')
+  return (
+    <>
+      <Head title="Réglages" />
+      <div className="b-sets">
+        <nav aria-label="Réglages" className="b-box b-sets__nav">
+          {SECTIONS.map((x) => (
+            <Link key={x.id} to={`/ma-boutique/reglages${x.id && `/${x.id}`}`} aria-current={x.id === section ? 'page' : undefined}>
+              <span className={`b-mvt b-mvt--${x.tone}`}>
+                <SiteIcon name={x.icon} size={19} />
+              </span>
+              {x.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="s-stack">
+          {section === 'horaires' ? (
+            <HoursSettings />
+          ) : section === 'commandes' ? (
+            <OrderSettings />
+          ) : section === 'compte' ? (
+            <AccountSettings />
+          ) : section === 'notifications' ? (
+            <NoticeSettings />
+          ) : (
+            <Identity delivery={section === 'retours'} />
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Identité de la boutique, ou livraison et retours : le même enregistrement. */
+function Identity({ delivery }: { delivery: boolean }) {
+  const shop = useShop()
   const { menu, notify } = useSite()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -81,83 +126,71 @@ export function ShopSettingsPage() {
         save.mutate()
       }}
     >
-      <Head title="Réglages de la boutique">
-        <button type="submit" className="s-btn s-btn--yellow" disabled={save.isPending}>
-          {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
-        </button>
-      </Head>
       {save.isError && <Notice>{save.error.message}</Notice>}
-      <Two
-        main={
-          <>
-            <ShopBannerBox shop={shop} />
-            <Box title="Votre boutique">
-              <div className="b-logoline">
-                <Logo path={shop.logo_path} name={shop.name} size={84} />
-                <PickImage className="s-btn s-btn--soft" label="Logo de la boutique" disabled={logo.isPending} onPick={(x) => logo.mutate(x[0]!)}>
-                  <SiteIcon name="upload" size={19} />
-                  {logo.isPending ? 'Envoi…' : shop.logo_path ? 'Changer le logo' : 'Ajouter un logo'}
-                </PickImage>
-              </div>
-              <div className="b-fields">
-                <Field label="Nom de la boutique" wide>
-                  {(id) => <input id={id} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />}
-                </Field>
-                <Field label="Présentation" wide>
-                  {(id) => <textarea id={id} rows={4} maxLength={500} placeholder="Ce que vous vendez, en quelques mots" value={f.description} onChange={(e) => set({ description: e.target.value })} />}
-                </Field>
-              </div>
-            </Box>
-            <Box title="Où vous trouver">
-              <div className="b-fields">
-                <Field label="Ville">
-                  {(id) => (
-                    <select id={id} value={f.city} onChange={(e) => set({ city: e.target.value })}>
-                      {(list.includes(shop.city) ? list : [shop.city, ...list]).map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-                <Field label="Quartier et repère">
-                  {(id) => <input id={id} maxLength={120} placeholder="Ex. Belleville, près du marché" value={f.district} onChange={(e) => set({ district: e.target.value })} />}
-                </Field>
-              </div>
-              {(canPickup || shop.pickup_enabled) && <Switch label="Retrait chez moi" hint="Les clients peuvent venir chercher leur commande." checked={f.pickup} onChange={(pickup) => set({ pickup })} />}
-              {shop.cod_enabled != null && (
-                <p className="b-note" data-testid="shop-cod-readonly">
-                  <SiteIcon name="cash" size={22} />
-                  <span>
-                    <b>Paiement à la livraison : {shop.cod_enabled ? 'accepté' : 'non accepté'}</b>
-                    {shop.cod_enabled ? 'Vos clients peuvent payer à la réception.' : 'Vos clients paient à la commande, par mobile money à BurkiBuy.'} Réglé par BurkiBuy.
-                  </span>
-                </p>
-              )}
-            </Box>
-          </>
-        }
-        side={
-          <>
-            <Box title="Votre contact">
+      {delivery ? (
+        <Box title="Livraison et retours">
+          {(canPickup || shop.pickup_enabled) && <Switch label="Retrait chez moi" hint="Les clients peuvent venir chercher leur commande." checked={f.pickup} onChange={(pickup) => set({ pickup })} />}
+          {shop.cod_enabled != null && (
+            <p className="b-note" data-testid="shop-cod-readonly">
+              <SiteIcon name="cash" size={22} />
+              <span>
+                <b>Paiement à la livraison : {shop.cod_enabled ? 'accepté' : 'non accepté'}</b>
+                {shop.cod_enabled ? 'Vos clients peuvent payer à la réception.' : 'Vos clients paient à la commande, par mobile money à BurkiBuy.'} Réglé par BurkiBuy.
+              </span>
+            </p>
+          )}
+          <Field label="Délai de retour (jours)" hint={`Entre ${shop.return_days_common} et ${shop.return_days_max} jours. Vide : ${shop.return_days_common} jours.`} wide>
+            {(id) => <input id={id} inputMode="numeric" placeholder={String(shop.return_days_common)} value={f.days} onChange={(e) => set({ days: e.target.value })} />}
+          </Field>
+        </Box>
+      ) : (
+        <>
+          <Box title="Votre boutique">
+            <div className="b-logoline">
+              <Logo path={shop.logo_path} name={shop.name} size={84} />
+              <PickImage className="s-btn s-btn--soft" label="Logo de la boutique" disabled={logo.isPending} onPick={(x) => logo.mutate(x[0]!)}>
+                <SiteIcon name="upload" size={19} />
+                {logo.isPending ? 'Envoi…' : shop.logo_path ? 'Changer le logo' : 'Ajouter un logo'}
+              </PickImage>
+            </div>
+            <div className="b-fields">
+              <Field label="Nom de la boutique" wide>
+                {(id) => <input id={id} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />}
+              </Field>
+              <Field label="Présentation" wide>
+                {(id) => <textarea id={id} rows={5} maxLength={500} placeholder="Ce que vous vendez, en quelques mots" value={f.description} onChange={(e) => set({ description: e.target.value })} />}
+              </Field>
+              <Field label="Ville">
+                {(id) => (
+                  <select id={id} value={f.city} onChange={(e) => set({ city: e.target.value })}>
+                    {(list.includes(shop.city) ? list : [shop.city, ...list]).map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label="Quartier et repère">
+                {(id) => <input id={id} maxLength={120} placeholder="Ex. Belleville, près du marché" value={f.district} onChange={(e) => set({ district: e.target.value })} />}
+              </Field>
               <Field label="WhatsApp" hint="Réservé à BurkiBuy. Les clients ne voient pas ce numéro." wide>
                 {(id) => <input id={id} inputMode="tel" value={f.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} />}
               </Field>
-            </Box>
-            <Box title="Retours et commission">
-              <Field label="Délai de retour (jours)" hint={`Entre ${shop.return_days_common} et ${shop.return_days_max} jours. Vide : ${shop.return_days_common} jours.`} wide>
-                {(id) => <input id={id} inputMode="numeric" placeholder={String(shop.return_days_common)} value={f.days} onChange={(e) => set({ days: e.target.value })} />}
-              </Field>
-              {shop.commission_rate != null && <Line label="Commission de BurkiBuy" value={rate(shop.commission_rate)} />}
-            </Box>
-            <Box title="Fermer ma boutique">
-              <p>Vos articles ne seront plus en vente. C’est définitif.</p>
-              <button type="button" className="s-btn s-btn--danger b-go" onClick={() => setClosing(true)}>
-                Fermer ma boutique
-              </button>
-            </Box>
-          </>
-        }
-      />
+            </div>
+            {shop.commission_rate != null && <Line label="Commission de BurkiBuy" value={rate(shop.commission_rate)} />}
+          </Box>
+        </>
+      )}
+      <button type="submit" className="s-btn" disabled={save.isPending}>
+        {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+      {!delivery && (
+        <Box title="Fermer ma boutique">
+          <p>Vos articles ne seront plus en vente. C’est définitif.</p>
+          <button type="button" className="s-btn s-btn--danger b-go" onClick={() => setClosing(true)}>
+            Fermer ma boutique
+          </button>
+        </Box>
+      )}
       {closing && (
         <Confirm
           title="Fermer la boutique ?"

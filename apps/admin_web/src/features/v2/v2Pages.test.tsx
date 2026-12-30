@@ -26,6 +26,7 @@ const api = vi.hoisted(() => ({
   deleteBanner: vi.fn(),
   uploadBannerImage: vi.fn(),
 }))
+vi.mock('../../site/api', async (orig) => ({ ...(await orig<object>()), search: async () => ({ items: [], total: 0, size: 30 }) }))
 vi.mock('./v2Api', async (orig) => ({ ...(await orig<typeof import('./v2Api')>()), ...api }))
 
 function wrap(node: ReactNode) {
@@ -249,16 +250,24 @@ describe('Console Web v2 (lot 10.8)', () => {
     await waitFor(() => expect(api.finishReturn).toHaveBeenCalledWith('r1', 'refunded', ''))
   })
 
-  it('bannières : création', async () => {
+  it('bannières : à partir d’une image, ou d’un des huit modèles (lot 4)', async () => {
     permissions.add('catalog.manage')
     api.fetchBanners.mockResolvedValue([])
     api.saveBanner.mockResolvedValue(undefined)
     wrap(<BannersPage />)
     fireEvent.click(await screen.findByText('Nouvelle bannière'))
-    fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'Soldes' } })
-    fireEvent.click(screen.getByText('Enregistrer'))
+    expect(screen.getAllByRole('button', { name: /^Modèle / })).toHaveLength(8)
+    fireEvent.click(screen.getByRole('button', { name: 'Modèle Livraison' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mettre en ligne' }))
     await waitFor(() => expect(api.saveBanner).toHaveBeenCalled())
-    expect(api.saveBanner.mock.calls[0]?.[0]).toMatchObject({ title: 'Soldes', link_kind: 'promo', active: true })
+    // Titre et fond gardés pour les anciennes versions de l'application.
+    expect(api.saveBanner.mock.calls[0]?.[0]).toMatchObject({ title: 'Livré vite chez vous', background: '#DBEAFE', link_kind: 'newest', design: { template: 'delivery', button: 'Commander' } })
+    fireEvent.click(await screen.findByText('Nouvelle bannière'))
+    fireEvent.click(screen.getByText('Partir d’une image'))
+    fireEvent.change(await screen.findByLabelText('Titre'), { target: { value: 'Soldes' } })
+    fireEvent.click(screen.getByText('Enregistrer'))
+    await waitFor(() => expect(api.saveBanner).toHaveBeenCalledTimes(2))
+    expect(api.saveBanner.mock.calls[1]?.[0]).toMatchObject({ title: 'Soldes', link_kind: 'promo', active: true, design: null })
   })
 
   it('recherches tendance : masquer un mot et l’afficher à nouveau (lot S1)', async () => {

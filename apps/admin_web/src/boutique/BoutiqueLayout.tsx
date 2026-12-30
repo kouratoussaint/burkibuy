@@ -1,17 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { useSession } from '../app/session-context'
 import { rememberSpace } from '../app/space'
 import logoUrl from '../assets/brand/logo.png'
 import { supabase } from '../lib/supabase'
 import { useProfile, useSite, whatsappUrl } from '../site/context'
+import { dateTime } from '../site/format'
 import { Dialog, Failed, Loading, Notice } from '../site/parts'
 import '../site/site.css'
 import { SiteIcon, type SiteIconName } from '../site/SiteIcon'
 import { SiteProvider } from '../site/SiteProvider'
 import { initialsOf } from '../ui/format'
 import { type MyShop, useMyShop, useOrderCounts, useReturnsToAnswer } from './api'
+import { openState, useOptions } from './options'
 import './boutique.css'
 import { Logo } from './parts'
 
@@ -42,23 +44,35 @@ export function BoutiqueLayout() {
 /** Boutique du vendeur connecté, fournie par le cadre à chacune de ses pages. */
 export const useShop = () => useOutletContext<MyShop>()
 
-const NAV: { to: string; icon: SiteIconName; label: string; short?: string }[] = [
+type NavItem = { to: string; icon: SiteIconName; label: string; short?: string; group?: string; option?: 'promos' | 'codes' }
+const NAV: NavItem[] = [
   { to: '/ma-boutique', icon: 'home', label: 'Vue d’ensemble', short: 'Boutique' },
   { to: '/ma-boutique/statistiques', icon: 'chart', label: 'Statistiques' },
-  { to: '/ma-boutique/articles', icon: 'shirt', label: 'Mes articles', short: 'Articles' },
-  { to: '/ma-boutique/commandes', icon: 'box', label: 'Commandes', short: 'Commandes' },
-  { to: '/ma-boutique/retours', icon: 'ret', label: 'Retours' },
-  { to: '/ma-boutique/argent', icon: 'wallet', label: 'Mon argent', short: 'Argent' },
-  { to: '/ma-boutique/badge', icon: 'verified', label: 'Boutique vérifiée' },
-  { to: '/ma-boutique/reglages', icon: 'gear', label: 'Réglages' },
+  { to: '/ma-boutique/articles', icon: 'tag', label: 'Mes articles', short: 'Articles', group: 'Vendre' },
+  { to: '/ma-boutique/promotions', icon: 'percent', label: 'Promotions', group: 'Vendre', option: 'promos' },
+  { to: '/ma-boutique/codes', icon: 'ticket', label: 'Codes de réduction', group: 'Vendre', option: 'codes' },
+  { to: '/ma-boutique/banniere', icon: 'img', label: 'Ma bannière', group: 'Vendre' },
+  { to: '/ma-boutique/commandes', icon: 'box', label: 'Commandes', short: 'Commandes', group: 'Clients' },
+  { to: '/ma-boutique/retours', icon: 'ret', label: 'Retours', group: 'Clients' },
+  { to: '/ma-boutique/avis', icon: 'star', label: 'Avis', group: 'Clients' },
+  { to: '/ma-boutique/clients', icon: 'users', label: 'Mes clients', group: 'Clients' },
+  { to: '/ma-boutique/argent', icon: 'wallet', label: 'Mon argent', short: 'Argent', group: 'Gérer' },
+  { to: '/ma-boutique/partager', icon: 'share', label: 'Partager', group: 'Gérer' },
+  { to: '/ma-boutique/badge', icon: 'verified', label: 'Boutique vérifiée', group: 'Gérer' },
+  { to: '/ma-boutique/reglages', icon: 'gear', label: 'Réglages', group: 'Gérer' },
+  { to: '/ma-boutique/aide', icon: 'help', label: 'Aide', group: 'Gérer' },
 ]
 
 function Shell({ shop }: { shop: MyShop }) {
+  const options = useOptions().data
+  const nav = NAV.filter((n) => !(n.option && options && !options.enabled[n.option]) && !(n.to.endsWith('/banniere') && shop.banner_state === 'off'))
   const badges: Record<string, number> = {
     '/ma-boutique/commandes': useOrderCounts().data?.counts.to_confirm ?? 0,
     '/ma-boutique/retours': useReturnsToAnswer().data?.counts.to_answer ?? 0,
+    '/ma-boutique/avis': options?.unanswered ?? 0,
   }
-  const state = shop.debt_blocked ? ['Bloquée', 'bad'] : shop.status === 'suspended' ? ['Suspendue', 'bad'] : ['Ouverte', 'ok']
+  const state = shop.debt_blocked ? ['Bloquée', 'bad'] : shop.status === 'suspended' ? ['Suspendue', 'bad'] : options?.paused_until ? ['En pause', 'bad'] : [openState(options?.opening, options?.closed_days)?.label ?? 'Ouverte', 'ok']
+  const more = badges['/ma-boutique/retours']! + badges['/ma-boutique/avis']!
   const [plus, setPlus] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => rememberSpace('boutique'), [])
@@ -76,12 +90,15 @@ function Shell({ shop }: { shop: MyShop }) {
               <small className={`is-${state[1]}`}>{state[0]}</small>
             </span>
           </div>
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/ma-boutique'}>
-              <SiteIcon name={n.icon} size={21} />
-              <span>{n.label}</span>
-              {badges[n.to] ? <i>{badges[n.to]}</i> : null}
-            </NavLink>
+          {nav.map((n, i) => (
+            <Fragment key={n.to}>
+              {n.group && n.group !== nav[i - 1]?.group && <small className="b-nav__group">{n.group}</small>}
+              <NavLink to={n.to} end={n.to === '/ma-boutique'}>
+                <SiteIcon name={n.icon} size={21} />
+                <span>{n.label}</span>
+                {badges[n.to] ? <i>{badges[n.to]}</i> : null}
+              </NavLink>
+            </Fragment>
           ))}
           <span className="s-grow" />
           <SeeShop shop={shop} />
@@ -93,6 +110,14 @@ function Shell({ shop }: { shop: MyShop }) {
               <b>Votre boutique est suspendue.</b> Motif : {shop.suspended_reason ?? 'non précisé'}. Vos articles ne sont plus visibles des clients.
             </Notice>
           )}
+          {options?.paused_until && shop.status !== 'suspended' && !pathname.startsWith('/ma-boutique/reglages') && (
+            <p className="s-notice s-notice--wait b-paused" role="status">
+              <span>
+                <b>Boutique en pause.</b> Retour le {dateTime(options.paused_until)}. Personne ne peut commander.
+              </span>
+              <Link to="/ma-boutique/reglages/horaires">Rouvrir</Link>
+            </p>
+          )}
           <Suspense fallback={<Loading cards={4} />}>
             <Outlet context={shop} />
           </Suspense>
@@ -100,7 +125,7 @@ function Shell({ shop }: { shop: MyShop }) {
       </div>
       {!own && (
         <nav aria-label="Ma boutique" className="s-bottom">
-          {NAV.filter((n) => n.short).map((n) => (
+          {nav.filter((n) => n.short).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/ma-boutique'}>
               <span className="s-count-icon">
                 <SiteIcon name={n.icon} size={24} />
@@ -112,7 +137,7 @@ function Shell({ shop }: { shop: MyShop }) {
           <button type="button" onClick={() => setPlus(true)}>
             <span className="s-count-icon">
               <SiteIcon name="list" size={24} />
-              {badges['/ma-boutique/retours'] ? <i>{badges['/ma-boutique/retours']}</i> : null}
+              {more ? <i>{more}</i> : null}
             </span>
             Plus
           </button>
@@ -121,7 +146,7 @@ function Shell({ shop }: { shop: MyShop }) {
       {plus && (
         <Dialog title={shop.name} onClose={() => setPlus(false)}>
           <div className="b-plus" onClick={() => setPlus(false)}>
-            {NAV.filter((n) => !n.short).map((n) => (
+            {nav.filter((n) => !n.short).map((n) => (
               <Link key={n.to} to={n.to}>
                 <SiteIcon name={n.icon} size={21} />
                 {n.label}

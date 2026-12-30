@@ -8,7 +8,7 @@ import { Icon } from '../../ui/Icon'
 import { RichText } from '../../ui/RichText'
 import { addToCart, getProduct, getReviews, type ProductData, rpc } from '../api'
 import { cities, markSeen, mobileMoney, searchPath, setting, useSite, whatsappUrl } from '../context'
-import { arrivalLabel, dateOnly, decimal, discountPercent, money, plural } from '../format'
+import { arrivalLabel, dateOnly, dateTime, decimal, discountPercent, money, plural } from '../format'
 import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Score, Star, Stars, Verified } from '../parts'
 import { ImageViewer } from '../ImageViewer'
 import { PromoLabel } from '../PromoLabel'
@@ -111,7 +111,16 @@ function Product({ p }: { p: ProductData }) {
     ...choices.map((c) => [c.name, c.values.map((v) => v.value).join(', ')] as [string, string]),
     ['Vendu par', p.shop],
   ]
-  const buttons = soldOut ? (
+  const paused = p.seller.paused_until
+  const buttons = paused ? (
+    <Link to={`/boutique/${p.shop_id}`} className="s-paused s-paused--short">
+      <SiteIcon name="pause" size={22} />
+      <span>
+        <b>Boutique en pause</b>
+        Retour le {dateTime(paused)}
+      </span>
+    </Link>
+  ) : soldOut ? (
     <button type="button" className="s-btn" disabled>
       Épuisé
     </button>

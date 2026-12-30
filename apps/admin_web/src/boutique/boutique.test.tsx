@@ -14,6 +14,10 @@ import { OverviewPage } from './pages/OverviewPage'
 import { ShopReturnsPage } from './pages/ReturnsPage'
 import { SellerProductPage } from './pages/ProductPage'
 import { ProductsPage } from './pages/ProductsPage'
+import { ReviewsPage, ShopCustomersPage } from './pages/ClientPages'
+import { CodesPage, PromotionsPage, ShopBannerPage } from './pages/SellPages'
+import { SharePage } from './pages/SharePage'
+import type { ShopOptions } from './options'
 import { ShopSettingsPage } from './pages/SettingsPage'
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), insert: vi.fn(), brands: [] as object[] }))
@@ -63,8 +67,14 @@ const stats = {
   cities: [{ city: 'Koudougou', orders: 9 }], rating: 4.6, reviews: 9, out_of_stock: 1, low_stock: 1, unsold: ['Casquette unie'],
 }
 
+const week: [string, string] = ['08:00', '19:00']
+const options: ShopOptions = {
+  slug: 'awa-mode', paused_until: null, pause_message: null, opening: { 1: week, 2: week, 3: week, 4: week, 5: week, 6: week, 7: null }, closed_days: [], prep_days: 0, low_stock_threshold: 3, thanks_enabled: false, thanks_message: null, muted: [],
+  accounts: [], banner_view: null, promotions: { count: 0, ends_at: null }, codes: 0, unanswered: 2, customers: 0, returning: 0, enabled: { promos: true, codes: true, pause: true, thanks: true, banner: true }, pause_max_days: 60,
+}
+
 function open(path: string, replies: Record<string, unknown> = {}) {
-  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_returns: { seller_hours: 48, counts: { to_answer: 0, open: 0, done: 0 }, items: [] }, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], my_shop_stats: stats, ...replies }
+  const all: Record<string, unknown> = { site_menu: menu, my_shop: shop, marketplace_info: info, my_shop_orders: orders, my_shop_returns: { seller_hours: 48, counts: { to_answer: 0, open: 0, done: 0 }, items: [] }, my_shop_products: products, my_shop_money: money, my_shop_payouts: [], my_shop_stats: stats, my_shop_options: options, ...replies }
   db.rpc.mockImplementation(async (name: string) => (all[name] instanceof Error ? { data: null, error: { code: '22023', message: (all[name] as Error).message } } : { data: all[name] ?? null, error: null }))
   const router = createMemoryRouter(
     [
@@ -83,6 +93,13 @@ function open(path: string, replies: Record<string, unknown> = {}) {
           { path: 'retours/:id', element: <ShopReturnsPage /> },
           { path: 'argent', element: <MoneyPage /> },
           { path: 'reglages', element: <ShopSettingsPage /> },
+          { path: 'reglages/:section', element: <ShopSettingsPage /> },
+          { path: 'banniere', element: <ShopBannerPage /> },
+          { path: 'promotions', element: <PromotionsPage /> },
+          { path: 'codes', element: <CodesPage /> },
+          { path: 'avis', element: <ReviewsPage /> },
+          { path: 'clients', element: <ShopCustomersPage /> },
+          { path: 'partager', element: <SharePage /> },
         ],
       },
       {
@@ -282,7 +299,7 @@ describe('Ma boutique', () => {
 
   it('argent : versement possible, ou somme due avec la capture à envoyer', async () => {
     open('/ma-boutique/argent')
-    expect(await screen.findByRole('link', { name: 'Faire une demande de retrait' })).toHaveAttribute('href', '/ma-boutique/retrait')
+    expect(await screen.findByRole('link', { name: 'Demander un retrait' })).toHaveAttribute('href', '/ma-boutique/retrait')
     open('/ma-boutique/argent', { my_shop_money: { ...money, available_fcfa: 0, debt_fcfa: 8200, debt_warning: true, debt_reason: { cash_fcfa: 164000, commission_fcfa: 8200, other_fcfa: 0 } } })
     expect(await screen.findByText('Bientôt bloquée')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '82 % de la limite' })).toBeInTheDocument()
@@ -323,16 +340,97 @@ describe('Ma boutique', () => {
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('return_step', { p_id: 'r1', p_step: 'received', p_note: null, p_restock: true }))
   })
 
-  it('bannière : retirée, ou réservée aux boutiques vérifiées', async () => {
-    open('/ma-boutique/reglages', { my_shop: { ...shop, banner_path: 'boutiques/s1/a.jpg' } })
+  // Lot 4 ---------------------------------------------------------------------------------------------------------
+  it('bannière : image retirée, ou réservée aux boutiques vérifiées', async () => {
+    open('/ma-boutique/banniere', { my_shop: { ...shop, banner_path: 'boutiques/s1/a.jpg' } })
     expect(await screen.findByAltText('Votre bannière')).toBeInTheDocument()
     click('Retirer')
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('update_shop', { p_shop_id: 's1', p_changes: { banner_path: null } }))
   })
-
-  it('bannière : pas de bouton quand le badge est demandé, rien quand elles sont coupées', async () => {
-    open('/ma-boutique/reglages', { my_shop: { ...shop, banner_state: 'verified_only' } })
-    expect(await screen.findByText(/réservées aux boutiques vérifiées/)).toBeInTheDocument()
+  it('bannière : rien à créer quand elle est réservée', async () => {
+    open('/ma-boutique/banniere', { my_shop: { ...shop, banner_state: 'verified_only' } })
+    expect(await screen.findByText('Réservée aux boutiques vérifiées')).toBeInTheDocument()
     expect(screen.queryByText('Ajouter une bannière')).toBeNull()
+  })
+  it('bannière : cinq modèles, titre qui suit la fête, enregistrée', async () => {
+    open('/ma-boutique/banniere')
+    expect(await screen.findAllByRole('button', { name: /^Modèle / })).toHaveLength(5)
+    click('Modèle Fêtes')
+    click('Tabaski')
+    expect(screen.getByLabelText('Titre')).toHaveValue('Bonne fête de Tabaski')
+    click('Mettre en ligne')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('save_shop_banner', { p_design: expect.objectContaining({ template: 'holiday', occasion: 'tabaski', title: 'Bonne fête de Tabaski', link: 'newest' }) }))
+  })
+  it('menu : trois groupes, options coupées cachées, avis sans réponse', async () => {
+    open('/ma-boutique', { my_shop_options: { ...options, enabled: { ...options.enabled, codes: false } } })
+    const nav = (await screen.findAllByRole('navigation', { name: 'Ma boutique' }))[0]!
+    for (const t of ['Vendre', 'Clients', 'Gérer', 'Promotions', 'Ma bannière', 'Mes clients', 'Partager']) expect(nav).toHaveTextContent(t)
+    await waitFor(() => expect(nav).not.toHaveTextContent('Codes de réduction'))
+    expect(nav).toHaveTextContent('Avis2')
+  })
+  it('mouvement : détail d’une vente, sans quitter la page', async () => {
+    const move = { id: 7, kind: 'order', amount_fcfa: 11875, cash_fcfa: 0, commission_fcfa: 625, created_at: new Date().toISOString(), order_id: 'o1', order_number: 'BB-000048', payout_number: null, available_at: '2027-01-06T10:00:00Z', held_by_return: false, title: 'Chemise faso danfani' }
+    const detail = {
+      id: 7, kind: 'order', amount_fcfa: 11875, created_at: move.created_at, sales_fcfa: 12500, commission_fcfa: 625, commission_rate: 5, cash_fcfa: 0, order_id: 'o1', number: 'BB-000048', code_fcfa: 500, code: 'AWA10', delivery_fee_fcfa: 1000,
+      items: [{ name: 'Chemise faso danfani', quantity: 1, thumb: null, detail: 'L' }], methods: ['orange_money'], paid_at: '2026-12-30T15:12:00Z', handed_at: null, confirmed_at: null, free_at: '2027-01-06T10:00:00Z', free: false, held_by_return: false, release_on_confirm: true,
+    }
+    open('/ma-boutique/argent', { my_shop_money: { ...money, pending_fcfa: 11875, paid_fcfa: 45600, movements: [move] }, my_shop_movement: detail })
+    expect(await screen.findByText('Déjà retiré')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: /Chemise faso danfani/ }))
+    const box = await screen.findByRole('dialog', { name: 'Vente BB-000048' })
+    await waitFor(() => expect(box).toHaveTextContent('Votre code AWA10'))
+    expect(box).toHaveTextContent('Payée, Orange Money')
+    expect(box).toHaveTextContent('au plus tard le 06/01/2027')
+    expect(db.rpc).toHaveBeenCalledWith('my_shop_movement', { p_id: 7 })
+  })
+  it('réglages : horaires et pause', async () => {
+    open('/ma-boutique/reglages/horaires')
+    fireEvent.change(await screen.findByLabelText('Lundi, fermeture'), { target: { value: '20:00' } })
+    fireEvent.click(screen.getByLabelText('Samedi'))
+    click('Enregistrer')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('update_shop_options', { p_changes: { opening: expect.objectContaining({ 1: ['08:00', '20:00'], 6: null, 7: null }), closed_days: [] } }))
+    click('Mettre en pause')
+    fireEvent.change(await screen.findByLabelText('Message aux clients (facultatif)'), { target: { value: 'Fermé pour les fêtes.' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mettre en pause' }).at(-1)!)
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_shop_pause', { p_until: expect.stringMatching(/T08:00:00Z$/), p_message: 'Fermé pour les fêtes.' }))
+  })
+  it('réglages : une notification coupée, le reste gardé', async () => {
+    open('/ma-boutique/reglages/notifications')
+    fireEvent.click(await screen.findByLabelText('Nouvel avis'))
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('update_shop_options', { p_changes: { muted: ['review'] } }))
+  })
+  it('promotion sur plusieurs articles, code refusé puis créé', async () => {
+    const item = (id: string, name: string, state = 'published') => ({ id, slug: id, name, price_fcfa: 10000, promo_price_fcfa: null, promo_starts_at: null, promo_ends_at: null, category: 'Mode', withdrawn_reason: null, was_published: true, thumb_path: null, state, available: 3, low_stock: false, sold: 0, sizes: 0, colors: 0 })
+    open('/ma-boutique/promotions', { my_shop_promotions: [], my_shop_products: { ...products, items: [item('p1', 'Robe'), item('p2', 'Sac'), item('p3', 'Interdit', 'withdrawn')] }, create_shop_promotion: { products: 2 } })
+    await screen.findByText('Aucune promotion')
+    click('Nouvelle promotion')
+    fireEvent.click(await screen.findByText('Sélectionner ces 2 articles'))
+    expect(screen.getAllByText(/8\s000\sF/)).toHaveLength(2)
+    click('Mettre 2 articles en promotion')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('create_shop_promotion', expect.objectContaining({ p_kind: 'percent', p_value: 20, p_product_ids: ['p1', 'p2'], p_starts_at: null })))
+  })
+  it('code de réduction : créé à la charge du vendeur', async () => {
+    open('/ma-boutique/codes', { my_shop_codes: [] })
+    await screen.findByText('Aucun code')
+    click('Nouveau code')
+    type('Code', 'awa 10')
+    click('Créer le code')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('save_shop_code', { p_code: expect.objectContaining({ code: 'AWA10', kind: 'percent', value: 10, active: true }) }))
+  })
+  it('avis : réponse ; clients : jamais de numéro', async () => {
+    const review = { id: 'v1', rating: 4, comment: 'Bonne qualité.', created_at: '2026-12-30T10:54:00Z', reply: null, reply_from: null, author: 'Paul O.', product_id: 'p1', product: 'Robe', thumb: null }
+    open('/ma-boutique/avis', { my_shop_reviews: { rating: 4, can_reply: true, counts: { all: 1, unanswered: 1, low: 0, photos: 0 }, items: [review] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Répondre' }))
+    type(/Votre réponse/, 'Merci Paul.')
+    click('Publier la réponse')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('seller_review_reply', { p_review_id: 'v1', p_reply: 'Merci Paul.' }))
+    open('/ma-boutique/clients', { my_shop_customers: { total: 1, returning: 0, basket_fcfa: 26000, items: [{ name: 'Issa K.', city: 'Koudougou', orders: 1, spent_fcfa: 26000, last_at: '2026-12-29T10:00:00Z', loyal: false }] } })
+    expect(await screen.findByText('Issa K.')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\+226/)
+  })
+  it('partager : lien court et QR code', async () => {
+    open('/ma-boutique/partager', { my_shop_share: { slug: 'awa-mode', week: 3, month: 9, orders: 1 } })
+    expect((await screen.findAllByText('burkibuy.com/app/awa-mode')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('img', { name: 'QR code de la boutique' })).toBeInTheDocument()
   })
 })

@@ -501,6 +501,36 @@ export function TextSettings({ form, set }: Props) {
         </div>
 
         <div className="mm-tile mm-stack">
+          <h2>Aide aux vendeurs</h2>
+          {form.sellerHelp.map((h, i) => (
+            <div key={i} className="st-faq">
+              <select
+                className="mm-select"
+                aria-label={`Rubrique ${i + 1}`}
+                value={h.kind}
+                onChange={(e) => set({ sellerHelp: at(form.sellerHelp, i, { ...h, kind: e.target.value === 'guide' ? 'guide' : 'faq' }) })}
+              >
+                <option value="guide">Bien démarrer</option>
+                <option value="faq">Question fréquente</option>
+              </select>
+              <input className="mm-input" aria-label={`Titre de l’aide ${i + 1}`} maxLength={200} value={h.q} onChange={(e) => set({ sellerHelp: at(form.sellerHelp, i, { ...h, q: e.target.value }) })} />
+              <RichTextEditor label={`Texte de l’aide ${i + 1}`} rows={4} maxLength={1500} value={h.a} onChange={(v) => set({ sellerHelp: at(form.sellerHelp, i, { ...h, a: v }) })} />
+              <RowTools
+                label={`l’aide ${i + 1}`}
+                onUp={() => set({ sellerHelp: moved(form.sellerHelp, i, -1) })}
+                onDown={() => set({ sellerHelp: moved(form.sellerHelp, i, 1) })}
+                onRemove={() => set({ sellerHelp: without(form.sellerHelp, i) })}
+              />
+            </div>
+          ))}
+          <div>
+            <button type="button" className="mm-button mm-button--secondary" onClick={() => set({ sellerHelp: [...form.sellerHelp, { kind: 'faq', q: '', a: '' }] })}>
+              + Ajouter une aide
+            </button>
+          </div>
+        </div>
+
+        <div className="mm-tile mm-stack">
           <h2>Rassurer sur la fiche article</h2>
           {form.reassurance.map((r, i) => (
             <div key={i} className="st-faq">

@@ -111,6 +111,7 @@ export const SETTINGS_INDEX = {
     'Messages rapides',
     'Garanties de l’accueil',
     'Questions fréquentes (FAQ)',
+    'Aide aux vendeurs',
     'Rassurer sur la fiche article',
   ],
   fidelite: [

@@ -93,7 +93,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   bool _emailOffers = false;
   // Lot C3 : code promo vérifié par le serveur, appliqué à la validation.
   final _promoField = TextEditingController();
-  ({String code, int discountFcfa})? _promo;
+  ({String code, int discountFcfa, String? shopId, String? shop})? _promo;
   String? _promoError;
   // Lot FI : récompense de fidélité choisie (un article, des points ou un palier).
   LoyaltyReward? _reward;
@@ -307,6 +307,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     bool now(CartGroup g) => !g.shop.cod || (_payNow.contains(g.shop.id) && canPayNow);
     // La livraison se paie en espèces au livreur : jamais à l'avance (B87).
     int partTotal(CartGroup g) {
+      // Le code d'une boutique ne baisse que sa partie.
+      if (_promo?.shopId case final id?) return g.totalFcfa - (id == g.shop.id ? discount : 0);
       final share = c == null || c.totalFcfa == 0 ? 0 : ((discount + pointsOff) * g.totalFcfa / c.totalFcfa).round();
       return g.totalFcfa - share;
     }
@@ -645,7 +647,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     children: [
                       Expanded(
                         child: AmountLine(
-                          'Remise, code ${promo.code}',
+                          'Remise, code ${promo.code}${promo.shop == null ? '' : ', chez ${promo.shop}'}',
                           -discount,
                           key: const ValueKey('promo-discount'),
                         ),

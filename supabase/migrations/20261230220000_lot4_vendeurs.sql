@@ -101,7 +101,7 @@ begin
   v_slug := v_base;
   -- Adresses du site : jamais données à une boutique.
   while v_slug in ('app', 'boutique', 'boutiques', 'categorie', 'categories', 'produit', 'produits', 'article', 'articles', 'recherche', 'panier', 'commande', 'commandes',
-                   'compte', 'connexion', 'inscription', 'aide', 'marques', 'marque', 'promo', 'promos', 'nouveautes', 'ma-boutique', 'mentions-legales', 'conditions', 'confidentialite',
+                   'accueil-boutique', 'argent', 'avis', 'badge', 'badges', 'banniere', 'captures', 'catalogue', 'cgu', 'chiffres-boutiques', 'clients', 'codes', 'commandes-et-stock', 'compte-de-retrait', 'conditions-vendeurs', 'console', 'depenses', 'desabonnement', 'donnees-test', 'fournisseurs', 'guides-tailles', 'horaires', 'journal', 'livraisons', 'paiements', 'parametres', 'partager', 'promotions', 'rayon', 'rayons', 'reglages', 'retours', 'retrait', 'retraits', 'signalements', 'statistiques', 'stock', 'suppression-compte', 'tableau-de-bord', 'textes-juridiques', 'utilisateurs', 'valider', 'vendeurs', 'versement', 'versements', 'compte', 'connexion', 'inscription', 'aide', 'marques', 'marque', 'promo', 'promos', 'nouveautes', 'ma-boutique', 'mentions-legales', 'conditions', 'confidentialite',
                    'suivi', 'contact', 'admin', 'api', 'assets', 'legal', 'juridique', 'favoris', 'accueil', 'supprimer-compte', 'notifications', 'invitation', 'recu', 'index', 'sitemap', 'robots')
         or exists (select 1 from public.shops where slug = v_slug and id is distinct from p_id) loop
     n := n + 1;

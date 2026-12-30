@@ -1,5 +1,5 @@
-import type { MyShop, Movement, SellerOrder, SellerProduct } from './api'
-import { dateOnly, dateTime, decimal, money, statusLabel, statusTone, type Tone } from '../site/format'
+import { type MyShop, type Movement, type SellerOrder, type SellerProduct, WALLETS } from './api'
+import { dateTime, decimal, money, statusLabel, statusTone, type Tone } from '../site/format'
 
 /** Règles d'affichage de « Ma boutique », sans réseau : testées seules. */
 
@@ -80,28 +80,48 @@ export function orderStepIndex(o: Pick<SellerOrder, 'fulfillment' | 'status'>): 
   }
 }
 
+/** Article vendu, ou compte du retrait (lot 4). */
 export function movementTitle(m: Movement): string {
   switch (m.kind) {
-    case 'order':
-      return m.amount_fcfa < 0 && m.cash_fcfa > 0 ? `Commission sur ${m.order_number}` : (m.order_number ?? 'Vente')
-    case 'return':
-      return m.order_number ? `Retour sur ${m.order_number}` : 'Retour'
-    case 'correction':
-      return m.order_number ? `Correction sur ${m.order_number}` : 'Correction'
     case 'payout':
-      return `Retrait ${m.payout_number}`
+      return m.payout_method ? `Retrait sur ${WALLETS[m.payout_method]}` : `Retrait ${m.payout_number}`
     case 'payout_back':
       return `Retrait ${m.payout_number} non envoyé`
-    default:
+    case 'settlement':
       return 'Votre règlement à BurkiBuy'
+    default:
+      return m.title ?? m.order_number ?? 'Vente'
   }
 }
+/** « Vente, 29/12/2026 à 19:54 ». */
 export function movementDetail(m: Movement): string {
-  if (m.held_by_return) return 'En attente : retour en cours'
-  if (m.kind === 'order' && m.cash_fcfa > 0) return `Vous avez reçu ${money(m.cash_fcfa)} en espèces`
-  if (m.kind === 'correction') return `Montant recalculé, ${dateTime(m.created_at)}`
-  if (m.available_at) return `Mobile money, disponible le ${dateOnly(m.available_at)}`
-  return m.kind === 'order' ? `Mobile money, ${dateTime(m.created_at)}` : dateTime(m.created_at)
+  const at = dateTime(m.created_at)
+  switch (m.kind) {
+    case 'order':
+      return m.cash_fcfa > 0 ? `Vente en espèces, ${at}` : `Vente, ${at}`
+    case 'return':
+      return `Retour, ${at}`
+    case 'correction':
+      return `Montant recalculé, ${at}`
+    default:
+      return at
+  }
+}
+export const isWaiting = (m: Movement) => m.held_by_return || Boolean(m.awaiting_client) || Boolean(m.available_at)
+export type MoveFilter = 'all' | 'sales' | 'pending' | 'payouts' | 'returns'
+export function moveMatches(f: MoveFilter, m: Movement): boolean {
+  switch (f) {
+    case 'sales':
+      return m.kind === 'order'
+    case 'pending':
+      return isWaiting(m)
+    case 'payouts':
+      return m.kind === 'payout' || m.kind === 'payout_back'
+    case 'returns':
+      return m.kind === 'return' || m.kind === 'correction'
+    default:
+      return true
+  }
 }
 
 const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']

@@ -1,3 +1,5 @@
+import { BannerArt } from '../../banners/BannerArt'
+import { type Design, readDesign } from '../../banners/design'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
@@ -90,6 +92,7 @@ export function ShopWindow({ shop, general, onClose }: { shop: Shop; general: nu
               {shop.name}
               {shop.verified && <Pill tone="ok">Vérifiée</Pill>}
               <ShopState shop={shop} />
+              {s?.paused_until && <Pill tone="warn">En pause jusqu’au {dateTime(s.paused_until)}</Pill>}
             </h2>
             <span>
               {owner}, {shop.city}, ouverte le {dateOnly(shop.created_at)}
@@ -113,7 +116,7 @@ export function ShopWindow({ shop, general, onClose }: { shop: Shop; general: nu
       ) : tab === 'avis' ? (
         <ShopReviews shopId={shop.id} />
       ) : tab === 'reglages' ? (
-        <ShopSettings shop={shop} general={general} bannerAt={s?.banner_at ?? null} />
+        <ShopSettings shop={shop} general={general} bannerAt={s?.banner_at ?? null} design={readDesign(s?.banner_view)} />
       ) : !s ? (
         !q.isError && <p className="mm-muted">Chargement de la fiche…</p>
       ) : tab === 'argent' ? (
@@ -544,7 +547,7 @@ const CARRIERS = [
   ['platform', 'BurkiBuy', 'BurkiBuy livre ses commandes'],
 ] as const
 
-function ShopSettings({ shop, general, bannerAt }: { shop: Shop; general: number | null; bannerAt: string | null }) {
+function ShopSettings({ shop, general, bannerAt, design }: { shop: Shop; general: number | null; bannerAt: string | null; design: Design | null }) {
   const { permissions } = useSession()
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['shops'] })
@@ -585,7 +588,7 @@ function ShopSettings({ shop, general, bannerAt }: { shop: Shop; general: number
         </Block>
       )}
       <ErrorLine error={cod.error ?? carrier.error} />
-      {shop.banner_path && <Banner shop={shop} path={shop.banner_path} at={bannerAt} canManage={canManage} />}
+      {(shop.banner_path || design) && <Banner shop={shop} design={design} at={bannerAt} canManage={canManage} />}
       {canManage && !shop.is_platform && <Suspend shop={shop} />}
     </>
   )
@@ -623,7 +626,7 @@ function Commission({ shop, general }: { shop: Shop; general: number | null }) {
 }
 
 /** Bannière de la boutique, retirée avec un motif envoyé au vendeur (B97). */
-function Banner({ shop, path, at, canManage }: { shop: Shop; path: string; at: string | null; canManage: boolean }) {
+function Banner({ shop, design, at, canManage }: { shop: Shop; design: Design | null; at: string | null; canManage: boolean }) {
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
   const [picked, setPicked] = useState('')
@@ -645,7 +648,7 @@ function Banner({ shop, path, at, canManage }: { shop: Shop; path: string; at: s
           </button>
         )}
       </SettingRow>
-      <img className="sh-banner" src={publicUrl(path)} alt={`Bannière de ${shop.name}`} />
+      {design ? <BannerArt design={design} /> : <img className="sh-banner" src={publicUrl(shop.banner_path!)} alt={`Bannière de ${shop.name}`} />}
       {asking && (
         <ConfirmDialog
           title="Retirer la bannière ?"

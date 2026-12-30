@@ -9,6 +9,7 @@ import { arrivalLabel, leadHours, localPhone, money, plural, toE164 } from '../f
 import { Empty, Failed, Loading, Notice, Photo } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
 import { usePageTitle } from '../usePageTitle'
+import { claimVisits } from './ShortLinkPage'
 import { cartGroups, itemCount, lineLabel, regularOf, splitName } from '../logic'
 import { useCartCards } from '../useCartCards'
 import { ShopLine } from './CartPage'
@@ -45,7 +46,7 @@ export function CheckoutPage() {
   const [payNow, setPayNow] = useState<string[]>([])
   const [note, setNote] = useState('')
   const [code, setCode] = useState('')
-  const [promo, setPromo] = useState<{ code: string; discount_fcfa: number } | null>(null)
+  const [promo, setPromo] = useState<{ code: string; discount_fcfa: number; shop_id?: string | null; shop?: string | null } | null>(null)
 
   const modesOf = (s: CartShop): Mode[] => [
     ...(setting(menu, 'orders.delivery_enabled', true) ? (['delivery'] as const) : []),
@@ -71,9 +72,9 @@ export function CheckoutPage() {
   })
   const applyPromo = useMutation({
     mutationFn: async () => {
-      const r = await rpc<{ code?: string; discount_fcfa?: number; error?: string }>('check_promo_code', { p_code: code.trim() })
+      const r = await rpc<{ code?: string; discount_fcfa?: number; shop_id?: string | null; shop?: string | null; error?: string }>('check_promo_code', { p_code: code.trim() })
       if (r.error) throw new SiteError(r.error)
-      return { code: r.code!, discount_fcfa: r.discount_fcfa! }
+      return { code: r.code!, discount_fcfa: r.discount_fcfa!, shop_id: r.shop_id, shop: r.shop }
     },
     onSuccess: setPromo,
     onError: () => setPromo(null),
@@ -89,6 +90,8 @@ export function CheckoutPage() {
   // La livraison se paie en espèces au livreur : jamais à l'avance (B87).
   const partTotal = (g: (typeof groups)[number]) => {
     const sub = g.items.reduce((a, i) => a + (i.quote?.total_fcfa ?? 0), 0)
+    // Le code d'une boutique ne baisse que sa partie.
+    if (promo?.shop_id) return sub - (promo.shop_id === g.shop.id ? discount : 0)
     const share = items ? Math.round((discount * sub) / items) : 0
     return sub - share
   }
@@ -116,6 +119,7 @@ export function CheckoutPage() {
         setAdding(false)
         await queryClient.invalidateQueries({ queryKey: ['site', 'addresses'] })
       }
+      claimVisits()
       return placeOrder({ key, modes, addressId: id, note, expectedTotal: total!, promo: promo?.code ?? null, payNow: payNow.filter((x) => x in modes) })
     },
     onSuccess: async (o) => {
@@ -405,7 +409,10 @@ export function CheckoutPage() {
             )}
             {promo && (
               <div>
-                <span>Code {promo.code}</span>
+                <span>
+                  Code {promo.code}
+                  {promo.shop && `, chez ${promo.shop}`}
+                </span>
                 <b className="is-yellow">−{money(discount)}</b>
               </div>
             )}

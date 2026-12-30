@@ -1,11 +1,14 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { BannerArt } from '../../banners/BannerArt'
+import { readDesign } from '../../banners/design'
+import { openState, openSummary, shortLink } from '../../boutique/options'
 import { RichText } from '../../ui/RichText'
 import { imageUrl, rpc, search, type ShopPageData } from '../api'
 import { setting, useSite, whatsappUrl } from '../context'
 import { SORTS, type Sort } from '../filters'
-import { arrivalDay, dateOnly, decimal, leadHours, plural } from '../format'
+import { arrivalDay, dateOnly, dateTime, decimal, leadHours, plural } from '../format'
 import { Cards, Dialog, Empty, Failed, Loading, ShopLogo, Star, Verified } from '../parts'
 import { ReviewItem } from '../ReviewItem'
 import { SiteIcon } from '../SiteIcon'
@@ -41,6 +44,13 @@ export function ShopPage() {
     queryFn: () => search({ shop: id, city, ...filters }),
     placeholderData: keepPreviousData,
   })
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const alert = useMutation({
+    mutationFn: () => rpc('alert_shop_reopening', { p_shop_id: id }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['site', 'shop', id], exact: true }),
+    onError: (e) => notify(e.message),
+  })
   usePageTitle(shop.data?.name)
   if (shop.isPending && shop.fetchStatus !== 'idle') return <Loading />
   if (shop.isError) return <Failed error={shop.error} retry={() => void shop.refetch()} />
@@ -70,11 +80,19 @@ export function ShopPage() {
     ...s.groups,
   ]
   const title = text ? `« ${text} »` : chosen === PROMO ? 'Promotions' : (type?.name ?? group?.name ?? 'Tous les articles')
+  const design = readDesign(s.banner_view)
+  const canOpen = design?.link === 'newest' || (design?.link === 'promo' && promoCount > 0) || (design?.link === 'product' && Boolean(design.products?.[0]?.slug))
+  const openBanner = () => {
+    if (design?.link === 'product') void navigate(`/article/${design.products![0]!.slug}`)
+    else go(design?.link === 'promo' ? { produits: PROMO, q: '', page: '' } : { produits: '', q: '', tri: '', page: '' })
+  }
+  const hours = openState(s.opening, s.closed_days)
+  const link = s.slug ? shortLink(s.slug) : location.href
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: s.name, url: location.href })
+      if (navigator.share) await navigator.share({ title: s.name, url: link })
       else {
-        await navigator.clipboard.writeText(location.href)
+        await navigator.clipboard.writeText(link)
         notify('Lien copié.')
       }
     } catch {
@@ -92,7 +110,13 @@ export function ShopPage() {
   return (
     <>
       <section className="s-shophead">
-        {s.banner && <img className="s-shopbanner" src={imageUrl(s.banner)} alt={`Bannière de ${s.name}`} width={1200} height={400} />}
+        {design ? (
+          <button type="button" className="s-shopdesign" disabled={!canOpen} onClick={openBanner}>
+            <BannerArt design={design} />
+          </button>
+        ) : (
+          s.banner && <img className="s-shopbanner" src={imageUrl(s.banner)} alt={`Bannière de ${s.name}`} width={1200} height={400} />
+        )}
         <div className="s-shophead__line">
           <ShopLogo shop={s} size={72} />
           <div className="s-shophead__text">
@@ -122,9 +146,15 @@ export function ShopPage() {
                   {s.city}
                 </span>
               )}
+              {hours && !s.paused_until && (
+                <span className={hours.open ? 's-open' : undefined}>
+                  <SiteIcon name="clock" size={18} />
+                  {hours.label}
+                </span>
+              )}
               {setting(menu, 'returns.enabled', true) && (
                 <span>
-                  <SiteIcon name="clock" size={18} />
+                  <SiteIcon name="ret" size={18} />
                   Retour pendant {s.return_days} jours
                 </span>
               )}
@@ -144,6 +174,19 @@ export function ShopPage() {
             </button>
           </div>
         </div>
+        {s.paused_until && (
+          <div className="s-paused" role="status">
+            <SiteIcon name="pause" size={24} />
+            <span>
+              <b>En pause jusqu’au {dateTime(s.paused_until)}</b>
+              {s.pause_message ?? 'Vous pouvez regarder les articles, les commandes reprennent au retour.'}
+            </span>
+            <button type="button" className="s-btn s-btn--dark" disabled={s.alerted || alert.isPending} onClick={() => needAccount('Pour être prévenu') && alert.mutate()}>
+              <SiteIcon name={s.alerted ? 'check' : 'bell'} size={18} />
+              {s.alerted ? 'Vous serez prévenu' : 'Me prévenir à la réouverture'}
+            </button>
+          </div>
+        )}
       </section>
       <div className={tabs.length > 2 ? 's-shopbody' : 's-shopbody s-shopbody--one'}>
         {tabs.length > 2 && (
@@ -238,6 +281,13 @@ export function ShopPage() {
       {open === 'infos' && (
         <Dialog title={`À propos de ${s.name}`} onClose={() => setOpen(null)}>
           {s.description ? <RichText source={s.description} /> : <p className="s-muted">La boutique n’a pas encore de présentation.</p>}
+          {s.opening && (
+            <p>
+              <b>Horaires</b>
+              <br />
+              {openSummary(s.opening)}
+            </p>
+          )}
           <p className="s-muted">
             {[s.district, s.city].filter(Boolean).join(', ')}. {s.verified ? 'Boutique vérifiée, sur' : 'Sur'} BurkiBuy depuis le {dateOnly(s.created_at)}.
           </p>

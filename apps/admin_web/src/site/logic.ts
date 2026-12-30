@@ -11,6 +11,10 @@ export function bannerPath(b: HomeBanner): string | null {
       return b.link_value ? `/produits/${b.link_value}` : null
     case 'product':
       return b.link_value ? `/article/${b.link_value}` : null
+    case 'shop':
+      return b.link_value ? `/boutique/${b.link_value}` : null
+    case 'shops':
+      return '/boutiques'
     default:
       return null
   }

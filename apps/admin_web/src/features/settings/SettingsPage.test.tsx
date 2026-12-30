@@ -89,6 +89,7 @@ const base = {
   proofsEnabled: true,
   quickMessages: ['Votre commande vous attend à la boutique.'],
   faq: [{ q: 'Comment payer ma commande ?', a: 'À la réception.' }],
+  sellerHelp: [{ kind: 'guide' as const, q: 'Réussir ses photos', a: 'De la lumière du jour.' }],
   guarantees: [{ icon: 'cash' as const, text: 'Paiement à la livraison', enabled: true }],
   reassurance: [{ title: 'Achat protégé', subtitle: 'Échangé ou remboursé' }],
   sizes: ['S', 'M', 'L'],
