@@ -18,9 +18,12 @@ export function currentNotice(settings: Settings, now = new Date()): { text: str
   return { text: t, color: (text(n['color']) || 'yellow') as NoticeColor, link: (text(n['link']) || 'none') as NoticeLink }
 }
 
+/** La page porte déjà le titre « BurkiBuy s'améliore » : le message ne le répète pas. */
+const withoutTitle = (m: string) => m.replace(/^BurkiBuy s['’]améliore\s*[.!:,]?\s*/i, '')
+
 export function maintenance(settings: Settings): { message: string; until: string | null } | null {
   const m = rec(settings['app.maintenance'])
-  return m['on'] === true ? { message: text(m['message']) || 'Nous revenons très vite.', until: text(m['until']) || null } : null
+  return m['on'] === true ? { message: withoutTitle(text(m['message'])) || 'Nous revenons très vite.', until: text(m['until']) || null } : null
 }
 
 /** Même calcul que `private.service_deadline`, en heures à partir de [now]. Le Burkina Faso est à l'heure UTC. */
@@ -60,11 +63,11 @@ export function quickLabel(settings: Settings, city: string, now = new Date()): 
 }
 
 export type CartRules = NonNullable<Cart['rules']>
-/** Ce qu'il manque pour la commande minimum d'une boutique ; 0 si elle est atteinte. */
-export const missingMin = (rules: CartRules | undefined, amount: number) => Math.max((rules?.min_shop ?? 0) - amount, 0)
+/** Ce qu'il manque pour la commande minimum d'une boutique ; 0 si elle est atteinte, ou si rien n'y est commandable (en pause, épuisé). */
+export const missingMin = (rules: CartRules | undefined, amount: number) => (amount > 0 ? Math.max((rules?.min_shop ?? 0) - amount, 0) : 0)
 /** Livraison offerte dans cette ville : montant qui manque (0 : offerte), ou null si elle n'existe pas ici. */
 export function missingFree(rules: CartRules | undefined, city: string, amount: number): number | null {
-  if (rules?.free_min == null) return null
+  if (rules?.free_min == null || amount <= 0) return null
   const same = (a: string) => a.trim().toLowerCase() === city.trim().toLowerCase()
   if (rules.free_cities.length > 0 && !rules.free_cities.some(same)) return null
   return Math.max(rules.free_min - amount, 0)

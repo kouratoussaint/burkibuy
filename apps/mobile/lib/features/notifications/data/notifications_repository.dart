@@ -191,6 +191,10 @@ class NotificationPreferences {
     this.emailPromotions = false,
     this.email,
     this.emailSource,
+    this.payments = true,
+    this.favorites = true,
+    this.reopen = true,
+    this.points = true,
   });
 
   factory NotificationPreferences.fromJson(Map<String, dynamic> j) => NotificationPreferences(
@@ -203,6 +207,10 @@ class NotificationPreferences {
     emailPromotions: j['email_promotions'] as bool? ?? false,
     email: j['email'] as String?,
     emailSource: j['email_source'] as String?,
+    payments: j['payments'] as bool? ?? true,
+    favorites: j['favorites'] as bool? ?? true,
+    reopen: j['reopen'] as bool? ?? true,
+    points: j['points'] as bool? ?? true,
   );
 
   final bool orders;
@@ -219,6 +227,12 @@ class NotificationPreferences {
   final String? email;
   final String? emailSource;
 
+  /// Choix fins (lot 5) : paiements et rappels, favoris, réouverture d'une boutique, points.
+  final bool payments;
+  final bool favorites;
+  final bool reopen;
+  final bool points;
+
   Map<String, dynamic> toJson() => {
     'orders': orders,
     'promotions': promotions,
@@ -229,6 +243,10 @@ class NotificationPreferences {
     'email_promotions': emailPromotions,
     'email': email,
     'email_source': emailSource,
+    'payments': payments,
+    'favorites': favorites,
+    'reopen': reopen,
+    'points': points,
   };
 
   bool operator [](String key) => switch (key) {
@@ -238,6 +256,10 @@ class NotificationPreferences {
     'push' => push,
     'email_orders' => emailOrders,
     'email_promotions' => emailPromotions,
+    'payments' => payments,
+    'favorites' => favorites,
+    'reopen' => reopen,
+    'points' => points,
     _ => whatsapp,
   };
 }

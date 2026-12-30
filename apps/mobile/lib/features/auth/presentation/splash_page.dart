@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_logo.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../admin/domain/opening_page.dart';
 
 const onboardingSeenKey = 'mm_onboarding_seen';
 
@@ -30,11 +32,18 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   Future<void> _route() async {
     final prefs = SharedPreferences.getInstance();
     await Future<void>.delayed(widget.minDuration);
-    final seen = (await prefs).getBool(onboardingSeenKey) ?? false;
+    final saved = await prefs;
+    final seen = saved.getBool(onboardingSeenKey) ?? false;
     if (!mounted) return;
     // Sans compte : on visite la boutique sans session ; la session invitée ne naît qu'au premier panier
     // (16/12/2026). Aucun compte n'est créé sans demande de la personne.
-    context.go(seen ? Routes.home : Routes.onboarding);
+    if (!seen) return context.go(Routes.onboarding);
+    final opening = OpeningMemory.routesFor(saved, ref.read(currentUserIdProvider));
+    final router = GoRouter.of(context)..go(Routes.home);
+    // Équipe : page d'ouverture choisie dans « Mes réglages », posée sur l'accueil (Retour y ramène).
+    for (final route in opening) {
+      router.push(route);
+    }
   }
 
   @override

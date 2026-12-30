@@ -1,3 +1,5 @@
+import '../../../design_system/components/mm_tone.dart';
+import '../data/cart_rules.dart';
 import '../../admin/presentation/peek.dart';
 
 import 'package:flutter/services.dart';
@@ -20,7 +22,8 @@ import '../../orders/data/order_shop.dart';
 import '../../orders/presentation/order_parts.dart';
 import '../../orders/presentation/order_tracking_widgets.dart' show friendlyDay;
 import '../../profile/data/profile_repository.dart' show Address;
-import '../../profile/presentation/profile_providers.dart' show addressesProvider;
+import '../../profile/presentation/profile_providers.dart' show addressesProvider, shoppingPreferencesProvider;
+import '../../shops/presentation/public_shop_page.dart' show PublicShopPage;
 import '../../pricing/data/quote_repository.dart';
 import '../../pricing/presentation/quote_widgets.dart';
 import 'item_edit_sheet.dart';
@@ -130,7 +133,9 @@ class _CartViewState extends ConsumerState<CartView> {
     final catalog = ref.watch(shopCatalogProvider).value;
     final savings = value == null ? 0 : value.items.fold<int>(0, (n, i) => n + (i.quote?.promoSavingsFcfa ?? 0));
     final addresses = ref.watch(addressesProvider).value ?? const <Address>[];
-    final city = (addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull)?.city;
+    final city =
+        (addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull)?.city ??
+        ref.watch(shoppingPreferencesProvider).value?.city;
     final articles = value == null ? 0 : value.items.fold<int>(0, (n, i) => n + i.quantity);
     // Design A (D21) : articles sur cartes blanches, économie des promotions, total et « Commander » fixés en bas.
     return ColoredBox(
@@ -195,6 +200,7 @@ class _CartViewState extends ConsumerState<CartView> {
                                     ? const MmStatusPill(label: 'Vérifiée', kind: MmPillKind.ok)
                                     : null,
                               ),
+                              _ShopRules(rules: value.rules, group: group, city: city),
                               for (final item in group.items)
                                 if (item.creationVersionId == null && item.templateVersionId == null)
                                   _ShopItemCard(
@@ -227,7 +233,11 @@ class _CartViewState extends ConsumerState<CartView> {
                                     onQuantities: () => _editQuantities(item),
                                   ),
                               const Divider(height: 1, color: MmColors.border),
-                              _DeliveryLine(shop: group.shop, city: city),
+                              _DeliveryLine(
+                                shop: group.shop,
+                                city: city,
+                                offered: value.rules.missingFree(city, group.totalFcfa) == 0,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -397,7 +407,9 @@ class _CartItemTile extends StatelessWidget {
 
 /// Jour d'arrivée et frais de la livraison d'un vendeur, pour la ville de l'adresse par défaut.
 class _DeliveryLine extends ConsumerWidget {
-  const _DeliveryLine({required this.shop, required this.city});
+  const _DeliveryLine({required this.shop, required this.city, this.offered = false});
+
+  final bool offered;
 
   final OrderShop shop;
   final String? city;
@@ -421,8 +433,93 @@ class _DeliveryLine extends ConsumerWidget {
         const SizedBox(width: 10),
         Expanded(child: Text(text)),
         if (fee?.value case final v? when !unavailable)
-          Text(mmF(v), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(offered ? 'Offerte' : mmF(v), style: const TextStyle(fontWeight: FontWeight.w700)),
       ],
+    );
+  }
+}
+
+/// Commande minimum, puis livraison offerte d'une boutique (maquette L5-10).
+class _ShopRules extends StatelessWidget {
+  const _ShopRules({required this.rules, required this.group, required this.city});
+
+  final CartRules rules;
+  final CartGroup group;
+  final String? city;
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = rules.missingMin(group.totalFcfa);
+    final free = rules.missingFree(city, group.totalFcfa);
+    if (missing == 0 && free == null) return const SizedBox.shrink();
+    final (tone, icon) = missing > 0
+        ? (MmTone.wait, Icons.schedule_rounded)
+        : (MmTone.ok, free == 0 ? Icons.check_rounded : Icons.local_shipping_outlined);
+    TextSpan bold(int v) => TextSpan(
+      text: mmF(v),
+      style: const TextStyle(fontWeight: FontWeight.w700),
+    );
+    return Container(
+      key: ValueKey('rules-${group.shop.id}'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Row(
+            spacing: 10,
+            children: [
+              Icon(icon, size: 20, color: tone.foreground),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: TextStyle(color: missing > 0 ? tone.foreground : MmColors.ink),
+                    children: missing > 0
+                        ? [
+                            TextSpan(text: 'Commande minimum : ${mmF(rules.minShop)}. Il manque '),
+                            bold(missing),
+                            const TextSpan(text: '.'),
+                          ]
+                        : free == 0
+                        ? const [
+                            TextSpan(
+                              text: 'Livraison offerte',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ]
+                        : [
+                            const TextSpan(text: 'Encore '),
+                            bold(free!),
+                            const TextSpan(text: ' et la livraison est offerte.'),
+                          ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (missing == 0 && free! > 0)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: group.totalFcfa / rules.freeMin!,
+                minHeight: 8,
+                color: MmColors.primary,
+                backgroundColor: Colors.white,
+              ),
+            ),
+          if (missing > 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(backgroundColor: Colors.white),
+                onPressed: () => context.push(PublicShopPage.routeFor(group.shop.id)),
+                child: const Text('Ajouter un article'),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -438,7 +535,9 @@ class _CartBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final n = cart.groups.length;
     final fee = city == null ? null : ref.watch(deliveryFeeProvider(city!));
-    final fees = fee == null || fee.hasError || fee.value == null ? null : fee.value! * n;
+    final paid = cart.groups.where((g) => cart.rules.missingFree(city, g.totalFcfa) != 0).length;
+    final fees = fee == null || fee.hasError || fee.value == null ? null : fee.value! * paid;
+    final tooSmall = cart.tooSmall;
     const small = TextStyle(fontSize: 13, color: MmColors.onPrimary);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -458,7 +557,9 @@ class _CartBar extends ConsumerWidget {
                     children: [
                       Text('Articles ${mmF(cart.totalFcfa)}', style: small),
                       Text(
-                        fees == null ? 'Livraison en plus' : '${n > 1 ? '$n livraisons' : 'Livraison'} ${mmF(fees)}',
+                        fees == null && paid > 0
+                            ? 'Livraison en plus'
+                            : '${n > 1 ? '$n livraisons' : 'Livraison'} ${paid == 0 ? 'offerte${n > 1 ? 's' : ''}' : mmF(fees!)}',
                         style: small,
                       ),
                     ],
@@ -484,6 +585,15 @@ class _CartBar extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
+            if (tooSmall.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Complétez ou retirez ${[for (final g in tooSmall) g.shop.name].join(', ')} pour commander.',
+                  key: const ValueKey('cart-too-small'),
+                  style: small,
+                ),
+              ),
             FilledButton(
               key: const ValueKey('cart-order'),
               style: FilledButton.styleFrom(
@@ -495,7 +605,7 @@ class _CartBar extends ConsumerWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
                 textStyle: const TextStyle(fontFamily: MmFonts.heading, fontSize: 16, fontWeight: FontWeight.w600),
               ),
-              onPressed: cart.complete ? () => context.push(CheckoutPage.route) : null,
+              onPressed: cart.complete && tooSmall.isEmpty ? () => context.push(CheckoutPage.route) : null,
               child: const Text('Commander'),
             ),
           ],

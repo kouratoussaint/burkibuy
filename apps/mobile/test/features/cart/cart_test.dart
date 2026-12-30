@@ -9,6 +9,7 @@ import 'package:burkibuy/features/catalog/data/shop_repository.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart' show catalogImageLoaderProvider;
 import 'package:burkibuy/design_system/components/mm_toast.dart';
 import 'package:burkibuy/features/cart/data/cart_repository.dart';
+import 'package:burkibuy/features/cart/data/cart_rules.dart';
 import 'package:burkibuy/features/cart/presentation/cart_page.dart';
 import 'package:burkibuy/features/catalog/domain/shop_models.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
@@ -130,6 +131,53 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('commande minimum (lot 5) : ce qui manque, la commande attend', (tester) async {
+    Cart cart(int min) => Cart.fromJson({
+      'items': [
+        {
+          'id': 'i9',
+          'product_id': 'p-ts',
+          'product_name': 'T-shirt unisexe',
+          'title': 'T-shirt unisexe',
+          'lines': [
+            {'variant_id': 'v1', 'quantity': 1, 'size': 'M'},
+          ],
+          'quote': {
+            'rule_set': null,
+            'quantity': 1,
+            'articles_fcfa': 4000,
+            'setup_fcfa': 0,
+            'total_fcfa': 4000,
+            'unit_fcfa': 4000,
+          },
+        },
+      ],
+      'total_fcfa': 4000,
+      'is_sample': false,
+      'complete': true,
+      'rules': {'min_shop': min, 'free_min': null, 'free_cities': <String>[]},
+    });
+    FilledButton order() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Commander'));
+    await pump(tester, cart(5000));
+    expect(find.textContaining('Commande minimum', findRichText: true), findsOneWidget);
+    expect(order().onPressed, isNull);
+    expect(find.text('Ajouter un article'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, cart(4000));
+    expect(find.textContaining('Commande minimum', findRichText: true), findsNothing);
+    expect(order().onPressed, isNotNull);
+  });
+
+  test('règles du panier : rien à compléter pour une boutique en pause ; partage de la remise', () {
+    const rules = CartRules(minShop: 2000, freeMin: 25000, freeCities: ['Ouagadougou']);
+    expect((rules.missingMin(0), rules.missingMin(1200)), (0, 800));
+    expect(rules.missingFree('Ouagadougou', 0), isNull);
+    expect((rules.missingFree(' ouagadougou ', 20000), rules.missingFree('Ouagadougou', 25000)), (5000, 0));
+    expect(rules.missingFree('Koudougou', 30000), isNull);
+    expect(shareDiscount([1000, 2000], 100), [33, 67]);
+    expect(shareDiscount([1000, 2000], 100, only: 1), [0, 100]);
+  });
 
   test('panier lu tel que renvoyé par le serveur', () {
     final c = Cart.fromJson(_cartJson);

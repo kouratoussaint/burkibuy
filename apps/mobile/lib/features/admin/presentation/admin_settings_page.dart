@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../shops/admin/admin_market_settings_page.dart';
+import 'admin_rules_pages.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
@@ -93,6 +94,34 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Boutiques, paiement à la livraison, argent des vendeurs, livraison des vendeurs, retours, articles',
                         key: const ValueKey('settings-market'),
                         () => context.push(AdminMarketSettingsPage.route),
+                      ),
+                      entry(
+                        Icons.local_shipping_outlined,
+                        AdminDeliveryRulesPage.title,
+                        'Livraison offerte, commande minimum, heures de service, jours fériés',
+                        key: const ValueKey('settings-delivery-rules'),
+                        () => context.push(AdminDeliveryRulesPage.route),
+                      ),
+                      entry(
+                        Icons.campaign_outlined,
+                        AdminNoticePage.title,
+                        'Message en haut de l’accueil, fermeture aux clients',
+                        key: const ValueKey('settings-notice'),
+                        () => context.push(AdminNoticePage.route),
+                      ),
+                      entry(
+                        Icons.percent_rounded,
+                        'Commission',
+                        'Taux général et taux par catégorie',
+                        key: const ValueKey('settings-commission'),
+                        () => context.push(AdminCommissionPage.route),
+                      ),
+                      entry(
+                        Icons.notifications_active_outlined,
+                        AdminTeamAlertsPage.title,
+                        'Qui reçoit quoi, résumé du soir',
+                        key: const ValueKey('settings-alerts'),
+                        () => context.push(AdminTeamAlertsPage.route),
                       ),
                       for (final s in SettingsSection.values)
                         entry(

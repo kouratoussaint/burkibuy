@@ -139,8 +139,11 @@ export function CartPage() {
             )}
             {fee != null && setting(menu, 'orders.delivery_enabled', true) && (
               <div>
-                <span>{plural(groups.length, 'livraison')}, à partir de</span>
-                <b>{payable > 0 ? money(fee * payable) : 'Offertes'}</b>
+                <span>
+                  {plural(groups.length, 'livraison')}
+                  {payable > 0 && ', à partir de'}
+                </span>
+                <b>{payable > 0 ? money(fee * payable) : groups.length > 1 ? 'Offertes' : 'Offerte'}</b>
               </div>
             )}
             <hr />

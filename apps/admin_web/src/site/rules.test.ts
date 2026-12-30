@@ -26,6 +26,7 @@ describe('Règles du lot 5', () => {
   })
   it('maintenance', () => {
     expect(maintenance({})).toBeNull()
+    expect(maintenance({ 'app.maintenance': { on: true, message: "BurkiBuy s'améliore. De retour ce soir." } })?.message).toBe('De retour ce soir.')
     expect(maintenance({ 'app.maintenance': { on: true, message: '' } })).toEqual({ message: 'Nous revenons très vite.', until: null })
   })
   it('livraison offerte et minimum', () => {

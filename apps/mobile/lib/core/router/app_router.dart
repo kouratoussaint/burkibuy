@@ -1,3 +1,6 @@
+import '../../features/admin/presentation/admin_rules_pages.dart';
+import '../../features/admin/presentation/team_settings_page.dart';
+import '../../features/profile/presentation/preferences_pages.dart';
 import '../../features/admin/presentation/console_definitions_page.dart';
 import '../widgets/not_found_page.dart';
 
@@ -362,6 +365,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: MyOrdersPage.route, builder: (_, _) => const MyOrdersPage()),
       GoRoute(path: FeedbackSettingsPage.route, builder: (_, _) => const FeedbackSettingsPage()),
+      GoRoute(path: MyPreferencesPage.route, builder: (_, _) => const MyPreferencesPage()),
+      GoRoute(path: TextSizePage.route, builder: (_, _) => const TextSizePage()),
+      GoRoute(path: TeamSettingsPage.route, builder: (_, _) => const TeamSettingsPage()),
+      GoRoute(path: AdminDeliveryRulesPage.route, builder: (_, _) => const AdminDeliveryRulesPage()),
+      GoRoute(path: AdminNoticePage.route, builder: (_, _) => const AdminNoticePage()),
+      GoRoute(path: AdminCommissionPage.route, builder: (_, _) => const AdminCommissionPage()),
+      GoRoute(path: AdminTeamAlertsPage.route, builder: (_, _) => const AdminTeamAlertsPage()),
       GoRoute(path: MyReturnsPage.route, builder: (_, _) => const MyReturnsPage()),
       GoRoute(
         path: ReturnPage.route,

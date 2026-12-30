@@ -39,3 +39,32 @@ class ProfileReminderDismissed extends Notifier<bool> {
 }
 
 final profileReminderDismissedProvider = NotifierProvider<ProfileReminderDismissed, bool>(ProfileReminderDismissed.new);
+
+/// Paiement préféré et ville du client (lot 5) ; l'adresse par défaut est celle de « Mes adresses ».
+typedef ShoppingPreferences = ({String payment, String? city});
+
+ShoppingPreferences _parse(Map<String, dynamic> j) =>
+    (payment: j['payment'] as String? ?? 'ask', city: j['city'] as String?);
+
+class ShoppingPreferencesNotifier extends AsyncNotifier<ShoppingPreferences> {
+  static const none = (payment: 'ask', city: null);
+
+  @override
+  Future<ShoppingPreferences> build() async {
+    // Sans compte : rien à relire.
+    if (ref.watch(isGuestProvider)) return none;
+    return _parse(await ref.watch(supabaseClientProvider).rpc<Map<String, dynamic>>('my_shopping_preferences'));
+  }
+
+  Future<void> set({String? payment, String? city}) async {
+    final r = await ref
+        .read(supabaseClientProvider)
+        .rpc<Map<String, dynamic>>('set_my_shopping_preferences', params: {'p_payment': ?payment, 'p_city': ?city});
+    if (ref.mounted) state = AsyncData(_parse(r));
+  }
+}
+
+final shoppingPreferencesProvider = AsyncNotifierProvider<ShoppingPreferencesNotifier, ShoppingPreferences>(
+  ShoppingPreferencesNotifier.new,
+  retry: (_, _) => null,
+);

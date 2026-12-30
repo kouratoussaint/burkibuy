@@ -1154,7 +1154,7 @@ select.mm-input.set-city {
   gap: 10px;
 }
 .set-day input[type='time'] {
-  width: 112px;
+  width: 124px;
 }
 .set-day small,
 .pm-general {
@@ -1413,6 +1413,23 @@ select.mm-input.set-city {
   }
   .set-day > :nth-child(3) {
     grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+  .set-alerts table {
+    min-width: 0;
+  }
+  .set-alerts th:not(:first-child):not([colspan]) {
+    max-width: 52px;
+    padding: 0 2px;
+    font-size: 10.5px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .set-alerts label {
+    width: 38px;
+  }
+  .set-alerts th small {
+    display: block;
   }
 }
 

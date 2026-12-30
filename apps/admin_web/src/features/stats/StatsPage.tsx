@@ -1,3 +1,4 @@
+import '../../ui/list/window.css'
 import { useQuery } from '@tanstack/react-query'
 import { QuickPeek } from '../peek/QuickPeek'
 import logoUrl from '../../assets/brand/logo.png'

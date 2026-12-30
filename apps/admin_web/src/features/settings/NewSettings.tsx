@@ -316,7 +316,12 @@ export function TeamAlertSettings({ form, set }: Props) {
                 </th>
                 {roles.map((r) => (
                   <th key={r} scope="col">
-                    {ALERT_ROLES[r]}
+                    {ALERT_ROLES[r].split('(')[0]}
+                    {ALERT_ROLES[r].includes('(') && (
+                      <>
+                        <wbr />({ALERT_ROLES[r].split('(')[1]}
+                      </>
+                    )}
                   </th>
                 ))}
               </tr>

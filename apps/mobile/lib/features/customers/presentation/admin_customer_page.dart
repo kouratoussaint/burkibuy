@@ -188,7 +188,7 @@ class _Header extends StatelessWidget {
                     style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 18),
                   ),
                   Text(
-                    [?wa, 'depuis le ${shortDate(r.createdAt)}'].join(', '),
+                    [?wa, ?r.genderLabel, 'depuis le ${shortDate(r.createdAt)}'].join(', '),
                     style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
                   ),
                   if (r.suspended || d.insights.loyal || d.isStaff || d.isGuest)

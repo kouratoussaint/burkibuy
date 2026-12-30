@@ -242,7 +242,7 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
               ],
             ),
           ),
-        if (!pickup) AmountLine(p.courierFeeFcfa > 0 ? 'Livraison, au livreur' : 'Livraison', p.deliveryFeeFcfa),
+        if (!pickup) AmountLine(p.deliveryLabel, p.deliveryFeeFcfa),
         if (p.discountFcfa > 0) AmountLine('Remise', -p.discountFcfa),
         if (p.status != 'cancelled' && p.paidFcfa > 0) AmountLine(due > 0 ? 'Déjà payé' : 'Payé', p.paidFcfa),
         if (PartPayButton.dueOf(p) != null && !p.awaitingPayment && partIsOpen(p.status))

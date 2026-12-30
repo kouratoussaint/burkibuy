@@ -4290,8 +4290,24 @@
   background: #14361a;
   color: #fff;
 }
-.s-closed > svg {
+.s-closed__logo {
+  background: #fff;
+  border-radius: 14px;
+  padding: 8px 14px;
+}
+.s-closed__icon {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #306e35;
   color: #ffe15a;
+}
+.s-closed .s-closed__until {
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #306e35;
 }
 .s-closed h1,
 .s-closed p {
@@ -4379,7 +4395,7 @@ fieldset.s-pays legend {
   padding: 0 0 8px;
 }
 .s-pays--grid {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .s-pays--three {
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));

@@ -20,7 +20,8 @@ void main() {
     }
     // Repli de l'APK : la version la plus récente des textes à accepter (textes du 25/12/2026, B26).
     expect(_load(LegalIds.terms).version, Env.termsVersion);
-    expect(_load(LegalIds.privacy).version.compareTo(Env.termsVersion), lessThanOrEqualTo(0));
+    // Confidentialité : le sexe facultatif et les visites d'un lien (B103) ne redemandent pas d'accord.
+    expect(_load(LegalIds.privacy).version, '2026-12-31');
   });
 
   test('coordonnées et cadre légal présents', () {
@@ -93,7 +94,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Politique de confidentialité'), findsWidgets);
-    expect(find.text('Version du 30/12/2026'), findsOneWidget);
+    expect(find.text('Version du 31/12/2026'), findsOneWidget);
     expect(find.text('7. Vos droits'), findsOneWidget);
     expect(find.textContaining('Exécution du contrat'), findsWidgets);
   });

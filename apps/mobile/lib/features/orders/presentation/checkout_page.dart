@@ -26,6 +26,7 @@ import 'order_group_page.dart';
 import '../../shops/admin/market_widgets.dart' show marketPhone;
 import 'order_parts.dart';
 import '../data/order_shop.dart';
+import '../../cart/data/cart_rules.dart' show shareDiscount;
 import '../../catalog/domain/shop_models.dart' show estimatedArrival;
 import '../../catalog/presentation/shop/shop_providers.dart' show deliveryLeadProvider;
 import '../../cart/data/cart_repository.dart' show CartGroup;
@@ -104,7 +105,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
   /// Payer tout de suite par mobile money, en une fois à BurkiBuy ; sinon à la réception, vendeur par vendeur.
   /// Boutiques payées maintenant par choix du client ; celles sans paiement à la livraison le sont toujours.
-  final _payNow = <String>{};
+  final _payChoice = <String, bool>{};
+  Set<String> _lastPayNow = const {};
   bool _pickAddress = false;
   String? _addressId;
   bool _placing = false;
@@ -219,7 +221,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   }
 
   Future<void> _place({required int expectedTotal, required Map<String, Fulfillment> modes}) async {
-    final payNow = {..._payNow.where(modes.containsKey)};
+    final payNow = {..._lastPayNow.where(modes.containsKey)};
     setState(() {
       _placing = true;
       _error = null;
@@ -291,11 +293,30 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         : saved;
     final fee = deliveries > 0 && address != null ? ref.watch(deliveryFeeProvider(address.city)) : null;
     final feeEach = fee?.hasError ?? true ? null : fee?.value;
-    // Une livraison par vendeur.
-    final feeValue = deliveries == 0 ? 0 : (feeEach == null ? null : feeEach * deliveries);
     final lead = ref.watch(deliveryLeadProvider).value;
+    // Paiement préféré (lot 5) : déjà choisi, modifiable à chaque commande.
+    final preferred = ref.watch(shoppingPreferencesProvider).value?.payment;
+    final prefersNow = preferred == 'orange_money' || preferred == 'moov_money';
+    bool wantsNow(String shopId) => _payChoice[shopId] ?? prefersNow;
+    _lastPayNow = {
+      for (final g in groups)
+        if (wantsNow(g.shop.id)) g.shop.id,
+    };
     final canPayNow = (ref.watch(mobileMoneyMethodsProvider).value ?? const []).any((m) => m.enabled);
     final discount = c == null ? 0 : (_promo?.discountFcfa ?? 0).clamp(0, c.totalFcfa);
+    // Une livraison par vendeur, offerte dès le montant réglé dans la console (après réduction par code).
+    final shares = shareDiscount(
+      [for (final g in groups) g.totalFcfa],
+      discount,
+      only: _promo?.shopId == null ? null : groups.indexWhere((g) => g.shop.id == _promo!.shopId),
+    );
+    bool offered(CartGroup g) =>
+        modes[g.shop.id] == Fulfillment.delivery &&
+        address != null &&
+        c!.rules.missingFree(address.city, g.totalFcfa - shares[groups.indexOf(g)]) == 0;
+    final paidDeliveries = groups.where((g) => modes[g.shop.id] == Fulfillment.delivery && !offered(g)).length;
+    final feeValue = deliveries == 0 ? 0 : (feeEach == null ? null : feeEach * paidDeliveries);
+    final tooSmall = c?.tooSmall ?? const <CartGroup>[];
     final loyalty = ref.watch(myLoyaltyProvider).value;
     // La récompense suit le panier : un article retiré l'annule.
     final reward = c != null && _reward != null && rewardLines(c).any((l) => l.variantId == _reward!.variantId)
@@ -304,13 +325,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final pointsOff = c == null || reward == null ? 0 : reward.discountFcfa.clamp(0, c.totalFcfa - discount);
     final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount - pointsOff;
     // Paiement boutique par boutique (maquette P-Valider, 29/12/2026) : sans paiement à la livraison, maintenant.
-    bool now(CartGroup g) => !g.shop.cod || (_payNow.contains(g.shop.id) && canPayNow);
+    bool now(CartGroup g) => !g.shop.cod || (wantsNow(g.shop.id) && canPayNow);
     // La livraison se paie en espèces au livreur : jamais à l'avance (B87).
     int partTotal(CartGroup g) {
-      // Le code d'une boutique ne baisse que sa partie.
-      if (_promo?.shopId case final id?) return g.totalFcfa - (id == g.shop.id ? discount : 0);
-      final share = c == null || c.totalFcfa == 0 ? 0 : ((discount + pointsOff) * g.totalFcfa / c.totalFcfa).round();
-      return g.totalFcfa - share;
+      final points = c == null || c.totalFcfa == 0 ? 0 : (pointsOff * g.totalFcfa / c.totalFcfa).round();
+      return g.totalFcfa - shares[groups.indexOf(g)] - points;
     }
 
     final nowGroups = [
@@ -326,6 +345,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         c != null &&
         c.items.isNotEmpty &&
         c.complete &&
+        tooSmall.isEmpty &&
         modes.length == groups.length &&
         total != null &&
         (deliveries == 0 || address != null) &&
@@ -387,6 +407,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               const MmBanner(
                 kind: MmBannerKind.warning,
                 message: 'Certaines lignes du panier ne peuvent pas être chiffrées : corrigez-les avant de commander.',
+              ),
+              const SizedBox(height: MmSpace.s3),
+            ] else if (tooSmall.isNotEmpty) ...[
+              MmBanner(
+                key: const ValueKey('checkout-too-small'),
+                kind: MmBannerKind.warning,
+                message:
+                    'Commande minimum : ${mmF(c.rules.minShop)} par boutique. Complétez ou retirez '
+                    '${[for (final g in tooSmall) g.shop.name].join(', ')}.',
               ),
               const SizedBox(height: MmSpace.s3),
             ],
@@ -546,6 +575,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     ? 'Livraison'
                     : 'Livré ${friendlyDay(estimatedArrival(address.city, lead.byCity, lead.fallback, shopCity: g.shop.city))}',
                 fee: feeEach,
+                offered: offered(g),
                 onMode: (m) => setState(() => _modes[g.shop.id] = m),
               ),
               const SizedBox(height: MmSpace.s3),
@@ -583,7 +613,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     cod: g.shop.cod,
                     now: now(g),
                     canPayNow: canPayNow,
-                    onNow: (v) => setState(() => v ? _payNow.add(g.shop.id) : _payNow.remove(g.shop.id)),
+                    onNow: (v) => setState(() => _payChoice[g.shop.id] = v),
                   ),
                 if (blocked)
                   const MmBanner(
@@ -641,7 +671,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   'Articles (${c.items.fold<int>(0, (n, i) => n + i.quantity)})',
                   c.complete ? c.totalFcfa : null,
                 ),
-                if (deliveries > 0) AmountLine(deliveries > 1 ? 'Livraisons ($deliveries)' : 'Livraison', feeValue),
+                if (deliveries > 0)
+                  AmountLine(
+                    '${deliveries > 1 ? 'Livraisons ($deliveries)' : 'Livraison'}'
+                    '${paidDeliveries == 0 ? (deliveries > 1 ? ', offertes' : ', offerte') : ''}',
+                    feeValue,
+                  ),
                 if (_promo case final promo?)
                   Row(
                     children: [
@@ -931,6 +966,7 @@ class _SellerCard extends StatelessWidget {
     required this.pickupPlace,
     required this.delivery,
     required this.fee,
+    required this.offered,
     required this.onMode,
   });
 
@@ -940,6 +976,9 @@ class _SellerCard extends StatelessWidget {
   final String pickupPlace;
   final String delivery;
   final int? fee;
+
+  /// Livraison offerte dans cette boutique.
+  final bool offered;
   final ValueChanged<Fulfillment> onMode;
 
   @override
@@ -974,7 +1013,7 @@ class _SellerCard extends StatelessWidget {
         ),
       CheckoutItems(items: group.items),
       if (mode == Fulfillment.delivery)
-        AmountLine(delivery, fee)
+        AmountLine(offered ? '$delivery, livraison offerte' : delivery, offered ? 0 : fee)
       else if (mode == Fulfillment.pickup)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

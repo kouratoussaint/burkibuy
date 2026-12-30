@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/rules/text_size.dart';
+import '../../../design_system/components/mm_tone.dart';
+import '../../shops/presentation/options/option_parts.dart' show OptionRow;
+import 'preferences_pages.dart' show TextSizePage;
 import '../../../core/config/contact.dart' show developedBy;
 import '../../../core/feedback/feedback.dart';
 import '../../../core/push/push_service.dart';
@@ -773,6 +777,20 @@ class FeedbackSettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         children: [
+          MmTile(
+            children: [
+              OptionRow(
+                key: const ValueKey('text-size'),
+                divider: false,
+                icon: Icons.format_size_rounded,
+                tone: MmTone.info,
+                label: 'Taille du texte',
+                value: ref.watch(textSizeProvider)?.label ?? 'Comme le téléphone',
+                onTap: () => context.push(TextSizePage.route),
+              ),
+            ],
+          ),
+          const SizedBox(height: MmSpace.s3),
           MmTile(
             children: [
               MmSettingSwitch(

@@ -91,6 +91,7 @@ class MyShop {
     this.badgeStatus,
     this.badgeReason,
     this.debtBlocked = false,
+    this.categoryRates = const [],
   });
 
   factory MyShop.fromJson(Map<String, dynamic> j) {
@@ -119,6 +120,10 @@ class MyShop {
       badgeStatus: badge?['status'] as String?,
       badgeReason: badge?['reason'] as String?,
       debtBlocked: j['debt_blocked'] == true,
+      categoryRates: [
+        for (final c in (j['category_rates'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (id: c['id'] as String, name: c['name'] as String, rate: c['rate'] as num),
+      ],
     );
   }
 
@@ -150,6 +155,9 @@ class MyShop {
   final String? suspendedReason;
   final String? whatsapp;
   final num? commissionRate;
+
+  /// Taux propres à des catégories (lot 5) ; vide si la boutique a son taux.
+  final List<({String id, String name, num rate})> categoryRates;
 
   /// pending, approved, rejected ; null : jamais demandé.
   final String? badgeStatus;

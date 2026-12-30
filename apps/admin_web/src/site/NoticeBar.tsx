@@ -61,8 +61,10 @@ export function MaintenancePage({ message, until }: { message: string; until: st
   const shop = useMyShop().data
   return (
     <main className="site s-closed">
-      <img src={logoUrl} alt="BurkiBuy" height={48} />
-      <SiteIcon name="gear" size={64} stroke={1.4} />
+      <img src={logoUrl} alt="BurkiBuy" className="s-closed__logo" height={48} />
+      <span className="s-closed__icon">
+        <SiteIcon name="wrench" size={40} stroke={1.6} />
+      </span>
       <h1>BurkiBuy s’améliore</h1>
       <p>{message}</p>
       {until && (
@@ -70,7 +72,7 @@ export function MaintenancePage({ message, until }: { message: string; until: st
           Retour prévu le <b>{dateTime(until)}</b>
         </p>
       )}
-      <p className="s-muted">Votre panier et vos commandes sont gardés.</p>
+      <p>Votre panier et vos commandes sont gardés.</p>
       <div className="s-actions">
         <button type="button" className="s-btn" disabled={query.isFetching} onClick={() => void query.refetch()}>
           {query.isFetching ? 'Vérification…' : 'Réessayer'}

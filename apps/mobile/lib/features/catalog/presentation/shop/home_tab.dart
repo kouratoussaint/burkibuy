@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/rules/app_rules.dart';
 import '../../../../core/format/date_time.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_logo.dart';
@@ -13,6 +14,7 @@ import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../cart/presentation/cart_page.dart' show CartButton;
 import '../../../home/presentation/home_shell_page.dart' show homeShopsTab, homeTabRequestProvider;
+import '../../../home/presentation/notice_strip.dart';
 import '../../../loyalty/data/loyalty_repository.dart' show myLoyaltyProvider;
 import '../../../loyalty/presentation/home_points_banner.dart';
 import '../../../loyalty/presentation/my_points_page.dart';
@@ -77,6 +79,7 @@ class HomeTab extends ConsumerWidget {
         onRefresh: () {
           ref
             ..invalidate(homeInfoProvider)
+            ..invalidate(appRulesProvider)
             ..invalidate(shopsListProvider);
           return ref.read(shopCatalogProvider.notifier).refresh();
         },
@@ -84,6 +87,15 @@ class HomeTab extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: MmSpace.s6),
           children: [
             _Header(onSearch: onSearch ?? () => openFilter(const ShopFilter()), order: order),
+            NoticeStrip(
+              gap: order == null ? 0 : 12,
+              onOpen: (link) => switch (link) {
+                'promo' => openFilter(const ShopFilter(promoOnly: true)),
+                'newest' => openFilter(const ShopFilter(sort: ShopSort.newest)),
+                'shops' => ref.read(homeTabRequestProvider.notifier).open(homeShopsTab),
+                _ => context.push('/aide'),
+              },
+            ),
             ...switch (catalog) {
               AsyncData(:final value) => [
                 if (value.fromCache)

@@ -338,7 +338,7 @@ class _FormState extends ConsumerState<_Form> {
                         ),
                         Text(
                           widget.canRate
-                              ? 'Un taux propre se règle dans la fiche du vendeur.'
+                              ? 'Taux par catégorie dans Paramètres, Commission. Taux d’une boutique dans sa fiche.'
                               : 'Demande le droit « Régler la commission ».',
                           style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
                         ),
