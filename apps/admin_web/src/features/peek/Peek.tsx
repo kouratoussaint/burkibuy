@@ -210,9 +210,9 @@ function OrderCard({ orderId, number, onClose }: { orderId: string; number?: str
         {[
           `Passée le ${day(o.created_at)}`,
           o.fulfillment === 'pickup' ? 'retrait boutique' : `livraison${o.city ? ` · ${o.city}` : ''}`,
-          paid >= o.total_fcfa && o.total_fcfa > 0
+          paid >= (o.due_fcfa ?? o.total_fcfa) && o.total_fcfa > 0
             ? `payée${method ? ` ${method}` : ''}`
-            : `reste ${fcfa(o.total_fcfa - paid)}`,
+            : `reste ${fcfa((o.due_fcfa ?? o.total_fcfa) - paid)}`,
         ].join(' · ')}
       </small>
       <span className="pk-items">

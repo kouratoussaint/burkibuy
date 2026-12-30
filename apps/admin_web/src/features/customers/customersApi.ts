@@ -61,6 +61,7 @@ const detailSchema = z.object({
       number: z.string(),
       status: z.string(),
       total_fcfa: z.number(),
+      due_fcfa: z.number().optional(),
       paid_fcfa: z.number(),
       articles: z.number(),
       created_at: z.string(),

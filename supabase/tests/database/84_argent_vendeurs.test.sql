@@ -56,7 +56,7 @@ begin
   v := pg_temp.ord(public.place_order(gen_random_uuid(), 'delivery', '70000000-0000-4000-8000-000000000001') #>> '{orders,0,number}');
   if p_pay = 'mobile' then
     perform pg_temp.as_user('a1');
-    perform public.record_payment(v, (public.admin_order_group(v) ->> 'total_fcfa')::integer, 'orange_money', gen_random_uuid(), 'OM' || left(v::text, 8));
+    perform public.record_payment(v, (public.get_order(v) ->> 'balance_fcfa')::integer, 'orange_money', gen_random_uuid(), 'OM' || left(v::text, 8));
   end if;
   perform pg_temp.as_user(p_shop);
   perform public.my_shop_order_step(v, 'confirm');
@@ -77,8 +77,8 @@ set local role authenticated;
 -- 1. Une vente payée à BurkiBuy.
 select throws_ok($$select public.my_shop_money()$$ , 'P0002', NULL, 'sans boutique : rien') from (select pg_temp.as_user('c4')) x;
 create temp table s on commit drop as select pg_temp.sell('c1', 'Robe', 1, 'mobile') as a;
-select is(pg_temp.bal('c1'), '0/18100/0', 'vente payée par mobile money : 18 000 + 1 000 - 900, en attente');
-select is((public.my_shop_money() -> 'month') - 'from'::text, '{"sales_fcfa": 18000, "delivery_fcfa": 1000, "commission_fcfa": 900, "earnings_fcfa": 18100}'::jsonb, 'chiffres du mois');
+select is(pg_temp.bal('c1'), '0/17100/0', 'vente payée par mobile money : 18 000 - 900, sans la livraison, en attente');
+select is((public.my_shop_money() -> 'month') - 'from'::text, '{"sales_fcfa": 18000, "delivery_fcfa": 0, "commission_fcfa": 900, "earnings_fcfa": 17100}'::jsonb, 'chiffres du mois');
 select is(public.my_shop_money() ->> 'return_days', '7', 'délai de retour');
 select ok((public.my_shop_money() #>> '{movements,0,available_at}')::timestamptz > now() + interval '6 days', 'disponible 7 jours après la remise');
 select throws_ok($$select public.request_shop_payout(5000, 'orange_money', '+22670000001', 'Awa')$$, '22023', 'Ajoutez d''abord votre pièce d''identité.', 'pièce d''identité d''abord');
@@ -88,40 +88,40 @@ select lives_ok(format($$select public.save_shop_identity(pg_temp.file('shop-doc
 select is(public.my_shop_money() ->> 'identity_needed', 'false', 'pièce déjà envoyée');
 select throws_ok($$select public.request_shop_payout(5000, 'orange_money', '+22670000001', 'Awa')$$, '22023', NULL, 'argent encore en attente');
 select pg_temp.wait_returns();
-select is(pg_temp.bal('c1'), '18100/0/0', 'délai passé : disponible');
+select is(pg_temp.bal('c1'), '17100/0/0', 'délai passé : disponible');
 
 -- 2. Retour en cours, puis remboursé.
 reset role;
 insert into public.return_requests (id, order_id, order_item_id, reason, wish, created_by)
 select '80000000-0000-4000-8000-000000000001', a, (select id from public.order_items where order_id = a), 'defective', 'refund', '00000000-0000-0000-0000-0000000000c3' from s;
 set local role authenticated;
-select is(pg_temp.bal('c1'), '0/18100/0', 'un retour en cours bloque l''argent de cette vente');
+select is(pg_temp.bal('c1'), '0/17100/0', 'un retour en cours bloque l''argent de cette vente');
 select is(public.my_shop_money() #>> '{movements,0,held_by_return}', 'true', 'mouvement : retour en cours');
 select pg_temp.as_user('a1');
 select lives_ok($$select public.decide_return_request('80000000-0000-4000-8000-000000000001', 'rejected', 'Article porté')$$, 'retour refusé');
-select is(pg_temp.bal('c1'), '18100/0/0', 'retour refusé : l''argent revient');
+select is(pg_temp.bal('c1'), '17100/0/0', 'retour refusé : l''argent revient');
 select lives_ok($$select public.decide_return_request('80000000-0000-4000-8000-000000000001', 'accepted')$$, 'retour accepté');
-select is(pg_temp.bal('c1'), '1000/0/0', 'retour remboursé : vente et commission annulées, livraison gardée');
+select is(pg_temp.bal('c1'), '0/0/0', 'retour remboursé : vente et commission annulées');
 select lives_ok($$select public.decide_return_request('80000000-0000-4000-8000-000000000001', 'closed')$$, 'retour clos');
-select is(pg_temp.bal('c1'), '1000/0/0', 'le retour clos reste compté');
+select is(pg_temp.bal('c1'), '0/0/0', 'le retour clos reste compté');
 
 -- 3. Versement.
 select is((select count(*)::int from (select pg_temp.sell('c1', 'Robe', 2, 'mobile')) x), 1, 'deuxième vente');
 select pg_temp.wait_returns();
-select is(pg_temp.bal('c1'), '36200/0/0', '1 000 + 35 200');
+select is(pg_temp.bal('c1'), '34200/0/0', '36 000 - 1 800');
 select pg_temp.as_user('c1');
 select throws_ok($$select public.request_shop_payout(4999, 'orange_money', '+22670000001', 'Awa')$$, '22023', NULL, 'sous le minimum');
-select throws_ok($$select public.request_shop_payout(36201, 'orange_money', '+22670000001', 'Awa')$$, '22023', NULL, 'au-dessus du disponible');
+select throws_ok($$select public.request_shop_payout(34201, 'orange_money', '+22670000001', 'Awa')$$, '22023', NULL, 'au-dessus du disponible');
 select throws_ok($$select public.request_shop_payout(5000, 'cash', '+22670000001', 'Awa')$$, '22023', NULL, 'mobile money seulement');
 select throws_ok($$select public.request_shop_payout(5000, 'orange_money', '70000001', 'Awa')$$, '22023', NULL, 'numéro complet');
-select is(public.request_shop_payout(30000, 'orange_money', '+22670000001', ' Awa  Sana ') ->> 'holder', 'Awa Sana', 'demande envoyée');
+select is(public.request_shop_payout(28000, 'orange_money', '+22670000001', ' Awa  Sana ') ->> 'holder', 'Awa Sana', 'demande envoyée');
 select is(pg_temp.bal('c1'), '6200/0/0', 'montant réservé');
 select throws_ok($$select public.request_shop_payout(5000, 'orange_money', '+22670000001', 'Awa')$$, '22023', 'Une demande est déjà en cours.', 'une demande à la fois');
 select is(public.my_shop_money() #>> '{accounts,0,holder}', 'Awa Sana', 'compte gardé pour la suite');
 select is(public.my_shop_money() #>> '{payout,can_cancel}', 'true', 'annulable');
 select lives_ok($$select public.cancel_shop_payout((public.my_shop_money() #>> '{payout,id}')::uuid)$$, 'annulée');
-select is(pg_temp.bal('c1'), '36200/0/0', 'l''argent revient');
-create temp table p on commit drop as select (public.request_shop_payout(30000, 'moov_money', '+22653000001', 'Awa Sana') ->> 'id')::uuid as id;
+select is(pg_temp.bal('c1'), '34200/0/0', 'l''argent revient');
+create temp table p on commit drop as select (public.request_shop_payout(28000, 'moov_money', '+22652800001', 'Awa Sana') ->> 'id')::uuid as id;
 select throws_ok($$select public.admin_payouts()$$, '42501', NULL, 'vendeur : pas la console');
 select throws_ok($$select public.admin_pay_payout((select id from p), 'X1')$$, '42501', NULL, 'vendeur : ne se verse pas');
 select throws_ok($$select 1 from public.shop_payouts$$, '42501', NULL, 'versements : table fermée');
@@ -132,7 +132,7 @@ select throws_ok($$select public.cancel_shop_payout((select id from p))$$, '2202
 select pg_temp.as_user('a2');
 select throws_ok($$select public.admin_payouts()$$, '42501', NULL, 'livreur : refusé');
 select pg_temp.as_user('a1');
-select is(public.admin_payouts() ->> 'due_fcfa', '30000', 'console : total à verser');
+select is(public.admin_payouts() ->> 'due_fcfa', '28000', 'console : total à verser');
 select is(public.console_header() ->> 'payouts_pending', '1', 'console : compteur');
 select is(public.admin_payout((select id from p)) ->> 'left_fcfa', '6200', 'ce qui lui reste');
 select is(jsonb_array_length(public.admin_payout((select id from p)) -> 'lines'), 3, 'd''où vient l''argent : deux ventes et un retour');
@@ -149,7 +149,7 @@ select throws_ok($$select public.admin_refuse_payout((select id from p), 'Erreur
 select is(pg_temp.bal('c1'), '6200/0/0', 'solde après versement');
 select pg_temp.as_user('c1');
 select is(public.my_shop_payouts() #>> '{0,reference}', 'MM-001', 'historique du vendeur');
-select ok(public.request_shop_payout(6200, 'moov_money', '+22653000001', 'Awa Sana') is not null, 'troisième demande');
+select ok(public.request_shop_payout(6200, 'moov_money', '+22652800001', 'Awa Sana') is not null, 'troisième demande');
 select pg_temp.as_user('a1');
 select throws_ok($$select public.admin_pay_payout((public.admin_payouts() #>> '{items,0,id}')::uuid, 'mm-001')$$, '22023', NULL, 'référence déjà utilisée');
 select lives_ok($$select public.admin_refuse_payout((public.admin_payouts() #>> '{items,0,id}')::uuid, 'Nom différent')$$, 'refusé');
@@ -166,7 +166,7 @@ select lives_ok($$select public.admin_update_settings('{"payouts.debt_limit": 20
 create temp table e on commit drop as select pg_temp.sell('c2', 'Bouilloire', 1, 'cash') as a;
 select is(pg_temp.bal('c2'), '0/0/625', 'espèces gardées : il doit la commission');
 select is(pg_temp.shop_st('c2'), 'open', 'sous la limite : ouverte');
-select is(public.my_shop_money() -> 'debt_reason', '{"cash_fcfa": 13500, "commission_fcfa": 625, "other_fcfa": 0}'::jsonb, 'pourquoi il doit');
+select is(public.my_shop_money() -> 'debt_reason', '{"cash_fcfa": 12500, "commission_fcfa": 625, "other_fcfa": 0}'::jsonb, 'pourquoi il doit');
 select is((select count(*)::int from (select pg_temp.sell('c2', 'Bouilloire', 2, 'cash')) x), 1, 'autre vente en espèces');
 select is(pg_temp.bal('c2') || pg_temp.shop_st('c2'), '0/0/1875open', '80 % passés : prévenu seulement');
 select pg_temp.as_user('c3');
@@ -220,13 +220,13 @@ create temp table v on commit drop as select p.id from public.payments p join pu
 grant select on v to authenticated;
 set local role authenticated;
 select lives_ok($$select public.void_payment((select id from v), 'Paiement introuvable')$$, 'encaissement annulé');
-select is(pg_temp.bal('c1'), '0/0/29000', 'déjà versé : 1 000 - 30 000');
+select is(pg_temp.bal('c1'), '0/0/28000', 'déjà versé : 0 - 28 000');
 select is(pg_temp.shop_st('c1'), 'suspended', 'au-dessus de la limite : bloquée');
 select lives_ok($$select public.admin_update_settings('{"payouts.debt_block": false}')$$, 'blocage automatique coupé');
 select is(pg_temp.shop_st('c1'), 'open', 'rouverte');
 
 -- 6. Chiffres, retards, reste plus petit que le minimum.
-select is(public.admin_shop_figures(current_date, current_date) ->> 'debt_fcfa', '29000', 'chiffres : dû par les vendeurs');
+select is(public.admin_shop_figures(current_date, current_date) ->> 'debt_fcfa', '28000', 'chiffres : dû par les vendeurs');
 select is((select e ->> 'sales_fcfa' || '/' || (e ->> 'commission_fcfa') || '/' || (e ->> 'available_fcfa') from jsonb_array_elements(public.admin_shop_figures(current_date, current_date) -> 'items') e
            where e ->> 'name' = 'Faso Électro'), '37500/1875/625', 'chiffres d''une boutique');
 select throws_ok($$select public.admin_shop_figures(current_date, current_date - 1)$$, '22023', NULL, 'période à l''envers');
@@ -239,7 +239,7 @@ reset role;
 update public.products set status = 'archived' where shop_id = pg_temp.shop('c2');
 set local role authenticated;
 select is(public.my_shop_money() ->> 'min_amount_fcfa', '625', 'plus d''article en ligne : il peut tout retirer');
-select ok(public.request_shop_payout(625, 'moov_money', '+22653000002', 'Faso') is not null, 'reste retiré');
+select ok(public.request_shop_payout(625, 'moov_money', '+22652800002', 'Faso') is not null, 'reste retiré');
 reset role;
 update public.shop_payouts set due_at = now() - interval '1 minute' where status = 'requested';
 select is(private.watch_payouts(), 1, 'versement en retard : équipe prévenue');

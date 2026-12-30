@@ -391,7 +391,6 @@ void main() {
         'delivery.city_carriers': {'Koudougou': 'seller', 'Banfora': 'platform'},
         'delivery.lead_hours': {'Ouagadougou': 6},
         'delivery.default_lead_hours': 24,
-        'delivery.fee_to_carrier': true,
         'orders.seller_remind_hours': 3,
         'orders.seller_alert_hours': 6,
         'orders.seller_auto_cancel': true,

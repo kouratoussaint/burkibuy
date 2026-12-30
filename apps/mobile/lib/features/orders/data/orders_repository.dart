@@ -276,6 +276,8 @@ class OrderDetail {
     this.note,
     this.pickupPlace,
     this.deliveryDate,
+    int? dueFcfa,
+    this.deliveryApart = true,
     this.paidFcfa = 0,
     this.balanceFcfa,
     this.payments = const [],
@@ -305,7 +307,7 @@ class OrderDetail {
     this.canConfirmReceipt = false,
     this.cashToConfirmFcfa = 0,
     this.receivedConfirmedAt,
-  });
+  }) : dueFcfa = dueFcfa ?? totalFcfa;
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
     final courier = j['courier'];
@@ -336,6 +338,8 @@ class OrderDetail {
       itemsTotalFcfa: (j['items_total_fcfa'] as num).toInt(),
       deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num).toInt(),
       totalFcfa: (j['total_fcfa'] as num).toInt(),
+      dueFcfa: (j['due_fcfa'] as num?)?.toInt(),
+      deliveryApart: j['delivery_apart'] as bool? ?? true,
       discountFcfa: (j['discount_fcfa'] as num?)?.toInt() ?? 0,
       promoCode: j['promo_code'] as String?,
       loyaltyPointsUsed: (j['loyalty_points_used'] as num?)?.toInt() ?? 0,
@@ -447,6 +451,15 @@ class OrderDetail {
   final int itemsTotalFcfa;
   final int deliveryFeeFcfa;
 
+  /// À payer à la boutique ou à BurkiBuy : le total sans la livraison, payée en espèces au livreur (B87).
+  final int dueFcfa;
+
+  /// Faux : ancienne commande, déjà payée livraison comprise.
+  final bool deliveryApart;
+
+  /// Ce que le client remet au livreur à la réception.
+  int get courierFeeFcfa => deliveryApart && fulfillment == Fulfillment.delivery ? deliveryFeeFcfa : 0;
+
   /// Remise sur la commande (lots C2 et C3) et code promo utilisé.
   final int discountFcfa;
   final String? promoCode;
@@ -478,7 +491,17 @@ class OrderDetail {
 /// Partie à payer tout de suite après la commande (boutique sans paiement à la livraison, ou choix du client).
 typedef PayNowPart = ({String id, String number, int totalFcfa, String shop});
 
-typedef PlacedOrder = ({String id, String number, int totalFcfa, bool replayed, int parts, List<PayNowPart> payNow});
+typedef PlacedOrder = ({
+  String id,
+  String number,
+  int totalFcfa,
+
+  /// Livraisons à payer en espèces aux livreurs.
+  int deliveryFcfa,
+  bool replayed,
+  int parts,
+  List<PayNowPart> payNow,
+});
 
 /// Une commande du client et ses parties, une par vendeur.
 class OrderGroup {
@@ -487,6 +510,8 @@ class OrderGroup {
     required this.totalFcfa,
     required this.balanceFcfa,
     required this.parts,
+    this.deliveryFcfa = 0,
+    this.paidFcfa = 0,
     this.proofPending = false,
   });
 
@@ -494,6 +519,8 @@ class OrderGroup {
     number: j['number'] as String,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
     balanceFcfa: (j['balance_fcfa'] as num).toInt(),
+    deliveryFcfa: (j['delivery_fcfa'] as num?)?.toInt() ?? 0,
+    paidFcfa: (j['paid_fcfa'] as num?)?.toInt() ?? 0,
     proofPending: j['proof_pending'] as bool? ?? false,
     parts: [for (final p in (j['parts'] as List).cast<Map<String, dynamic>>()) OrderDetail.fromJson(p)],
   );
@@ -503,6 +530,10 @@ class OrderGroup {
   /// Total et reste à payer, sans les parties annulées.
   final int totalFcfa;
   final int balanceFcfa;
+
+  /// Livraisons à payer en espèces aux livreurs, hors du reste à payer.
+  final int deliveryFcfa;
+  final int paidFcfa;
 
   /// Une capture de paiement attend sa vérification.
   final bool proofPending;
@@ -528,7 +559,8 @@ class OrderSummary {
     this.shopName,
     this.part = 1,
     this.parts = 1,
-  });
+    int? dueFcfa,
+  }) : dueFcfa = dueFcfa ?? totalFcfa;
 
   factory OrderSummary.fromJson(Map<String, dynamic> j) => OrderSummary(
     thumbs: [for (final t in (j['thumbs'] as List? ?? const [])) t as String],
@@ -545,6 +577,7 @@ class OrderSummary {
     status: j['status'] as String,
     fulfillment: j['fulfillment'] == 'pickup' ? Fulfillment.pickup : Fulfillment.delivery,
     totalFcfa: (j['total_fcfa'] as num).toInt(),
+    dueFcfa: (j['due_fcfa'] as num?)?.toInt(),
     createdAt: DateTime.parse(j['created_at'] as String),
     articles: switch (j['articles']) {
       final num n => n.toInt(),
@@ -561,6 +594,9 @@ class OrderSummary {
   final String status;
   final Fulfillment fulfillment;
   final int totalFcfa;
+
+  /// Sans la livraison, payée au livreur.
+  final int dueFcfa;
   final DateTime createdAt;
   final int articles;
   final bool isSamplePricing;
@@ -580,7 +616,7 @@ class OrderSummary {
   final int part;
   final int parts;
 
-  int get balanceFcfa => status == 'cancelled' ? 0 : (totalFcfa - paidFcfa).clamp(0, totalFcfa);
+  int get balanceFcfa => status == 'cancelled' ? 0 : (dueFcfa - paidFcfa).clamp(0, dueFcfa);
 }
 
 /// Tunnel de commande (lot 6.4). Le serveur recalcule tout ; la clé d'idempotence rend le rejeu sûr.
@@ -651,6 +687,7 @@ class OrdersRepository {
       id: r['id'] as String,
       number: r['number'] as String,
       totalFcfa: (r['total_fcfa'] as num).toInt(),
+      deliveryFcfa: (r['delivery_fcfa'] as num?)?.toInt() ?? 0,
       replayed: r['replayed'] as bool? ?? false,
       parts: (r['parts'] as num?)?.toInt() ?? 1,
       payNow: [

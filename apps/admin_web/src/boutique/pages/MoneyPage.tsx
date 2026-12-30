@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { parseFcfa } from '../../features/catalog/api'
 import { rpc, SiteError } from '../../site/api'
 import { mobileMoney, useSite } from '../../site/context'
-import { dateOnly, dateTime, localPhone, money } from '../../site/format'
+import { dateOnly, dateTime, localPhone, money, plural } from '../../site/format'
 import { Failed, Loading, Notice } from '../../site/parts'
 import { SiteIcon } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
-import { getMoney, getMonth, getPayouts, KEY, type Money, type Movement, type Payout, removeImages, sendImage, WALLETS, type Wallet } from '../api'
+import { type Courier, getMoney, getMonth, getPayouts, KEY, type Money, type Movement, type Payout, removeImages, sendImage, WALLETS, type Wallet } from '../api'
 import { useShop } from '../BoutiqueLayout'
 import { monthLabel, monthsSince, movementDetail, movementTitle, moment, signed } from '../logic'
 import { Box, Choices, Confirm, Field, Head, Line, PickImage, Pill, Two } from '../parts'
@@ -83,11 +83,23 @@ export function MoneyPage() {
               </Box>
             )}
             {(!other || past.data) && <MonthBox title={other ? monthLabel(month) : 'Ce mois-ci'} month={other ? past.data!.month : m.month} commission={m.commission_rate} />}
+            <CourierBox c={other ? past.data?.courier : m.courier} />
             <Statements />
           </>
         }
       />
     </>
+  )
+}
+
+/** Livraisons du mois : pour le livreur, jamais dans l'argent de la boutique. */
+function CourierBox({ c }: { c: Courier | undefined }) {
+  if (!c?.count) return null
+  return (
+    <Box title="Livraisons" icon="truck" more={<Pill tone="off">Hors de votre argent</Pill>}>
+      <Line label={`Frais payés par les clients, ${plural(c.count, 'livraison')}`} value={money(c.fcfa)} />
+      <p className="s-muted">Cette somme est pour le livreur. Elle ne compte ni dans vos ventes, ni dans votre disponible, ni dans la commission.</p>
+    </Box>
   )
 }
 

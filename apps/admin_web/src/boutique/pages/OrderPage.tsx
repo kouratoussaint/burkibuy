@@ -161,7 +161,7 @@ function Order({ o }: { o: SellerOrder }) {
                 <span>
                   <b>{o.balance_fcfa === 0 ? 'Déjà payé' : o.proof_pending ? 'Mobile money, en vérification' : `À encaisser pour votre commande, à ${pickup ? 'la remise' : 'la livraison'}`}</b>
                   {o.balance_fcfa === 0
-                    ? money(o.total_fcfa)
+                    ? money(o.due_fcfa ?? o.total_fcfa)
                     : o.proof_pending
                       ? `Le client a envoyé une capture de ${money(o.proof_fcfa ?? o.balance_fcfa)}. BurkiBuy la vérifie.`
                       : `${money(o.balance_fcfa)}, en espèces ou par mobile money à BurkiBuy`}
@@ -180,14 +180,18 @@ function Order({ o }: { o: SellerOrder }) {
         side={
           <>
             <Client o={o} />
-            <Box title="Ce que vous recevez">
+            <Box title="Votre argent" icon="wallet">
               <Line label="Articles" value={money(o.money.items_fcfa)} />
-              {o.money.delivery_fcfa > 0 && <Line label="Livraison, pour vous" value={money(o.money.delivery_fcfa)} />}
               <Line label={`Commission BurkiBuy${o.money.commission_rate == null ? '' : `, ${rate(o.money.commission_rate)}`}`} value={`−${money(o.money.commission_fcfa)}`} />
               <hr />
               <Line label="Vous gagnez" value={money(o.money.earnings_fcfa)} strong />
               {o.discount_fcfa > 0 && <small>La remise de {money(o.discount_fcfa)} faite au client est à la charge de BurkiBuy.</small>}
             </Box>
+            {o.delivery_fee_fcfa > 0 && o.status !== 'cancelled' && (
+              <Box title="Livraison" icon="truck" more={<b>{money(o.delivery_fee_fcfa)}</b>}>
+                <p className="s-muted">Pour le livreur, payée en espèces par le client. Ne compte pas dans votre argent.</p>
+              </Box>
+            )}
           </>
         }
       />

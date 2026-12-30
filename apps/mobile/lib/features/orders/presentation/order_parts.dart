@@ -271,7 +271,7 @@ class PartPayButton extends StatelessWidget {
 
   /// Montant restant à payer pour cette partie ; rien quand une capture est déjà en vérification.
   static int? dueOf(OrderDetail p) {
-    final due = p.balanceFcfa ?? p.totalFcfa;
+    final due = p.balanceFcfa ?? p.dueFcfa;
     if (due <= 0 || p.partProofFcfa != null || const {'cancelled', 'closed'}.contains(p.status)) return null;
     return due;
   }
@@ -308,6 +308,7 @@ class PartPayButton extends StatelessWidget {
                     subtitle: part.awaitingPayment
                         ? '${part.number}, ${part.shop.name}. BurkiBuy vérifie la capture, puis envoie la commande à la boutique.'
                         : '${part.number}, ${part.shop.name}.',
+                    courierFcfa: part.courierFeeFcfa,
                   ),
                   const SizedBox(height: MmSpace.s3),
                   PaymentProofsList(orderId: part.id),

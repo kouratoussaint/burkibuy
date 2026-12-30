@@ -6,6 +6,7 @@ import { SiteIcon, type SiteIconName } from '../../site/SiteIcon'
 import { usePageTitle } from '../../site/usePageTitle'
 import { getMoney, getProducts, KEY, type Money, type MyShop, useMarketInfo, useOrderCounts, useReturnsToAnswer } from '../api'
 import { useShop } from '../BoutiqueLayout'
+import { Figures } from '../figures'
 import { currentPrice, rate, since } from '../logic'
 import { Box, Line, Logo, Pill, Thumb, Two } from '../parts'
 import { OrdersTable } from './OrdersPage'
@@ -22,12 +23,11 @@ export function OverviewPage() {
   const failed = orders.error ?? products.error ?? cash.error
   if (failed && !orders.data && !products.data) return <Failed error={failed} retry={() => void Promise.all([orders.refetch(), products.refetch(), cash.refetch()])} />
   const todo: ({ n: number; label: string; note: string; icon: SiteIconName; to: string; tone: string } | false)[] = [
-    { n: o?.to_confirm ?? 0, label: 'Commandes à confirmer', note: orders.data?.oldest_at ? `La plus ancienne : ${since(orders.data.oldest_at)}` : 'Tout est confirmé', icon: 'bell', to: '/ma-boutique/commandes', tone: 'wait' },
+    { n: o?.to_confirm ?? 0, label: 'À confirmer', note: orders.data?.oldest_at ? `La plus ancienne : ${since(orders.data.oldest_at)}` : 'Tout est confirmé', icon: 'bell', to: '/ma-boutique/commandes?etat=to_confirm', tone: 'wait' },
     { n: o?.to_prepare ?? 0, label: 'À préparer', note: 'Commandes confirmées', icon: 'box', to: '/ma-boutique/commandes?etat=to_prepare', tone: 'move' },
-    { n: n?.low_stock ?? 0, label: 'Stock bas', note: 'Articles à réapprovisionner', icon: 'clock', to: '/ma-boutique/articles?etat=low_stock', tone: 'ok' },
-    (n?.withdrawn ?? 0) > 0
-      ? { n: n!.withdrawn, label: n!.withdrawn > 1 ? 'Articles retirés' : 'Article retiré', note: 'Voir le motif', icon: 'shield', to: '/ma-boutique/articles?etat=withdrawn', tone: 'bad' }
-      : { n: o?.to_deliver ?? 0, label: 'À livrer', note: 'Prêtes ou en route', icon: 'truck', to: '/ma-boutique/commandes?etat=to_deliver', tone: 'soft' },
+    { n: o?.to_deliver ?? 0, label: 'À livrer', note: 'Prêtes ou en route', icon: 'truck', to: '/ma-boutique/commandes?etat=to_deliver', tone: 'move' },
+    { n: n?.low_stock ?? 0, label: 'Stock bas', note: 'Articles à réapprovisionner', icon: 'clock', to: '/ma-boutique/articles?etat=low_stock', tone: (n?.low_stock ?? 0) > 0 ? 'wait' : 'soft' },
+    (n?.withdrawn ?? 0) > 0 && { n: n!.withdrawn, label: n!.withdrawn > 1 ? 'Articles retirés' : 'Article retiré', note: 'Voir le motif', icon: 'shield', to: '/ma-boutique/articles?etat=withdrawn', tone: 'bad' },
   ]
   return (
     <>
@@ -58,6 +58,15 @@ export function OverviewPage() {
           <b>{plural(back.counts.to_answer, 'retour')} à traiter.</b> Répondez sous {back.seller_hours} h, sinon BurkiBuy décide à votre place.
         </Link>
       )}
+      <Figures title="Mes chiffres">
+        {() => (
+          <Link to="/ma-boutique/statistiques" className="s-btn s-btn--line b-allstats">
+            <SiteIcon name="chart" size={19} />
+            Toutes mes statistiques
+          </Link>
+        )}
+      </Figures>
+      <h2 className="b-h2">À traiter</h2>
       <div className="b-todo">
         {todo.map(
           (t) =>
@@ -76,7 +85,7 @@ export function OverviewPage() {
       <Two
         main={
           <>
-            <Box title="Dernières commandes" icon="box" more={{ to: '/ma-boutique/commandes?etat=all', label: 'Toutes' }}>
+            <Box title="Dernières commandes" icon="box" more={{ to: '/ma-boutique/commandes', label: 'Toutes' }}>
               {!orders.data ? (
                 <Loading cards={2} />
               ) : orders.data.items.length ? (
@@ -177,8 +186,7 @@ export function Wallet({ m }: { m: Money }) {
 export function MonthBox({ title, month, commission }: { title: string; month: Money['month']; commission: number | null }) {
   return (
     <Box title={title} icon="rise">
-      <Line label="Ventes" value={money(month.sales_fcfa)} />
-      {month.delivery_fcfa !== 0 && <Line label="Livraisons, pour vous" value={money(month.delivery_fcfa)} />}
+      <Line label="Ventes d’articles" value={money(month.sales_fcfa)} />
       <Line label={`Commission BurkiBuy${commission == null ? '' : `, ${rate(commission)}`}`} value={month.commission_fcfa ? `−${money(month.commission_fcfa)}` : money(0)} />
       <hr />
       <Line label="Vous gagnez" value={money(month.earnings_fcfa)} strong />

@@ -75,8 +75,10 @@ export interface SellerOrderRow {
   tab: OrderTab
   fulfillment: 'delivery' | 'pickup'
   handed_by: 'seller' | 'platform'
+  /** Montant des articles, sans la livraison. */
   total_fcfa: number
   items_fcfa: number
+  actions?: OrderAction[]
   created_at: string
   city: string | null
   customer: string
@@ -107,6 +109,8 @@ export interface SellerOrder {
   total_fcfa: number
   discount_fcfa: number
   delivery_fee_fcfa: number
+  /** Sans la livraison, payée au livreur. */
+  due_fcfa?: number
   paid_fcfa: number
   balance_fcfa: number
   proof_pending: boolean
@@ -134,7 +138,6 @@ export interface SellerOrder {
 export interface Month {
   from: string
   sales_fcfa: number
-  delivery_fcfa: number
   commission_fcfa: number
   earnings_fcfa: number
   /** Livrées, en attente de la confirmation du client ou du délai de retour. */
@@ -190,7 +193,13 @@ export interface Money {
   /** Argent disponible dès la confirmation du client (réglage de BurkiBuy). */
   release_on_confirm?: boolean
   month: Month
+  courier?: Courier
   movements: Movement[]
+}
+/** Frais de livraison payés par les clients dans le mois : pour le livreur, hors de l'argent du vendeur (B87). */
+export interface Courier {
+  fcfa: number
+  count: number
 }
 
 export const KEY = 'boutique'
@@ -217,14 +226,14 @@ export interface ReturnList {
   counts: Record<ReturnTab, number>
   items: ReturnInfo[]
 }
-export const getShopReturns = (filter: ReturnTab, limit = 200) => rpc<ReturnList>('my_shop_returns', { p_filter: filter, p_limit: limit, p_offset: 0 })
+export const getShopReturns = (filter: ReturnTab | 'all', limit = 200) => rpc<ReturnList>('my_shop_returns', { p_filter: filter, p_limit: limit, p_offset: 0 })
 export const getShopReturn = (id: string) => rpc<ReturnInfo>('my_shop_return', { p_id: id })
 export const answerReturn = (id: string, accept: boolean, note: string) => rpc<ReturnInfo>('answer_return', { p_id: id, p_accept: accept, p_note: note.trim() })
 /** Retours à répondre : même lecture que l'onglet « À répondre ». */
 export const useReturnsToAnswer = () =>
   useQuery({ queryKey: [KEY, 'returns', 'to_answer'], queryFn: () => getShopReturns('to_answer'), staleTime: 30_000, refetchInterval: 120_000 })
 export const getMoney = () => rpc<Money>('my_shop_money')
-export const getMonth = (month: string) => rpc<{ month: Month; movements: Movement[] }>('my_shop_month', { p_month: month })
+export const getMonth = (month: string) => rpc<{ month: Month; courier?: Courier; movements: Movement[] }>('my_shop_month', { p_month: month })
 export const getPayouts = () => rpc<Payout[]>('my_shop_payouts')
 
 /** Boutique, compteurs du menu et tuiles : rafraîchis toutes les deux minutes pendant que la page est ouverte. */

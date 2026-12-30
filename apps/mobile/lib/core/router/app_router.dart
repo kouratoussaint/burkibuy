@@ -25,6 +25,7 @@ import '../../features/shops/presentation/seller_money_page.dart';
 import '../../features/shops/presentation/seller_payouts_page.dart';
 import '../../features/shops/presentation/seller_order_page.dart';
 import '../../features/shops/presentation/seller_orders_page.dart';
+import '../../features/shops/presentation/seller_stats_page.dart';
 import '../../features/shops/presentation/public_shop_page.dart';
 import '../../features/shops/presentation/report_page.dart';
 import '../../features/shops/presentation/shop_form_page.dart';
@@ -280,6 +281,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: ShopFormPage.route, builder: (_, _) => const ShopFormPage()),
       GoRoute(path: MyShopPage.route, builder: (_, _) => const MyShopPage()),
+      GoRoute(path: SellerStatsPage.route, builder: (_, _) => const SellerStatsPage()),
       GoRoute(path: SellerMoneyPage.route, builder: (_, _) => const SellerMoneyPage()),
       GoRoute(path: PayoutRequestPage.route, builder: (_, _) => const PayoutRequestPage()),
       GoRoute(path: SellerPayoutsPage.route, builder: (_, _) => const SellerPayoutsPage()),

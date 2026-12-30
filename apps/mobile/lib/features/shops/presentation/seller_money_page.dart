@@ -16,7 +16,7 @@ import '../statement.dart' show myStatementsProvider;
 import '../../../design_system/components/mm_tone.dart';
 import 'seller_payouts_page.dart';
 
-/// « Mon argent » (maquettes V3-M-MonArgent et V3-M-SommeDue).
+/// « Mon argent » (maquettes V2-A-Argent et V3-M-SommeDue).
 class SellerMoneyPage extends ConsumerWidget {
   const SellerMoneyPage({super.key});
 
@@ -81,7 +81,7 @@ class _Body extends ConsumerWidget {
             MoneyHero(
               label: 'Disponible',
               amountFcfa: m.availableFcfa,
-              detail: 'Commission et sommes dues déjà retirées',
+              detail: 'Vente des articles, commission déduite',
               child: m.payout != null
                   ? _YellowButton(
                       key: const ValueKey('payout-open'),
@@ -132,13 +132,44 @@ class _Body extends ConsumerWidget {
           MoneyTitle(mmMonth(month.from)),
           MmTile(
             children: [
-              AmountLine('Ventes', month.salesFcfa),
-              if (month.deliveryFcfa != 0) AmountLine('Livraisons, pour vous', month.deliveryFcfa),
+              AmountLine('Ventes d’articles', month.salesFcfa),
               AmountLine('Commission BurkiBuy, ${rateLabel(m.commissionRate)}', -month.commissionFcfa),
               const Divider(height: 1, color: MmColors.border),
               AmountLine('Vous gagnez', month.earningsFcfa, strong: true, valueKey: const ValueKey('month-earnings')),
             ],
           ),
+          if (m.courier.count > 0)
+            SheetTile(
+              key: const ValueKey('courier-fees'),
+              icon: Icons.local_shipping_outlined,
+              tone: MmTone.info,
+              title: 'Livraisons',
+              trailing: const MmStatusPill(label: 'Hors de votre argent'),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Frais payés par les clients'),
+                          Text(
+                            '${m.courier.count} livraison${m.courier.count > 1 ? 's' : ''} ce mois-ci',
+                            style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(mmF(m.courier.fcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                const Text(
+                  'Cette somme est pour le livreur. Elle ne compte ni dans vos ventes, ni dans votre disponible, ni dans la '
+                  'commission.',
+                  style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                ),
+              ],
+            ),
           if (moves.isNotEmpty) ...[
             const MoneyTitle('Mouvements'),
             MoneyRows(
@@ -190,6 +221,7 @@ String movementTitle(MoneyMovement m) => switch (m.kind) {
 String movementDetail(MoneyMovement m) {
   if (m.heldByReturn) return 'En attente : retour en cours';
   if (m.kind == 'order' && m.cashFcfa > 0) return 'Vous avez reçu ${mmF(m.cashFcfa)} en espèces';
+  if (m.kind == 'correction') return 'Montant recalculé, ${mmDateTime(m.createdAt)}';
   if (m.awaitingClient) {
     return m.availableAt == null
         ? 'Mobile money, en attente du client'

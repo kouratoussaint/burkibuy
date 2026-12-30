@@ -67,7 +67,7 @@ set local role authenticated;
 
 -- 2. Lecture : chacun ses commandes.
 select is(jsonb_array_length(public.my_order_group(pg_temp.ord('BB-000001-2')) -> 'parts'), 2, 'client : toute la commande');
-select is(public.my_order_group(pg_temp.ord('BB-000001-2')) ->> 'balance_fcfa', '32500', 'client : reste à payer commun');
+select is(public.my_order_group(pg_temp.ord('BB-000001-2')) ->> 'balance_fcfa', '30500', 'client : reste à payer commun');
 select is((public.get_order(pg_temp.ord('BB-000001-1')) ->> 'lead_hours')::int, 6, '6 h : boutique et client à Ouagadougou');
 select is((public.get_order(pg_temp.ord('BB-000001-2')) ->> 'lead_hours')::int, 24, '24 h : boutique dans une autre ville');
 select is((select array_agg(e ->> 'shop_name' order by e ->> 'number') from jsonb_array_elements(public.my_orders()) e), array['Faso Électro', 'Awa Mode'], 'mes commandes : nom du vendeur');
@@ -83,7 +83,7 @@ select throws_ok($$select public.get_order(pg_temp.ord('BB-000001-2'))$$, 'P0002
 select is(public.my_shop_orders('to_confirm') #>> '{items,0,summary}', 'Robe, Vert M', 'liste : résumé');
 select is(public.my_shop_orders() #>> '{counts,to_confirm}', '1', 'liste : compteur');
 select is(public.my_shop_order(pg_temp.ord('BB-000001-2')) -> 'money',
-  '{"items_fcfa": 18000, "delivery_fcfa": 1000, "commission_rate": 5.00, "commission_fcfa": 900, "earnings_fcfa": 18100}'::jsonb, 'gain du vendeur');
+  '{"items_fcfa": 18000, "delivery_fcfa": 0, "commission_rate": 5.00, "commission_fcfa": 900, "earnings_fcfa": 17100}'::jsonb, 'gain du vendeur');
 select is(public.my_shop_order(pg_temp.ord('BB-000001-2')) ->> 'phone', '+22670000003', 'numéro du client visible après la commande');
 select is(public.my_shop_order(pg_temp.ord('BB-000001-2')) ->> 'customer', 'Zongo Mariam', 'nom du client');
 
@@ -112,7 +112,7 @@ select throws_ok($$select public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 
 select is(public.my_shop_order_step(pg_temp.ord('BB-000001-2'), 'deliver', null, 'cash') ->> 'status', 'closed', 'livrée et payée');
 select is(public.my_shop_order(pg_temp.ord('BB-000001-2')) -> 'actions', '[]'::jsonb, 'plus rien à faire');
 reset role;
-select is((select collected_by || '/' || amount_fcfa from public.payments), 'seller/19000', 'espèces gardées par le vendeur');
+select is((select collected_by || '/' || amount_fcfa from public.payments), 'seller/18000', 'espèces gardées par le vendeur');
 select is(private.cash_held('00000000-0000-0000-0000-0000000000c1'), 0, 'hors de la caisse de BurkiBuy');
 select is((select count(*)::int from public.orders o where number = 'BB-000001-1' and status = 'received'), 1, 'l''autre part ne bouge pas');
 set local role authenticated;
@@ -126,7 +126,7 @@ select public.add_to_cart(pg_temp.prod('Robe'), pg_temp.lines('Robe', 1));
 select is(public.place_order(gen_random_uuid(), 'delivery', '70000000-0000-4000-8000-000000000001',
   p_modes => jsonb_build_object(pg_temp.shop('c1'), 'pickup')) ->> 'total_fcfa', '44000', 'retrait chez un vendeur, livraison chez l''autre');
 select is(public.get_order(pg_temp.ord('BB-000002-2')) ->> 'pickup_place', 'Chez Awa Mode, Belleville, Bobo-Dioulasso', 'lieu de retrait du vendeur');
-select lives_ok(format($$select public.submit_payment_proof(%L, 'orange_money', 44000, %L, true)$$, pg_temp.ord('BB-000002-1'), pg_temp.ord('BB-000002-1') || '/a.jpg'), 'capture pour toute la commande');
+select lives_ok(format($$select public.submit_payment_proof(%L, 'orange_money', 43000, %L, true)$$, pg_temp.ord('BB-000002-1'), pg_temp.ord('BB-000002-1') || '/a.jpg'), 'capture pour toute la commande');
 select throws_ok(format($$select public.submit_payment_proof(%L, 'orange_money', 1000, %L)$$, pg_temp.ord('BB-000002-2'), pg_temp.ord('BB-000002-2') || '/a.jpg'),
   '22023', NULL, 'pas de seconde capture pendant la vérification');
 select is((select bool_and((e ->> 'proof_pending')::boolean) from jsonb_array_elements(public.my_orders()) e where e ->> 'group_number' = 'BB-000002'), true, 'capture en attente sur toutes les parts');

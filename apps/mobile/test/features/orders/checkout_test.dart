@@ -197,8 +197,15 @@ void main() {
         expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
       ),
     ).thenAnswer(
-      (_) async =>
-          (id: 'o1', number: 'BB-000001', totalFcfa: 8812, replayed: false, parts: 1, payNow: const <PayNowPart>[]),
+      (_) async => (
+        id: 'o1',
+        number: 'BB-000001',
+        totalFcfa: 8812,
+        deliveryFcfa: 0,
+        replayed: false,
+        parts: 1,
+        payNow: const <PayNowPart>[],
+      ),
     );
     await pump(tester, const CheckoutPage());
     expect(total(tester), '8 812 F');
@@ -238,8 +245,15 @@ void main() {
         promoCode: any(named: 'promoCode'),
       ),
     ).thenAnswer(
-      (_) async =>
-          (id: 'o1', number: 'BB-000001', totalFcfa: 7312, replayed: false, parts: 1, payNow: const <PayNowPart>[]),
+      (_) async => (
+        id: 'o1',
+        number: 'BB-000001',
+        totalFcfa: 7312,
+        deliveryFcfa: 0,
+        replayed: false,
+        parts: 1,
+        payNow: const <PayNowPart>[],
+      ),
     );
     await pump(tester, const CheckoutPage());
     expect(total(tester), '8 812 F');
@@ -318,8 +332,15 @@ void main() {
         loyalty: any(named: 'loyalty'),
       ),
     ).thenAnswer(
-      (_) async =>
-          (id: 'o1', number: 'BB-000002', totalFcfa: 13300, replayed: false, parts: 1, payNow: const <PayNowPart>[]),
+      (_) async => (
+        id: 'o1',
+        number: 'BB-000002',
+        totalFcfa: 13300,
+        deliveryFcfa: 0,
+        replayed: false,
+        parts: 1,
+        payNow: const <PayNowPart>[],
+      ),
     );
     final summary = LoyaltySummary.fromJson({
       'enabled': true,
@@ -409,8 +430,15 @@ void main() {
         expectedTotalFcfa: any(named: 'expectedTotalFcfa'),
       ),
     ).thenAnswer(
-      (_) async =>
-          (id: 'o9', number: 'BB-000009', totalFcfa: 7312, replayed: false, parts: 1, payNow: const <PayNowPart>[]),
+      (_) async => (
+        id: 'o9',
+        number: 'BB-000009',
+        totalFcfa: 7312,
+        deliveryFcfa: 0,
+        replayed: false,
+        parts: 1,
+        payNow: const <PayNowPart>[],
+      ),
     );
     tester.view.physicalSize = const Size(1080, 4400);
     tester.view.devicePixelRatio = 2;
@@ -505,7 +533,15 @@ void main() {
     ).thenAnswer((inv) async {
       keys.add(inv.namedArguments[#idempotencyKey] as String);
       if (calls++ == 0) throw const CatalogFailure('Pas de connexion internet.');
-      return (id: 'o1', number: 'BB-000002', totalFcfa: 6312, replayed: true, parts: 1, payNow: const <PayNowPart>[]);
+      return (
+        id: 'o1',
+        number: 'BB-000002',
+        totalFcfa: 6312,
+        deliveryFcfa: 0,
+        replayed: true,
+        parts: 1,
+        payNow: const <PayNowPart>[],
+      );
     });
     await pump(tester, const CheckoutPage());
     await tester.tap(find.byKey(const ValueKey('mode-00000000-0000-4000-8000-000000000001-pickup')));
@@ -574,11 +610,12 @@ void main() {
         id: 'o1',
         number: 'BB-000123',
         totalFcfa: 33000,
+        deliveryFcfa: 2000,
         replayed: false,
         parts: 2,
         payNow: const <PayNowPart>[
-          (id: 'o1', number: 'BB-000123-1', totalFcfa: 13500, shop: 'Faso Électro'),
-          (id: 'o2', number: 'BB-000123-2', totalFcfa: 19500, shop: 'Awa Mode'),
+          (id: 'o1', number: 'BB-000123-1', totalFcfa: 12500, shop: 'Faso Électro'),
+          (id: 'o2', number: 'BB-000123-2', totalFcfa: 18500, shop: 'Awa Mode'),
         ],
       ),
     );
@@ -602,7 +639,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('pay-now-$id')));
       await tester.pumpAndSettle();
     }
-    expect(_plain(tester.widget<Text>(find.textContaining('Commander et payer')).data!), 'Commander et payer 33 000 F');
+    expect(_plain(tester.widget<Text>(find.textContaining('Commander et payer')).data!), 'Commander et payer 30 500 F');
     await tester.tap(find.textContaining('Commander et payer'));
     await tester.pumpAndSettle();
     verify(
@@ -619,7 +656,7 @@ void main() {
     expect(find.textContaining('Chaque boutique reçoit sa commande'), findsOneWidget);
     expect(find.text('Suivre ma commande'), findsOneWidget);
     final pay = tester.widget<MobileMoneyPayment>(find.byType(MobileMoneyPayment));
-    expect((pay.wholeOrder, pay.partIds?.join(','), pay.amountFcfa), (true, 'o1,o2', 33000));
+    expect((pay.wholeOrder, pay.partIds?.join(','), pay.amountFcfa), (true, 'o1,o2', 31000));
   });
 
   testWidgets('frais indisponibles pour la ville : validation impossible', (tester) async {

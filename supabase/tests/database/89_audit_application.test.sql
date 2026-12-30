@@ -46,7 +46,7 @@ begin
   v := pg_temp.ord(public.place_order(gen_random_uuid(), 'delivery', '70000000-0000-4000-8000-000000000001') #>> '{orders,0,number}');
   if p_pay = 'mobile' then
     perform pg_temp.as_user('a1');
-    perform public.record_payment(v, (public.admin_order_group(v) ->> 'total_fcfa')::integer, 'orange_money', gen_random_uuid(), 'OM' || left(v::text, 8));
+    perform public.record_payment(v, (public.get_order(v) ->> 'balance_fcfa')::integer, 'orange_money', gen_random_uuid(), 'OM' || left(v::text, 8));
   end if;
   perform pg_temp.as_user(p_shop);
   perform public.my_shop_order_step(v, 'confirm');

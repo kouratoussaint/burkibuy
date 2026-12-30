@@ -128,8 +128,8 @@ class OrderHeroV3 extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = order;
     final paid = o.paidFcfa;
-    final rest = o.balanceFcfa ?? (o.totalFcfa - paid);
-    final ratio = o.totalFcfa <= 0 ? 0.0 : (paid / o.totalFcfa).clamp(0.0, 1.0);
+    final rest = o.balanceFcfa ?? (o.dueFcfa - paid);
+    final ratio = o.dueFcfa <= 0 ? 0.0 : (paid / o.dueFcfa).clamp(0.0, 1.0);
     final steps = orderSteps(o.fulfillment);
     final current = orderStepIndex(o.status);
     String? timeOf(int i) {
@@ -210,6 +210,8 @@ class OrderHeroV3 extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('Payé ${mmAmount(paid)} F', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    if (o.courierFeeFcfa > 0)
+                      Text('Livreur ${mmAmount(o.courierFeeFcfa)} F', style: const TextStyle(fontSize: 12)),
                     Text(
                       rest <= 0 ? 'Soldée' : 'Reste ${mmAmount(rest)} F',
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),

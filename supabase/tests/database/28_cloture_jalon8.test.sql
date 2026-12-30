@@ -66,18 +66,18 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","r
 select is((select status from public.orders), 'delivered'::public.order_status, 'Acompte : la commande reste livrée');
 create temp table d1 on commit drop as select public.admin_dashboard() as r;
 select is((select (r -> 'finance' ->> 'ordered_fcfa', r -> 'finance' ->> 'cashed_fcfa', r -> 'finance' ->> 'handed_over_unpaid_fcfa')::text from d1),
-  '(11000,6000,5000)', 'Tableau de bord : commandé 11 000, encaissé 6 000, remis non soldé 5 000');
-select public.record_payment(id, 5000, 'cash', gen_random_uuid()) from o;
+  '(10000,6000,4000)', 'Tableau de bord : commandé 10 000 d''articles, encaissé 6 000, remis non soldé 4 000 (la livraison va au livreur)');
+select public.record_payment(id, 4000, 'cash', gen_random_uuid()) from o;
 select is((select status from public.orders), 'closed'::public.order_status, 'Solde : commande clôturée');
 create temp table d2 on commit drop as select public.admin_dashboard() as r;
 select is((select (r -> 'orders' ->> 'handed_over', r -> 'finance' ->> 'cashed_fcfa', r -> 'finance' ->> 'outstanding_fcfa')::text from d2),
-  '(1,11000,0)', 'Tableau de bord : remise, tout encaissé, plus rien à encaisser');
+  '(1,10000,0)', 'Tableau de bord : remise, tout encaissé, plus rien à encaisser');
 
 -- 5. Rapport par commande.
 create temp table rep on commit drop as select public.admin_orders_report(current_date, current_date) as r;
 select is((select (r -> 0 ->> 'number', r -> 0 ->> 'customer', r -> 0 ->> 'status', r -> 0 ->> 'ordered_fcfa',
                    r -> 0 ->> 'paid_fcfa', r -> 0 ->> 'balance_fcfa')::text from rep),
-  '(BB-000001,"Zongo Awa",closed,11000,11000,0)', 'Rapport : commandé et encaissé distincts par commande');
+  '(BB-000001,"Zongo Awa",closed,10000,10000,0)', 'Rapport : commandé et encaissé distincts par commande');
 reset role;
 
 -- 6. Le client voit sa commande clôturée et ses deux reçus.

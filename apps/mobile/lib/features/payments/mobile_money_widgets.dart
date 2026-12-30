@@ -43,6 +43,7 @@ class MobileMoneyPayment extends ConsumerWidget {
     required this.orderId,
     required this.amountFcfa,
     required this.orderNumber,
+    this.courierFcfa = 0,
     this.wholeOrder = false,
     this.partIds,
     this.title,
@@ -52,6 +53,9 @@ class MobileMoneyPayment extends ConsumerWidget {
   final String orderId;
   final int amountFcfa;
   final String orderNumber;
+
+  /// Livraison à payer en espèces au livreur, hors de ce paiement.
+  final int courierFcfa;
 
   /// Un seul paiement pour plusieurs vendeurs de la commande.
   final bool wholeOrder;
@@ -85,6 +89,12 @@ class MobileMoneyPayment extends ConsumerWidget {
             subtitle ?? 'Ou payez à la réception. Montant à payer : ${_amount(amountFcfa)}.',
             style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
           ),
+          if (courierFcfa > 0)
+            Text(
+              'Livraison non comprise : ${_amount(courierFcfa)} en espèces au livreur, à la réception.',
+              key: const ValueKey('courier-apart'),
+              style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+            ),
           for (final m in methods) _MethodCard(method: m, amountFcfa: amountFcfa, proofs: proofs),
           if (proofs) ...[
             FilledButton.icon(

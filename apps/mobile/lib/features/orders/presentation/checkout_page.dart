@@ -305,10 +305,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final total = c == null || feeValue == null ? null : c.totalFcfa + feeValue - discount - pointsOff;
     // Paiement boutique par boutique (maquette P-Valider, 29/12/2026) : sans paiement à la livraison, maintenant.
     bool now(CartGroup g) => !g.shop.cod || (_payNow.contains(g.shop.id) && canPayNow);
+    // La livraison se paie en espèces au livreur : jamais à l'avance (B87).
     int partTotal(CartGroup g) {
-      final fee = modes[g.shop.id] == Fulfillment.delivery ? (feeEach ?? 0) : 0;
       final share = c == null || c.totalFcfa == 0 ? 0 : ((discount + pointsOff) * g.totalFcfa / c.totalFcfa).round();
-      return g.totalFcfa + fee - share;
+      return g.totalFcfa - share;
     }
 
     final nowGroups = [
@@ -706,8 +706,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 AmountLine('Total', total, strong: true, valueKey: const ValueKey('checkout-total')),
                 if (payNowFcfa > 0 && total != null) ...[
                   AmountLine('À payer maintenant', payNowFcfa, valueKey: const ValueKey('checkout-pay-now')),
-                  if (total - payNowFcfa > 0) AmountLine('À payer à la livraison', total - payNowFcfa),
+                  if (total - (feeValue ?? 0) - payNowFcfa > 0)
+                    AmountLine('Articles, à payer à la réception', total - (feeValue ?? 0) - payNowFcfa),
                 ],
+                if ((feeValue ?? 0) > 0)
+                  AmountLine(
+                    'Livraison, en espèces au livreur',
+                    feeValue,
+                    valueKey: const ValueKey('checkout-courier'),
+                  ),
                 if (willEarn > 0) ...[
                   const SizedBox(height: MmSpace.s2),
                   Container(
@@ -806,6 +813,11 @@ class _Confirmation extends StatelessWidget {
                   order.parts > 1 ? 'Vous payez à chaque réception.' : 'Vous payez à la réception.',
                   textAlign: TextAlign.center,
                 ),
+                if (order.deliveryFcfa > 0)
+                  Text(
+                    'La livraison (${mmF(order.deliveryFcfa)}) se paie en espèces au livreur.',
+                    textAlign: TextAlign.center,
+                  ),
               ],
             ],
           ),
@@ -815,6 +827,7 @@ class _Confirmation extends StatelessWidget {
             MobileMoneyPayment(
               orderId: pay.first.id,
               amountFcfa: payFcfa,
+              courierFcfa: order.deliveryFcfa,
               orderNumber: pay.length == 1 ? pay.first.number : order.number,
               wholeOrder: pay.length > 1,
               partIds: pay.length > 1 ? [for (final p in pay) p.id] : null,
@@ -899,7 +912,7 @@ class _PartPayment extends StatelessWidget {
           )
         else
           const Text(
-            'À la livraison, en espèces ou par mobile money.',
+            'Articles à la réception, en espèces ou par mobile money.',
             style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
           ),
       ],

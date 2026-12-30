@@ -38,7 +38,7 @@ class AdminPaymentProofsPage extends ConsumerStatefulWidget {
 
 class _AdminPaymentProofsPageState extends ConsumerState<AdminPaymentProofsPage> {
   /// pending (par défaut), validated, rejected, ou null : toutes.
-  String? _status = 'pending';
+  String? _status;
 
   void _refresh() => ref
     ..invalidate(pendingProofsProvider)
@@ -87,10 +87,10 @@ class _AdminPaymentProofsPageState extends ConsumerState<AdminPaymentProofsPage>
                 spacing: 6,
                 children: [
                   for (final (code, text, key) in [
+                    (null, 'Toutes', 'all'),
                     ('pending', 'À vérifier', 'pending'),
                     ('validated', 'Validées', 'validated'),
                     ('rejected', 'Refusées', 'rejected'),
-                    (null, 'Toutes', 'all'),
                   ])
                     ChoiceChip(
                       key: ValueKey('proofs-filter-${code ?? 'all'}'),

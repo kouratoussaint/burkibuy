@@ -61,7 +61,7 @@ select is((select public.get_order(id) - 'items' - 'events' - 'change_requests' 
     - 'cod_enabled' - 'pay_first' - 'awaiting_payment' - 'part_proof_fcfa' - 'received_confirmed_at' - 'can_confirm_receipt' - 'cash_to_confirm_fcfa' from o),
   '{"number":"BB-000001","status":"received","fulfillment":"pickup","address":null,"contact_phone":"+22670000001",
     "note":null,"items_total_fcfa":6312,"delivery_fee_fcfa":0,"total_fcfa":6312,"is_sample_pricing":true,
-    "pickup_place":null,"delivery_date":null,"can_cancel":true,"can_request_change":true}'::jsonb,
+    "pickup_place":null,"delivery_date":null,"due_fcfa":6312,"delivery_apart":true,"can_cancel":true,"can_request_change":true}'::jsonb,
   'Suivi : commande, totaux et actions permises (M6 provisoire)');
 select is((select public.get_order(id) -> 'items' -> 0 -> 'lines' from o),
   '[{"size":"M","color_name":"Noir","quantity":1}]'::jsonb, 'Suivi : variantes figées');

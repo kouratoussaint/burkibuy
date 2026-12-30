@@ -6,6 +6,7 @@ import 'shops.dart';
 /// Commandes d'un vendeur (lot V2) : il ne lit que celles de sa boutique, et chaque étape est contrôlée par la base.
 
 enum SellerTab {
+  all('all', 'Toutes'),
   toConfirm('to_confirm', 'À confirmer'),
   toPrepare('to_prepare', 'À préparer'),
   toDeliver('to_deliver', 'À livrer'),
@@ -31,6 +32,7 @@ class SellerOrderRow {
     required this.customer,
     this.city,
     this.summary = '',
+    this.actions = const {},
   });
 
   factory SellerOrderRow.fromJson(Map<String, dynamic> j) => SellerOrderRow(
@@ -45,6 +47,7 @@ class SellerOrderRow {
     customer: j['customer'] as String? ?? 'Client',
     city: j['city'] as String?,
     summary: j['summary'] as String? ?? '',
+    actions: {for (final a in j['actions'] as List? ?? const []) a as String},
   );
 
   final String id;
@@ -60,6 +63,9 @@ class SellerOrderRow {
   final String customer;
   final String? city;
   final String summary;
+
+  /// Étapes possibles, décidées par la base.
+  final Set<String> actions;
 }
 
 class SellerOrders {
@@ -81,7 +87,8 @@ class SellerOrders {
   /// Délai de réponse avant l'alerte à BurkiBuy.
   final int alertHours;
 
-  int count(SellerTab t) => counts[t] ?? 0;
+  int get total => counts.values.fold(0, (n, v) => n + v);
+  int count(SellerTab t) => t == SellerTab.all ? total : counts[t] ?? 0;
 }
 
 class SellerOrderItem {
@@ -153,7 +160,8 @@ class SellerOrder {
     this.releaseOnConfirm = true,
     this.returnDays = 7,
     this.handedAt,
-    this.deliveryFcfa = 0,
+    this.deliveryFeeFcfa = 0,
+    this.dueFcfa = 0,
     this.commissionRate = 0,
     this.actions = const {},
     this.cancelReason,
@@ -189,7 +197,8 @@ class SellerOrder {
       returnDays: (j['return_days'] as num?)?.toInt() ?? 7,
       handedAt: j['handed_at'] == null ? null : DateTime.parse(j['handed_at'] as String).toLocal(),
       itemsFcfa: (money['items_fcfa'] as num).toInt(),
-      deliveryFcfa: (money['delivery_fcfa'] as num).toInt(),
+      deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num? ?? 0).toInt(),
+      dueFcfa: (j['due_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
       commissionRate: money['commission_rate'] as num? ?? 0,
       commissionFcfa: (money['commission_fcfa'] as num).toInt(),
       earningsFcfa: (money['earnings_fcfa'] as num).toInt(),
@@ -240,8 +249,11 @@ class SellerOrder {
   final DateTime? handedAt;
   final int itemsFcfa;
 
-  /// Frais de livraison qui reviennent au vendeur (0 si BurkiBuy livre).
-  final int deliveryFcfa;
+  /// Livraison, payée au livreur : hors de l'argent du vendeur.
+  final int deliveryFeeFcfa;
+
+  /// À payer pour cette commande, sans la livraison.
+  final int dueFcfa;
   final num commissionRate;
   final int commissionFcfa;
   final int earningsFcfa;

@@ -190,6 +190,7 @@ class ReturnList {
   final int sellerHours;
 
   int count(String tab) => counts[tab] ?? 0;
+  int get total => counts.values.fold(0, (n, v) => n + v);
 }
 
 typedef FaqEntry = ({String q, String a});

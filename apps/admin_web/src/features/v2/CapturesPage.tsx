@@ -22,20 +22,20 @@ import { showFx } from '../../lib/fx'
 
 type Tab = ProofStatus | 'all'
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'all', label: 'Toutes' },
   { id: 'pending', label: 'À vérifier' },
   { id: 'validated', label: 'Validées' },
   { id: 'rejected', label: 'Refusées' },
-  { id: 'all', label: 'Toutes' },
 ]
 
 /**
- * Captures de paiement (correction du 19/12/2026) : « À vérifier » garde le poste de vérification ; les autres
- * onglets listent toutes les captures, reliées à leur commande et à leur client.
+ * Captures de paiement (correction du 19/12/2026) : « Toutes » (par défaut) et « À vérifier » ouvrent le poste de vérification ; les
+ * onglets listent les captures, reliées à leur commande et à leur client.
  */
 export function CapturesPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('payments.record')
-  const [tab, setTab] = useState<Tab>('pending')
+  const [tab, setTab] = useState<Tab>('all')
   const counts = useQuery({
     queryKey: ['proofs', 'list', 'all'],
     queryFn: () => fetchProofList(null),
@@ -66,7 +66,8 @@ export function CapturesPage() {
           </button>
         ))}
       </div>
-      {tab === 'pending' ? <ProofStation /> : <ProofHistory status={tab === 'all' ? null : tab} />}
+      {(tab === 'pending' || tab === 'all') && <ProofStation quiet={tab === 'all'} />}
+      {tab !== 'pending' && <ProofHistory status={tab === 'all' ? null : tab} />}
     </div>
   )
 }
@@ -179,7 +180,7 @@ function FullProof({ proof, onClose }: { proof: ProofRow; onClose: () => void })
  * contrôle à droite. V valide au montant lu (encaissement et reçu), R ouvre le refus (motif envoyé au client) ;
  * la capture suivante s'ouvre seule.
  */
-function ProofStation() {
+function ProofStation({ quiet }: { quiet?: boolean }) {
   const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -226,7 +227,7 @@ function ProofStation() {
         </p>
       )}
       {proofs.isPending && <p>Chargement…</p>}
-      {proofs.data && list.length === 0 && (
+      {proofs.data && list.length === 0 && !quiet && (
         <Card>
           <p className="v3-done">
             <Icon name="check" size={20} stroke={2.5} />
