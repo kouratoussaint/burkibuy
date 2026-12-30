@@ -16,15 +16,8 @@ void main() {
     repo = _Repo();
     when(repo.summary).thenAnswer((_) async => (products: 20, photos: 154, categories: 4, orders: 2, reviews: 1));
     when(() => repo.purge(any())).thenAnswer(
-      (_) async => (
-        orders: 2,
-        reviews: 0,
-        products: 20,
-        keptProducts: 1,
-        categories: 4,
-        keptCategories: 0,
-        photosLeft: 0,
-      ),
+      (_) async =>
+          (orders: 2, reviews: 0, products: 20, keptProducts: 1, categories: 4, keptCategories: 0, photosLeft: 0),
     );
   });
   tearDown(MmToast.hide);
