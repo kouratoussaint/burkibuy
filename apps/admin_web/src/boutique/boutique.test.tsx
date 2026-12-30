@@ -14,6 +14,7 @@ import { OverviewPage } from './pages/OverviewPage'
 import { ShopReturnsPage } from './pages/ReturnsPage'
 import { SellerProductPage } from './pages/ProductPage'
 import { ProductsPage } from './pages/ProductsPage'
+import { ShopSettingsPage } from './pages/SettingsPage'
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), insert: vi.fn(), brands: [] as object[] }))
 vi.mock('../lib/supabase', () => ({
@@ -36,7 +37,7 @@ const who = vi.hoisted(() => ({ session: null as null | { user: { id: string; em
 vi.mock('../app/session-context', () => ({ useSession: () => ({ ...who, permissions: new Set(), loading: false, permissionsLoading: false, signOut: vi.fn() }) }))
 
 const shop: MyShop = {
-  id: 's1', name: 'Awa Mode', description: null, seller_type: 'individual', city: 'Bobo-Dioulasso', district: null, logo_path: null, pickup_enabled: false, return_days: null, return_days_common: 7,
+  id: 's1', name: 'Awa Mode', description: null, seller_type: 'individual', city: 'Bobo-Dioulasso', district: null, logo_path: null, banner_path: null, banner_state: 'on', pickup_enabled: false, return_days: null, return_days_common: 7,
   return_days_max: 90, status: 'open', verified: false, created_at: '2026-12-25T10:15:00Z', suspended_reason: null, whatsapp: '+22670000001', debt_blocked: false, commission_rate: 5, badge: null,
 }
 const info = { open_enabled: true, badge_enabled: true, pickup_enabled: true, commission_rate: 5, payout_min_fcfa: 5000, payout_delay_hours: 24, max_photos: 2, brand_proposals: true }
@@ -81,6 +82,7 @@ function open(path: string, replies: Record<string, unknown> = {}) {
           { path: 'retours', element: <ShopReturnsPage /> },
           { path: 'retours/:id', element: <ShopReturnsPage /> },
           { path: 'argent', element: <MoneyPage /> },
+          { path: 'reglages', element: <ShopSettingsPage /> },
         ],
       },
       {
@@ -319,5 +321,18 @@ describe('Ma boutique', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Article reçu' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Article reçu' }))
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('return_step', { p_id: 'r1', p_step: 'received', p_note: null, p_restock: true }))
+  })
+
+  it('bannière : retirée, ou réservée aux boutiques vérifiées', async () => {
+    open('/ma-boutique/reglages', { my_shop: { ...shop, banner_path: 'boutiques/s1/a.jpg' } })
+    expect(await screen.findByAltText('Votre bannière')).toBeInTheDocument()
+    click('Retirer')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('update_shop', { p_shop_id: 's1', p_changes: { banner_path: null } }))
+  })
+
+  it('bannière : pas de bouton quand le badge est demandé, rien quand elles sont coupées', async () => {
+    open('/ma-boutique/reglages', { my_shop: { ...shop, banner_state: 'verified_only' } })
+    expect(await screen.findByText(/réservées aux boutiques vérifiées/)).toBeInTheDocument()
+    expect(screen.queryByText('Ajouter une bannière')).toBeNull()
   })
 })

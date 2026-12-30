@@ -6,12 +6,14 @@ import { ShopSheet } from './ShopSheet'
 import { useSession } from '../../app/session-context'
 import { dateTime, money } from '../../ui/format'
 import { Icon } from '../../ui/Icon'
+import { publicUrl } from '../catalog/api'
 import { Avatar, Card, Chip, Pill } from '../../ui/ui'
 import {
   commissionLabel,
   fetchShopProducts,
   fetchShops,
   parseRate,
+  removeShopBanner,
   setCommission,
   setShopCarrier,
   setShopCod,
@@ -238,6 +240,7 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
           <Icon name="chev" />
         </Link>
       )}
+      {shop.banner_path && <BannerBlock shop={shop} path={shop.banner_path} canManage={permissions.has('shops.manage')} />}
       {!shop.is_platform && shop.status !== 'closed' && <Commission shop={shop} general={general} />}
       {!shop.is_platform && shop.status !== 'closed' && <CarrierChoice shop={shop} canManage={canManage} />}
       {shop.status !== 'closed' && <CodChoice shop={shop} canManage={permissions.has('shops.manage')} />}
@@ -285,6 +288,62 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
         </div>
       )}
     </Card>
+  )
+}
+
+const BANNER_REASONS = ['Image choquante ou interdite', 'Numéro ou paiement en dehors de BurkiBuy', 'Image copiée d’une autre marque']
+
+/** Bannière de la boutique, retirée avec un motif envoyé au vendeur (maquette B5-10, B97). */
+function BannerBlock({ shop, path, canManage }: { shop: Shop; path: string; canManage: boolean }) {
+  const queryClient = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const [picked, setPicked] = useState('')
+  const [other, setOther] = useState('')
+  const reason = picked === 'autre' ? other.trim() : picked
+  const remove = useMutation({
+    mutationFn: () => removeShopBanner(shop.id, reason),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shops'] }),
+  })
+  return (
+    <fieldset className="sh-commission" data-testid="shop-banner">
+      <legend>Bannière</legend>
+      <img className="sh-banner" src={publicUrl(path)} alt={`Bannière de ${shop.name}`} />
+      {canManage && !asking && (
+        <button type="button" className="v3-btn sh-danger" onClick={() => setAsking(true)}>
+          Retirer la bannière
+        </button>
+      )}
+      {asking && (
+        <div className="mm-stack">
+          <p className="mm-muted">Elle disparaît tout de suite. Le vendeur reçoit le motif et peut en ajouter une autre.</p>
+          {[...BANNER_REASONS, 'autre'].map((r) => (
+            <label key={r} className="mm-checkbox">
+              <input type="radio" name={`banner-${shop.id}`} checked={picked === r} onChange={() => setPicked(r)} />
+              <span>{r === 'autre' ? 'Autre motif' : r}</span>
+            </label>
+          ))}
+          {picked === 'autre' && (
+            <label className="mm-field">
+              <span>Motif (envoyé au vendeur)</span>
+              <textarea className="mm-input" rows={2} maxLength={300} value={other} onChange={(e) => setOther(e.target.value)} />
+            </label>
+          )}
+          {remove.isError && (
+            <p className="mm-banner mm-banner--error" role="alert">
+              {remove.error.message}
+            </p>
+          )}
+          <div className="v3-row v3-row--2">
+            <button type="button" className="v3-btn" onClick={() => setAsking(false)}>
+              Annuler
+            </button>
+            <button type="button" className="v3-btn sh-danger" disabled={!reason || remove.isPending} onClick={() => remove.mutate()}>
+              Retirer et prévenir le vendeur
+            </button>
+          </div>
+        </div>
+      )}
+    </fieldset>
   )
 }
 

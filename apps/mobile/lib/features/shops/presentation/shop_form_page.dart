@@ -19,7 +19,9 @@ import '../../profile/domain/phone.dart';
 import '../../profile/presentation/profile_providers.dart';
 import '../../profile/presentation/widgets/profile_fields.dart';
 import '../shops.dart';
+import 'banner_crop_page.dart';
 import 'my_shop_page.dart';
+import 'public_shop_page.dart' show ShopBanner;
 import 'shop_widgets.dart';
 
 /// « Ouvrir ma boutique » (maquette V1-M-CreerBoutique).
@@ -95,6 +97,10 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
   late final _terms = TapGestureRecognizer()..onTap = () => context.push(LegalPage.routeFor(LegalIds.sellers));
   bool _accepted = false;
   PickedPhoto? _logo;
+
+  /// Bannière choisie et recadrée, ou retirée ; enregistrée avec le reste.
+  PickedPhoto? _banner;
+  bool _bannerGone = false;
   bool _busy = false;
   String? _error;
 
@@ -164,9 +170,14 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
           'whatsapp': whatsapp,
         });
         if (_logo != null) await repo.setLogo(_shop.id, _logo!);
+        if (_banner != null || _bannerGone) await repo.setBanner(_shop.id, _banner);
       }
       ref.invalidate(myShopProvider);
-      if (_shop != null) ref.invalidate(shopSellerProvider(_shop.id));
+      if (_shop != null) {
+        ref
+          ..invalidate(shopSellerProvider(_shop.id))
+          ..invalidate(shopPageProvider(_shop.id));
+      }
       if (!mounted) return;
       MmToast.show(
         context,
@@ -231,6 +242,76 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
     }
   }
 
+  Future<void> _pickBanner(MyShop shop) async {
+    final p = await pickShopPhoto(context, ref, 'Bannière de la boutique');
+    if (p == null || !mounted) return;
+    final cropped = await BannerCropPage.open(context, p, name: shop.name, logoPath: shop.logoPath);
+    if (cropped == null || !mounted) return;
+    setState(() {
+      _banner = cropped;
+      _bannerGone = false;
+    });
+  }
+
+  /// Bannière en haut de la boutique (maquette B5-7, B97).
+  Widget _bannerTile(MyShop shop) {
+    final kept = _bannerGone ? null : shop.bannerPath;
+    final has = _banner != null || kept != null;
+    final allowed = shop.bannerState == 'on';
+    return MmTile(
+      title: 'Bannière',
+      icon: Icons.panorama_outlined,
+      children: [
+        if (_banner != null)
+          AspectRatio(
+            aspectRatio: 3,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(MmRadius.lg),
+              child: Image.memory(_banner!.bytes, fit: BoxFit.cover),
+            ),
+          )
+        else if (kept != null)
+          ShopBanner(path: kept, shop: shop.name),
+        if (allowed || has)
+          Row(
+            spacing: 10,
+            children: [
+              if (allowed)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('shop-banner'),
+                    icon: const Icon(Icons.image_outlined, size: 20),
+                    label: Text(has ? 'Changer' : 'Ajouter une bannière'),
+                    onPressed: _busy ? null : () => _pickBanner(shop),
+                  ),
+                ),
+              if (has)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('shop-banner-remove'),
+                    style: OutlinedButton.styleFrom(foregroundColor: MmColors.discount),
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    label: const Text('Retirer'),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                            _bannerGone = shop.bannerPath != null;
+                            _banner = null;
+                          }),
+                  ),
+                ),
+            ],
+          ),
+        Text(switch (shop.bannerState) {
+          'on' => 'Visible en haut de votre boutique. Idéal : 1200 × 400 px.',
+          'verified_only' =>
+            'Les bannières sont réservées aux boutiques vérifiées. Demandez votre badge dans Ma boutique.',
+          _ => 'Les bannières sont coupées pour le moment. La vôtre est gardée.',
+        }, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -257,6 +338,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 ),
                 gap,
               ],
+              if (shop != null && (shop.bannerState != 'off' || shop.bannerPath != null)) ...[_bannerTile(shop), gap],
               MmTile(
                 title: 'Votre boutique',
                 icon: Icons.storefront_outlined,

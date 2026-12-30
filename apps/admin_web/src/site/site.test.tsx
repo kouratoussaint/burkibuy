@@ -8,6 +8,7 @@ import { CartPage } from './pages/CartPage'
 import { HomePage } from './pages/HomePage'
 import { ProductPage } from './pages/ProductPage'
 import { SearchPage } from './pages/SearchPage'
+import { ShopPage } from './pages/ShopPage'
 import { SiteLayout } from './SiteLayout'
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), auth: { getSession: vi.fn(), signInAnonymously: vi.fn() } }))
@@ -40,12 +41,12 @@ const menu: Menu = {
 const empty = { banners: [], flash: [], best: [], new: [], reco: [], blocks: [], shops: [], trending: [], total: 0 }
 const facets = { categories: [], brands: [], colors: [], price: { min: 1, max: 2 }, rating4: 0, rating3: 0, quick: 1, pickup: 0, verified: 0, promo: 0, stock: 1 }
 
-function open(path: string, page: ReactNode, replies: Record<string, unknown>) {
+function open(path: string, page: ReactNode, replies: Record<string, unknown>, at = path) {
   db.rpc.mockImplementation(async (name: string) => {
     const all: Record<string, unknown> = { site_menu: menu, ...replies }
     return { data: all[name] ?? null, error: null }
   })
-  const router = createMemoryRouter([{ element: <SiteLayout />, children: [{ path: path.split('?')[0], element: page }, { path: '*', element: <p>autre page</p> }] }], { initialEntries: [path] })
+  const router = createMemoryRouter([{ element: <SiteLayout />, children: [{ path: path.split('?')[0], element: page }, { path: '*', element: <p>autre page</p> }] }], { initialEntries: [at] })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
@@ -165,5 +166,27 @@ describe('Site des clients', () => {
     expect(await screen.findByText('Remises')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Article épuisé.')
     expect(screen.queryByRole('link', { name: 'Commander' })).toBeNull()
+  })
+
+  it('boutique : catégories principales, types sous la catégorie choisie, bannière et avis', async () => {
+    const id = '594b0c78-c1a4-4d82-9848-c4d36fcb6337'
+    const page = {
+      id, name: 'FS SHOP', city: 'Bobo-Dioulasso', district: 'Belle-Ville', logo_path: null, verified: true, pickup: true, rating: 4.5, reviews: 1, products: 5, thumbs: [], created_at: '2026-12-01T10:00:00Z',
+      description: 'Boutique générale.', is_platform: false, return_days: 7, banner: 'boutiques/x/b.jpg',
+      groups: [{ id: 'g1', slug: 'mode', name: 'Mode', count: 3 }, { id: 'g2', slug: 'maison', name: 'Maison', count: 2 }],
+      rayons: [{ id: 't1', slug: 'robes', name: 'Robes', count: 2, parent: 'mode' }, { id: 't2', slug: 'sacs', name: 'Sacs', count: 1, parent: 'mode' }, { id: 't3', slug: 'cuisine', name: 'Cuisine', count: 2, parent: 'maison' }],
+      avis: [{ id: 'r1', rating: 5, comment: 'Très bien.', author: 'Mariam S.', created_at: '2026-12-20T10:00:00Z', product: 'Robe', slug: 'robe', photos: [], reply: null }],
+    }
+    const router = open('/boutique/:id', <ShopPage />, { site_shop: page, site_search: { total: 0, size: 24, items: [], facets } }, `/boutique/${id}`)
+    const nav = await screen.findByRole('navigation', { name: 'Catégories de la boutique' })
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tout5', 'Mode3', 'Maison2'])
+    expect(screen.getByAltText('Bannière de FS SHOP')).toHaveAttribute('src', 'https://img/boutiques/x/b.jpg')
+    fireEvent.click(within(nav).getByRole('button', { name: /Mode/ }))
+    expect(router.state.location.search).toBe('?produits=mode')
+    fireEvent.click(await within(nav).findByRole('button', { name: /Robes/ }))
+    expect(router.state.location.search).toBe('?produits=robes')
+    expect(within(nav).getByRole('button', { name: /Robes/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /lire les 1 avis/ }))
+    expect(await screen.findByText('Très bien.')).toBeInTheDocument()
   })
 })

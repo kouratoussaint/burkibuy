@@ -27,6 +27,8 @@ export function historyLine(h: ShopHistoryItem): { icon: IconName; tone: Tone; t
       }
     case 'cod':
       return { icon: 'truck', tone: 'info', title: d.cod_enabled ? 'Paiement à la livraison accepté' : 'Paiement à la livraison coupé', detail: by }
+    case 'banner_removed':
+      return { icon: 'x', tone: 'bad', title: 'Bannière retirée', detail: [d.reason, by].filter(Boolean).join(' ') || null }
     case 'carrier':
       return {
         icon: 'truck',

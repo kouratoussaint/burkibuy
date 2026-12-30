@@ -148,3 +148,11 @@ export function moved<T>(list: readonly T[], from: number, to: number): T[] {
   out.splice(to, 0, x!)
   return out
 }
+
+/** Partie gardée d'une image pour la bannière, en fractions : trois fois plus large que haute, toujours dans l'image. */
+export function bannerCrop(width: number, height: number, zoom: number, center: { x: number; y: number }) {
+  const w = Math.min(1, (3 * height) / width) / zoom
+  const h = (w * width) / 3 / height
+  const within = (v: number, size: number) => Math.min(Math.max(v - size / 2, 0), 1 - size)
+  return { x: within(center.x, w), y: within(center.y, h), w, h }
+}

@@ -1,38 +1,46 @@
-import { useQuery } from '@tanstack/react-query'
-import { ReviewItem } from '../ReviewItem'
-import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { type ReactNode, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { RichText } from '../../ui/RichText'
-import { type Card, rpc, search, type ShopPageData } from '../api'
+import { imageUrl, rpc, search, type ShopPageData } from '../api'
 import { setting, useSite, whatsappUrl } from '../context'
-import { arrivalDay, dateOnly, leadHours, money, plural } from '../format'
-import { Cards, Crumbs, Empty, Failed, Loading, Photo, Rating, Section, ShopLogo, Verified } from '../parts'
+import { SORTS, type Sort } from '../filters'
+import { arrivalDay, dateOnly, decimal, leadHours, plural } from '../format'
+import { Cards, Dialog, Empty, Failed, Loading, ShopLogo, Star, Verified } from '../parts'
+import { ReviewItem } from '../ReviewItem'
 import { SiteIcon } from '../SiteIcon'
 import { usePageTitle } from '../usePageTitle'
 import { ReportDialog } from './ProductPage'
 
-const TABS = { accueil: 'Accueil', articles: 'Articles', promotions: 'Promotions', avis: 'Avis', infos: 'À propos' } as const
-type Tab = keyof typeof TABS
+const PROMO = 'promotions'
 
+/**
+ * Boutique vue par le client, épurée (maquettes B5, B97) : bannière, en-tête court, catégories principales à gauche
+ * (en ligne sur un téléphone), articles tout de suite. Avis et présentation s'ouvrent depuis l'en-tête.
+ */
 export function ShopPage() {
   const { id = '' } = useParams()
   const { menu, city, notify, needAccount } = useSite()
   const [params, setParams] = useSearchParams()
-  const raw = params.get('onglet') ?? ''
-  const tab: Tab = raw in TABS ? (raw as Tab) : 'accueil'
-  const rayon = params.get('produits') ?? ''
+  const chosen = params.get('produits') ?? ''
   const text = params.get('q') ?? ''
   const page = Number(params.get('page')) || 1
-  const [report, setReport] = useState(false)
+  const raw = params.get('tri') ?? ''
+  const sort: Sort = raw in SORTS ? (raw as Sort) : 'new'
+  const [open, setOpen] = useState<'avis' | 'infos' | 'signaler' | null>(null)
   const shop = useQuery({ queryKey: ['site', 'shop', id], queryFn: () => rpc<ShopPageData | null>('site_shop', { p_id: id }), enabled: /^[0-9a-f-]{36}$/.test(id) })
-  const list = (key: string, p: Record<string, unknown>, enabled: boolean) => ({
-    queryKey: ['site', 'shop', id, key, city, p],
-    queryFn: () => search({ shop: id, city, ...p }),
-    enabled,
+  const promos = useQuery({ queryKey: ['site', 'shop', id, 'promo', city], queryFn: () => search({ shop: id, city, promo: true, size: '1' }) })
+  const filters = {
+    sort,
+    page: String(page),
+    ...(chosen === PROMO ? { promo: true } : chosen ? { category: chosen } : {}),
+    ...(text ? { q: text } : {}),
+  }
+  const list = useQuery({
+    queryKey: ['site', 'shop', id, 'list', city, filters],
+    queryFn: () => search({ shop: id, city, ...filters }),
+    placeholderData: keepPreviousData,
   })
-  const best = useQuery(list('best', { sort: 'best', size: '4' }, tab === 'accueil'))
-  const promos = useQuery(list('promo', { promo: true, size: '60' }, true))
-  const all = useQuery(list('all', { sort: 'new', page: String(page), ...(rayon ? { category: rayon } : {}), ...(text ? { q: text } : {}) }, tab === 'accueil' || tab === 'articles'))
   usePageTitle(shop.data?.name)
   if (shop.isPending && shop.fetchStatus !== 'idle') return <Loading />
   if (shop.isError) return <Failed error={shop.error} retry={() => void shop.refetch()} />
@@ -46,15 +54,22 @@ export function ShopPage() {
       </Empty>
     )
   }
-  const go = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v)
-      else next.delete(k)
-    }
-    setParams(next, { replace: false })
+  const go = (patch: Record<string, string>) => {
+    const next = new URLSearchParams()
+    for (const [k, v] of Object.entries({ produits: chosen, q: text, tri: raw, ...patch })) if (v) next.set(k, v)
+    setParams(next)
   }
-  const count: Partial<Record<Tab, number>> = { articles: s.products, promotions: promos.data?.total ?? 0, avis: s.reviews }
+  const promoCount = promos.data?.total ?? 0
+  const type = s.rayons.find((r) => r.slug === chosen && r.slug !== r.parent)
+  const group = s.groups.find((g) => g.slug === (type?.parent ?? chosen))
+  const types = group ? s.rayons.filter((r) => r.parent === group.slug) : []
+  const several = types.length > 1
+  const tabs = [
+    { slug: '', name: 'Tout', count: s.products },
+    ...(promoCount > 0 ? [{ slug: PROMO, name: 'Promotions', count: promoCount }] : []),
+    ...s.groups,
+  ]
+  const title = text ? `« ${text} »` : chosen === PROMO ? 'Promotions' : (type?.name ?? group?.name ?? 'Tous les articles')
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ title: s.name, url: location.href })
@@ -66,56 +81,59 @@ export function ShopPage() {
       // Partage fermé par la personne.
     }
   }
-  const grid = (items: Card[] | undefined, empty: string, ranked = false) =>
-    items ? items.length ? <Cards items={items} ranked={ranked} /> : <p className="s-muted">{empty}</p> : <Loading cards={4} />
-  const pages = all.data ? Math.ceil(all.data.total / all.data.size) : 0
-  const catalogue = (
-    <Section title={rayon ? (s.rayons.find((r) => r.slug === rayon)?.name ?? 'Articles') : text ? `« ${text} »` : 'Tous les articles'} icon="grid">
-      {grid(all.data?.items, 'Aucun article ne correspond.')}
-      {pages > 1 && (
-        <nav aria-label="Pages" className="s-pages">
-          {page > 1 && (
-            <button type="button" onClick={() => go({ page: String(page - 1), onglet: 'articles' })}>
-              Précédent
-            </button>
-          )}
-          <span>
-            {page} / {pages}
-          </span>
-          {page < pages && (
-            <button type="button" onClick={() => go({ page: String(page + 1), onglet: 'articles' })}>
-              Suivant
-            </button>
-          )}
-        </nav>
-      )}
-    </Section>
+  const pages = list.data ? Math.ceil(list.data.total / list.data.size) : 0
+  // Une nouvelle recherche porte sur toute la boutique ; une catégorie efface la recherche.
+  const category = (slug: string, name: ReactNode, count: number, active: boolean, sub = false) => (
+    <button key={(sub ? 't-' : '') + slug} type="button" className={sub ? 's-shopcat s-shopcat--sub' : 's-shopcat'} aria-pressed={active} onClick={() => go({ produits: slug, q: '', page: '' })}>
+      <span>{name}</span>
+      <small>{count}</small>
+    </button>
   )
   return (
     <>
-      <Crumbs items={[{ label: 'Accueil', to: '/' }, { label: 'Boutiques', to: '/boutiques' }, { label: s.name }]} />
       <section className="s-shophead">
-        <div className="s-shophead__cover">
-          {s.thumbs.map((t) => (
-            <span key={t}>
-              <Photo path={t} />
-            </span>
-          ))}
-        </div>
+        {s.banner && <img className="s-shopbanner" src={imageUrl(s.banner)} alt={`Bannière de ${s.name}`} width={1200} height={400} />}
         <div className="s-shophead__line">
-          <ShopLogo shop={s} size={82} />
-          <div>
+          <ShopLogo shop={s} size={72} />
+          <div className="s-shophead__text">
             <h1>
               {s.name} {s.verified && <Verified />}
             </h1>
-            <p>
-              <span>{[s.district, s.city].filter(Boolean).join(', ')}</span>
-              <Rating value={s.rating} count={s.reviews} />
-              <span>{plural(s.products, 'article')}</span>
-              {s.verified && <span>Boutique vérifiée</span>}
-            </p>
+            <div className="s-shophead__facts">
+              {s.rating != null && s.reviews > 0 && (
+                <button type="button" className="s-shoprate" onClick={() => setOpen('avis')} aria-label={`${decimal(s.rating)} sur 5, lire les ${plural(s.reviews, 'avis', 'avis')}`}>
+                  <Star size={16} /> <b>{decimal(s.rating)}</b> <u>{plural(s.reviews, 'avis', 'avis')}</u>
+                </button>
+              )}
+              {setting(menu, 'orders.delivery_enabled', true) && (
+                <span>
+                  <SiteIcon name="truck" size={18} />
+                  Livré {arrivalDay(leadHours(menu.settings, city, s.city))} à {city}
+                </span>
+              )}
+              {s.pickup ? (
+                <span>
+                  <SiteIcon name="pin" size={18} />
+                  Retrait à {[s.district, s.city].filter(Boolean).join(', ')}
+                </span>
+              ) : (
+                <span>
+                  <SiteIcon name="pin" size={18} />
+                  {s.city}
+                </span>
+              )}
+              {setting(menu, 'returns.enabled', true) && (
+                <span>
+                  <SiteIcon name="clock" size={18} />
+                  Retour pendant {s.return_days} jours
+                </span>
+              )}
+            </div>
           </div>
           <div className="s-actions">
+            <button type="button" className="s-btn s-btn--soft" onClick={() => setOpen('infos')}>
+              <SiteIcon name="shop" size={18} />À propos
+            </button>
             <a className="s-btn s-btn--soft" href={whatsappUrl(menu, `Bonjour, une question sur la boutique ${s.name} : ${location.href}`)} target="_blank" rel="noreferrer">
               <SiteIcon name="chat" size={18} />
               Question
@@ -126,124 +144,111 @@ export function ShopPage() {
             </button>
           </div>
         </div>
-        <div className="s-shophead__tabs">
-          <nav aria-label="Dans la boutique">
-            {(Object.keys(TABS) as Tab[]).map((t) => (
-              <button key={t} type="button" aria-current={t === tab ? 'page' : undefined} onClick={() => setParams(t === 'accueil' ? {} : { onglet: t })}>
-                {TABS[t]}
-                {count[t] != null && ` (${count[t]})`}
-              </button>
-            ))}
-          </nav>
-          <form
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
-              setParams(q ? { onglet: 'articles', q } : { onglet: 'articles' })
-            }}
-          >
-            <input type="search" name="q" className="s-input" aria-label="Chercher dans la boutique" placeholder="Chercher dans la boutique" defaultValue={text} key={text} />
-          </form>
-        </div>
       </section>
-      <div className="s-results">
-        <aside className="s-stack">
-          {s.rayons.length > 0 && (
-            <div className="s-box">
-              <h2 className="s-h3">Produits de la boutique</h2>
-              {s.rayons.map((r) => (
-                <button key={r.id} type="button" className="s-flink" aria-pressed={r.slug === rayon} onClick={() => setParams(r.slug === rayon ? {} : { onglet: 'articles', produits: r.slug })}>
-                  <span>{r.name}</span>
-                  <small>{r.count}</small>
+      <div className={tabs.length > 2 ? 's-shopbody' : 's-shopbody s-shopbody--one'}>
+        {tabs.length > 2 && (
+          <nav className="s-shopcats" aria-label="Catégories de la boutique">
+            {tabs.map((t) => {
+              const on = !text && (t.slug === '' ? !chosen : t.slug === (group?.slug ?? chosen))
+              return [
+                category(t.slug, t.name, t.count, on && !type),
+                ...(on && several ? types.map((r) => category(r.slug, r.name, r.count, r.slug === type?.slug, true)) : []),
+              ]
+            })}
+          </nav>
+        )}
+        <div className="s-shopmain">
+          {several && !text && (
+            <div className="s-shoptypes" role="group" aria-label={`Types : ${group!.name}`}>
+              {[{ slug: group!.slug, name: 'Tous', count: group!.count }, ...types].map((r) => (
+                <button key={r.slug} type="button" className="s-chip" aria-pressed={r.slug === (type?.slug ?? group!.slug)} onClick={() => go({ produits: r.slug, page: '' })}>
+                  {r.name} {r.count}
                 </button>
               ))}
             </div>
           )}
-          <div className="s-box">
-            {setting(menu, 'orders.delivery_enabled', true) && (
-              <div className="s-fact">
-                <SiteIcon name="truck" />
-                <span>
-                  <b>
-                    Livré {arrivalDay(leadHours(menu.settings, city, s.city))} à {city}
-                  </b>
-                  {menu.delivery_from != null && <small>À partir de {money(menu.delivery_from)}</small>}
-                </span>
-              </div>
-            )}
-            {s.pickup && (
-              <div className="s-fact">
-                <SiteIcon name="pin" />
-                <span>
-                  <b>Retrait gratuit</b>
-                  <small>{[s.city, s.district].filter(Boolean).join(', ')}</small>
-                </span>
-              </div>
-            )}
-            {setting(menu, 'returns.enabled', true) && (
-              <div className="s-fact">
-                <SiteIcon name="clock" />
-                <span>
-                  <b>Retour pendant {s.return_days} jours</b>
-                  <small>Après la livraison</small>
-                </span>
-              </div>
-            )}
+          <div className="s-shopbar">
+            <h2 className={text ? undefined : 's-shopbar__cat'}>{title}</h2>
+            <span className="s-muted">{list.data ? plural(list.data.total, 'article') : ''}</span>
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault()
+                go({ q: String(new FormData(e.currentTarget).get('q') ?? '').trim(), produits: '', page: '' })
+              }}
+            >
+              <SiteIcon name="search" size={19} />
+              <input type="search" name="q" className="s-input" aria-label={`Chercher dans ${s.name}`} placeholder={`Chercher dans ${s.name}`} defaultValue={text} key={text} />
+            </form>
+            <select className="s-input" aria-label="Trier les articles" value={sort} onChange={(e) => go({ tri: e.target.value === 'new' ? '' : e.target.value, page: '' })}>
+              {(Object.keys(SORTS) as Sort[])
+                .filter((k) => k !== 'relevance')
+                .map((k) => (
+                  <option key={k} value={k}>
+                    {SORTS[k]}
+                  </option>
+                ))}
+            </select>
           </div>
-          {!s.is_platform && setting(menu, 'marketplace.reports_enabled', true) && (
-            <button type="button" className="s-textbtn s-textbtn--muted" onClick={() => needAccount('Signalez un problème') && setReport(true)}>
-              Signaler cette boutique
-            </button>
+          {list.isError ? (
+            <Failed error={list.error} retry={() => void list.refetch()} />
+          ) : !list.data ? (
+            <Loading cards={8} />
+          ) : list.data.items.length ? (
+            <div className={list.isPlaceholderData ? 'is-old' : undefined}>
+              <Cards items={list.data.items} />
+            </div>
+          ) : (
+            <p className="s-muted">{s.products ? 'Aucun article ne correspond.' : 'Pas encore d’article en vente.'}</p>
           )}
-        </aside>
-        <div className="s-results__main">
-          {tab === 'accueil' && (
-            <>
-              {(promos.data?.items.length ?? 0) > 0 && (
-                <Section title="Promotions de la boutique" icon="tag">
-                  <Cards items={promos.data!.items.slice(0, 4)} />
-                </Section>
+          {pages > 1 && (
+            <nav aria-label="Pages" className="s-pages">
+              {page > 1 && (
+                <button type="button" onClick={() => go({ page: String(page - 1) })}>
+                  Précédent
+                </button>
               )}
-              {(best.data?.total ?? 0) > 4 && (
-                <Section title="Les plus vendus" icon="rise">
-                  {grid(best.data?.items, '', true)}
-                </Section>
+              <span>
+                {page} / {pages}
+              </span>
+              {page < pages && (
+                <button type="button" onClick={() => go({ page: String(page + 1) })}>
+                  Suivant
+                </button>
               )}
-              {catalogue}
-            </>
-          )}
-          {tab === 'articles' && catalogue}
-          {tab === 'promotions' && (
-            <Section title="Promotions" icon="tag">
-              {grid(promos.data?.items, 'Aucune promotion en ce moment.')}
-            </Section>
-          )}
-          {tab === 'avis' && (
-            <Section title="Avis des clients" icon="star">
-              {s.avis.length === 0 && <p className="s-muted">Pas encore d’avis.</p>}
-              {s.avis.map((r) => (
-                <ReviewItem
-                  key={r.id}
-                  r={r}
-                  meta={
-                    <>
-                      <Link to={`/article/${r.slug}`}>{r.product}</Link>, {dateOnly(r.created_at)}
-                    </>
-                  }
-                />
-              ))}
-            </Section>
-          )}
-          {tab === 'infos' && (
-            <Section title="À propos" icon="shop">
-              {s.description ? <RichText source={s.description} /> : <p className="s-muted">La boutique n’a pas encore de présentation.</p>}
-              <p className="s-muted">Sur BurkiBuy depuis le {dateOnly(s.created_at)}.</p>
-            </Section>
+            </nav>
           )}
         </div>
       </div>
-      {report && <ReportDialog shopId={s.id} onClose={() => setReport(false)} />}
+      {open === 'avis' && (
+        <Dialog title="Avis des clients" onClose={() => setOpen(null)}>
+          {s.avis.map((r) => (
+            <ReviewItem
+              key={r.id}
+              r={r}
+              meta={
+                <>
+                  <Link to={`/article/${r.slug}`}>{r.product}</Link>, {dateOnly(r.created_at)}
+                </>
+              }
+            />
+          ))}
+        </Dialog>
+      )}
+      {open === 'infos' && (
+        <Dialog title={`À propos de ${s.name}`} onClose={() => setOpen(null)}>
+          {s.description ? <RichText source={s.description} /> : <p className="s-muted">La boutique n’a pas encore de présentation.</p>}
+          <p className="s-muted">
+            {[s.district, s.city].filter(Boolean).join(', ')}. {s.verified ? 'Boutique vérifiée, sur' : 'Sur'} BurkiBuy depuis le {dateOnly(s.created_at)}.
+          </p>
+          {!s.is_platform && setting(menu, 'marketplace.reports_enabled', true) && (
+            <button type="button" className="s-textbtn s-textbtn--muted" onClick={() => setOpen(needAccount('Signalez un problème') ? 'signaler' : null)}>
+              Signaler cette boutique
+            </button>
+          )}
+        </Dialog>
+      )}
+      {open === 'signaler' && <ReportDialog shopId={s.id} onClose={() => setOpen(null)} />}
     </>
   )
 }

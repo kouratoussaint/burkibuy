@@ -1,5 +1,5 @@
 import type { Movement, MyShop } from './api'
-import { currentPrice, earnings, moment, monthLabel, monthsSince, moved, movementDetail, movementTitle, orderStepIndex, sellerStatus, shopChanges, signed, since } from './logic'
+import { bannerCrop, currentPrice, earnings, moment, monthLabel, monthsSince, moved, movementDetail, movementTitle, orderStepIndex, sellerStatus, shopChanges, signed, since } from './logic'
 
 const now = new Date('2026-12-25T18:34:00Z')
 
@@ -76,5 +76,17 @@ describe('Réglages et photos', () => {
   it('déplace une photo', () => {
     expect(moved(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
     expect(moved(['a'], 0, 3)).toEqual(['a'])
+  })
+})
+
+describe('Bannière', () => {
+  it('cadre trois fois plus large que haut, toujours dans l’image', () => {
+    for (const [w, h] of [[1600, 1000], [4000, 500], [900, 1600]] as const)
+      for (const zoom of [1, 2.5])
+        for (const center of [{ x: 0.5, y: 0.5 }, { x: -1, y: 2 }]) {
+          const c = bannerCrop(w, h, zoom, center)
+          expect((c.w * w) / (c.h * h)).toBeCloseTo(3, 5)
+          expect(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1.0001 && c.y + c.h <= 1.0001).toBe(true)
+        }
   })
 })

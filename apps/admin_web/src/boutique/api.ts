@@ -27,6 +27,9 @@ export interface MyShop {
   city: string
   district: string | null
   logo_path: string | null
+  banner_path: string | null
+  /** on, réservées aux boutiques vérifiées, ou coupées par BurkiBuy. */
+  banner_state: 'on' | 'verified_only' | 'off'
   pickup_enabled: boolean
   return_days: number | null
   return_days_common: number

@@ -10,6 +10,7 @@ import { usePageTitle } from '../../site/usePageTitle'
 import { rememberSpace } from '../../app/space'
 import { KEY, sendImage, useMarketInfo } from '../api'
 import { useShop } from '../BoutiqueLayout'
+import { ShopBannerBox } from '../BannerBox'
 import { rate, shopChanges } from '../logic'
 import { Box, Confirm, Field, Head, Line, Logo, PickImage, Switch, Two } from '../parts'
 
@@ -89,6 +90,7 @@ export function ShopSettingsPage() {
       <Two
         main={
           <>
+            <ShopBannerBox shop={shop} />
             <Box title="Votre boutique">
               <div className="b-logoline">
                 <Logo path={shop.logo_path} name={shop.name} size={84} />

@@ -2421,79 +2421,151 @@
   margin-top: 4px;
 }
 
-/* ------------------------------------------------------------ Boutique */
+/* ------------------------------------------------------------ Boutique (B97) */
+/* Bande blanche sur toute la largeur de la page. */
 .s-shophead {
   background: #fff;
+  padding: 6px 0 18px;
+  box-shadow: 0 0 0 100vmax #fff;
+  clip-path: inset(-20px -100vmax 0);
+}
+.s-shopbanner {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3;
+  max-height: 240px;
+  object-fit: cover;
   border: 1px solid var(--bd);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.s-shophead__cover {
-  background: var(--g);
-  height: 126px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 14px;
-  padding: 0 30px;
-}
-.s-shophead__cover span {
-  width: 96px;
-  height: 96px;
-  background: #fff;
-  border-radius: 14px;
-  overflow: hidden;
+  border-radius: 16px;
+  margin-bottom: 18px;
 }
 .s-shophead__line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 0 20px 12px;
+  gap: 12px 18px;
 }
 .s-shophead__line > .s-logo {
-  margin-top: -32px;
-  border: 4px solid #fff;
-  border-radius: 16px;
-  background: var(--y);
-  color: var(--ink);
+  border-radius: 18px;
 }
-.s-shophead__line > div:nth-child(2) {
-  flex: 1 1 320px;
-  padding-top: 10px;
+.s-shophead__text {
+  flex: 1 1 360px;
+  min-width: 0;
 }
 .s-shophead h1 {
-  font-size: 22px;
+  font-size: 24px;
 }
-.s-shophead p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  color: var(--mu);
-}
-.s-shophead__tabs {
-  border-top: 1px solid var(--bd);
+.s-shophead__facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
+  gap: 4px 20px;
+  margin-top: 4px;
+  font-size: 14px;
 }
-.s-shophead__tabs nav {
-  display: flex;
-  overflow-x: auto;
+.s-shophead__facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.s-shophead__tabs button {
+.s-shophead__facts span > svg {
+  color: var(--g);
+}
+.s-shoprate {
   border: 0;
   background: transparent;
-  min-height: 48px;
-  padding: 0 14px;
+  padding: 0;
+  min-height: 32px;
+}
+.s-shopbody {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  padding-top: 10px;
+}
+.s-shopbody--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.s-shopcats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.s-shopcat {
+  border: 0;
+  background: transparent;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 14.5px !important;
+  font-weight: 500;
+}
+.s-shopcat span {
+  flex: 1;
+}
+.s-shopcat small {
+  color: var(--mu);
+  font-weight: 400;
+}
+.s-shopcat:hover {
+  background: #e9ecef;
+}
+.s-shopcat--sub {
+  min-height: 36px;
+  padding-left: 26px;
+  font-size: 13.5px !important;
+  font-weight: 400;
+}
+.site .s-shopcat[aria-pressed='true'] {
+  background: #e2efe3;
   font-weight: 700;
+}
+.s-shoptypes {
+  display: none;
+}
+.s-shopmain {
+  min-width: 0;
+}
+.s-shopbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.s-shopbar h2 {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.s-shopbar > .s-muted {
+  flex: 1;
   white-space: nowrap;
 }
-.site .s-shophead__tabs [aria-current] {
-  color: var(--g);
-  box-shadow: inset 0 -3px 0 var(--g);
+.s-shopbar form {
+  position: relative;
+  width: 260px;
+}
+.s-shopbar form svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mu);
+  pointer-events: none;
+}
+.site .s-shopbar form .s-input {
+  width: 100%;
+  border-radius: 22px;
+  padding-left: 42px;
+}
+.site .s-shopbar select {
+  width: auto;
 }
 
 /* ------------------------------------------------------------ Panier, validation, commande */
@@ -3654,30 +3726,96 @@
   .s-colorbtn i {
     min-height: 40px;
   }
-  .s-shophead__cover {
-    height: 90px;
-    justify-content: flex-end;
-    padding: 0 12px;
+  .s-shophead {
+    padding: 0 0 12px;
   }
-  .s-shophead__cover span {
-    width: 62px;
-    height: 62px;
+  .s-shopbanner {
+    border-radius: 12px;
+    margin-bottom: 12px;
   }
-  .s-shophead__line {
-    padding: 0 12px 12px;
+  .s-shophead__line > .s-logo {
+    width: 56px !important;
+    height: 56px !important;
   }
-  .s-shophead__line > div:nth-child(2) {
+  .s-shophead__text {
     flex-basis: 200px;
+  }
+  .s-shophead h1 {
+    font-size: 19px;
+  }
+  .s-shophead__facts {
+    gap: 2px 14px;
+    font-size: 12.5px;
   }
   .s-shophead__line .s-actions {
     flex: 1 1 100%;
+    flex-wrap: nowrap;
   }
-  .s-shophead__tabs form {
-    flex: 1 1 100%;
-    padding: 0 0 10px;
-  }
-  .s-shophead__tabs {
+  .s-shophead__line .s-btn {
+    flex: 1;
     padding: 0 8px;
+  }
+  .s-shopbody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-top: 0;
+  }
+  /* Catégories sur une ligne, soulignées ; les types passent en puces dessous. */
+  .s-shopcats {
+    flex-direction: row;
+    gap: 0;
+    overflow-x: auto;
+    margin: -10px -12px 0;
+    padding: 0 6px;
+    background: #fff;
+    border-bottom: 1px solid var(--bd);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .s-shopcat {
+    flex: none;
+    min-height: 48px;
+    padding: 0 10px;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .s-shopcat small,
+  .s-shopcat--sub {
+    display: none;
+  }
+  .site .s-shopcat[aria-pressed='true'],
+  .site .s-shopcat:has(+ .s-shopcat--sub) {
+    background: transparent;
+    color: var(--g);
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 var(--g);
+  }
+  .s-shoptypes {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin: 0 -12px 10px;
+    padding: 0 12px;
+  }
+  .s-shoptypes .s-chip {
+    flex: none;
+    white-space: nowrap;
+  }
+  .site .s-shoptypes .s-chip[aria-pressed='true'] {
+    background: var(--g);
+    border-color: var(--g);
+  }
+  .s-shopbar h2 {
+    font-size: 17px;
+  }
+  /* La catégorie se lit déjà sur l'onglet souligné. */
+  .s-shopbar__cat {
+    display: none;
+  }
+  .s-shopbar form {
+    order: -1;
+    width: 100%;
   }
   .s-line {
     flex-wrap: wrap;

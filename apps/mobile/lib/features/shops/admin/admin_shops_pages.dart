@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../presentation/public_shop_page.dart' show ShopBanner;
 import '../../../core/format/date_time.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -258,6 +259,13 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
     );
   }
 
+  Future<void> _removeBanner(AdminShop s) async {
+    final reason = await askBannerReason(context);
+    if (reason == null) return;
+    await _run((r) => r.removeBanner(s.id, reason), 'Bannière retirée ; le vendeur est prévenu.');
+    ref.invalidate(shopPageProvider(s.id));
+  }
+
   Future<void> _withdraw(AdminShopProduct p) async {
     final reason = await askReason(
       context,
@@ -346,6 +354,25 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  if (s.bannerPath case final path?) ...[
+                    MmTile(
+                      key: const ValueKey('shop-banner'),
+                      title: 'Bannière',
+                      icon: Icons.panorama_outlined,
+                      children: [
+                        ShopBanner(path: path, shop: s.name),
+                        if (canManage)
+                          MmButton(
+                            key: const ValueKey('banner-remove'),
+                            label: 'Retirer la bannière',
+                            icon: Icons.delete_outline,
+                            variant: MmButtonVariant.danger,
+                            onPressed: _busy ? null : () => _removeBanner(s),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // Paiement à la livraison, boutique par boutique (maquette P-A-Boutique, 29/12/2026).
                   MmTile(
                     key: const ValueKey('shop-payment'),

@@ -2043,3 +2043,56 @@ summary.b-line--link {
     align-self: stretch;
   }
 }
+
+/* Bannière de la boutique (B97) */
+.b-banner,
+.b-crop {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3;
+  object-fit: cover;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+}
+.b-crop {
+  cursor: grab;
+  touch-action: none;
+}
+.b-crop:active {
+  cursor: grabbing;
+}
+.b-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.b-zoom .s-btn {
+  width: 44px;
+  padding: 0;
+  font-size: 20px !important;
+}
+.b-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--g);
+}
+.b-croppreview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px;
+}
+.b-croppreview canvas {
+  width: 100%;
+  aspect-ratio: 5;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.b-croppreview span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

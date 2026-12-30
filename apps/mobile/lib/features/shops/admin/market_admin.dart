@@ -25,6 +25,7 @@ class AdminShop {
     required this.createdAt,
     this.district,
     this.logoPath,
+    this.bannerPath,
     this.isPlatform = false,
     this.pickup = false,
     this.cod = false,
@@ -50,6 +51,7 @@ class AdminShop {
     createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
     district: j['district'] as String?,
     logoPath: j['logo_path'] as String?,
+    bannerPath: j['banner_path'] as String?,
     isPlatform: j['is_platform'] == true,
     pickup: j['pickup_enabled'] == true,
     cod: j['cod_enabled'] == true,
@@ -76,6 +78,7 @@ class AdminShop {
   final DateTime createdAt;
   final String? district;
   final String? logoPath;
+  final String? bannerPath;
   final bool isPlatform;
   final bool pickup;
   final bool verified;
@@ -268,6 +271,8 @@ class MarketSettings {
     'marketplace.review_replies': true,
     'team.invitation_email': true,
     'marketplace.brand_auto': false,
+    'marketplace.banners_enabled': true,
+    'marketplace.banners_verified_only': false,
     'site.empty_types': true,
     'returns.client_pays': true,
   };
@@ -321,6 +326,9 @@ class MarketAdminRepository {
 
   Future<void> _run(String name, Map<String, dynamic> params) =>
       _guard(() => _client.rpc<dynamic>(name, params: params));
+
+  Future<void> removeBanner(String shopId, String reason) =>
+      _run('admin_remove_shop_banner', {'p_shop_id': shopId, 'p_reason': reason});
 
   static const pageSize = 50;
 

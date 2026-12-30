@@ -14,6 +14,7 @@ import 'package:burkibuy/features/orders/presentation/order_detail_page.dart'
     show externalLinkLauncherProvider, supportWhatsappProvider;
 import 'package:burkibuy/features/profile/data/profile_repository.dart';
 import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
+import 'package:burkibuy/features/catalog/data/shop_repository.dart';
 import 'package:burkibuy/features/shops/presentation/badge_page.dart';
 import 'package:burkibuy/features/shops/presentation/my_products_page.dart';
 import 'package:burkibuy/features/shops/presentation/my_shop_page.dart';
@@ -116,6 +117,23 @@ class _Catalog extends ShopCatalogNotifier {
   Future<void> refresh() async {}
 }
 
+MyShop _bannerShop(String state, {String? path}) => MyShop.fromJson({
+  'id': _shopId,
+  'name': 'Awa Mode',
+  'seller_type': 'individual',
+  'created_at': '2026-12-20T10:00:00Z',
+  'city': 'Bobo-Dioulasso',
+  'whatsapp': '+22670000001',
+  'status': 'open',
+  'banner_path': path,
+  'banner_state': state,
+});
+
+class _Photos extends Mock implements ShopRepository {
+  @override
+  String publicUrl(String path) => 'https://exemple.test/$path';
+}
+
 void main() {
   late _MockShops shops;
   late _MockCatalog catalog;
@@ -142,6 +160,7 @@ void main() {
       ),
     ).thenAnswer((_) async => _products);
     when(() => shops.seller(any())).thenAnswer((_) async => _seller);
+    when(() => shops.page(any())).thenAnswer((_) async => null);
     when(() => shops.orders()).thenAnswer((_) async => const SellerOrders());
     when(() => catalog.listCategories()).thenAnswer((_) async => const []);
   });
@@ -194,6 +213,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          shopRepositoryProvider.overrideWithValue(_Photos()),
           shopsRepositoryProvider.overrideWithValue(shops),
           catalogRepositoryProvider.overrideWithValue(catalog),
           isGuestProvider.overrideWithValue(false),
@@ -435,14 +455,21 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     await pump(tester, PublicShopPage.routeFor(_shopId));
-    expect(find.text('Boutique vérifiée'), findsOneWidget);
-    expect(find.text('Retrait possible à Belleville, Bobo-Dioulasso'), findsOneWidget);
-    expect(find.text('Retours acceptés pendant 14 jours'), findsOneWidget);
+    expect(find.byIcon(Icons.verified), findsOneWidget);
+    expect(find.text('Retrait Belleville'), findsOneWidget);
+    expect(find.text('Retour 14 jours'), findsOneWidget);
     expect(find.text('Robe longue brodée'), findsOneWidget);
     expect(find.text('T-shirt BurkiBuy'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('shop-cat-h')));
     await tester.pumpAndSettle();
     expect(find.text('Robe longue brodée'), findsNothing);
+    // Le reste est dans « Informations ».
+    await tester.tap(find.byKey(const ValueKey('shop-info')));
+    await tester.pumpAndSettle();
+    expect(find.text('Boutique vérifiée'), findsOneWidget);
+    expect(find.text('Possible à Belleville, Bobo-Dioulasso'), findsOneWidget);
+    expect(find.text('Acceptés pendant 14 jours'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('report-shop')));
     await tester.tap(find.byKey(const ValueKey('report-shop')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('reason-other')));
@@ -455,6 +482,90 @@ void main() {
     await tester.pumpAndSettle();
     verify(() => shops.report(_shopId, ReportReason.other, details: 'Prix trompeur')).called(1);
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('Boutique publique : catégories principales, types, bannière et avis', (tester) async {
+    when(() => shops.page(any())).thenAnswer(
+      (_) async => ShopPageInfo.fromJson({
+        'banner': 'boutiques/$_shopId/a.jpg',
+        'rating': 4.5,
+        'reviews': 2,
+        'avis': [
+          {
+            'id': 'r1',
+            'rating': 5,
+            'comment': 'Belle robe.',
+            'author': 'Mariam S.',
+            'created_at': '2026-12-20T10:00:00Z',
+            'product': 'Robe longue brodée',
+          },
+        ],
+      }),
+    );
+    await pump(tester, PublicShopPage.routeFor(_shopId));
+    expect(find.byType(ShopBanner), findsOneWidget);
+    expect(find.text('4,5'), findsOneWidget);
+    expect(find.text('2 articles'), findsOneWidget);
+    // Un type n'est jamais un onglet : il apparaît sous sa catégorie.
+    expect(find.byKey(const ValueKey('shop-cat-fr')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('shop-cat-h')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 article'), findsOneWidget);
+    // La recherche porte sur toute la boutique.
+    await tester.enterText(find.byKey(const ValueKey('shop-search')), 'robe');
+    await tester.pumpAndSettle();
+    expect(find.text('Robe longue brodée'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-info')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('shop-reviews')));
+    await tester.pumpAndSettle();
+    expect(find.text('Belle robe.'), findsOneWidget);
+  });
+
+  test('Boutique publique : catégories principales comptées avec leurs types', () {
+    final groups = shopGroups(
+      ShopCatalog(
+        categories: const [
+          ShopCategory(id: 'm', slug: 'mode', name: 'Mode', position: 2),
+          ShopCategory(id: 'b', slug: 'beaute', name: 'Beauté', position: 1),
+          ShopCategory(id: 'mr', slug: 'robes', name: 'Robes', parentId: 'm'),
+          ShopCategory(id: 'mc', slug: 'chemises', name: 'Chemises', parentId: 'm'),
+        ],
+        products: [
+          _product('1', 'A', 1, 'mr', _seller),
+          _product('2', 'B', 1, 'mc', _seller),
+          _product('3', 'C', 1, 'mc', _seller),
+          _product('4', 'D', 1, 'b', _seller),
+        ],
+        fetchedAt: DateTime(2026, 12, 25),
+      ),
+    );
+    expect([for (final g in groups) (g.root.name, g.count)], [('Beauté', 1), ('Mode', 3)]);
+    expect([for (final (c, n) in groups.last.types) (c.name, n)], [('Chemises', 2), ('Robes', 1)]);
+  });
+
+  testWidgets('Réglages : bannière ajoutée, retirée, ou réservée', (tester) async {
+    when(() => shops.update(any(), any())).thenAnswer((_) async {});
+    when(() => shops.setBanner(any(), any())).thenAnswer((_) async {});
+    final router = await pump(tester, '/accueil', mine: _bannerShop('on', path: 'boutiques/$_shopId/a.jpg'));
+    router.push(ShopSettingsPage.route).ignore();
+    await tester.pumpAndSettle();
+    expect(find.byType(ShopBanner), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-banner-remove')));
+    await tester.pump();
+    expect(find.byType(ShopBanner), findsNothing);
+    expect(find.text('Ajouter une bannière'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-save')));
+    await tester.pumpAndSettle();
+    verify(() => shops.setBanner(_shopId, null)).called(1);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, ShopSettingsPage.route, mine: _bannerShop('verified_only'));
+    expect(find.textContaining('réservées aux boutiques vérifiées'), findsOneWidget);
+    expect(find.byKey(const ValueKey('shop-banner')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, ShopSettingsPage.route, mine: _bannerShop('off'));
+    expect(find.text('Bannière'), findsNothing);
   });
 
   testWidgets('Boutique fermée ou suspendue : message clair', (tester) async {
