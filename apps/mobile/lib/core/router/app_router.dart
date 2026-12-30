@@ -17,6 +17,13 @@ import '../../features/shops/admin/admin_market_settings_page.dart';
 import '../../features/shops/admin/admin_payouts_pages.dart';
 import '../../features/shops/admin/admin_reports_pages.dart';
 import '../../features/shops/admin/admin_shops_pages.dart';
+import '../../features/shops/presentation/options/shop_banner_page.dart';
+import '../../features/shops/presentation/options/shop_codes_page.dart';
+import '../../features/shops/presentation/options/shop_help_page.dart';
+import '../../features/shops/presentation/options/shop_people_pages.dart';
+import '../../features/shops/presentation/options/shop_promotions_page.dart';
+import '../../features/shops/presentation/options/shop_settings_pages.dart';
+import '../../features/shops/presentation/options/shop_share_page.dart';
 import '../../features/shops/presentation/badge_page.dart';
 import '../../features/shops/presentation/my_products_page.dart';
 import '../../features/shops/presentation/my_shop_page.dart';
@@ -295,6 +302,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/admin/versements', redirect: (_, _) => AdminPayoutsPage.route),
       GoRoute(path: '/admin/versements/:id', redirect: (_, s) => AdminPayoutPage.routeFor(s.pathParameters['id']!)),
       GoRoute(path: ShopSettingsPage.route, builder: (_, _) => const ShopSettingsPage()),
+      GoRoute(path: ShopIdentityPage.route, builder: (_, _) => const ShopIdentityPage()),
+      GoRoute(path: ShopHoursPage.route, builder: (_, _) => const ShopHoursPage()),
+      GoRoute(path: ShopOrdersSettingsPage.route, builder: (_, _) => const ShopOrdersSettingsPage()),
+      GoRoute(path: ShopNoticesPage.route, builder: (_, _) => const ShopNoticesPage()),
+      GoRoute(path: ShopAccountPage.route, builder: (_, _) => const ShopAccountPage()),
+      GoRoute(path: ShopBannerPage.route, builder: (_, _) => const ShopBannerPage()),
+      GoRoute(path: ShopPromotionsPage.route, builder: (_, _) => const ShopPromotionsPage()),
+      GoRoute(path: ShopCodesPage.route, builder: (_, _) => const ShopCodesPage()),
+      GoRoute(path: ShopReviewsPage.route, builder: (_, _) => const ShopReviewsPage()),
+      GoRoute(path: ShopCustomersPage.route, builder: (_, _) => const ShopCustomersPage()),
+      GoRoute(path: ShopSharePage.route, builder: (_, _) => const ShopSharePage()),
+      GoRoute(path: ShopHelpPage.route, builder: (_, _) => const ShopHelpPage()),
       GoRoute(path: BadgePage.route, builder: (_, _) => const BadgePage()),
       GoRoute(
         path: SellerOrdersPage.route,

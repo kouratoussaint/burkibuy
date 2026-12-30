@@ -16,6 +16,12 @@ import '../../catalog/presentation/shop/shop_providers.dart';
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage, ProductGrid;
 import '../../reviews/data/reviews_repository.dart';
 import '../../reviews/presentation/review_widgets.dart';
+import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_toast.dart';
+import '../../banners/banner_design.dart';
+import '../shop_options.dart';
 import '../shops.dart';
 import 'report_page.dart';
 import 'shop_widgets.dart';
@@ -140,7 +146,19 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
       promoOnly: _group == _promo,
       sort: _sort,
     ).apply(own, now: now, popularity: ref.watch(salesCountsProvider).value);
-    return CustomScrollView(
+    void openBanner(BannerDesign d) {
+      switch (d.link) {
+        case 'promo' when promos > 0:
+          _pick(_promo);
+        case 'newest':
+          setState(() => _sort = ShopSort.newest);
+          _pick(null);
+        case 'product' when d.productIds.isNotEmpty:
+          context.push(ProductPage.routeFor(d.productIds.first));
+      }
+    }
+
+    final list = CustomScrollView(
       controller: _scroll,
       slivers: [
         SliverToBoxAdapter(
@@ -148,6 +166,7 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
             key: _head,
             shop: shop,
             page: page,
+            onBanner: openBanner,
             onTap: () => showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
@@ -233,6 +252,13 @@ class _PublicShopPageState extends ConsumerState<PublicShopPage> {
         ),
       ],
     );
+    if (!shop.paused) return list;
+    return Column(
+      children: [
+        Expanded(child: list),
+        ReopeningBar(shopId: shop.id, alerted: page?.alerted ?? false),
+      ],
+    );
   }
 }
 
@@ -311,7 +337,9 @@ class _SearchField extends StatelessWidget {
 
 /// Bannière, logo, nom, note, ville, puis livraison, retrait et retour sur une ligne.
 class _Head extends ConsumerWidget {
-  const _Head({super.key, required this.shop, required this.page, required this.onTap});
+  const _Head({super.key, required this.shop, required this.page, required this.onTap, required this.onBanner});
+
+  final ValueChanged<BannerDesign> onBanner;
 
   final ShopSeller shop;
   final ShopPageInfo? page;
@@ -332,7 +360,10 @@ class _Head extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
             children: [
-              if (p?.banner case final path?) ShopBanner(path: path, shop: shop.name),
+              if (p?.design case final d?)
+                DesignBanner(d, onTap: (d.link ?? 'none') == 'none' ? null : () => onBanner(d))
+              else if (p?.banner case final path?)
+                ShopBanner(path: path, shop: shop.name),
               Row(
                 children: [
                   ShopLogo(name: shop.name, path: shop.logoPath, size: 56),
@@ -379,6 +410,7 @@ class _Head extends ConsumerWidget {
                     _Fact(Icons.assignment_return_outlined, 'Retour ${shop.returnDays ?? display.returnDays} jours'),
                 ],
               ),
+              if (shop.paused) PauseNotice(shop: shop),
             ],
           ),
         ),
@@ -731,6 +763,8 @@ class _InfoSheet extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                 child: Text(d, style: const TextStyle(height: 1.4)),
               ),
+            if (Opening.fromJson(shop.opening) case final o?)
+              line(Icons.schedule_rounded, o.state(DateTime.now(), closedDaysFrom(shop.closedDays)).label, o.summary),
             line(Icons.local_shipping_outlined, 'Livraison', 'Dans les villes desservies par BurkiBuy'),
             if (shop.pickup) line(Icons.location_on_outlined, 'Retrait', 'Possible à ${shop.place}'),
             if (display.returnsEnabled)
@@ -756,7 +790,8 @@ class _InfoSheet extends ConsumerWidget {
               () => unawaited(
                 ref.read(productSharerProvider)(
                   subject: shop.name,
-                  text: '${shop.name} sur BurkiBuy : ${shopLink(shop.id)}',
+                  text:
+                      '${shop.name} sur BurkiBuy : ${shop.slug == null ? shopLink(shop.id) : shopShortLink(shop.slug!)}',
                 ),
               ),
             ),
@@ -877,4 +912,92 @@ class ShopBanner extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// « En pause jusqu'au… » et le message de la boutique (maquette L4-8).
+class PauseNotice extends StatelessWidget {
+  const PauseNotice({super.key, required this.shop});
+
+  final ShopSeller shop;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('shop-paused'),
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: MmPillKind.warn.background, borderRadius: BorderRadius.circular(MmRadius.lg)),
+    child: Row(
+      spacing: 12,
+      children: [
+        Icon(Icons.pause_rounded, color: MmPillKind.warn.foreground),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'En pause jusqu’au ${mmDateTime(shop.pausedUntil!)}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (shop.pauseMessage != null) Text(shop.pauseMessage!),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// « Me prévenir à la réouverture ».
+class ReopeningBar extends ConsumerStatefulWidget {
+  const ReopeningBar({super.key, required this.shopId, required this.alerted});
+
+  final String shopId;
+  final bool alerted;
+
+  @override
+  ConsumerState<ReopeningBar> createState() => _ReopeningBarState();
+}
+
+class _ReopeningBarState extends ConsumerState<ReopeningBar> {
+  bool _done = false;
+  bool _busy = false;
+
+  Future<void> _ask() async {
+    if (ref.read(isGuestProvider)) {
+      MmToast.show(context, 'Connectez-vous pour être prévenu.', kind: MmBannerKind.info);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(shopOptionsRepositoryProvider).alertReopening(widget.shopId);
+      if (mounted) setState(() => _done = true);
+    } catch (e) {
+      if (mounted) MmToast.show(context, mmErrorMessage(e, 'Action impossible.'), kind: MmBannerKind.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final done = _done || widget.alerted;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        decoration: const BoxDecoration(
+          color: MmColors.tile,
+          border: Border(top: BorderSide(color: MmColors.border)),
+        ),
+        child: MmButton(
+          key: const ValueKey('alert-reopening'),
+          label: done ? 'Vous serez prévenu' : 'Me prévenir à la réouverture',
+          icon: done ? Icons.check : Icons.notifications_none_rounded,
+          variant: MmButtonVariant.secondary,
+          loading: _busy,
+          onPressed: done ? null : _ask,
+        ),
+      ),
+    );
+  }
 }

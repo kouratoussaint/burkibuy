@@ -233,13 +233,16 @@ void main() {
     expect(find.text('La plus ancienne attend depuis 1 h 40.'), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-to_prepare')), findsOneWidget);
     // Mes chiffres, avant les boutons : articles seulement, sans pourcentage de commission.
-    expect(_plain(tester.widget<Text>(find.byKey(const ValueKey('sales-total'))).data!), '185 500 F');
-    expect(find.text('+18 %'), findsOneWidget);
-    expect(find.text('10 terminées, 4 en cours'), findsOneWidget);
-    expect(find.text('Commission déduite'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('all-stats')),
+        matching: find.byWidgetPredicate((w) => w is Text && _plain(w.data ?? '') == '185 500 F'),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('Commission de'), findsNothing);
     expect(
-      tester.getTopLeft(find.text('Mes chiffres')).dy,
+      tester.getTopLeft(find.byKey(const ValueKey('all-stats'))).dy,
       lessThan(tester.getTopLeft(find.byKey(const ValueKey('my-orders'))).dy),
     );
     await tester.tap(find.byKey(const ValueKey('todo-to_confirm')));

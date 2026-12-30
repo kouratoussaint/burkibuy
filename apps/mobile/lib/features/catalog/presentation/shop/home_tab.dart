@@ -129,6 +129,10 @@ class HomeTab extends ConsumerWidget {
           open.filter(const ShopFilter(promoOnly: true));
         case 'newest':
           open.filter(const ShopFilter(sort: ShopSort.newest));
+        case 'shop' when b.linkValue != null:
+          context.push(PublicShopPage.routeFor(b.linkValue!));
+        case 'shops':
+          ref.read(homeTabRequestProvider.notifier).open(homeShopsTab);
       }
     }
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:burkibuy/core/supabase/providers.dart';
+import 'package:burkibuy/features/banners/banner_design.dart';
 import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
 import 'package:burkibuy/features/catalog/domain/catalog_helpers.dart';
 import 'package:burkibuy/features/catalog/domain/shop_display.dart';
@@ -18,11 +19,17 @@ import 'package:burkibuy/features/catalog/data/shop_repository.dart';
 import 'package:burkibuy/features/shops/presentation/badge_page.dart';
 import 'package:burkibuy/features/shops/presentation/my_products_page.dart';
 import 'package:burkibuy/features/shops/presentation/my_shop_page.dart';
+import 'package:burkibuy/features/shops/presentation/options/shop_banner_page.dart';
+import 'package:burkibuy/features/shops/presentation/options/shop_codes_page.dart';
+import 'package:burkibuy/features/shops/presentation/options/shop_people_pages.dart';
+import 'package:burkibuy/features/shops/presentation/options/shop_promotions_page.dart';
+import 'package:burkibuy/features/shops/presentation/options/shop_settings_pages.dart';
 import 'package:burkibuy/features/shops/presentation/public_shop_page.dart';
 import 'package:burkibuy/features/shops/presentation/report_page.dart';
 import 'package:burkibuy/features/shops/presentation/sell_card.dart';
 import 'package:burkibuy/features/shops/presentation/shop_form_page.dart';
 import 'package:burkibuy/features/shops/seller_orders.dart';
+import 'package:burkibuy/features/shops/shop_options.dart';
 import 'package:burkibuy/features/shops/shops.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +38,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockShops extends Mock implements ShopsRepository {}
+
+class _MockOptions extends Mock implements ShopOptionsRepository {}
+
+final _options = ShopOptions.fromJson({
+  'slug': 'awa-mode',
+  'opening': {
+    for (var d = 1; d <= 6; d++) '$d': ['08:00', '19:00'],
+    '7': null,
+  },
+  'prep_days': 1,
+  'low_stock_threshold': 3,
+  'thanks_enabled': true,
+  'promotions': {'count': 3, 'ends_at': '2027-01-05T22:00:00Z'},
+  'codes': 1,
+  'unanswered': 2,
+  'customers': 12,
+  'returning': 4,
+  'enabled': {'promos': true, 'codes': true, 'pause': true, 'thanks': true, 'banner': true},
+  'pause_max_days': 60,
+});
 
 class _MockCatalog extends Mock implements CatalogRepository {}
 
@@ -134,9 +161,25 @@ class _Photos extends Mock implements ShopRepository {
   String publicUrl(String path) => 'https://exemple.test/$path';
 }
 
+final ShopCode _code = (
+  id: '',
+  code: '',
+  kind: 'percent',
+  value: 0,
+  minOrder: 0,
+  maxUses: null,
+  oncePerCustomer: false,
+  endsAt: null,
+  active: true,
+  state: 'active',
+  uses: 0,
+  discountFcfa: 0,
+);
+
 void main() {
   late _MockShops shops;
   late _MockCatalog catalog;
+  late _MockOptions options;
   final opened = <Uri>[];
 
   setUpAll(() {
@@ -147,11 +190,15 @@ void main() {
     registerFallbackValue(<String, Object?>{});
     registerFallbackValue(const ProductDetail(id: '', slug: '', name: '', status: PublicationStatus.draft));
     registerFallbackValue(PublicationStatus.draft);
+    registerFallbackValue(BannerDesign.start(BannerTemplate.promo));
+    registerFallbackValue(_code);
   });
   setUp(() {
     opened.clear();
     shops = _MockShops();
     catalog = _MockCatalog();
+    options = _MockOptions();
+    when(options.options).thenAnswer((_) async => _options);
     when(() => shops.info()).thenAnswer((_) async => const MarketplaceInfo());
     when(
       () => shops.myProducts(
@@ -187,7 +234,14 @@ void main() {
           builder: (_, _) => const Scaffold(body: Text('accueil')),
         ),
         GoRoute(path: ShopFormPage.route, builder: (_, _) => const ShopFormPage()),
+        GoRoute(path: ShopIdentityPage.route, builder: (_, _) => const ShopIdentityPage()),
+        GoRoute(path: ShopBannerPage.route, builder: (_, _) => const ShopBannerPage()),
         GoRoute(path: ShopSettingsPage.route, builder: (_, _) => const ShopSettingsPage()),
+        GoRoute(path: ShopHoursPage.route, builder: (_, _) => const ShopHoursPage()),
+        GoRoute(path: ShopPromotionsPage.route, builder: (_, _) => const ShopPromotionsPage()),
+        GoRoute(path: ShopCodesPage.route, builder: (_, _) => const ShopCodesPage()),
+        GoRoute(path: ShopReviewsPage.route, builder: (_, _) => const ShopReviewsPage()),
+        GoRoute(path: ShopCustomersPage.route, builder: (_, _) => const ShopCustomersPage()),
         GoRoute(path: MyShopPage.route, builder: (_, _) => const MyShopPage()),
         GoRoute(path: BadgePage.route, builder: (_, _) => const BadgePage()),
         GoRoute(
@@ -216,6 +270,7 @@ void main() {
         overrides: [
           shopRepositoryProvider.overrideWithValue(_Photos()),
           shopsRepositoryProvider.overrideWithValue(shops),
+          shopOptionsRepositoryProvider.overrideWithValue(options),
           catalogRepositoryProvider.overrideWithValue(catalog),
           isGuestProvider.overrideWithValue(false),
           myPermissionsProvider.overrideWith((ref) async => const <String>{}),
@@ -427,7 +482,7 @@ void main() {
     when(() => shops.update(any(), any())).thenAnswer((_) async {});
     when(() => shops.close(any(), any())).thenAnswer((_) async {});
     final router = await pump(tester, MyShopPage.route, mine: _shop(rate: 8.00));
-    router.push(ShopSettingsPage.route).ignore();
+    router.push(ShopIdentityPage.route).ignore();
     await tester.pumpAndSettle();
     expect(find.textContaining('8 % du prix'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('return-days')), '3');
@@ -545,28 +600,157 @@ void main() {
     expect([for (final (c, n) in groups.last.types) (c.name, n)], [('Chemises', 2), ('Robes', 1)]);
   });
 
-  testWidgets('Réglages : bannière ajoutée, retirée, ou réservée', (tester) async {
-    when(() => shops.update(any(), any())).thenAnswer((_) async {});
-    when(() => shops.setBanner(any(), any())).thenAnswer((_) async {});
-    final router = await pump(tester, '/accueil', mine: _bannerShop('on', path: 'boutiques/$_shopId/a.jpg'));
-    router.push(ShopSettingsPage.route).ignore();
+  // Lot 4.
+  testWidgets('Ma boutique (lot 4) : trois groupes et leurs valeurs, options coupées cachées', (tester) async {
+    await pump(tester, MyShopPage.route, mine: _bannerShop('on'));
+    expect(find.text('Vendre'), findsOneWidget);
+    expect(find.textContaining('3 articles jusqu’au'), findsOneWidget);
+    expect(find.text('1 code actif'), findsOneWidget);
+    expect(find.text('2 sans réponse'), findsOneWidget);
+    expect(find.text('12, dont 4 déjà revenus'), findsOneWidget);
+    expect(find.text('Aide aux vendeurs'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    when(options.options).thenAnswer((_) async => const ShopOptions(enabled: {'pause'}));
+    await pump(tester, MyShopPage.route, mine: _bannerShop('off'));
+    for (final k in ['my-promotions', 'my-codes', 'my-banner']) {
+      expect(find.byKey(ValueKey(k)), findsNothing);
+    }
+  });
+
+  testWidgets('Pause (lot 4) : depuis les réglages, puis réouverture depuis Ma boutique', (tester) async {
+    when(() => options.pause(any(), any())).thenAnswer((_) async {});
+    await pump(tester, ShopSettingsPage.route, mine: _shop());
+    await tester.tap(find.byKey(const ValueKey('settings-pause')));
     await tester.pumpAndSettle();
-    expect(find.byType(ShopBanner), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('shop-banner-remove')));
-    await tester.pump();
-    expect(find.byType(ShopBanner), findsNothing);
-    expect(find.text('Ajouter une bannière'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('shop-save')));
+    await tester.enterText(find.byKey(const ValueKey('pause-message')), 'Je suis en voyage.');
+    await tester.tap(find.byKey(const ValueKey('pause-save')));
     await tester.pumpAndSettle();
-    verify(() => shops.setBanner(_shopId, null)).called(1);
+    final call = verify(() => options.pause(captureAny(), captureAny())).captured;
+    expect((call.first as DateTime).isAfter(DateTime.now()), isTrue);
+    expect(call.last, 'Je suis en voyage.');
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpWidget(const SizedBox());
-    await pump(tester, ShopSettingsPage.route, mine: _bannerShop('verified_only'));
-    expect(find.textContaining('réservées aux boutiques vérifiées'), findsOneWidget);
-    expect(find.byKey(const ValueKey('shop-banner')), findsNothing);
+    when(options.options).thenAnswer(
+      (_) async => ShopOptions(pausedUntil: DateTime.now().add(const Duration(days: 3)), enabled: {'pause'}),
+    );
+    await pump(tester, MyShopPage.route, mine: _shop());
+    expect(find.textContaining('Personne ne peut commander'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pause-end')), findsOneWidget);
+  });
+
+  testWidgets('Horaires (lot 4) : enregistrés tels que réglés', (tester) async {
+    when(() => options.update(any())).thenAnswer((_) async {});
+    final router = await pump(tester, ShopSettingsPage.route, mine: _shop());
+    router.push(ShopHoursPage.route).ignore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('hours-save')));
+    await tester.pumpAndSettle();
+    final sent = verify(() => options.update(captureAny())).captured.single as Map<String, Object?>;
+    expect((sent['opening']! as Map)['1'], ['08:00', '19:00']);
+    expect((sent['opening']! as Map)['7'], isNull);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('Promotion (lot 4) : une réduction sur plusieurs articles', (tester) async {
+    when(options.promotions).thenAnswer((_) async => const []);
+    when(
+      () => options.createPromotion(
+        kind: any(named: 'kind'),
+        value: any(named: 'value'),
+        productIds: any(named: 'productIds'),
+        startsAt: any(named: 'startsAt'),
+        endsAt: any(named: 'endsAt'),
+      ),
+    ).thenAnswer((_) async => 2);
+    await pump(tester, ShopPromotionsPage.route, mine: _shop());
+    await tester.tap(find.byKey(const ValueKey('promo-new')).first);
+    await tester.pumpAndSettle();
+    // Un article retiré par BurkiBuy n'est pas proposé.
+    expect(find.byKey(const ValueKey('promo-product-p0')), findsNothing);
+    await tester.tap(find.text('−30 %'));
+    await tester.tap(find.byKey(const ValueKey('promo-product-p1')));
+    await tester.tap(find.byKey(const ValueKey('promo-product-p2')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 choisis'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('promo-save')));
+    await tester.pumpAndSettle();
+    verify(
+      () => options.createPromotion(
+        kind: 'percent',
+        value: 30,
+        productIds: ['p1', 'p2'],
+        endsAt: any(named: 'endsAt'),
+      ),
+    ).called(1);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('Code de réduction (lot 4) : créé, à la charge du vendeur', (tester) async {
+    when(options.codes).thenAnswer((_) async => const []);
+    when(() => options.saveCode(any())).thenAnswer((_) async {});
+    await pump(tester, ShopCodesPage.route, mine: _shop());
+    await tester.tap(find.byKey(const ValueKey('code-new')).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('à votre charge'), findsWidgets);
+    await tester.enterText(find.byKey(const ValueKey('code-name')), 'AWA10');
+    await tester.enterText(find.byKey(const ValueKey('code-value')), '10');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('code-save')));
+    await tester.tap(find.byKey(const ValueKey('code-save')));
+    await tester.pumpAndSettle();
+    final c = verify(() => options.saveCode(captureAny())).captured.single as ShopCode;
+    expect((c.code, c.kind, c.value), ('AWA10', 'percent', 10));
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('Mes clients (lot 4) : achats, jamais un numéro', (tester) async {
+    when(
+      () => options.customers(
+        search: any(named: 'search'),
+        sort: any(named: 'sort'),
+      ),
+    ).thenThrow(const CatalogFailure('Panne'));
+    await pump(tester, ShopCustomersPage.route, mine: _shop());
+    expect(find.textContaining('Panne'), findsOneWidget);
+  });
+
+  testWidgets('Ma bannière (lot 4) : cinq modèles, réservée ou coupée', (tester) async {
+    await pump(tester, ShopBannerPage.route, mine: _bannerShop('on'), size: const Size(390, 3600));
+    for (final t in ['promo', 'new', 'star', 'holiday', 'notice']) {
+      expect(find.byKey(ValueKey('template-$t')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('template-delivery')), findsNothing);
     await tester.pumpWidget(const SizedBox());
-    await pump(tester, ShopSettingsPage.route, mine: _bannerShop('off'));
-    expect(find.text('Bannière'), findsNothing);
+    await pump(tester, ShopBannerPage.route, mine: _bannerShop('verified_only'));
+    expect(find.text('Réservée aux boutiques vérifiées'), findsOneWidget);
+  });
+
+  testWidgets('Boutique en pause (lot 4) : message, retour annoncé, alerte demandée', (tester) async {
+    when(() => options.alertReopening(any())).thenAnswer((_) async {});
+    when(() => shops.seller(any())).thenAnswer(
+      (_) async => ShopSeller.fromJson({
+        ..._seller.toJson(),
+        'paused_until': DateTime.now().add(const Duration(days: 4)).toUtc().toIso8601String(),
+        'pause_message': 'Fermé pour les fêtes.',
+      }),
+    );
+    await pump(tester, PublicShopPage.routeFor(_shopId));
+    expect(find.text('Fermé pour les fêtes.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('alert-reopening')));
+    await tester.pumpAndSettle();
+    verify(() => options.alertReopening(_shopId)).called(1);
+    expect(find.text('Vous serez prévenu'), findsOneWidget);
+  });
+
+  test('Horaires (lot 4) : état et résumé lisibles', () {
+    final o = _options.opening!;
+    expect(o.summary, 'Lundi à samedi, 8 h à 19 h');
+    expect(o.state(DateTime(2026, 12, 30, 10)).label, 'Ouverte, ferme à 19 h');
+    expect(o.state(DateTime(2027, 1, 2, 20)).label, 'Fermée, ouvre lundi à 8 h');
+    expect(
+      o.state(DateTime(2026, 12, 31, 20), [(date: DateTime(2027), label: 'Jour de l’an')]).label,
+      'Fermée, ouvre samedi à 8 h',
+    );
   });
 
   testWidgets('Boutique fermée ou suspendue : message clair', (tester) async {

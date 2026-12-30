@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/components/mm_tabs.dart';
 import '../../../design_system/components/mm_tone.dart';
+import '../../banners/banner_design.dart';
 import '../../catalog/data/catalog_repository.dart' show ProductSummary;
 import '../../catalog/domain/catalog_helpers.dart' show PublicationStatus;
 import '../../catalog/presentation/shop/product_page.dart' show ProductPage;
@@ -389,6 +390,7 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                   runSpacing: 4,
                   children: [
                     shopStatusPill(s.status, debtBlocked: s.debtBlocked),
+                    if (d?.pausedUntil != null) const MmStatusPill(label: 'En pause', kind: MmPillKind.warn),
                     if (s.verified) const MmStatusPill(label: 'Vérifiée', kind: MmPillKind.ok),
                   ],
                 ),
@@ -408,7 +410,7 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
         if (perms.contains('catalog.manage')) (label: n('Avis', 'reviews'), child: _Reviews(shopId: s.id)),
         (label: 'Historique', child: wait((d) => ShopHistoryTab(sheet: d))),
         if (s.status != 'closed')
-          (label: 'Réglages', child: _settings(perms, s, generalRate, d?.bannerAt, canManage: canManage)),
+          (label: 'Réglages', child: _settings(perms, s, generalRate, d?.bannerAt, d?.banner, canManage: canManage)),
       ],
     );
   }
@@ -555,7 +557,14 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
     );
   }
 
-  Widget _settings(Set<String> perms, AdminShop s, num? generalRate, DateTime? bannerAt, {required bool canManage}) {
+  Widget _settings(
+    Set<String> perms,
+    AdminShop s,
+    num? generalRate,
+    DateTime? bannerAt,
+    BannerDesign? design, {
+    required bool canManage,
+  }) {
     return MmTabList(
       children: [
         if (!s.isPlatform)
@@ -633,13 +642,13 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
               ),
             ],
           ),
-        if (s.bannerPath case final path?) ...[
+        if (s.bannerPath != null || design != null) ...[
           MmTile(
             key: const ValueKey('shop-banner'),
             title: bannerAt == null ? 'Bannière' : 'Bannière, ajoutée le ${mmDateTime(bannerAt)}',
             icon: Icons.panorama_outlined,
             children: [
-              ShopBanner(path: path, shop: s.name),
+              if (design != null) DesignBanner(design) else ShopBanner(path: s.bannerPath!, shop: s.name),
               if (canManage)
                 MmButton(
                   key: const ValueKey('banner-remove'),

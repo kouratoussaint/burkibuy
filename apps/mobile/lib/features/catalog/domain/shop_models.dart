@@ -161,6 +161,11 @@ class ShopSeller {
     this.returnDays,
     this.verified = false,
     this.isPlatform = false,
+    this.pausedUntil,
+    this.pauseMessage,
+    this.opening,
+    this.closedDays,
+    this.slug,
   });
 
   factory ShopSeller.fromJson(Map<String, dynamic> j) => ShopSeller(
@@ -174,10 +179,15 @@ class ShopSeller {
     returnDays: (j['return_days'] as num?)?.toInt(),
     verified: j['verified_at'] != null,
     isPlatform: j['is_platform'] == true,
+    pausedUntil: DateTime.tryParse(j['paused_until'] as String? ?? '')?.toLocal(),
+    pauseMessage: j['pause_message'] as String?,
+    opening: j['opening'],
+    closedDays: j['closed_days'],
+    slug: j['slug'] as String?,
   );
 
   static const columns =
-      'id, name, city, district, description, logo_path, pickup_enabled, return_days, verified_at, is_platform';
+      'slug, paused_until, pause_message, opening, closed_days, id, name, city, district, description, logo_path, pickup_enabled, return_days, verified_at, is_platform';
 
   final String id;
   final String name;
@@ -194,6 +204,19 @@ class ShopSeller {
   /// Boutique de BurkiBuy.
   final bool isPlatform;
 
+  /// En pause : articles visibles, sans commande (lot 4).
+  final DateTime? pausedUntil;
+  final String? pauseMessage;
+
+  /// Horaires et jours fermés, tels que la base les donne.
+  final Object? opening;
+  final Object? closedDays;
+
+  /// Fin de l'adresse courte de la boutique.
+  final String? slug;
+
+  bool get paused => pausedUntil?.isAfter(DateTime.now()) ?? false;
+
   String get place => [district, city].whereType<String>().where((s) => s.isNotEmpty).join(', ');
 
   Map<String, dynamic> toJson() => {
@@ -207,6 +230,11 @@ class ShopSeller {
     'return_days': returnDays,
     'verified_at': verified ? 'oui' : null,
     'is_platform': isPlatform,
+    'paused_until': pausedUntil?.toUtc().toIso8601String(),
+    'pause_message': pauseMessage,
+    'opening': opening,
+    'closed_days': closedDays,
+    'slug': slug,
   };
 }
 
@@ -927,6 +955,8 @@ class HomeBanner {
     this.endsAt,
     this.position = 0,
     this.active = true,
+    this.design,
+    this.view,
   });
 
   factory HomeBanner.fromJson(Map<String, dynamic> j) => HomeBanner(
@@ -941,6 +971,8 @@ class HomeBanner {
     endsAt: j['ends_at'] == null ? null : DateTime.parse(j['ends_at'] as String),
     position: (j['position'] as num?)?.toInt() ?? 0,
     active: j['active'] as bool? ?? true,
+    design: j['design'] as Map<String, dynamic>?,
+    view: j['design_view'] as Map<String, dynamic>?,
   );
 
   final String id;
@@ -949,7 +981,11 @@ class HomeBanner {
   final String? imagePath;
   final String background;
 
-  /// none, category, product, promo, newest.
+  /// Modèle enregistré, et le même prêt à dessiner (articles, prix et photos du moment).
+  final Map<String, dynamic>? design;
+  final Map<String, dynamic>? view;
+
+  /// none, category, product, promo, newest, shop, shops.
   final String linkKind;
   final String? linkValue;
   final DateTime? startsAt;
@@ -971,6 +1007,7 @@ class HomeBanner {
     'ends_at': endsAt?.toUtc().toIso8601String(),
     'position': position,
     'active': active,
+    'design': design,
   };
 }
 

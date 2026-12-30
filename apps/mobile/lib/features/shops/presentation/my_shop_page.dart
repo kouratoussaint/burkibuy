@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/date_time.dart';
 import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_tabs.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -13,11 +14,19 @@ import '../../catalog/data/catalog_repository.dart' show CatalogFailure;
 import '../../returns/returns.dart' show shopReturnsProvider;
 import '../../returns/seller_returns_pages.dart';
 import '../shops.dart';
+import '../shop_options.dart';
 import 'badge_page.dart';
+import 'options/option_parts.dart';
+import 'options/shop_banner_page.dart';
+import 'options/shop_codes_page.dart';
+import 'options/shop_help_page.dart';
+import 'options/shop_people_pages.dart';
+import 'options/shop_promotions_page.dart';
+import 'options/shop_settings_pages.dart';
+import 'options/shop_share_page.dart';
 import 'my_products_page.dart';
 import 'public_shop_page.dart';
 import 'shop_form_page.dart';
-import '../admin/market_widgets.dart' show MarketCount;
 import '../seller_money.dart';
 import '../seller_orders.dart';
 import '../seller_stats.dart';
@@ -48,7 +57,8 @@ class MyShopPage extends ConsumerWidget {
               ..invalidate(myShopProductsProvider)
               ..invalidate(sellerOrdersProvider)
               ..invalidate(sellerStatsProvider)
-              ..invalidate(sellerMoneyProvider);
+              ..invalidate(sellerMoneyProvider)
+              ..invalidate(shopOptionsProvider);
             await ref.refresh(myShopProvider.future).then((_) {}, onError: (_) {});
           },
           child: _Body(shop: s),
@@ -90,7 +100,15 @@ class _Body extends ConsumerWidget {
     final back = ref.watch(shopReturnsProvider).value;
     final returns = back?.count('to_answer') ?? 0;
     final returnTotal = back == null ? 0 : back.count('to_answer') + back.count('open') + back.count('done');
+    final o = ref.watch(shopOptionsProvider).value;
     const gap = SizedBox(height: MmSpace.s4);
+    Future<void> go(String route) async {
+      await context.push(route);
+      ref
+        ..invalidate(shopOptionsProvider)
+        ..invalidate(myShopProvider);
+    }
+
     void openProducts(String filter) => context.push(MyProductsPage.routeFor(filter));
     Future<void> openOrders(SellerTab tab) async {
       await context.push(SellerOrdersPage.routeFor(tab));
@@ -131,7 +149,8 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(MmSizes.pageGutter),
       children: [
-        _Header(shop: shop),
+        _Header(shop: shop, options: o),
+        if (o?.paused ?? false) ...[const SizedBox(height: 10), _Paused(options: o!)],
         if (shop.debtBlocked) ...[gap, _Blocked(shop: shop, money: money)],
         if (shop.suspended && !shop.debtBlocked) ...[
           gap,
@@ -216,57 +235,156 @@ class _Body extends ConsumerWidget {
           ),
         ],
         gap,
-        const _Figures(),
+        const _Sales(),
         gap,
-        MmTile(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+        MmPanel(
+          title: 'Vendre',
           children: [
-            Column(
-              children: [
-                _Link(
-                  key: const ValueKey('my-orders'),
-                  icon: Icons.inventory_2_outlined,
-                  label: 'Commandes',
-                  badge: toConfirm,
-                  value: orders.total == 0 ? null : '${orders.total}',
-                  onTap: () => openOrders(SellerTab.all),
-                ),
-                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
-                _Link(
-                  key: const ValueKey('my-returns'),
-                  icon: Icons.assignment_return_outlined,
-                  label: 'Retours',
-                  badge: returns,
-                  value: returnTotal == 0 ? null : '$returnTotal',
-                  onTap: openReturns,
-                ),
-                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
-                _Link(
-                  key: const ValueKey('my-money'),
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: 'Mon argent',
-                  value: money == null ? null : mmF(money.debtFcfa > 0 ? -money.debtFcfa : money.availableFcfa),
-                  onTap: () async {
-                    await context.push(SellerMoneyPage.route);
-                    ref.invalidate(sellerMoneyProvider);
-                  },
-                ),
-                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
-                _Link(
-                  key: const ValueKey('my-products'),
-                  icon: Icons.shopping_bag_outlined,
-                  label: 'Mes articles',
-                  value: products == null ? null : '${products.count('all')}',
-                  onTap: () => openProducts('all'),
-                ),
-                const Divider(height: 1, indent: 14, endIndent: 14, color: MmColors.border),
-                _Link(
-                  key: const ValueKey('shop-settings'),
-                  icon: Icons.settings_outlined,
-                  label: 'Réglages de la boutique',
-                  onTap: () => context.push(ShopSettingsPage.route),
-                ),
-              ],
+            OptionRow(
+              key: const ValueKey('my-products'),
+              icon: Icons.shopping_bag_outlined,
+              tone: MmTone.ok,
+              label: 'Mes articles',
+              value: products == null
+                  ? null
+                  : '${products.count('published')} en ligne, ${products.count('all')} en tout',
+              onTap: () => openProducts('all'),
+            ),
+            if (o == null || o.enabled.contains('promos'))
+              OptionRow(
+                key: const ValueKey('my-promotions'),
+                icon: Icons.percent_rounded,
+                tone: MmTone.bad,
+                label: 'Promotions',
+                value: o == null
+                    ? null
+                    : o.promoCount == 0
+                    ? 'Aucune en cours'
+                    : '${o.promoCount} article${o.promoCount > 1 ? 's' : ''}'
+                          '${o.promoEndsAt == null ? '' : ' jusqu’au ${mmDate(o.promoEndsAt!)}'}',
+                onTap: () => go(ShopPromotionsPage.route),
+              ),
+            if (o == null || o.enabled.contains('codes'))
+              OptionRow(
+                key: const ValueKey('my-codes'),
+                icon: Icons.confirmation_number_outlined,
+                tone: MmTone.wait,
+                label: 'Codes de réduction',
+                value: o == null
+                    ? null
+                    : o.codes == 0
+                    ? 'Aucun code actif'
+                    : '${o.codes} code${o.codes > 1 ? 's' : ''} actif${o.codes > 1 ? 's' : ''}',
+                onTap: () => go(ShopCodesPage.route),
+              ),
+            if (shop.bannerState != 'off')
+              OptionRow(
+                key: const ValueKey('my-banner'),
+                icon: Icons.panorama_outlined,
+                tone: MmTone.note,
+                label: 'Ma bannière',
+                value: o?.banner != null
+                    ? '${o!.banner!.template.label}, en ligne'
+                    : shop.bannerPath != null
+                    ? 'Votre image, en ligne'
+                    : 'Aucune',
+                onTap: () => go(ShopBannerPage.route),
+              ),
+          ],
+        ),
+        gap,
+        MmPanel(
+          title: 'Clients',
+          children: [
+            OptionRow(
+              key: const ValueKey('my-orders'),
+              icon: Icons.inventory_2_outlined,
+              tone: MmTone.info,
+              label: 'Commandes',
+              badge: toConfirm,
+              value: '${toConfirm + toPrepare + toDeliver} en cours, ${orders.total} en tout',
+              onTap: () => openOrders(SellerTab.all),
+            ),
+            OptionRow(
+              key: const ValueKey('my-returns'),
+              icon: Icons.assignment_return_outlined,
+              tone: MmTone.wait,
+              label: 'Retours',
+              badge: returns,
+              value: returnTotal == 0 ? 'Aucun' : '$returnTotal en tout',
+              onTap: openReturns,
+            ),
+            OptionRow(
+              key: const ValueKey('my-reviews'),
+              icon: Icons.star_outline_rounded,
+              tone: MmTone.wait,
+              label: 'Avis',
+              badge: o?.unanswered ?? 0,
+              value: o == null
+                  ? null
+                  : o.unanswered == 0
+                  ? 'Aucun sans réponse'
+                  : '${o.unanswered} sans réponse',
+              onTap: () => go(ShopReviewsPage.route),
+            ),
+            OptionRow(
+              key: const ValueKey('my-customers'),
+              icon: Icons.group_outlined,
+              tone: MmTone.info,
+              label: 'Mes clients',
+              value: o == null
+                  ? null
+                  : o.customers == 0
+                  ? 'Pas encore de client'
+                  : o.returning == 0
+                  ? '${o.customers} client${o.customers > 1 ? 's' : ''}'
+                  : '${o.customers}, dont ${o.returning} déjà revenu${o.returning > 1 ? 's' : ''}',
+              onTap: () => go(ShopCustomersPage.route),
+            ),
+          ],
+        ),
+        gap,
+        MmPanel(
+          title: 'Gérer',
+          children: [
+            OptionRow(
+              key: const ValueKey('my-money'),
+              icon: Icons.payments_outlined,
+              tone: MmTone.ok,
+              label: 'Mon argent',
+              value: money == null
+                  ? null
+                  : money.debtFcfa > 0
+                  ? 'Vous devez ${mmF(money.debtFcfa)}'
+                  : '${mmF(money.availableFcfa)} disponibles',
+              onTap: () async {
+                await context.push(SellerMoneyPage.route);
+                ref.invalidate(sellerMoneyProvider);
+              },
+            ),
+            OptionRow(
+              key: const ValueKey('my-share'),
+              icon: Icons.share_outlined,
+              tone: MmTone.ok,
+              label: 'Partager ma boutique',
+              value: 'Lien, QR code et affiche',
+              onTap: () => go(ShopSharePage.route),
+            ),
+            OptionRow(
+              key: const ValueKey('shop-settings'),
+              icon: Icons.settings_outlined,
+              tone: MmTone.mute,
+              label: 'Réglages de la boutique',
+              value: 'Horaires, pause, notifications',
+              onTap: () => go(ShopSettingsPage.route),
+            ),
+            OptionRow(
+              key: const ValueKey('my-help'),
+              icon: Icons.help_outline_rounded,
+              tone: MmTone.mute,
+              label: 'Aide aux vendeurs',
+              value: 'Réponses courtes et contact',
+              onTap: () => go(ShopHelpPage.route),
             ),
           ],
         ),
@@ -373,38 +491,12 @@ class _Todo extends StatelessWidget {
   );
 }
 
-class _Link extends StatelessWidget {
-  const _Link({super.key, required this.icon, required this.label, required this.onTap, this.value, this.badge = 0});
-
-  /// Nombre à traiter, en jaune.
-  final int badge;
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon, color: MmColors.ink),
-    title: Text(label),
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (badge > 0) ...[MarketCount(badge), const SizedBox(width: 8)],
-        if (value != null) Text(value!, style: const TextStyle(color: MmColors.inkMuted)),
-        const Icon(Icons.chevron_right, color: MmColors.inkMuted),
-      ],
-    ),
-    onTap: onTap,
-  );
-}
-
 /// En-tête vert foncé : logo, nom, état, aperçu client (maquette V2-A-MaBoutique).
 class _Header extends StatelessWidget {
-  const _Header({required this.shop});
+  const _Header({required this.shop, this.options});
 
   final MyShop shop;
+  final ShopOptions? options;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -427,17 +519,50 @@ class _Header extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              Text('${shop.type.label}, ${shop.city}', style: const TextStyle(fontSize: 13, color: Colors.white)),
+              Text(
+                options?.paused ?? false
+                    ? 'En pause'
+                    : options?.opening?.state(DateTime.now(), options!.closedDays).label ??
+                          '${shop.type.label}, ${shop.city}',
+                style: const TextStyle(fontSize: 13, color: Colors.white),
+              ),
               const SizedBox(height: 6),
               MmStatusPill(
-                label: shop.debtBlocked ? 'Bloquée' : (shop.suspended ? 'Suspendue' : 'Ouverte'),
-                kind: shop.suspended ? MmPillKind.bad : MmPillKind.ok,
-                icon: shop.suspended ? Icons.block : Icons.check,
+                label: shop.debtBlocked
+                    ? 'Bloquée'
+                    : shop.suspended
+                    ? 'Suspendue'
+                    : options?.paused ?? false
+                    ? 'En pause'
+                    : 'Ouverte',
+                kind: shop.suspended
+                    ? MmPillKind.bad
+                    : options?.paused ?? false
+                    ? MmPillKind.warn
+                    : MmPillKind.ok,
+                icon: shop.suspended
+                    ? Icons.block
+                    : options?.paused ?? false
+                    ? Icons.pause_rounded
+                    : Icons.check,
               ),
             ],
           ),
         ),
         if (!shop.suspended) ...[
+          const SizedBox(width: 8),
+          IconButton.outlined(
+            key: const ValueKey('share-shop'),
+            tooltip: 'Partager ma boutique',
+            style: IconButton.styleFrom(
+              foregroundColor: Colors.white,
+              fixedSize: const Size.square(46),
+              side: const BorderSide(color: Colors.white54),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.md)),
+            ),
+            onPressed: () => context.push(ShopSharePage.route),
+            icon: const Icon(Icons.share_outlined, size: 22),
+          ),
           const SizedBox(width: 8),
           IconButton.outlined(
             key: const ValueKey('see-as-client'),
@@ -505,134 +630,6 @@ class _StepCount extends StatelessWidget {
   );
 }
 
-/// « Mes chiffres » : ventes, commandes, gain, articles vendus et note, avant les boutons (demande du 30/12/2026).
-class _Figures extends ConsumerWidget {
-  const _Figures();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final period = ref.watch(sellerStatsPeriodProvider);
-    final stats = ref.watch(sellerStatsProvider(period));
-    final s = stats.value;
-    String n(int v, String one, String many) => '$v ${v > 1 ? many : one}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: [
-        const MoneyTitle('Mes chiffres'),
-        const StatsPeriodChips(),
-        if (s != null) ...[
-          SalesHero(stats: s),
-          for (final pair in [
-            [
-              _Figure(
-                icon: MmIcons.orders,
-                tone: MmTone.info,
-                label: 'Commandes',
-                value: '${s.orders}',
-                note: '${n(s.done, 'terminée', 'terminées')}, ${s.open} en cours',
-              ),
-              _Figure(
-                icon: MmIcons.cashedPlatform,
-                tone: MmTone.ok,
-                label: 'Vous gagnez',
-                value: mmF(s.earningsFcfa),
-                note: 'Commission déduite',
-              ),
-            ],
-            [
-              _Figure(
-                icon: MmIcons.sales,
-                tone: MmTone.ok,
-                label: 'Articles vendus',
-                value: '${s.pieces}',
-                note: 'Panier moyen ${mmF(s.basketFcfa)}',
-              ),
-              _Figure(
-                icon: Icons.star_outline_rounded,
-                tone: MmTone.wait,
-                label: 'Note',
-                value: s.rating == null ? '—' : '${s.rating!.toStringAsFixed(1).replaceAll('.', ',')} / 5',
-                note: s.reviews == 0 ? 'Aucun avis' : '${s.reviews} avis',
-              ),
-            ],
-          ])
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 10,
-                children: [for (final f in pair) Expanded(child: f)],
-              ),
-            ),
-          OutlinedButton.icon(
-            key: const ValueKey('all-stats'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: MmColors.primary,
-              backgroundColor: MmColors.tile,
-              side: const BorderSide(color: MmColors.primary),
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MmRadius.lg)),
-            ),
-            onPressed: () => context.push(SellerStatsPage.route),
-            icon: const Icon(Icons.bar_chart_rounded),
-            label: const Text('Toutes mes statistiques'),
-          ),
-        ] else if (stats.hasError)
-          MmErrorState(
-            message: mmErrorMessage(stats.error!, 'Chiffres indisponibles.'),
-            offline: mmIsOffline(stats.error!),
-            onRetry: () => ref.invalidate(sellerStatsProvider(period)),
-          )
-        else
-          const MmListSkeleton(rows: 3, thumbnail: false, padding: EdgeInsets.zero),
-      ],
-    );
-  }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({required this.icon, required this.tone, required this.label, required this.value, required this.note});
-
-  final IconData icon;
-  final MmTone tone;
-  final String label;
-  final String value;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: MmColors.tile,
-      borderRadius: BorderRadius.circular(MmRadius.lg),
-      border: Border.all(color: MmColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          spacing: 8,
-          children: [
-            MmToneIcon(icon, tone: tone, size: 28),
-            Expanded(
-              child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 20, fontWeight: FontWeight.w700),
-          ),
-        ),
-        Text(note, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
-      ],
-    ),
-  );
-}
-
 /// Boutique bloquée par la somme due (maquette V3-M-BoutiqueBloquee).
 class _Blocked extends StatelessWidget {
   const _Blocked({required this.shop, required this.money});
@@ -690,4 +687,83 @@ class _Blocked extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Ventes de la période, et le chemin vers toutes les statistiques.
+class _Sales extends ConsumerWidget {
+  const _Sales();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(sellerStatsProvider(StatsPeriod.days30)).value;
+    return Material(
+      color: MmColors.primary,
+      borderRadius: BorderRadius.circular(MmRadius.tile),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const ValueKey('all-stats'),
+        onTap: () => context.push(SellerStatsPage.route),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Ventes, 30 jours', style: TextStyle(color: Colors.white)),
+                    Text(
+                      stats == null ? '…' : mmF(stats.salesFcfa),
+                      style: const TextStyle(
+                        fontFamily: MmFonts.heading,
+                        fontSize: 28,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                        color: MmColors.highlight,
+                      ),
+                    ),
+                    if (stats != null)
+                      Text(
+                        '${stats.orders} commande${stats.orders > 1 ? 's' : ''}, vous gagnez ${mmF(stats.earningsFcfa)}',
+                        style: const TextStyle(fontSize: 13, color: Colors.white),
+                      ),
+                  ],
+                ),
+              ),
+              const Text(
+                'Mes statistiques',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rappel de la pause, avec le retour à la vente à portée de doigt.
+class _Paused extends ConsumerWidget {
+  const _Paused({required this.options});
+
+  final ShopOptions options;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+    decoration: BoxDecoration(color: MmPillKind.warn.background, borderRadius: BorderRadius.circular(MmRadius.lg)),
+    child: Row(
+      children: [
+        Icon(Icons.pause_rounded, color: MmPillKind.warn.foreground),
+        const SizedBox(width: 10),
+        Expanded(child: Text('Retour le ${mmDateTime(options.pausedUntil!)}. Personne ne peut commander.')),
+        TextButton(
+          key: const ValueKey('pause-end'),
+          onPressed: () => openPauseSheet(context, ref, options),
+          child: const Text('Rouvrir'),
+        ),
+      ],
+    ),
+  );
 }

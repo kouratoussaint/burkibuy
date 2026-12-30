@@ -12,6 +12,9 @@ import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../data/banners_repository.dart';
+import '../../../../core/format/date_time.dart';
+import '../../../banners/banner_design.dart';
+import '../../../banners/banner_editor.dart';
 import '../../domain/shop_models.dart';
 import '../shop/shop_providers.dart';
 import '../shop/shop_widgets.dart';
@@ -56,13 +59,22 @@ class AdminHomeBannersPage extends ConsumerWidget {
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, {HomeBanner? banner, int position = 0}) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: MmColors.tile,
-      builder: (_) => _BannerSheet(banner: banner, position: position),
-    );
+    final design = BannerDesign.fromJson(banner?.view ?? banner?.design);
+    final bool? saved;
+    if (banner == null) {
+      saved = await Navigator.of(context)
+          .push<bool>(MaterialPageRoute(builder: (_) => _TemplatesPage(position: position)));
+    } else if (design != null) {
+      saved = await openHomeBannerEditor(context, design, banner: banner, position: position);
+    } else {
+      saved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: MmColors.tile,
+        builder: (_) => _BannerSheet(banner: banner, position: position),
+      );
+    }
     if (saved ?? false) {
       ref
         ..invalidate(adminBannersProvider)
@@ -148,7 +160,9 @@ class AdminHomeBannersPage extends ConsumerWidget {
                             child: SizedBox(
                               width: 96,
                               height: 40,
-                              child: list[i].imagePath == null
+                              child: BannerDesign.fromJson(list[i].view ?? list[i].design) != null
+                                  ? DesignBanner(BannerDesign.fromJson(list[i].view ?? list[i].design)!, fill: true)
+                                  : list[i].imagePath == null
                                   ? ColoredBox(
                                       color: Color(int.parse('FF${list[i].background.substring(1)}', radix: 16)),
                                     )
@@ -248,8 +262,190 @@ class AdminHomeBannersPage extends ConsumerWidget {
     'product' => 'Ouvre un article',
     'promo' => 'Ouvre les promotions',
     'newest' => 'Ouvre les nouveautés',
+    'shop' => 'Ouvre une boutique',
+    'shops' => 'Ouvre les boutiques',
     _ => 'Sans lien',
   };
+}
+
+List<BannerProduct> _bannerProducts(ShopCatalog? c) => [
+  for (final p in c?.products ?? const <ShopProduct>[])
+    if (p.thumbPath != null) (id: p.id, name: p.name, thumb: p.thumbPath, price: p.fromPrice(DateTime.now())?.current),
+];
+
+/// Les huit modèles, ou une image (maquette L4-22).
+class _TemplatesPage extends ConsumerWidget {
+  const _TemplatesPage({required this.position});
+
+  final int position;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(title: const Text('Nouvelle bannière')),
+    body: BannerGallery(
+      templates: BannerTemplate.values,
+      products: _bannerProducts(ref.watch(shopCatalogProvider).value),
+      onPick: (d) async {
+        final saved = await openHomeBannerEditor(context, d, position: position);
+        if ((saved ?? false) && context.mounted) Navigator.pop(context, true);
+      },
+      onOwnImage: () async {
+        final saved = await showModalBottomSheet<bool>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          backgroundColor: MmColors.tile,
+          builder: (_) => _BannerSheet(position: position),
+        );
+        if ((saved ?? false) && context.mounted) Navigator.pop(context, true);
+      },
+    ),
+  );
+}
+
+/// Modifie une bannière de l'accueil faite d'un modèle : la boutique, la catégorie, la page ouverte et le début.
+Future<bool?> openHomeBannerEditor(BuildContext context, BannerDesign d, {HomeBanner? banner, int position = 0}) =>
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => _HomeBannerEditor(design: d, banner: banner, position: position),
+      ),
+    );
+
+class _HomeBannerEditor extends ConsumerStatefulWidget {
+  const _HomeBannerEditor({required this.design, this.banner, required this.position});
+
+  final BannerDesign design;
+  final HomeBanner? banner;
+  final int position;
+
+  @override
+  ConsumerState<_HomeBannerEditor> createState() => _HomeBannerEditorState();
+}
+
+class _HomeBannerEditorState extends ConsumerState<_HomeBannerEditor> {
+  late String _link =
+      widget.banner?.linkKind ??
+      switch (widget.design.template) {
+        BannerTemplate.promo => 'promo',
+        BannerTemplate.star => 'product',
+        BannerTemplate.shop => 'shop',
+        BannerTemplate.category => 'category',
+        BannerTemplate.notice => 'none',
+        _ => 'newest',
+      };
+  late String? _category = _link == 'category' ? widget.banner?.linkValue : null;
+  late DateTime? _starts = widget.banner?.startsAt?.toLocal();
+
+  String? _value(BannerDesign d) => switch (_link) {
+    'category' => _category,
+    'product' => d.productIds.firstOrNull,
+    'shop' => d.shopId,
+    _ => null,
+  };
+
+  Future<void> _save(BannerDesign d) => ref
+      .read(bannersRepositoryProvider)
+      .save(
+        HomeBanner(
+          id: widget.banner?.id ?? '',
+          // Titre, texte et fond gardés pour les anciennes versions de l'application.
+          title: d.heading.length > 60 ? d.heading.substring(0, 60) : d.heading,
+          subtitle: d.text,
+          background:
+              '#${(bannerColors[d.color]!.background.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+          linkKind: _link,
+          linkValue: _value(d),
+          startsAt: _starts,
+          endsAt: d.endsAt,
+          position: widget.banner?.position ?? widget.position,
+          active: widget.banner?.active ?? true,
+          design: d.toJson(),
+        ),
+        id: widget.banner?.id,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(shopCatalogProvider).value;
+    final shops = ref.watch(shopsListProvider).value ?? const <ShopCardInfo>[];
+    final categories = catalog?.usedCategories ?? const <ShopCategory>[];
+    return BannerEditorPage(
+      initial: widget.design,
+      products: _bannerProducts(catalog),
+      links: const {},
+      onSave: _save,
+      canSave: (d) => !const {'category', 'product', 'shop'}.contains(_link) || _value(d) != null,
+      extra: (context, d, change) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          if (d.template == BannerTemplate.shop)
+            DropdownButtonFormField<String>(
+              key: const ValueKey('banner-shop'),
+              isExpanded: true,
+              initialValue: shops.any((s) => s.id == d.shopId) ? d.shopId : null,
+              decoration: const InputDecoration(labelText: 'Boutique'),
+              items: [for (final s in shops) DropdownMenuItem(value: s.id, child: Text(s.name))],
+              onChanged: (id) {
+                final s = shops.firstWhere((s) => s.id == id);
+                change(
+                  d.copyWith(
+                    shop: (id: s.id, name: s.name, logo: s.logoPath, rating: s.rating, reviews: s.reviews),
+                    products: [
+                      for (final p in _bannerProducts(catalog))
+                        if (catalog!.products.any((x) => x.id == p.id && x.seller?.id == id)) p,
+                    ].take(3).toList(),
+                  ),
+                );
+              },
+            ),
+          DropdownButtonFormField<String>(
+            key: const ValueKey('banner-home-link'),
+            isExpanded: true,
+            initialValue: _link,
+            decoration: const InputDecoration(labelText: 'Ouvre'),
+            items: [
+              for (final (v, l) in [
+                ('promo', 'La page Promo'),
+                ('newest', 'Les nouveautés'),
+                ('shops', 'Les boutiques'),
+                ('category', 'Une catégorie'),
+                if (d.productIds.isNotEmpty || _link == 'product') ('product', 'L’article choisi'),
+                if (d.template == BannerTemplate.shop) ('shop', 'La boutique'),
+                ('none', 'Rien'),
+              ])
+                DropdownMenuItem(value: v, child: Text(l)),
+            ],
+            onChanged: (v) => setState(() => _link = v ?? 'none'),
+          ),
+          if (_link == 'category')
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: categories.any((c) => c.id == _category) ? _category : null,
+              decoration: const InputDecoration(labelText: 'Catégorie'),
+              items: shopCategoryItems(categories),
+              onChanged: (v) => setState(() => _category = v),
+            ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.schedule_rounded, color: MmColors.primary),
+            title: Text(_starts == null ? 'Affichée tout de suite' : 'À partir du ${mmDateTime(_starts!)}'),
+            trailing: _starts == null
+                ? null
+                : IconButton(
+                    tooltip: 'Afficher tout de suite',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() => _starts = null),
+                  ),
+            onTap: () async {
+              final at = await pickMoment(context, initial: _starts);
+              if (at != null && mounted) setState(() => _starts = at);
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 const bannerBackgrounds = <(String, String)>[

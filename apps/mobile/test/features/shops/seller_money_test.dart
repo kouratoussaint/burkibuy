@@ -169,20 +169,38 @@ void main() {
 
   testWidgets('mon argent : disponible, en attente, mois, mouvements', (tester) async {
     await pump(tester, SellerMoneyPage.route);
-    expect(find.text('Disponible dès que le client confirme, ou à la fin du délai de retour'), findsOneWidget);
+    expect(
+      find.textContaining('disponible dès que le client confirme, ou à la fin du délai de retour'),
+      findsOneWidget,
+    );
     expect(find.text('Décembre 2026'), findsOneWidget);
     expect(money_('85 650 F'), findsOneWidget);
-    expect(find.text('Commission sur BB-000123-2'), findsOneWidget);
-    expect(money_('Vous avez reçu 19 000 F en espèces'), findsOneWidget);
-    expect(find.text('Mobile money, disponible le 01/01/2027'), findsOneWidget);
-    expect(find.text('Retrait VR-000003'), findsOneWidget);
+    // En attente et déjà retiré, à côté du disponible (lot 4).
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('hero-pending'))).data!.replaceAll(RegExp(r'\s'), ' '),
+      '23 800 F',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('hero-paid'))).data!.replaceAll(RegExp(r'\s'), ' '),
+      '31 500 F',
+    );
+    expect(find.textContaining('Vente en espèces'), findsOneWidget);
+    expect(find.text('Retrait sur Orange Money'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('moves-payouts')));
+    await tester.pumpAndSettle();
+    await tap(tester, 'moves-payouts');
+    expect(find.textContaining('Vente en espèces'), findsNothing);
     await tap(tester, 'ask-payout');
     expect(find.byType(PayoutRequestPage), findsOneWidget);
   });
 
   testWidgets('mon argent : relevés mensuels à télécharger (lot C3)', (tester) async {
     await pump(tester, SellerMoneyPage.route);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('my-statements')), 300);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('my-statements')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Relevés mensuels'), findsOneWidget);
     expect(find.text('Novembre 2026'), findsOneWidget);
     expect(find.byKey(const ValueKey('statement-2026-11-01')), findsOneWidget);

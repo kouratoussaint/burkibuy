@@ -159,11 +159,15 @@ class ShopRepository {
 
   /// Bannières de l'accueil en cours (la base filtre la période et l'activation pour les clients).
   Future<List<HomeBanner>> banners() async {
-    final rows = await _client.from('home_banners').select().eq('active', true).order('position', ascending: true);
+    final rows = await _client
+        .from('home_banners')
+        .select('*, design_view')
+        .eq('active', true)
+        .order('position', ascending: true);
     final now = DateTime.now();
     return [
       for (final r in rows)
-        if (HomeBanner.fromJson(r) case final b when b.isLive(now)) b,
+        if (HomeBanner.fromJson(r) case final b when b.isLive(now) && (b.design == null || b.view != null)) b,
     ];
   }
 

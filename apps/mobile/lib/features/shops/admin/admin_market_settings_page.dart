@@ -392,6 +392,24 @@ class _FormState extends ConsumerState<_Form> {
               ],
             ),
             MmTile(
+              key: const ValueKey('seller-options'),
+              title: 'Options des vendeurs',
+              icon: Icons.tune_rounded,
+              children: [
+                _switch('marketplace.seller_promos', 'Promotions sur plusieurs articles'),
+                const MmSettingDivider(),
+                _switch('marketplace.seller_codes', 'Codes de réduction', 'À la charge du vendeur'),
+                const MmSettingDivider(),
+                _switch('marketplace.thanks_enabled', 'Message de remerciement', 'Envoyé une fois la commande remise'),
+                const MmSettingDivider(),
+                _switch('marketplace.pause_enabled', 'Mise en pause', 'Le vendeur ferme sa boutique quelques jours'),
+                if (_on['marketplace.pause_enabled']!) ...[
+                  const MmSettingDivider(),
+                  _number('marketplace.pause_max_days', 'Pause la plus longue', unit: 'jours'),
+                ],
+              ],
+            ),
+            MmTile(
               title: 'Bannières des boutiques',
               icon: Icons.panorama_outlined,
               children: [

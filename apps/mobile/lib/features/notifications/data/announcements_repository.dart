@@ -9,6 +9,7 @@ const announcementAudiences = {
   'all': 'Tous les clients',
   'loyal': 'Clients fidèles',
   'favorites': 'Clients qui ont mis un article en favori',
+  'sellers': 'Vendeurs',
 };
 
 /// Page ouverte par l'annonce (lot 3).
