@@ -170,26 +170,23 @@ body {
   white-space: nowrap;
 }
 .v3-me__actions {
+  position: relative;
   display: grid;
-  gap: 5px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   padding: 6px 0 2px;
 }
 .v3-me__action {
   width: 100%;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: rgb(255 255 255 / 0.08);
   color: #fff;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  text-align: left;
-  text-decoration: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
   cursor: pointer;
 }
 .v3-me__action:hover {
@@ -208,7 +205,7 @@ body {
 .v3-toolbar.is-pinned,
 .mm-row.is-pinned,
 .sp-search.is-pinned {
-  background: var(--mm-color-background);
+  background: var(--v3-bg);
   padding-top: 10px;
   padding-bottom: 10px;
 }
@@ -3840,6 +3837,9 @@ body {
 }
 
 /* Journal des opérations (lot C7) */
+.mm-tile.audit-filters {
+  flex-direction: row;
+}
 .audit-filters {
   display: flex;
   flex-wrap: wrap;
@@ -6011,8 +6011,9 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; animation: fx-draw .4s ease-out .2s forwards; }
 .v3-nav__badge.is-bump { animation: fx-bump .6s cubic-bezier(.2, 1.6, .4, 1); }
 .fx-shake { animation: fx-shake .42s ease-in-out; }
-.fx-settings { position: relative; }
-.fx-settings__panel { position: absolute; bottom: 48px; left: 0; right: 0; z-index: 80; display: grid; gap: 10px;
+/* Le panneau se cale sur la ligne d'icônes, pas sur son bouton. */
+.fx-settings { position: static; }
+.fx-settings__panel { position: absolute; bottom: 54px; left: 0; right: 0; z-index: 80; display: grid; gap: 10px;
   padding: 14px; border-radius: 14px; background: var(--mm-color-surface, #fff); color: var(--mm-color-ink, #111827);
   box-shadow: 0 16px 40px rgba(17, 24, 39, .25); animation: fx-in .25s ease-out both; }
 .fx-settings__panel small { color: var(--mm-color-ink-muted); font-weight: 400; }

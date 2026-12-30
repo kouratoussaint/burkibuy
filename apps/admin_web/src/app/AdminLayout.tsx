@@ -200,16 +200,14 @@ export function AdminLayout() {
             <span>{role}</span>
           </span>
         </div>
-        {/* Sous la photo et le nom, avec leur texte (maquette L1-12, B98). */}
+        {/* Sous la photo et le nom : trois icônes sur une ligne, leur nom au survol (demande du 30/12/2026 à 15:26, B99). */}
         <div className="v3-me__actions">
-          <Link to="/" className="v3-me__action" onClick={() => rememberSpace('site')}>
-            <Icon name="eye" />
-            Voir le site
+          <Link to="/" className="v3-me__action" title="Voir le site" onClick={() => rememberSpace('site')}>
+            <Icon name="eye" size={20} label="Voir le site" />
           </Link>
           <FxSettingsButton />
-          <button type="button" className="v3-me__action" onClick={() => void signOut()}>
-            <Icon name="logout" />
-            Se déconnecter
+          <button type="button" className="v3-me__action" title="Se déconnecter" onClick={() => void signOut()}>
+            <Icon name="logout" size={20} label="Se déconnecter" />
           </button>
         </div>
       </aside>
