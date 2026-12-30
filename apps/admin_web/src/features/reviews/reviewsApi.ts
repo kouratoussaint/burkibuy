@@ -25,6 +25,7 @@ export const reviewSchema = z.object({
   product_id: z.string(),
   anonymous: z.boolean().default(false),
   product_name: z.string(),
+  thumb: z.string().nullable().optional(),
   /** Boutique de l'article (lot 2). */
   shop: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   author: z.string(),
@@ -43,10 +44,26 @@ export type Review = z.infer<typeof reviewSchema>
 /** Filtres : en ligne, masqués, sans réponse, avec réponse (P2-A), avec photos (R2). */
 export type ReviewStatus = Review['status'] | 'unanswered' | 'answered' | 'photos'
 
-export async function listReviews(status: ReviewStatus | null): Promise<Review[]> {
-  const { data, error } = await supabase.rpc('admin_list_reviews', { p_status: status, p_limit: 200 })
+export async function listReviews(status: ReviewStatus | null, shopId: string | null = null): Promise<Review[]> {
+  const { data, error } = await supabase.rpc('admin_list_reviews', { p_status: status, p_limit: 200, p_shop_id: shopId })
   if (error) throw new Error(toFrench(error))
   return z.array(reviewSchema).parse(data)
+}
+
+const reviewStatsSchema = z.object({
+  total: z.number(),
+  average: z.number().nullable(),
+  hidden: z.number(),
+  low: z.number(),
+  with_photos: z.number(),
+  unanswered: z.number(),
+  by_rating: z.record(z.string(), z.number()),
+})
+/** Moyenne, répartition et ce qui attend (lot 3, maquette L3-7). */
+export async function getReviewStats() {
+  const { data, error } = await supabase.rpc('admin_review_stats')
+  if (error) throw new Error(toFrench(error))
+  return reviewStatsSchema.parse(data)
 }
 
 export async function setReviewVisibility(id: string, visible: boolean, reason?: string): Promise<void> {

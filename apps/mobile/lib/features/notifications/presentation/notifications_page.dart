@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
-import '../../../design_system/components/mm_tile.dart';
+import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/notifications_repository.dart';
 import 'admin_notifications_page.dart';
@@ -71,7 +71,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   Future<void> _open(AppNotification n) async {
     if (n.unread) await ref.read(notificationsRepositoryProvider).markRead([n.id]);
-    if (n.route != null && mounted) await context.push(n.route!);
+    if (n.route == null || !mounted) return;
+    // L'accueil ne s'empile pas sur lui-même (annonce qui l'ouvre).
+    n.route == '/accueil' ? context.go(n.route!) : await context.push(n.route!);
   }
 
   @override
@@ -80,9 +82,15 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     final notifications = ref.watch(notificationsProvider);
     final all = notifications.value ?? const <AppNotification>[];
-    // « Compte » regroupe les messages du compte et ceux du système.
-    bool inCategory(AppNotification n) =>
-        _category == null || n.category == _category || (_category == 'account' && n.category == 'system');
+    // Argent : retraits, règlements, paiements, relevés. « Compte » : le reste du compte et du système.
+    bool inCategory(AppNotification n) => switch (_category) {
+      null => true,
+      'unread' => n.unread,
+      'money' => n.isMoney,
+      'orders' => n.category == 'orders' && !n.isMoney,
+      'account' => (n.category == 'account' || n.category == 'system') && !n.isMoney,
+      final c => n.category == c,
+    };
     final list = all.where(inCategory).toList();
     final now = (widget.now ?? DateTime.now)();
     final unread = all.where((n) => n.unread).length;
@@ -96,6 +104,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
+          IconButton(
+            tooltip: 'Tout marquer comme lu',
+            icon: const Icon(Icons.done_all_rounded),
+            color: MmColors.primary,
+            onPressed: unread == 0 ? null : () => ref.read(notificationsRepositoryProvider).markRead(),
+          ),
           IconButton(
             tooltip: 'Préférences de notification',
             icon: const Icon(Icons.tune, color: MmColors.ink),
@@ -119,44 +133,51 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         _ => ListView(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           children: [
-            Wrap(
-              spacing: MmSpace.s2,
-              children: [
-                for (final (code, label) in const [
-                  (null, 'Toutes'),
-                  ('orders', 'Commandes'),
-                  ('promotions', 'Promotions'),
-                  ('account', 'Compte'),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: _category == code,
-                    onSelected: (_) => setState(() => _category = code),
-                  ),
-              ],
-            ),
-            if (unread > 0)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => ref.read(notificationsRepositoryProvider).markRead(),
-                  child: const Text('Tout marquer comme lu'),
-                ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
+                spacing: MmSpace.s2,
+                children: [
+                  for (final (code, label) in [
+                    (null, 'Toutes'),
+                    ('unread', unread > 0 ? 'Non lues $unread' : 'Non lues'),
+                    ('orders', 'Commandes'),
+                    if (all.any((n) => n.isMoney)) ('money', 'Argent'),
+                    ('promotions', 'Promotions'),
+                    ('account', 'Compte'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _category == code,
+                      onSelected: (_) => setState(() => _category = code),
+                    ),
+                ],
               ),
+            ),
             const SizedBox(height: MmSpace.s2),
             if (list.isEmpty)
-              const MmEmptyState(
+              MmEmptyState(
                 icon: Icons.notifications_none_rounded,
-                title: 'Aucune notification',
+                title: _category == 'unread' ? 'Tout est lu' : 'Aucune notification',
                 message: 'Vous serez prévenu ici à chaque étape de vos commandes.',
               ),
             for (final entry in groups.entries) ...[
               Text(entry.key, style: text.titleMedium),
               const SizedBox(height: MmSpace.s2),
-              MmTile(
-                children: [
-                  for (final n in entry.value) _NotificationRow(notification: n, now: now, onTap: () => _open(n)),
-                ],
+              Material(
+                color: MmColors.tile,
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, n) in entry.value.indexed) ...[
+                      if (i > 0) const Divider(height: 1, color: MmColors.border),
+                      _NotificationRow(notification: n, now: now, onTap: () => _open(n)),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: MmSpace.s4),
             ],
@@ -199,47 +220,62 @@ class _NotificationRow extends StatelessWidget {
   final DateTime now;
   final VoidCallback onTap;
 
-  static (IconData, Color) _look(String? code) => switch (code) {
-    'order.approved' || 'order.delivered' || 'order.collected' => (Icons.check_circle, MmColors.success),
-    'order.correction_requested' || 'order.delivery_failed' => (Icons.warning_amber_rounded, MmColors.warning),
-    'order.cancelled' || 'team.order.cancelled' => (Icons.cancel_outlined, MmColors.error),
-    'order.in_production' => (Icons.settings_outlined, MmColors.primary),
-    'order.out_for_delivery' => (Icons.local_shipping_outlined, MmColors.info),
-    'order.ready' || 'order.ready_for_pickup' => (Icons.inventory_2_outlined, MmColors.success),
-    'order.checking' => (Icons.fact_check_outlined, MmColors.info),
-    'team.change_request' => (Icons.edit_note, MmColors.warning),
-    'team.customer.created' => (Icons.person_outline, MmColors.primary),
-    'payment.received' => (Icons.payments_outlined, MmColors.success),
-    'payment.proof_rejected' => (Icons.receipt_long_outlined, MmColors.error),
-    'team.payment_proof' => (Icons.receipt_long_outlined, MmColors.warning),
-    'alert.back_in_stock' => (Icons.inventory_outlined, MmColors.success),
-    'alert.price_drop' => (Icons.trending_down, MmColors.discount),
-    'return.decided' || 'team.return_request' => (Icons.assignment_return_outlined, MmColors.info),
-    'order.receipt_reminder' => (Icons.inventory_2_outlined, MmColors.warning),
-    'shop.statement_ready' => (Icons.description_outlined, MmColors.success),
-    _ => (Icons.receipt_long_outlined, MmColors.primary),
+  /// Une icône et une couleur par sujet (mêmes sens que les consoles) : ambre = à faire ou en attente, vert = argent
+  /// et terminé, bleu = en cours, rouge = problème, violet = annonce.
+  static (IconData, MmTone) _look(AppNotification n) => switch (n.templateCode ?? '') {
+    'order.receipt_reminder' => (Icons.inventory_2_outlined, MmTone.wait),
+    'team.order.late' || 'shop.order_reminder' => (MmIcons.late, MmTone.wait),
+    'shop.debt_warning' || 'shop.debt_blocked' => (Icons.warning_amber_rounded, MmTone.bad),
+    'shop.suspended' ||
+    'shop.product_withdrawn' ||
+    'shop.banner_removed' ||
+    'review.photo_hidden' => (Icons.lock_outline, MmTone.bad),
+    'shop.reopened' || 'shop.badge_approved' => (MmIcons.shops, MmTone.ok),
+    'shop.badge_rejected' => (Icons.verified_outlined, MmTone.bad),
+    'shop.statement_ready' => (Icons.description_outlined, MmTone.ok),
+    'alert.back_in_stock' => (MmIcons.lowStock, MmTone.ok),
+    'alert.price_drop' => (Icons.trending_down, MmTone.bad),
+    'promo.announcement' => (Icons.notifications_none_rounded, MmTone.note),
+    'team.customer.created' || 'team.invitation' => (Icons.person_outline, MmTone.info),
+    'order.correction_requested' || 'order.delivery_failed' => (Icons.warning_amber_rounded, MmTone.wait),
+    final c when c.contains('stock') => (MmIcons.lowStock, MmTone.bad),
+    final c when c.contains('cancelled') || c.contains('rejected') || c.contains('refused') => (
+      Icons.close_rounded,
+      MmTone.bad,
+    ),
+    final c when c.contains('return') => (Icons.assignment_return_outlined, MmTone.wait),
+    final c when c.startsWith('loyalty.') || c.startsWith('review.') => (Icons.star_outline_rounded, MmTone.wait),
+    final c when c.contains('proof') => (MmIcons.proofs, MmTone.wait),
+    _ when n.isMoney => (MmIcons.cashedSellers, MmTone.ok),
+    'order.out_for_delivery' || 'team.delivery.assigned' => (MmIcons.codUpcoming, MmTone.info),
+    'order.approved' ||
+    'order.delivered' ||
+    'order.collected' ||
+    'order.ready' ||
+    'order.ready_for_pickup' ||
+    'order.receipt_confirmed' => (Icons.check_rounded, MmTone.ok),
+    'order.received' || 'team.order.received' || 'shop.order_received' => (MmIcons.orders, MmTone.wait),
+    final c when c.contains('order') => (MmIcons.orders, MmTone.info),
+    _ => (Icons.notifications_none_rounded, MmTone.mute),
   };
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final n = notification;
-    final (icon, color) = _look(n.templateCode);
+    final (icon, tone) = _look(n);
     return Semantics(
       button: true,
       label: n.unread ? 'Non lue' : null,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MmSpace.s2),
+        child: Ink(
+          color: n.unread ? MmColors.iconTint : null,
+          padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: color.withValues(alpha: 0.12),
-                child: Icon(icon, color: color),
-              ),
+              MmToneIcon(icon, tone: tone, size: 42),
               const SizedBox(width: MmSpace.s3),
               Expanded(
                 child: Column(

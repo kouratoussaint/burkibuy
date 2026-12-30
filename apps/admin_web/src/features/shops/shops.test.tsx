@@ -14,7 +14,8 @@ const permissions = new Set<string>()
 vi.mock('../../app/session-context', () => ({
   useSession: () => ({ permissions, session: null, loading: false, permissionsLoading: false, signOut: vi.fn() }),
 }))
-vi.mock('../catalog/api', () => ({ publicUrl: (p: string) => `https://exemple.test/${p}` }))
+const catalog = vi.hoisted(() => ({ listProducts: vi.fn() }))
+vi.mock('../catalog/api', () => ({ publicUrl: (p: string) => `https://exemple.test/${p}`, ...catalog }))
 const api = vi.hoisted(() => ({
   fetchShops: vi.fn(),
   setShopSuspended: vi.fn(),
@@ -125,7 +126,12 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     permissions.clear()
     vi.clearAllMocks()
     api.fetchShops.mockResolvedValue(list)
-    api.fetchShopProducts.mockResolvedValue([{ id: 'p1', name: 'Robe', price_fcfa: 18000 }])
+    catalog.listProducts.mockResolvedValue({
+      total: 1,
+      counts: { all: 1, published: 1 },
+      shops: [],
+      items: [{ id: 'p1', name: 'Robe', slug: 'robe', status: 'published', price_fcfa: 18000, available: 3, withdrawn: false, thumb: null }],
+    })
     api.fetchShopSheet.mockResolvedValue(sheet)
     for (const f of ['setShopSuspended', 'setShopCarrier', 'setCommission', 'withdrawProduct', 'handleReport', 'decideBadge', 'saveMarketSettings'] as const)
       api[f].mockResolvedValue(undefined)
@@ -163,22 +169,26 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Voir Awa Mode' }))
     expect(await screen.findByText('Robe pagne')).toBeTruthy()
     expect(screen.getByText(/^245.000.F$/)).toBeTruthy()
-    expect(screen.getByText('4,6 / 5')).toBeTruthy()
+    expect(screen.getByText('4,6 sur 5')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Historique' }))
     expect(screen.getByText('Commission propre : 4 %')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Argent' }))
     expect(screen.getByRole('button', { name: 'Télécharger le relevé de novembre 2026' })).toBeTruthy()
     expect(screen.getByText('En cours')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Résumé' }))
     fireEvent.click(screen.getByRole('button', { name: 'Mois dernier' }))
     await waitFor(() => expect(api.fetchShopSheet).toHaveBeenCalledWith('s1', 'last_month'))
     api.fetchShopSheet.mockResolvedValue({ ...sheet, owner: { name: null, email: 'awa@test.bf', phone: '+22670000001', incomplete: true } })
     fireEvent.click(screen.getByRole('button', { name: 'Cette année' }))
     expect(await screen.findByText('Propriétaire : nom pas encore donné')).toBeTruthy()
-    expect(screen.getByText('awa@test.bf · +22670000001')).toBeTruthy()
+    expect(screen.getByText('awa@test.bf, +22670000001')).toBeTruthy()
   })
 
   it('vendeurs : suspension avec motif, taux propre, article retiré', async () => {
     for (const p of ['shops.read', 'shops.manage', 'shops.commission', 'shops.verify']) permissions.add(p)
     wrap(<ShopsPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Voir Awa Mode' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Suspendre' }))
     const confirm = screen.getByRole('button', { name: 'Suspendre la boutique' }) as HTMLButtonElement
     expect(confirm.disabled).toBe(true)
@@ -191,8 +201,9 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la commission' }))
     await waitFor(() => expect(api.setCommission).toHaveBeenCalledWith(5.5, 's1'))
 
-    fireEvent.click(screen.getByRole('button', { name: /en ligne/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Articles/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Retirer Robe' }))
+    expect(catalog.listProducts).toHaveBeenCalledWith(expect.objectContaining({ shops: ['s1'] }))
     fireEvent.change(screen.getByLabelText(/Motif du retrait/), { target: { value: 'Contrefaçon' } })
     fireEvent.click(screen.getByRole('button', { name: 'Retirer l’article' }))
     await waitFor(() => expect(api.withdrawProduct).toHaveBeenCalledWith('p1', 'Contrefaçon'))
@@ -247,6 +258,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     permissions.add('shops.read').add('shops.manage')
     wrap(<ShopsPage />)
     fireEvent.click((await screen.findAllByText('Awa Mode'))[0]!)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
     fireEvent.click(await screen.findByLabelText('BurkiBuy livre ses commandes'))
     await waitFor(() => expect(api.setShopCarrier).toHaveBeenCalledWith('s1', 'platform'))
   })
@@ -309,7 +321,17 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       blockedWords: [],
       rate: '',
     })
-    wrap(<MarketSettingsTab />)
+    function Market() {
+      const m = useMarketForm()
+      return (
+        <>
+          <MarketSettingsTab market={m} />
+          <button onClick={() => m.save.mutate()}>Enregistrer</button>
+          <output>{m.changes}</output>
+        </>
+      )
+    }
+    wrap(<Market />)
     fireEvent.click(await screen.findByLabelText('Ouverture de nouvelles boutiques'))
     fireEvent.change(screen.getByLabelText('Nouveau mot refusé'), { target: { value: 'tabac' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
@@ -320,7 +342,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     fireEvent.click(screen.getByLabelText('Bloquer automatiquement'))
     fireEvent.change(screen.getByLabelText('Contester un refus'), { target: { value: '5' } })
     fireEvent.click(screen.getByLabelText('Transport payé par le client'))
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
+    expect(screen.getByRole('status').textContent).toBe('9')
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(api.saveMarketSettings).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -449,6 +472,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     api.removeShopBanner.mockResolvedValue(undefined)
     wrap(<ShopsPage />)
     if (!screen.queryByAltText('Bannière de Awa Mode')) fireEvent.click((await screen.findAllByText('Awa Mode'))[0]!)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Retirer la bannière' }))
     expect(screen.getByRole('button', { name: 'Retirer et prévenir le vendeur' })).toBeDisabled()
     fireEvent.click(screen.getByLabelText('Image choquante ou interdite'))

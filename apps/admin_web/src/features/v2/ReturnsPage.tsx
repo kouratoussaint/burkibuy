@@ -1,3 +1,4 @@
+import { fold } from '../../lib/fold'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickPeek } from '../peek/QuickPeek'
 import { useMemo, useState } from 'react'
@@ -37,7 +38,6 @@ const SORTS = [
 ] as const
 const idOf = (r: ReturnInfo) => r.id
 const plural = (n: number) => `${n} retour${n > 1 ? 's' : ''}`
-const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const NONE: ReturnInfo[] = []
 
 /** Retours (lot 2 ; détail : maquette W-Retours) : BurkiBuy tranche les cas sans réponse ou contestés, et rembourse. */

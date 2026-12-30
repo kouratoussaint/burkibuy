@@ -12,8 +12,13 @@ const itemSchema = z.object({
   entity: z.string(),
   entity_label: z.string(),
   entity_id: z.string().nullable(),
-  changes: z.record(z.string(), z.tuple([z.unknown(), z.unknown()])).nullable(),
-  record: z.record(z.string(), z.unknown()).nullable(),
+  /** L'opération en clair (lot 3) : sens, titre, détail et champs lisibles, écrits par le serveur. */
+  line: z.object({
+    tone: z.enum(['create', 'update', 'delete', 'money', 'access']),
+    title: z.string(),
+    detail: z.string(),
+    rows: z.array(z.object({ label: z.string(), before: z.string().optional(), after: z.string().nullable() })),
+  }),
 })
 export type AuditItem = z.infer<typeof itemSchema>
 const pageSchema = z.object({
@@ -44,20 +49,4 @@ export async function auditLog(f: AuditFilter, before: number | null): Promise<A
   })
   if (error) throw new Error(toFrench(error))
   return pageSchema.parse(data)
-}
-
-export const ACTION_LABELS: Record<string, string> = {
-  insert: 'Création',
-  update: 'Modification',
-  delete: 'Suppression',
-  'order.modified': 'Commande modifiée',
-}
-
-/** Valeur lisible d'un champ (texte court). */
-export function auditValue(v: unknown): string {
-  if (v === null || v === undefined) return '—'
-  if (typeof v === 'string') return v.length > 80 ? `${v.slice(0, 77)}…` : v
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-  const s = JSON.stringify(v)
-  return s.length > 80 ? `${s.slice(0, 77)}…` : s
 }

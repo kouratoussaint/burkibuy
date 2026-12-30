@@ -1,16 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/date_time.dart';
 import '../../core/supabase/providers.dart';
+import '../../design_system/components/mm_tone.dart';
 import '../../design_system/components/mm_lists.dart';
 import '../../design_system/components/mm_pinned_search.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/tokens.g.dart';
+import '../exports/export_document.dart';
+import '../exports/export_widgets.dart';
 import 'audit_repository.dart';
 
-String _at(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} '
-    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+/// Sens des couleurs du journal (maquette L3-16) : vert = création, bleu = modification, rouge = suppression ou
+/// suspension, ambre = argent, violet = droits.
+(IconData, MmTone) _look(AuditItem i) => switch (i.tone) {
+  'create' => (Icons.add_rounded, MmTone.ok),
+  'delete' => (RegExp('suspendu|bloqué').hasMatch(i.title) ? Icons.lock_outline : Icons.delete_outline, MmTone.bad),
+  'money' => (Icons.payments_outlined, MmTone.wait),
+  'access' => (Icons.lock_outline, MmTone.note),
+  _ => (Icons.edit_outlined, MmTone.info),
+};
 
 /// Administration › Journal des opérations (lot C7).
 class AdminAuditPage extends ConsumerStatefulWidget {
@@ -83,17 +93,17 @@ class _AdminAuditPageState extends ConsumerState<AdminAuditPage> {
     }
     final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted);
     return Scaffold(
-      appBar: AppBar(title: const Text('Journal des opérations')),
+      appBar: AppBar(
+        title: const Text('Journal des opérations'),
+        actions: [ExportAction<AuditItem>(load: () async => _spec(_items))],
+      ),
       body: MmPinnedSearch(
         search: MmSearchRow(
           field: TextField(
             key: const ValueKey('audit-search'),
             controller: _search,
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              hintText: 'N° de commande, article, code…',
-              prefixIcon: Icon(Icons.search),
-            ),
+            decoration: const InputDecoration(hintText: 'Commande, article, personne', prefixIcon: Icon(Icons.search)),
             onSubmitted: (_) => _load(),
           ),
           organize: MmOrganizeButton(filters: _entity == null ? 0 : 1, onPressed: _organize),
@@ -122,22 +132,55 @@ class _AdminAuditPageState extends ConsumerState<AdminAuditPage> {
     );
   }
 
-  Widget _tile(AuditItem i, TextStyle? muted) => ExpansionTile(
-    tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-    title: Text('${i.actionLabel}, ${i.entityLabel}'),
-    subtitle: Text('${_at(i.at)}, ${i.actor ?? 'Système'}${i.summary.isEmpty ? '' : '\n${i.summary}'}', style: muted),
-    children: [
-      for (final c in i.changes.entries)
-        ListTile(
-          dense: true,
-          title: Text(c.key),
-          subtitle: Text('${auditValue(c.value.$1)} → ${auditValue(c.value.$2)}'),
-        ),
-      if (i.changes.isEmpty)
-        for (final r in i.record.entries)
-          ListTile(dense: true, title: Text(r.key), subtitle: Text(auditValue(r.value))),
+  static ExportSpec<AuditItem> _spec(List<AuditItem> rows) => ExportSpec(
+    title: 'Journal des opérations',
+    filename: exportName('journal'),
+    rows: rows,
+    columns: [
+      ExportColumn('Date', (i) => mmDateTime(i.at), width: 17),
+      ExportColumn('Par', (i) => i.actor ?? 'Système', width: 20),
+      ExportColumn('Opération', (i) => i.title, width: 24),
+      ExportColumn('Détail', (i) => i.detail, width: 40),
     ],
   );
+
+  Widget _tile(AuditItem i, TextStyle? muted) {
+    final (icon, tone) = _look(i);
+    return ExpansionTile(
+      key: PageStorageKey('audit-${i.id}'),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+      childrenPadding: const EdgeInsets.fromLTRB(66, 0, 14, 14),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      shape: const Border(),
+      leading: MmToneIcon(icon, tone: tone, size: 40),
+      title: Text(i.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(
+        '${i.detail.isEmpty ? '' : '${i.detail}\n'}${i.actor ?? 'Système'}, '
+        '${_group == 'day' ? mmTime(i.at) : mmDateTime(i.at)}',
+        style: muted,
+      ),
+      children: [
+        for (final r in i.rows)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text.rich(
+              TextSpan(
+                text: '${r.label[0].toUpperCase()}${r.label.substring(1)} : ',
+                style: muted,
+                children: [
+                  if (r.before != null) TextSpan(text: '${r.before}, puis '),
+                  TextSpan(
+                    text: r.after,
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (i.rows.isEmpty) Text('Aucun autre détail.', style: muted),
+      ],
+    );
+  }
 
   Future<void> _organize() async {
     final v = await showMmOrganize(

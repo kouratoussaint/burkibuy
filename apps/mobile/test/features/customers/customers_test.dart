@@ -170,6 +170,14 @@ void main() {
   testWidgets('fiche : chiffres, adresses, historique, contact', (tester) async {
     when(() => repo.detail('c1')).thenAnswer((_) async => CustomerDetail.fromJson(_detail()));
     final router = await pump(tester, AdminCustomerPage.routeFor('c1'), {'customers.read', 'customers.manage'});
+    Future<void> tab(String label) async {
+      final t = find.descendant(of: find.byType(TabBar), matching: find.text(label));
+      await tester.ensureVisible(t);
+      await tester.pumpAndSettle();
+      await tester.tap(t);
+      await tester.pumpAndSettle();
+    }
+
     expect(find.text('Awa Zongo'), findsOneWidget);
     expect(find.textContaining('dont 1 annulée'), findsOneWidget);
     expect(find.textContaining('Gounghin'), findsOneWidget);
@@ -177,11 +185,13 @@ void main() {
     expect(find.text('Orange Money'), findsOneWidget, reason: 'paiement préféré');
     expect(find.text('L, M'), findsOneWidget, reason: 'tailles achetées');
     expect(find.text('T-shirts'), findsOneWidget);
-    expect(find.textContaining('Très bien'), findsOneWidget);
-    expect(find.textContaining('BB-000002 · 5'), findsOneWidget);
-    expect(find.textContaining('reste 6'), findsOneWidget);
-    await tester.tap(find.text('WhatsApp'));
+    await tester.tap(find.text('Écrire'));
     expect(opened.single.toString(), 'https://wa.me/22670000001');
+    await tab('Avis 1');
+    expect(find.textContaining('Très bien'), findsOneWidget);
+    await tab('Commandes 2');
+    expect(find.textContaining('BB-000002'), findsOneWidget);
+    expect(find.textContaining('reste 6'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('peek-order-o1')));
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/admin/clients/c1', reason: 'le numéro ouvre l’aperçu, pas la page');
@@ -197,14 +207,14 @@ void main() {
     var status = 'active';
     when(() => repo.detail('c1')).thenAnswer((_) async => CustomerDetail.fromJson(_detail(status: status)));
     await pump(tester, AdminCustomerPage.routeFor('c1'), {'customers.read', 'customers.manage'});
-    await tester.tap(find.text('Suspendre le compte'));
+    await tester.tap(find.byKey(const ValueKey('customer-status')));
     await tester.pumpAndSettle();
     expect(find.textContaining('ne pourra plus passer de commande'), findsOneWidget);
     status = 'suspended';
-    await tester.tap(find.text('Suspendre'));
+    await tester.tap(find.text('Suspendre').last);
     await tester.pumpAndSettle();
     verify(() => repo.setSuspended('c1', suspended: true)).called(1);
-    expect(find.text('Réactiver le compte'), findsOneWidget);
+    expect(find.text('Réactiver'), findsOneWidget);
     expect(find.text('Suspendu'), findsOneWidget);
   });
 

@@ -12,18 +12,23 @@ class ConsoleOverview {
 
   final Map<String, dynamic> _j;
 
+  /// Date (heure locale) d'un détail, ou null.
+  DateTime? date(String key) => DateTime.tryParse(_j[key] as String? ?? '')?.toLocal();
+
   /// Compteur, ou null si le rôle ne le voit pas.
   int? count(String key) => (_j[key] as num?)?.toInt();
 
-  List<({String id, String number, String status, int totalFcfa, String customer, DateTime createdAt})> get recent => [
+  List<({String id, String number, String status, int totalFcfa, String customer, String? shop, DateTime createdAt})>
+  get recent => [
     for (final r in (_j['recent'] as List? ?? const []).cast<Map<String, dynamic>>())
       (
         id: r['id'] as String,
         number: r['number'] as String,
         status: r['status'] as String,
         totalFcfa: (r['total_fcfa'] as num).toInt(),
-        customer: r['customer'] as String? ?? '—',
-        createdAt: DateTime.parse(r['created_at'] as String),
+        customer: r['customer'] as String? ?? 'Client sans nom',
+        shop: r['shop'] as String?,
+        createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
       ),
   ];
 }

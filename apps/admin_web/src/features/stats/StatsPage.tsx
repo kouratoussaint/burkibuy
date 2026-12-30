@@ -41,6 +41,7 @@ import {
   type Stats,
   type Trend,
 } from './statsApi'
+import { PeriodDetails } from './PeriodDetails'
 import { exportStatsExcel, statsReportPdf } from './statsExport'
 import { exportLoyaltyExcel, getLoyaltyStats, type LoyaltyStats, shareWithPoints } from './loyaltyStatsApi'
 import { getProfit, marginDelta, type Profit } from './profitApi'
@@ -278,7 +279,12 @@ export function StatsPage() {
       {market.data && tab === 'marche' && <MarketTab m={market.data} />}
       {profit.data && tab === 'benefice' && <ProfitTab pr={profit.data} />}
       {loyalty.data && tab === 'fidelite' && <LoyaltyTab l={loyalty.data} />}
-      {s && tab === 'ventes' && <SalesTab s={s} group={group} setGroup={setGroupChoice} />}
+      {s && tab === 'ventes' && (
+        <>
+          <SalesTab s={s} group={group} setGroup={setGroupChoice} />
+          <PeriodDetails from={from} to={to} />
+        </>
+      )}
       {s && tab === 'clients' && <CustomersTab s={s} />}
       {s && tab === 'rapport' && (
         <ReportTab s={s} periodName={periodName} author={header.data?.name ?? null} profit={profit.data ?? null} />

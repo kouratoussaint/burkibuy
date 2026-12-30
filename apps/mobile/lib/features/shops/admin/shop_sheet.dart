@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/date_time.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
+import '../../../design_system/components/mm_tabs.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_tone.dart';
@@ -36,12 +38,25 @@ class ShopSheetData {
     required this.stockouts,
     required this.statements,
     required this.history,
+    this.counts = const {},
+    this.money = const {},
+    this.moves = const [],
+    this.payout,
+    this.toConfirm = 0,
+    this.toConfirmSince,
+    this.top = const [],
+    this.confirmMinutes,
+    this.bannerAt,
   });
 
   factory ShopSheetData.fromJson(Map<String, dynamic> j) {
     final o = j['owner'] == null ? null : Map<String, dynamic>.from(j['owner'] as Map);
     final f = Map<String, dynamic>.from(j['figures'] as Map);
     int n(String k) => (f[k] as num?)?.toInt() ?? 0;
+    Map<String, int> ints(Object? v) => {
+      for (final e in ((v as Map?) ?? const {}).entries)
+        if (e.value is num) e.key as String: (e.value as num).toInt(),
+    };
     return ShopSheetData(
       hasOwner: o != null,
       ownerName: o?['name'] as String?,
@@ -57,6 +72,38 @@ class ShopSheetData {
       ordersTotal: n('orders_total'),
       returns: n('returns'),
       stockouts: [for (final p in (j['stockouts'] as List? ?? const [])) '${(p as Map)['name']}'],
+      counts: ints(j['counts']),
+      money: ints(j['money']),
+      moves: [
+        for (final m in ((j['money'] as Map?)?['moves'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (
+            kind: m['kind'] as String,
+            number: m['number'] as String?,
+            amountFcfa: (m['amount_fcfa'] as num).toInt(),
+            at: DateTime.parse(m['at'] as String).toLocal(),
+          ),
+      ],
+      payout: switch (j['payout']) {
+        final Map<dynamic, dynamic> p => (
+          id: p['id'] as String,
+          amountFcfa: (p['amount_fcfa'] as num).toInt(),
+          dueAt: DateTime.parse(p['due_at'] as String).toLocal(),
+        ),
+        _ => null,
+      },
+      toConfirm: ((j['to_confirm'] as Map?)?['count'] as num? ?? 0).toInt(),
+      toConfirmSince: DateTime.tryParse((j['to_confirm'] as Map?)?['oldest'] as String? ?? '')?.toLocal(),
+      top: [
+        for (final t in (j['top'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (
+            name: t['name'] as String,
+            thumb: t['thumb'] as String?,
+            priceFcfa: (t['price_fcfa'] as num?)?.toInt(),
+            sold: (t['sold'] as num).toInt(),
+          ),
+      ],
+      confirmMinutes: (j['confirm_minutes'] as num?)?.toInt(),
+      bannerAt: DateTime.tryParse(j['banner_at'] as String? ?? '')?.toLocal(),
       statements: statementMonthsFrom(j['statements']),
       history: [
         for (final h in (j['history'] as List? ?? const []))
@@ -86,6 +133,19 @@ class ShopSheetData {
   final List<String> stockouts;
   final List<StatementMonth> statements;
   final List<ShopHistoryItem> history;
+
+  /// Nombres des onglets : products, orders, reviews.
+  final Map<String, int> counts;
+
+  /// available_fcfa, pending_fcfa, debt_fcfa, requested_fcfa, paid_fcfa.
+  final Map<String, int> money;
+  final List<({String kind, String? number, int amountFcfa, DateTime at})> moves;
+  final ({String id, int amountFcfa, DateTime dueAt})? payout;
+  final int toConfirm;
+  final DateTime? toConfirmSince;
+  final List<({String name, String? thumb, int? priceFcfa, int sold})> top;
+  final int? confirmMinutes;
+  final DateTime? bannerAt;
 }
 
 class ShopHistoryItem {
@@ -326,223 +386,132 @@ class MmTonePill extends StatelessWidget {
       MmTone.wait => MmPillKind.warn,
       MmTone.info => MmPillKind.info,
       MmTone.bad => MmPillKind.bad,
-      MmTone.mute => MmPillKind.mute,
+      MmTone.mute || MmTone.note => MmPillKind.mute,
     },
   );
 }
 
-/// Blocs de la fiche, sous l'en-tête de la boutique.
-class ShopSheetSection extends ConsumerStatefulWidget {
-  const ShopSheetSection({super.key, required this.shopId, this.ownRate});
+/// « 2 h 10 », « 45 min », « 3 jours ».
+String shopDelay(int minutes) => minutes < 60
+    ? '$minutes min'
+    : minutes < 2880
+    ? '${minutes ~/ 60} h${minutes % 60 == 0 ? '' : ' ${minutes % 60}'}'
+    : '${minutes ~/ 1440} jours';
+
+const _moves = {
+  'order': 'Vente',
+  'return': 'Retour',
+  'correction': 'Correction',
+  'settlement': 'Règlement reçu',
+  'payout': 'Retrait',
+};
+
+/// Onglet Argent : les quatre montants, les mouvements, les relevés.
+class ShopMoneyTab extends StatelessWidget {
+  const ShopMoneyTab({super.key, required this.shopId, required this.sheet});
 
   final String shopId;
-  final num? ownRate;
-
-  @override
-  ConsumerState<ShopSheetSection> createState() => _ShopSheetSectionState();
-}
-
-class _ShopSheetSectionState extends ConsumerState<ShopSheetSection> {
-  String _period = '30d';
-  bool _allHistory = false;
-  ShopSheetData? _last;
+  final ShopSheetData sheet;
 
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(shopSheetProvider((widget.shopId, _period)));
-    // Autre période de la même boutique : la fiche reste affichée pendant le chargement.
-    final s = data.value ?? _last;
-    if (data.value != null) _last = data.value;
-    if (s == null) {
-      return data.hasError
-          ? MmErrorState(
-              what: 'la fiche de la boutique',
-              message: mmErrorMessage(data.error!, 'Chargement impossible.'),
-              onRetry: () => ref.invalidate(shopSheetProvider((widget.shopId, _period))),
-            )
-          : const MmListSkeleton(rows: 3, thumbnail: false);
-    }
-    final history = _allHistory ? s.history : s.history.take(5).toList();
-    String plural(int n, String one, String many) => '$n ${n > 1 ? many : one}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+    int m(String k) => sheet.money['${k}_fcfa'] ?? 0;
+    return MmTabList(
       children: [
-        if (s.hasOwner && s.ownerIncomplete)
-          SheetTile(
-            key: const ValueKey('owner-incomplete'),
-            icon: Icons.person_outline,
-            tone: MmTone.wait,
-            title: 'Propriétaire : nom pas encore donné',
-            trailing: const MmTonePill('Profil incomplet', tone: MmTone.wait),
-            children: [
-              Text(
-                [s.ownerEmail, s.ownerPhone].whereType<String>().join(' · '),
-                style: const TextStyle(color: MmColors.inkMuted),
-              ),
-            ],
+        ShopFigures([
+          (label: 'Disponible', value: mmF(m('available')), hint: 'Peut être retiré'),
+          (label: 'En attente', value: mmF(m('pending')), hint: 'Pas encore libéré'),
+          (label: 'Retraits demandés', value: mmF(m('requested')), hint: 'À envoyer'),
+          (
+            label: 'Déjà retiré',
+            value: mmF(m('paid')),
+            hint: m('debt') > 0 ? 'Doit ${mmF(m('debt'))}' : 'Depuis l’ouverture',
           ),
-        SheetTile(
-          icon: Icons.bar_chart_rounded,
-          tone: MmTone.info,
-          title: 'Chiffres',
+        ]),
+        MmPanel(
+          title: 'Mouvements',
           children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 6,
-                children: [
-                  for (final e in sheetPeriods.entries)
-                    ChoiceChip(
-                      key: ValueKey('period-${e.key}'),
-                      label: Text(e.value),
-                      selected: _period == e.key,
-                      onSelected: (_) => setState(() => _period = e.key),
-                    ),
-                ],
-              ),
-            ),
-            LayoutBuilder(
-              builder: (context, c) {
-                final w = (c.maxWidth - 8) / 2;
-                Widget kpi(IconData i, MmTone t, String l, String v, String d) => SizedBox(
-                  width: w,
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Row(
-                          spacing: 6,
-                          children: [
-                            Icon(i, size: 16, color: t.foreground),
-                            Flexible(
-                              child: Text(l, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          v,
-                          style: const TextStyle(
-                            fontFamily: MmFonts.heading,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(d, style: const TextStyle(fontSize: 12, color: MmColors.inkMuted)),
-                      ],
-                    ),
-                  ),
-                );
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    kpi(
-                      MmIcons.sales,
-                      MmTone.ok,
-                      'Ventes',
-                      mmF(s.salesFcfa),
-                      plural(s.orders, 'commande', 'commandes'),
-                    ),
-                    kpi(
-                      MmIcons.cashedPlatform,
-                      MmTone.ok,
-                      'Commission',
-                      mmF(s.commissionFcfa),
-                      widget.ownRate == null ? 'Taux général' : 'Taux ${'${widget.ownRate}'.replaceAll('.', ',')} %',
-                    ),
-                    kpi(
-                      Icons.star_outline_rounded,
-                      MmTone.wait,
-                      'Note',
-                      s.rating == null ? '—' : '${'${s.rating}'.replaceAll('.', ',')} / 5',
-                      plural(s.reviews, 'avis', 'avis'),
-                    ),
-                    kpi(Icons.close_rounded, MmTone.bad, 'Annulées', '${s.cancelled}', 'Sur ${s.ordersTotal}'),
-                    kpi(
-                      Icons.assignment_return_outlined,
-                      MmTone.mute,
-                      'Retours',
-                      '${s.returns}',
-                      s.returns == 0 ? 'Aucune demande' : 'Sur la période',
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-        SheetTile(
-          icon: MmIcons.lowStock,
-          tone: MmTone.bad,
-          title: 'Ruptures de stock',
-          trailing: s.stockouts.isEmpty ? null : MmTonePill('${s.stockouts.length}', tone: MmTone.bad),
-          children: [
-            if (s.stockouts.isEmpty)
-              const Text('Aucun article en ligne à 0.', style: TextStyle(color: MmColors.inkMuted))
-            else
-              for (final p in s.stockouts)
-                Row(
-                  spacing: 10,
-                  children: [
-                    const MmToneIcon(MmIcons.lowStock, tone: MmTone.bad, size: 30),
-                    Expanded(
-                      child: Text(p, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                    const MmTonePill('Stock 0', tone: MmTone.bad),
-                  ],
+            for (final x in sheet.moves)
+              MmPanelRow(
+                title: Text(_moves[x.kind] ?? 'Mouvement'),
+                subtitle: [?x.number, mmDateTime(x.at)].join(', '),
+                trailing: Text(
+                  '${x.amountFcfa > 0
+                      ? '+ '
+                      : x.amountFcfa < 0
+                      ? '− '
+                      : ''}${mmF(x.amountFcfa.abs())}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
+              ),
+            if (sheet.moves.isEmpty) const Text('Aucun mouvement.', style: TextStyle(color: MmColors.inkMuted)),
           ],
         ),
-        SheetTile(
-          icon: Icons.description_outlined,
-          tone: MmTone.ok,
+        MmPanel(
           title: 'Relevés mensuels',
-          children: [StatementList(months: s.statements, shopId: widget.shopId)],
-        ),
-        SheetTile(
-          icon: Icons.schedule_rounded,
-          tone: MmTone.mute,
-          title: 'Historique',
-          children: [
-            for (final h in history)
-              Builder(
-                builder: (context) {
-                  final l = h.line;
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 10,
-                    children: [
-                      MmToneIcon(l.icon, tone: l.tone, size: 30),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            if (l.detail != null)
-                              Text(l.detail!, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
-                          ],
-                        ),
-                      ),
-                      Text(statementDay(h.at), style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
-                    ],
-                  );
-                },
-              ),
-            if (s.history.length > 5)
-              TextButton(
-                onPressed: () => setState(() => _allHistory = !_allHistory),
-                child: Text(_allHistory ? 'Moins d’historique' : 'Tout l’historique'),
-              ),
-          ],
+          children: [StatementList(months: sheet.statements, shopId: shopId)],
         ),
       ],
     );
   }
+}
+
+class ShopHistoryTab extends StatelessWidget {
+  const ShopHistoryTab({super.key, required this.sheet});
+
+  final ShopSheetData sheet;
+
+  @override
+  Widget build(BuildContext context) => MmTabList(
+    children: [
+      MmPanel(
+        children: [
+          for (final (i, h) in sheet.history.indexed)
+            MmPanelRow(
+              divider: i > 0,
+              leading: MmToneIcon(h.line.icon, tone: h.line.tone),
+              title: Text(h.line.title),
+              subtitle: [?h.line.detail, mmDateTime(h.at)].join('\n'),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Chiffres en cartes, deux par ligne.
+class ShopFigures extends StatelessWidget {
+  const ShopFigures(this.figures, {super.key});
+
+  final List<({String label, String value, String hint})> figures;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (final f in figures)
+          Container(
+            width: (c.maxWidth - 10) / 2,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(12)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(f.label, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    f.value,
+                    style: const TextStyle(fontFamily: MmFonts.heading, fontSize: 19, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(f.hint, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

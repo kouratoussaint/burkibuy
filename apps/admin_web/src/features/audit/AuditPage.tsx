@@ -3,23 +3,24 @@ import { useMemo, useState } from 'react'
 import { useSession } from '../../app/session-context'
 import { type ExportSpec, exportName } from '../../lib/exporter'
 import { ExportMenu } from '../../ui/ExportMenu'
-import { ACTION_LABELS, type AuditFilter, type AuditItem, auditLog, auditValue } from './auditApi'
+import { type AuditFilter, type AuditItem, auditLog } from './auditApi'
+import { Icon, type IconName } from '../../ui/Icon'
+import { dateTime, timeOnly } from '../../ui/format'
+import '../../ui/list/window.css'
 import { DataList, type DateRange, type FilterValue, ListBar, SelectionBar } from '../../ui/list/List'
 import { dayGroup, groupRows } from '../../ui/list/spec'
 import { useDebounced } from '../../ui/list/useDebounced'
 import { useSelection } from '../../ui/list/useSelection'
 
-const at = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' })
-
-function summary(i: AuditItem): string {
-  if (i.changes) {
-    const keys = Object.keys(i.changes)
-    return keys.length ? keys.join(', ') : 'aucun champ visible'
-  }
-  const r = i.record ?? {}
-  const name = r['name'] ?? r['number'] ?? r['code'] ?? r['receipt_number'] ?? r['key'] ?? r['title']
-  return name ? auditValue(name) : ''
-}
+const TONES = {
+  create: { icon: 'plus', tone: 'green', label: 'Création' },
+  update: { icon: 'edit', tone: 'blue', label: 'Modification' },
+  delete: { icon: 'trash', tone: 'red', label: 'Suppression, suspension' },
+  money: { icon: 'cash', tone: 'amber', label: 'Argent' },
+  access: { icon: 'lock', tone: 'violet', label: 'Droits, pièces' },
+} as const satisfies Record<AuditItem['line']['tone'], { icon: IconName; tone: string; label: string }>
+/** Une suspension se lit mieux avec un cadenas qu'avec une corbeille. */
+const iconOf = (i: AuditItem): IconName => (/suspendu|bloqué/i.test(i.line.title) ? 'lock' : TONES[i.line.tone].icon)
 
 const GROUPS = [
   { id: 'day', label: 'Jour' },
@@ -37,7 +38,7 @@ const idOf = (i: AuditItem) => String(i.id)
 const plural = (n: number) => `${n} opération${n > 1 ? 's' : ''}`
 const NONE: AuditItem[] = []
 
-/** Administration › Journal des opérations (lot C7) : par jour, filtres et sélection (lot 2). */
+/** Administration › Journal des opérations (lot C7) : par jour, filtres et sélection (lot 2) ; icônes, couleurs et phrases claires (lot 3). */
 export function AuditPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('audit.read')
@@ -74,11 +75,11 @@ export function AuditPage() {
     filename: exportName('journal'),
     rows: list,
     columns: [
-      { header: 'Date', value: (i) => at(i.at), width: 18 },
+      { header: 'Date', value: (i) => dateTime(i.at), width: 18 },
       { header: 'Membre', value: (i) => i.actor ?? '', width: 20 },
       { header: 'Domaine', value: (i) => i.entity_label, width: 18 },
-      { header: 'Action', value: (i) => ACTION_LABELS[i.action] ?? i.action, width: 14 },
-      { header: 'Détail', value: (i) => summary(i), width: 40 },
+      { header: 'Opération', value: (i) => i.line.title, width: 24 },
+      { header: 'Détail', value: (i) => i.line.detail, width: 50 },
     ],
   })
 
@@ -86,11 +87,21 @@ export function AuditPage() {
     <section className="v3-page no-page ls-page">
       <div className="ls-top">
         <h1 className="v3-sr">Journal des opérations</h1>
+        <ul className="audit-legend" aria-label="Couleurs">
+          {Object.values(TONES).map((t) => (
+            <li key={t.label}>
+              <span className={`db-icon v3-tint--${t.tone}`}>
+                <Icon name={t.icon} size={15} />
+              </span>
+              {t.label}
+            </li>
+          ))}
+        </ul>
         <span className="v3-grow" />
         <ExportMenu compact load={() => spec(items)} />
       </div>
       <ListBar
-        search={{ placeholder: 'N° de commande, article, code…', label: 'Recherche', value: input, onChange: setInput }}
+        search={{ placeholder: 'Commande, article, personne…', label: 'Recherche', value: input, onChange: setInput }}
         group={{ value: group, options: GROUPS, onChange: setGroup }}
         filters={{
           range,
@@ -119,7 +130,7 @@ export function AuditPage() {
         grouped={group !== 'none'}
         expandAll={Boolean(search)}
         idOf={idOf}
-        nameOf={(i) => `${ACTION_LABELS[i.action] ?? i.action}, ${i.entity_label}, ${at(i.at)}`}
+        nameOf={(i) => `${i.line.title}, ${i.line.detail}, ${dateTime(i.at)}`}
         selection={sel}
         currentId={open == null ? null : String(open)}
         onOpen={(i) => setOpen(open === i.id ? null : i.id)}
@@ -128,42 +139,39 @@ export function AuditPage() {
           {
             id: 'what',
             head: 'Opération',
-            width: 'minmax(0, 1.2fr)',
+            width: 'minmax(0, 2.4fr)',
             cell: (i) => (
-              <>
-                <b>
-                  {ACTION_LABELS[i.action] ?? i.action}, {i.entity_label}
-                </b>
-                <small>{at(i.at)}</small>
-              </>
+              <span className="ls-thumbed">
+                <span className={`db-icon v3-tint--${TONES[i.line.tone].tone}`}>
+                  <Icon name={iconOf(i)} size={19} />
+                </span>
+                <span>
+                  <b>{i.line.title}</b>
+                  {i.line.detail && <small>{i.line.detail}</small>}
+                </span>
+              </span>
             ),
           },
           { id: 'who', head: 'Membre', width: 'minmax(0, 0.8fr)', cell: (i) => i.actor ?? 'Système' },
-          { id: 'detail', head: 'Détail', width: 'minmax(0, 1.4fr)', cell: (i) => <span className="mm-muted">{summary(i)}</span> },
+          { id: 'when', head: 'Heure', width: group === 'day' ? '56px' : '150px', cell: (i) => <b>{group === 'day' ? timeOnly(i.at) : dateTime(i.at)}</b> },
+          { id: 'open', head: '', width: '20px', cell: (i) => <Icon name={open === i.id ? 'up' : 'down'} size={17} /> },
         ]}
-        extra={(i) => (
-          <>
-              {open === i.id && (
-                <dl className="audit-detail">
-                  {i.changes
-                    ? Object.entries(i.changes).map(([k, [a, b]]) => (
-                        <div key={k}>
-                          <dt>{k}</dt>
-                          <dd>
-                            {auditValue(a)} → <b>{auditValue(b)}</b>
-                          </dd>
-                        </div>
-                      ))
-                    : Object.entries(i.record ?? {}).map(([k, v]) => (
-                        <div key={k}>
-                          <dt>{k}</dt>
-                          <dd>{auditValue(v)}</dd>
-                        </div>
-                      ))}
-                </dl>
-              )}
-          </>
-        )}
+        extra={(i) =>
+          open === i.id && (
+            <dl className="audit-detail">
+              {i.line.rows.map((r) => (
+                <div key={r.label}>
+                  <dt>{r.label.charAt(0).toUpperCase() + r.label.slice(1)}</dt>
+                  <dd>
+                    {r.before !== undefined && `${r.before}, puis `}
+                    <b>{r.after}</b>
+                  </dd>
+                </div>
+              ))}
+              {i.line.rows.length === 0 && <p className="mm-muted">Aucun autre détail.</p>}
+            </dl>
+          )
+        }
       />
       <SelectionBar count={sel.picked.length} label={plural(sel.picked.length)} onClear={sel.clear} spec={() => spec(sel.picked)} />
         {pages.hasNextPage && (

@@ -11,8 +11,28 @@ const announcementAudiences = {
   'favorites': 'Clients qui ont mis un article en favori',
 };
 
+/// Page ouverte par l'annonce (lot 3).
+const announcementTargets = {
+  'home': 'L’accueil',
+  'promo': 'La page Promo',
+  'new': 'Les nouveautés',
+  'shops': 'Les boutiques',
+  'product': 'Un article',
+};
+
 typedef AnnouncementPreview = ({int recipients, int weeklyMax, int sentThisWeek});
-typedef AnnouncementItem = ({String title, String audience, String? product, int recipients, DateTime sentAt});
+
+/// [sentAt] : date d'envoi, ou date prévue si elle est programmée.
+typedef AnnouncementItem = ({
+  String id,
+  String title,
+  String audience,
+  String? product,
+  bool scheduled,
+  int received,
+  int read,
+  DateTime sentAt,
+});
 
 class AnnouncementsRepository {
   AnnouncementsRepository(this._client);
@@ -40,29 +60,43 @@ class AnnouncementsRepository {
     );
   });
 
-  Future<int> send({required String title, required String message, required String audience, String? productId}) =>
-      _guard(() async {
-        final r = await _client.rpc<Map<String, dynamic>>(
-          'send_announcement',
-          params: {
-            'p_title': title.trim(),
-            'p_message': message.trim(),
-            'p_audience': audience,
-            'p_product_id': productId,
-          },
-        );
-        return (r['recipients'] as num).toInt();
-      });
+  /// [at] : envoi programmé ; vide : tout de suite.
+  Future<int> send({
+    required String title,
+    required String message,
+    required String audience,
+    String? productId,
+    String target = 'home',
+    DateTime? at,
+  }) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'send_announcement',
+      params: {
+        'p_title': title.trim(),
+        'p_message': message.trim(),
+        'p_audience': audience,
+        'p_product_id': productId,
+        'p_target': target,
+        'p_at': at?.toUtc().toIso8601String(),
+      },
+    );
+    return (r['recipients'] as num).toInt();
+  });
+
+  Future<void> cancel(String id) => _guard(() => _client.rpc<void>('cancel_announcement', params: {'p_id': id}));
 
   Future<List<AnnouncementItem>> list() => _guard(() async {
     final r = await _client.rpc<List<dynamic>>('list_announcements');
     return [
       for (final a in r.cast<Map<String, dynamic>>())
         (
+          id: a['id'] as String,
           title: a['title'] as String,
           audience: a['audience'] as String,
           product: a['product'] as String?,
-          recipients: (a['recipients'] as num).toInt(),
+          scheduled: a['scheduled'] == true,
+          received: (a['received'] as num? ?? 0).toInt(),
+          read: (a['read'] as num? ?? 0).toInt(),
           sentAt: DateTime.parse(a['sent_at'] as String).toLocal(),
         ),
     ];

@@ -1,4 +1,3 @@
-import { Pill } from '../../ui/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
@@ -10,13 +9,6 @@ import { dateTime } from '../../ui/format'
 const day = (v: string) => dateTime(v)
 const longDay = (v: string) => new Date(v).toLocaleDateString('fr-FR')
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
-
-/** Solde de points à côté du nom (pastille de la maquette FI-W-Client). */
-export function LoyaltyChip({ userId }: { userId: string }) {
-  const q = useQuery({ queryKey: customerLoyaltyKey(userId), queryFn: () => getCustomerLoyalty(userId) })
-  if (!q.data?.enabled) return null
-  return <Pill tone="info" icon="star">{q.data.balance.toLocaleString('fr-FR')} points</Pill>
-}
 
 /** Fiche client › Points de fidélité, avec ajustement manuel (maquette FI-W-Client validée le 17/12/2026). */
 export function CustomerLoyalty({ userId }: { userId: string }) {

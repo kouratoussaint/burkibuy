@@ -65,7 +65,7 @@ describe('Textes juridiques (P2-D, C12)', () => {
     permissions.add('settings.manage')
     renderPage()
     const text = (await screen.findByLabelText('Texte')) as HTMLTextAreaElement
-    expect(screen.getByText('Publié · version du 16/12/2026')).toBeTruthy()
+    expect(screen.getByText(/Version en ligne : 16\/12\/2026/)).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Objet' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Publier…' })).toHaveProperty('disabled', true)
     fireEvent.change(text, { target: { value: 'Ligne' } })
@@ -95,6 +95,7 @@ describe('Textes juridiques (P2-D, C12)', () => {
     permissions.add('settings.manage')
     api.getLegalVersion.mockResolvedValue({ title: 'Ancien titre', body: 'Ancien **texte**.', version: '2026-12-16' })
     renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Versions précédentes' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Voir' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ancien titre' })).toBeTruthy()
     expect(api.getLegalVersion).toHaveBeenCalledWith('v1')

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/providers.dart';
+import '../../catalog/data/catalog_repository.dart' show ProductSummary;
 import '../shops.dart';
 
 /// Place de marché dans la console Android (maquettes V1-A validées le 25/12/2026) : vendeurs, signalements, badges,
@@ -117,7 +118,8 @@ class AdminShops {
   final num? generalRate;
 }
 
-typedef AdminShopProduct = ({String id, String name, int? priceFcfa, String? thumbPath});
+/// Articles d'une boutique : ceux de l'état demandé, et le nombre par état (« all », « published », « out »…).
+typedef AdminShopGoods = ({List<ProductSummary> items, Map<String, int> counts});
 
 class ShopReport {
   const ShopReport({
@@ -357,31 +359,23 @@ class MarketAdminRepository {
   }
 
   /// Articles en ligne d'une boutique (200 au plus).
-  Future<List<AdminShopProduct>> products(String shopId) => _guard(() async {
-    final rows = await _client
-        .from('products')
-        .select('id, name, price_fcfa, product_media(kind, path, position)')
-        .eq('shop_id', shopId)
-        .eq('status', 'published')
-        .order('name', ascending: true)
-        .limit(200);
-    return [
-      for (final r in rows)
-        (
-          id: r['id'] as String,
-          name: r['name'] as String,
-          priceFcfa: (r['price_fcfa'] as num?)?.toInt(),
-          thumbPath:
-              ((r['product_media'] as List? ?? const [])
-                          .cast<Map<String, dynamic>>()
-                          .where((m) => m['kind'] == 'photo')
-                          .toList()
-                        ..sort((a, b) => (a['position'] as num).compareTo(b['position'] as num)))
-                      .firstOrNull?['path']
-                  as String?,
-        ),
-    ];
+  Future<AdminShopGoods> products(String shopId, {String status = 'all'}) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_list_products',
+      params: {
+        'p_shop_ids': [shopId],
+        'p_status': status,
+        'p_limit': 200,
+      },
+    );
+    return (
+      items: [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) ProductSummary.fromList(i)],
+      counts: {for (final e in (r['counts'] as Map).entries) e.key as String: (e.value as num).toInt()},
+    );
   });
+
+  /// Rappelle au vendeur ses commandes à confirmer (une fois par heure au plus).
+  Future<void> remindShop(String shopId) => _run('admin_remind_shop', {'p_shop_id': shopId});
 
   Future<void> setSuspended(String shopId, {required bool suspended, String? reason}) =>
       _run('admin_set_shop_suspended', {'p_shop_id': shopId, 'p_suspended': suspended, 'p_reason': reason});
@@ -444,9 +438,8 @@ final adminShopProvider = FutureProvider.autoDispose.family<({AdminShop shop, nu
   retry: _noRetry,
 );
 
-final adminShopProductsProvider = FutureProvider.autoDispose.family<List<AdminShopProduct>, String>(
-  (ref, id) => ref.watch(marketAdminRepositoryProvider).products(id),
-  retry: _noRetry,
+final adminShopProductsProvider = FutureProvider.autoDispose.family<AdminShopGoods, (String, String)>(
+  (ref, k) => ref.watch(marketAdminRepositoryProvider).products(k.$1, status: k.$2),
 );
 
 /// À traiter (vrai) ou tous (faux).

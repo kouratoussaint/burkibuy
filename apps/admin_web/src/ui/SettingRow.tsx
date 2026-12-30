@@ -7,15 +7,18 @@ export function SettingRow({
   children,
   disabled,
   strong,
+  wide,
 }: {
   label: ReactNode
   hint?: ReactNode
   children: ReactNode
   disabled?: boolean
   strong?: boolean
+  /** Texte à saisir : le champ passe sous le libellé et prend toute la largeur. */
+  wide?: boolean
 }) {
   return (
-    <div className={`set-row${disabled ? ' set-row--off' : ''}${strong ? ' set-row--strong' : ''}`}>
+    <div className={`set-row${disabled ? ' set-row--off' : ''}${strong ? ' set-row--strong' : ''}${wide ? ' set-row--wide' : ''}`}>
       <div className="set-row__label">
         <span>{label}</span>
         {hint && <small>{hint}</small>}

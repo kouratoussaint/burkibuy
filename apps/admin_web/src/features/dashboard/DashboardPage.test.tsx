@@ -111,21 +111,20 @@ describe('Tableau de bord v3', () => {
     })
   })
 
-  it('commandes pas encore encaissées : liste, filtre « Déjà remises », lien vers la commande', async () => {
+  it('pas encore encaissées : remises d’abord en rouge, lien vers la commande', async () => {
     permissions.add('stats.read')
     permissions.add('payments.record')
     renderPage()
-    expect(await screen.findByText('Pas encore encaissées (2)')).toBeTruthy()
-    expect(screen.getByTestId('peek-order-o1').textContent).toBe('BB-000098')
-    expect(screen.getByText('Kaboré Issa')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Déjà remises/ }))
-    expect(screen.queryByText('Kaboré Issa')).toBeNull()
+    const line = await screen.findByRole('link', { name: /Zongo Awa/ })
+    expect(line.getAttribute('href')).toBe('/commandes/o1')
+    expect(line.textContent).toContain('Remise, pas payée')
+    expect(screen.getByRole('link', { name: /Kaboré Issa/ }).textContent).toContain('À la livraison')
   })
 
   it('sans permission d’encaissement ni financière : pas de liste à encaisser', async () => {
     permissions.add('orders.read')
     renderPage()
-    await screen.findByText(/Sur la période/)
+    await screen.findByText('Ventes')
     expect(screen.queryByText(/Pas encore encaissées/)).toBeNull()
     expect(unpaid.getUnpaidOrders).not.toHaveBeenCalled()
   })
@@ -137,68 +136,56 @@ describe('Tableau de bord v3', () => {
     expect(api.getDashboard).not.toHaveBeenCalled()
   })
 
-  it('responsable : à faire, indicateurs, encaissé par moyen, stock, définitions', async () => {
+  it('responsable (lot 3) : quatre chiffres, une ligne par sujet, dernières commandes', async () => {
     permissions.add('stats.read')
     permissions.add('payments.record')
-    renderPage()
-    expect(await screen.findByText('Bonjour Moussa')).toBeTruthy()
-    await screen.findByText('Sur la période : du 09/12 au 15/12')
-    expect(screen.getByRole('link', { name: /À confirmer, boutique BurkiBuy/ }).getAttribute('href')).toBe(
-      '/commandes?onglet=received',
-    )
-    expect(screen.getByRole('link', { name: /Captures à vérifier/ }).getAttribute('href')).toBe('/captures')
-    expect(screen.queryByText('Retours à traiter')).toBeNull()
-    // Lot C1 : seulement ce qui attend ; le reste est cité en une ligne.
-    expect(screen.queryByRole('link', { name: /Livraisons sans livreur/ })).toBeNull()
-    expect(screen.getByText(/Rien d’autre en attente : livraisons sans livreur/)).toBeTruthy()
-    // Une définition par chiffre, les mêmes noms que l'application.
-    expect(screen.getByText('Ventes', { selector: '.v3-stat__label' })).toBeTruthy()
-    expect(screen.getByText('Encaissé par BurkiBuy', { selector: '.v3-stat__label' }).closest('.v3-stat--featured')).toBeTruthy()
-    expect(screen.getByText('Encaissé par les vendeurs', { selector: '.v3-stat__label' })).toBeTruthy()
-    expect(screen.getByText('Pour les vendeurs', { selector: '.v3-stat__label' })).toBeTruthy()
-    expect(screen.getByText('À payer à la livraison', { selector: '.v3-stat__label' })).toBeTruthy()
-    expect(screen.getByText('Stock bas, boutique BurkiBuy', { selector: '.v3-stat__label' })).toBeTruthy()
-    expect(screen.queryByText(/restent à encaisser/)).toBeNull()
-    expect(await screen.findByText('Orange Money')).toBeTruthy()
-    expect(screen.getByText('Espèces')).toBeTruthy()
-    // Lot C4 : le maximum suit l'échelle des barres (francs) ; l'encaissé compte BurkiBuy et les vendeurs.
-    expect(screen.getByText('Maximum : 10 000 F commandés le 15/12')).toBeTruthy()
-    expect(screen.getByText('Encaissé (BurkiBuy et vendeurs)')).toBeTruthy()
-    expect(screen.getByText('rupture')).toBeTruthy()
-    expect(screen.getByText(/espèces reçues par les vendeurs à la livraison ou au retrait/)).toBeTruthy()
-  })
-
-  it('sans stats.finance ni stock.read : ni montants ni stock', async () => {
-    permissions.add('orders.read')
-    api.getDashboard.mockResolvedValue({
-      ...full,
-      can_finance: false,
-      can_stock: false,
-      finance: null,
-      stock_alerts: null,
-      days,
-      top_products: [{ product_id: 'p1', name: 'T-shirt', quantity: 3 }],
+    v2.fetchOverview.mockResolvedValue({
+      to_confirm: 1,
+      sellers_to_confirm: 2,
+      proofs: 1,
+      proofs_fcfa: 9400,
+      unassigned: 0,
+      payouts_to_send: 2,
+      payouts_fcfa: 67500,
+      recent: [{ id: 'o9', number: 'BB-000048', status: 'received', total_fcfa: 12500, created_at: '2026-12-15T10:00:00Z', customer: 'Sawadogo Mariam', shop: 'FS SHOP' }],
     })
     renderPage()
-    await screen.findByText(/^Sur la période/)
-    expect(screen.queryByText('Encaissé par BurkiBuy', { selector: '.v3-stat__label' })).toBeNull()
-    expect(screen.queryByText('Encaissé par moyen', { selector: 'h2, h3' })).toBeNull()
+    expect(await screen.findByText('Bonjour Moussa')).toBeTruthy()
+    expect((await screen.findByText('Encaissé par BurkiBuy')).closest('.wn-fig--hero')?.textContent).toContain('du 09/12 au 15/12')
+    for (const l of ['Ventes', 'Pour les vendeurs', 'Reste à encaisser']) expect(screen.getByText(l)).toBeTruthy()
+    // Partis dans Statistiques.
+    for (const l of ['Encaissé par les vendeurs', 'À payer à la livraison', 'Stock bas, boutique BurkiBuy']) expect(screen.queryByText(l)).toBeNull()
+    const confirm = screen.getByRole('link', { name: /Commandes à confirmer/ })
+    expect(confirm.getAttribute('href')).toBe('/commandes?onglet=received')
+    expect(confirm.textContent).toContain('1 de BurkiBuy, 2 des boutiques')
+    expect(screen.getByRole('link', { name: /Capture à vérifier/ }).textContent).toContain('9 400 F')
+    expect(screen.getByRole('link', { name: /Retraits à envoyer/ }).textContent).toContain('67 500 F')
+    expect(screen.queryByRole('link', { name: /sans livreur/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Sawadogo Mariam/ }).textContent).toContain('BB-000048, FS SHOP')
+    expect(screen.getByText('Maximum : 10 000 F commandés le 15/12')).toBeTruthy()
+  })
+
+  it('sans stats.finance : aucun montant', async () => {
+    permissions.add('orders.read')
+    api.getDashboard.mockResolvedValue({ ...full, can_finance: false, can_stock: false, finance: null, stock_alerts: null, days })
+    v2.fetchOverview.mockResolvedValue({ to_confirm: 3 })
+    renderPage()
+    expect(await screen.findByText('Clients acheteurs')).toBeTruthy()
+    expect(screen.queryByText('Encaissé par BurkiBuy')).toBeNull()
     expect(screen.queryByText(/ F$/)).toBeNull()
-    expect(screen.queryByText(/Stock en alerte/, { selector: 'h2' })).toBeNull()
-    expect(screen.getByText('Clients acheteurs', { selector: '.v3-stat__label' })).toBeTruthy()
     expect(screen.getByText('Maximum : 2 commandes le 15/12')).toBeTruthy()
   })
 
   it('changement de période', async () => {
     permissions.add('stats.read')
     renderPage()
-    await screen.findByText(/^Sur la période/)
+    await screen.findByText('Ventes')
     fireEvent.click(screen.getByRole('button', { name: 'Aujourd’hui' }))
     await waitFor(() => {
       const [from, to] = api.getDashboard.mock.lastCall!
       expect(from).toBe(to)
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Dates choisies' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dates…' }))
     fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-12-01' } })
     await waitFor(() => expect(api.getDashboard.mock.lastCall![0]).toBe('2026-12-01'))
   })
@@ -238,13 +225,5 @@ describe('Tableau de bord v3', () => {
     )
     expect(lines[1]).toBe('BB-000001;15/12/2026;"Awa; Zongo";Terminée;Livraison;11000;11000;11000;0')
     expect(lines[3]).toBe('Total;;;;;;11000;11000;0')
-  })
-
-  it('bouton d’export réservé aux indicateurs financiers', async () => {
-    permissions.add('orders.read')
-    api.getDashboard.mockResolvedValue({ ...full, can_finance: false, finance: null })
-    renderPage()
-    await screen.findByText(/^Sur la période/)
-    expect(screen.queryByRole('button', { name: /Exporter le rapport/ })).toBeNull()
   })
 })

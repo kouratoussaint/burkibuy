@@ -38,6 +38,7 @@ const shopSchema = z.object({
   /** Qui livre cette boutique ; vide : règle de la ville ou règle générale. */
   carrier: z.enum(['seller', 'platform']).nullable().default(null),
   suspended_reason: z.string().nullable(),
+  logo_path: z.string().nullable().optional(),
   banner_path: z.string().nullable().default(null),
   /** Bloquée par la somme due à BurkiBuy (lot V3), et cette somme. */
   debt_blocked: z.boolean().default(false),
@@ -64,6 +65,8 @@ export const fetchShops = (search: string, filter: ShopFilter, page: number) =>
 export const removeShopBanner = (shopId: string, reason: string) => run('admin_remove_shop_banner', { p_shop_id: shopId, p_reason: reason })
 export const setShopSuspended = (shopId: string, suspended: boolean, reason?: string) =>
   run('admin_set_shop_suspended', { p_shop_id: shopId, p_suspended: suspended, p_reason: reason ?? null })
+/** Rappelle au vendeur ses commandes à confirmer (une fois par heure au plus) ; renvoie leur nombre. */
+export const remindShop = (shopId: string) => rpc('admin_remind_shop', { p_shop_id: shopId }, z.number())
 export const setCommission = (rate: number | null, shopId: string | null) =>
   run('admin_set_commission', { p_rate: rate, p_shop_id: shopId })
 
@@ -87,20 +90,6 @@ export function commissionLabel(shop: Pick<Shop, 'is_platform' | 'own_rate'>, ge
   return general == null ? 'Taux général, à régler' : `Taux général, ${rateLabel(general)}`
 }
 
-// --- Articles d'une boutique (en ligne) ---------------------------------------
-const shopProductSchema = z.object({ id: z.string(), name: z.string(), price_fcfa: z.number().nullable() })
-export type ShopProduct = z.infer<typeof shopProductSchema>
-export async function fetchShopProducts(shopId: string): Promise<ShopProduct[]> {
-  const { data, error } = await supabase
-    .from('products')
-    .select('id, name, price_fcfa')
-    .eq('shop_id', shopId)
-    .eq('status', 'published')
-    .order('name')
-    .limit(200)
-  if (error) throw new Error(toFrench(error))
-  return z.array(shopProductSchema).parse(data ?? [])
-}
 export const withdrawProduct = (productId: string, reason: string) =>
   run('admin_set_product_withdrawn', { p_product_id: productId, p_reason: reason })
 
@@ -461,6 +450,23 @@ const sheetSchema = z.object({
   stockouts: z.array(z.object({ id: z.string(), name: z.string() })),
   statements: z.array(monthSchema),
   history: z.array(historySchema),
+  // Fenêtre de la boutique (lot 3) : nombres des onglets, argent, ce qui attend, meilleures ventes.
+  counts: z.object({ products: z.number(), orders: z.number(), reviews: z.number() }).optional(),
+  money: z
+    .object({
+      available_fcfa: z.number(),
+      pending_fcfa: z.number(),
+      debt_fcfa: z.number(),
+      requested_fcfa: z.number(),
+      paid_fcfa: z.number(),
+      moves: z.array(z.object({ kind: z.string(), order_id: z.string().nullable(), number: z.string().nullable(), amount_fcfa: z.number(), at: z.string() })),
+    })
+    .optional(),
+  payout: z.object({ id: z.string(), number: z.string(), amount_fcfa: z.number(), due_at: z.string() }).nullable().optional(),
+  to_confirm: z.object({ count: z.number(), oldest: z.string().nullable() }).optional(),
+  top: z.array(z.object({ id: z.string(), name: z.string(), thumb: z.string().nullable(), price_fcfa: z.number().nullable(), sold: z.number() })).optional(),
+  confirm_minutes: z.number().nullable().optional(),
+  banner_at: z.string().nullable().optional(),
 })
 export type ShopSheet = z.infer<typeof sheetSchema>
 export const fetchShopSheet = (shopId: string, period: SheetPeriod) =>

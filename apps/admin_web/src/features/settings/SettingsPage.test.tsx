@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { SettingsPage } from './SettingsPage'
@@ -26,20 +26,19 @@ vi.mock('../shops/shopsApi', async (orig) => ({
   ...market,
 }))
 
-/** Paramètres en liste (lot C2) : ouvre une section depuis la liste, en revenant d'abord à la liste si besoin. */
+/** Ouvre une rubrique du menu de gauche (lot 3). */
 async function openSection(label: string) {
-  const back = screen.queryByRole('button', { name: 'Paramètres' })
-  if (back) fireEvent.click(back)
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${label}`) }))
+  const nav = await screen.findByRole('navigation', { name: 'Sections des paramètres' })
+  fireEvent.click(within(nav).getByRole('button', { name: new RegExp(`^${label}`) }))
 }
 
-function renderPage() {
+function renderPage(search = '') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[`/parametres${search}`]}>
         <SettingsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -118,6 +117,7 @@ describe('Paramètres (lot 8.1)', () => {
     vi.clearAllMocks()
     api.getSettings.mockResolvedValue(base)
     api.saveSettings.mockResolvedValue(undefined)
+    market.getMarketSettings.mockReturnValue(new Promise(() => {}))
   })
 
   it('montants et exemple de numéro', () => {
@@ -139,17 +139,17 @@ describe('Paramètres (lot 8.1)', () => {
     await openSection('Commandes et livraison')
     expect(await screen.findByDisplayValue('+22667402044')).toBeInTheDocument()
     expect(screen.getByText(/Exemple : BB-000001/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(/Lieu de retrait/), {
+    fireEvent.change(screen.getByLabelText('Lieu de retrait'), {
       target: { value: 'Gounghin' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '+ Ajouter une ville' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une ville' }))
     const selects = screen.getAllByLabelText('Ville')
     fireEvent.change(selects[1]!, { target: { value: 'Koudougou' } })
     fireEvent.change(screen.getAllByLabelText('Frais (FCFA)')[1]!, {
       target: { value: '2 000' },
     })
-    fireEvent.click(screen.getByRole('radio', { name: /Jusqu’à « Confirmée »/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Avant préparation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith({
         ...base,
@@ -179,7 +179,7 @@ describe('Paramètres (lot 8.1)', () => {
       'E-mails',
       'Identité de BurkiBuy',
     ])
-    expect(screen.queryByRole('button', { name: 'Enregistrer les paramètres' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
   })
 
   it('aperçu du message de partage', () => {
@@ -191,18 +191,18 @@ describe('Paramètres (lot 8.1)', () => {
 
   it('Boutique en ligne (lot F1) : remise en pourcentage, seuil des ventes, maximum par article', async () => {
     permissions.add('settings.manage')
-    renderPage()
     market.getMarketSettings.mockResolvedValue({ siteSections: [{ id: 'flash', on: true }], appSections: [] })
-    await openSection('Site et application')
+    renderPage('?section=boutique')
+    await screen.findByRole('heading', { name: 'Affichage des promotions' })
     expect(screen.getByRole('heading', { name: 'Affichage des promotions' })).toBeInTheDocument()
     // Lot C2 : les accueils de l'application et du site sont rangés ici.
     expect(await screen.findByRole('heading', { name: 'Site des clients' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: /Pourcentage/ }))
     fireEvent.change(screen.getByLabelText(/Afficher « N vendus » à partir de/), { target: { value: '5' } })
     fireEvent.change(screen.getByLabelText(/Maximum par commande et par article/), { target: { value: '3' } })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sur les cartes' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Sur les cartes' }))
     expect(screen.getByTestId('share-preview')).toHaveTextContent('com.fasosoft.burkibuy')
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
     expect(market.saveMarketSettings).not.toHaveBeenCalled()
     expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({
@@ -233,7 +233,7 @@ describe('Paramètres (lot 8.1)', () => {
     await openSection('Identité de BurkiBuy')
     fireEvent.change(screen.getByLabelText('RCCM'), { target: { value: 'BF-OUA-2026-B-1' } })
     expect(screen.getByTestId('receipt-preview')).toHaveTextContent('RCCM BF-OUA-2026-B-1')
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les paramètres' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
     expect(api.saveSettings.mock.calls[0]?.[0]).toMatchObject({
       returnDays: '10',

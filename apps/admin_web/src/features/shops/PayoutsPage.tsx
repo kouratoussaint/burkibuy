@@ -1,3 +1,4 @@
+import { fold } from '../../lib/fold'
 import { LoadError } from '../../ui/LoadError'
 import { QuickPeek } from '../peek/QuickPeek'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -56,7 +57,6 @@ const plural = (n: number) => `${n} retrait${n > 1 ? 's' : ''}`
 const sum = (rows: Payout[]) => rows.reduce((a, p) => a + p.amount_fcfa, 0)
 /** Jour local d'une date, comparable aux champs de date. */
 const localDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
-const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Retraits des vendeurs et règlements de leurs sommes dues (lot 2, maquette L2-6). */
 export function PayoutsPage() {

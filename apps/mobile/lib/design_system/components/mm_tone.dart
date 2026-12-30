@@ -10,6 +10,9 @@ enum MmTone {
   wait(Color(0xFFFEF3C7), Color(0xFF92400E)),
   info(Color(0xFFDBEAFE), Color(0xFF1E40AF)),
   bad(Color(0xFFFEE2E2), Color(0xFFB91C1C)),
+
+  /// Droits et annonces (journal et notifications, lot 3).
+  note(Color(0xFFEDE9FE), Color(0xFF6D28D9)),
   mute(Color(0xFFF3F4F6), Color(0xFF374151));
 
   const MmTone(this.background, this.foreground);

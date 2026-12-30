@@ -120,6 +120,7 @@ export async function deleteCategory(id: string): Promise<void> {
 const productRowSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  slug: z.string().optional(),
   status,
   category_id: z.uuid().nullable(),
   category: z.string().nullable(),

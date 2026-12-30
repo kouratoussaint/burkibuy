@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useSession } from '../../app/session-context'
+import { dateTime } from '../../ui/format'
 import { Icon } from '../../ui/Icon'
-import { Card, CardTitle, Chip, Pill } from '../../ui/ui'
+import { Drawer } from '../../ui/list/List'
+import '../../ui/list/window.css'
+import { Chip, Pill } from '../../ui/ui'
 import {
   discardLegalDraft,
   getLegal,
@@ -16,24 +19,20 @@ import {
   type LegalVersion,
 } from './legalApi'
 import { legalDate, parseLegal } from './legalMarkdown'
+import { LEGAL_PATHS } from './legalPaths'
 import { LegalBlocks } from './LegalPage'
+import { chunkAt, legalChunks } from './legalChunks'
+import { useScrollSync } from './useScrollSync'
 
 const SHORT: Record<LegalId, string> = {
-  cgu: 'Conditions (CGU)',
+  cgu: 'Conditions',
   confidentialite: 'Confidentialité',
   'suppression-compte': 'Suppression de compte',
   vendeurs: 'Vendeurs',
 }
-const when = (s: string) =>
-  new Date(s).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+const when = (s: string) => dateTime(s)
 
-/** Administration › Textes juridiques (P2-D, C12, D104) : brouillon, aperçu, publication, historique. */
+/** Administration › Textes juridiques (P2-D ; lot 3, maquettes L3-10 et L3-11) : l'aperçu suit le texte. */
 export function LegalAdminPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('settings.manage')
@@ -47,7 +46,7 @@ export function LegalAdminPage() {
       </p>
     )
   return (
-    <section className="v3-page lg-page">
+    <section className="v3-page">
       <div className="v3-toolbar">
         <h1 className="v3-sr">Textes juridiques</h1>
         {LEGAL_IDS.map((k) => {
@@ -59,38 +58,52 @@ export function LegalAdminPage() {
             </Chip>
           )
         })}
-        <span className="v3-grow" />
-        <a className="v3-btn v3-btn--sm" href={`${import.meta.env.BASE_URL}${id}`} target="_blank" rel="noreferrer">
-          <Icon name="eye" size={16} /> Page publique
-        </a>
       </div>
       {detail.error && (
         <p role="alert" className="mm-banner mm-banner--error">
           {detail.error.message}
         </p>
       )}
-      {detail.data && (
-        <LegalEditor key={`${id}:${detail.data.draft?.updated_at ?? detail.data.version}`} doc={detail.data} />
-      )}
+      {detail.data && <LegalEditor key={`${id}:${detail.data.version}`} doc={detail.data} />}
     </section>
   )
 }
 
 type Mark = 'h2' | 'bold' | 'ul' | 'ol'
+const MARKS: { id: Mark; label: string; text: React.ReactNode }[] = [
+  { id: 'h2', label: 'Intertitre', text: 'T' },
+  { id: 'bold', label: 'Gras', text: 'G' },
+  { id: 'ul', label: 'Liste', text: <Icon name="list" size={18} /> },
+  { id: 'ol', label: 'Liste numérotée', text: '1.' },
+]
 
 function LegalEditor({ doc }: { doc: LegalDetail }) {
   const queryClient = useQueryClient()
   const area = useRef<HTMLTextAreaElement>(null)
+  const view = useRef<HTMLDivElement>(null)
   const [title, setTitle] = useState(doc.draft?.title ?? doc.title)
   const [body, setBody] = useState(doc.draft?.body ?? doc.body)
+  const [show, setShow] = useState<'write' | 'read'>('write')
+  const [caret, setCaret] = useState<number | null>(null)
   const [publishing, setPublishing] = useState(false)
+  const [history, setHistory] = useState(false)
   const [viewing, setViewing] = useState<LegalVersion | null>(null)
+  const chunks = useMemo(() => legalChunks(body), [body])
+  const here = caret === null ? -1 : chunkAt(chunks, caret)
+  const { onWrite, onRead } = useScrollSync(area, view, chunks)
   const base = doc.draft ?? doc
   const dirty = title !== base.title || body !== base.body
   const changed = title !== doc.title || body !== doc.body
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['legal_admin'] })
   const save = useMutation({ mutationFn: () => saveLegalDraft(doc.id, title, body), onSuccess: refresh })
-  const discard = useMutation({ mutationFn: () => discardLegalDraft(doc.id), onSuccess: refresh })
+  const discard = useMutation({
+    mutationFn: () => discardLegalDraft(doc.id),
+    onSuccess: () => {
+      setTitle(doc.title)
+      setBody(doc.body)
+      return refresh()
+    },
+  })
 
   const mark = (m: Mark) => {
     const el = area.current
@@ -121,119 +134,120 @@ function LegalEditor({ doc }: { doc: LegalDetail }) {
   }
 
   return (
-    <div className="lg-grid">
-      <Card className="lg-edit">
-        <CardTitle
-          icon="edit"
-          right={
-            doc.draft ? (
-              <Pill tone="warn">Brouillon non publié</Pill>
-            ) : (
-              <Pill tone="ok">Publié · version du {legalDate(doc.version)}</Pill>
-            )
-          }
-        >
-          Modifier
-        </CardTitle>
-        <p className="v3-hint">
-          {doc.draft
-            ? `Brouillon du ${when(doc.draft.updated_at)}${doc.draft.updated_by ? ` par ${doc.draft.updated_by}` : ''}. Les clients voient toujours la version du ${legalDate(doc.version)}.`
-            : `Publié le ${when(doc.published_at)}${doc.published_by ? ` par ${doc.published_by}` : ''}.`}
-        </p>
-        <label className="v3-field">
-          Titre
-          <span className="v3-input">
-            <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-          </span>
+    <>
+      <div className="lt-foot">
+        <label className="v3-input v3-grow">
+          <input aria-label="Titre" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <div className="lg-bar" role="toolbar" aria-label="Mise en forme">
-          <button type="button" className="v3-btn v3-btn--sm" onClick={() => mark('h2')}>
-            Intertitre
-          </button>
-          <button type="button" className="v3-btn v3-btn--sm" onClick={() => mark('bold')}>
-            <b>G</b> Gras
-          </button>
-          <button type="button" className="v3-btn v3-btn--sm" onClick={() => mark('ul')}>
-            • Liste
-          </button>
-          <button type="button" className="v3-btn v3-btn--sm" onClick={() => mark('ol')}>
-            1. Liste numérotée
-          </button>
-          <span className="v3-grow" />
-          <span className="v3-hint">{body.length.toLocaleString('fr-FR')} caractères</span>
-        </div>
-        <textarea
-          ref={area}
-          className="lg-text"
-          aria-label="Texte"
-          value={body}
-          spellCheck
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <p className="v3-hint">
-          « ## » en début de ligne : intertitre. « - » ou « 1. » : liste (deux espaces devant pour une sous-liste).
-          **mot** : gras. Tableau : lignes commençant par « | ».
+        {dirty ? <Pill tone="warn">Pas encore enregistré</Pill> : doc.draft ? <Pill tone="warn">Brouillon non publié</Pill> : <Pill tone="ok">En ligne</Pill>}
+      </div>
+      <div className="lt-switch" role="group" aria-label="Affichage">
+        <button type="button" aria-pressed={show === 'write'} onClick={() => setShow('write')}>
+          Écrire
+        </button>
+        <button type="button" aria-pressed={show === 'read'} onClick={() => setShow('read')}>
+          Aperçu
+        </button>
+      </div>
+      <div className="lt-pair" data-show={show}>
+        <section className="lt-pane" aria-label="Texte à modifier">
+          <header role="toolbar" aria-label="Mise en forme">
+            {MARKS.map((m) => (
+              <button key={m.id} type="button" title={m.label} aria-label={m.label} onClick={() => mark(m.id)}>
+                {m.text}
+              </button>
+            ))}
+            <span className="v3-grow" />
+            <span className="mm-muted">{body.length.toLocaleString('fr-FR')} caractères</span>
+          </header>
+          <textarea
+            ref={area}
+            aria-label="Texte"
+            value={body}
+            spellCheck
+            onChange={(e) => {
+              setBody(e.target.value)
+              setCaret(e.target.selectionStart)
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+            onScroll={onWrite}
+          />
+        </section>
+        <section className="lt-pane" aria-label="Aperçu">
+          <header>
+            <b className="v3-grow">Aperçu</b>
+            <span className="mm-muted">suit votre texte</span>
+          </header>
+          <div ref={view} className="lt-view mm-legal__body" tabIndex={0} onScroll={onRead}>
+            {chunks.map((c, i) => (
+              <div key={i} className={i === here ? 'is-here' : undefined}>
+                <LegalBlocks blocks={parseLegal(c.text)} />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <details className="v3-hint">
+        <summary>Aide à la mise en forme</summary>« ## » en début de ligne : intertitre. « - » ou « 1. » : liste (deux espaces devant pour une sous-liste). **mot** : gras.
+        Tableau : lignes commençant par « | ».
+      </details>
+      {(save.error ?? discard.error) && (
+        <p role="alert" className="mm-banner mm-banner--error">
+          {(save.error ?? discard.error)!.message}
         </p>
-        {(save.error ?? discard.error) && (
-          <p role="alert" className="mm-banner mm-banner--error">
-            {(save.error ?? discard.error)!.message}
-          </p>
-        )}
-        <div className="lg-actions">
-          {doc.draft && (
-            <button
-              type="button"
-              className="v3-btn"
-              disabled={discard.isPending}
-              onClick={() => {
-                if (window.confirm('Abandonner le brouillon et revenir au texte publié ?')) discard.mutate()
-              }}
-            >
-              Abandonner le brouillon
-            </button>
-          )}
-          <span className="v3-grow" />
-          <button type="button" className="v3-btn" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? 'Enregistrement…' : dirty ? 'Enregistrer le brouillon' : 'Brouillon enregistré'}
-          </button>
+      )}
+      <div className="lt-foot">
+        <span className="v3-grow v3-hint">
+          {doc.draft && `Brouillon enregistré le ${when(doc.draft.updated_at)}${doc.draft.updated_by ? ` par ${doc.draft.updated_by}` : ''}. `}
+          Version en ligne : {legalDate(doc.version)}.
+        </span>
+        {doc.draft && (
           <button
             type="button"
-            className="v3-btn v3-btn--primary"
-            disabled={!changed || !body.trim() || title.trim().length < 3}
-            onClick={() => setPublishing(true)}
+            className="v3-btn"
+            disabled={discard.isPending}
+            onClick={() => {
+              if (window.confirm('Abandonner le brouillon et revenir au texte publié ?')) discard.mutate()
+            }}
           >
-            Publier…
+            Abandonner le brouillon
           </button>
-        </div>
-      </Card>
-      <Card className="lg-preview">
-        <CardTitle icon="eye">Aperçu</CardTitle>
-        <div className="mm-legal__body lg-render">
-          <h1>{title}</h1>
-          <LegalBlocks blocks={parseLegal(body)} />
-        </div>
-      </Card>
-      <Card className="lg-history">
-        <CardTitle icon="clock">Historique des versions</CardTitle>
-        <ul className="lg-versions">
-          {doc.versions.map((v) => (
-            <li key={v.id}>
-              <span className="lg-versions__main">
-                <b>Version du {legalDate(v.version)}</b>
-                <Pill tone={v.minor ? 'mute' : 'info'}>{v.minor ? 'Correction mineure' : 'Nouvelle version'}</Pill>
-                <span className="v3-hint">
-                  {when(v.published_at)}
-                  {v.published_by ? ` · ${v.published_by}` : ''}
-                  {v.note ? ` · ${v.note}` : ''}
+        )}
+        <button type="button" className="v3-btn" onClick={() => setHistory(true)}>
+          Versions précédentes
+        </button>
+        <a className="v3-btn" href={LEGAL_PATHS[doc.id]} target="_blank" rel="noreferrer">
+          Page publique
+        </a>
+        <button type="button" className="v3-btn" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? 'Enregistrement…' : 'Enregistrer le brouillon'}
+        </button>
+        <button type="button" className="v3-btn v3-btn--primary" disabled={!changed || !body.trim() || title.trim().length < 3} onClick={() => setPublishing(true)}>
+          <Icon name="check" size={17} /> Publier…
+        </button>
+      </div>
+      {history && (
+        <Drawer wide title="Versions précédentes" onClose={() => setHistory(false)}>
+          <ul className="lg-versions">
+            {doc.versions.map((v) => (
+              <li key={v.id}>
+                <span className="lg-versions__main">
+                  <b>Version du {legalDate(v.version)}</b>
+                  <Pill tone={v.minor ? 'mute' : 'info'}>{v.minor ? 'Correction mineure' : 'Nouvelle version'}</Pill>
+                  <span className="v3-hint">
+                    {when(v.published_at)}
+                    {v.published_by ? `, ${v.published_by}` : ''}
+                    {v.note ? `. ${v.note}` : ''}
+                  </span>
                 </span>
-              </span>
-              <button type="button" className="v3-btn v3-btn--sm" onClick={() => setViewing(v)}>
-                Voir
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
+                <button type="button" className="v3-btn v3-btn--sm" onClick={() => setViewing(v)}>
+                  Voir
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Drawer>
+      )}
       {publishing && (
         <PublishDialog
           doc={doc}
@@ -248,7 +262,7 @@ function LegalEditor({ doc }: { doc: LegalDetail }) {
         />
       )}
       {viewing && <VersionDialog version={viewing} onClose={() => setViewing(null)} />}
-    </div>
+    </>
   )
 }
 

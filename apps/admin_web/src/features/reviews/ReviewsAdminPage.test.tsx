@@ -10,6 +10,7 @@ vi.mock('../../app/session-context', () => ({
 }))
 const api = vi.hoisted(() => ({
   listReviews: vi.fn(),
+  getReviewStats: vi.fn(),
   setReviewVisibility: vi.fn(),
   replyToReview: vi.fn(),
   reviewPhotoUrls: vi.fn(),
@@ -45,6 +46,7 @@ describe('Avis clients (lot 7.3)', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
+    api.getReviewStats.mockResolvedValue({ total: 9, average: 3.8, hidden: 0, low: 2, with_photos: 0, unanswered: 6, by_rating: { 5: 4, 4: 2, 3: 1, 2: 1, 1: 1 } })
     api.listReviews.mockResolvedValue([review])
     api.setReviewVisibility.mockResolvedValue(undefined)
     api.replyToReview.mockResolvedValue(undefined)
@@ -61,7 +63,7 @@ describe('Avis clients (lot 7.3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publier la réponse' }))
     await waitFor(() => expect(api.replyToReview).toHaveBeenCalledWith('r1', 'Merci Awa !'))
     expect(await screen.findByText('Réponse publiée sous l’avis.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Sans réponse' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Sans réponse/ }))
     await waitFor(() => expect(api.listReviews).toHaveBeenLastCalledWith('unanswered'))
     api.listReviews.mockResolvedValue([{ ...review, reply: 'Merci Awa !', replied_at: '2026-12-16T10:00:00Z' }])
     fireEvent.click(screen.getByRole('button', { name: 'Avec réponse' }))
@@ -88,6 +90,17 @@ describe('Avis clients (lot 7.3)', () => {
     await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledTimes(2))
     expect(api.setReviewVisibility).toHaveBeenLastCalledWith('r2', false, 'Faux avis')
     expect(await screen.findByText('2 avis masqués.')).toBeTruthy()
+  })
+
+  it('résumé (lot 3) : moyenne, répartition, notes basses', async () => {
+    permissions.add('catalog.manage')
+    api.listReviews.mockResolvedValue([{ ...review, rating: 5 }, { ...review, id: 'low', rating: 1, product_name: 'Casque' }])
+    renderPage()
+    expect((await screen.findByRole('region', { name: 'Résumé des avis' })).textContent).toContain('3,8')
+    expect(screen.getByRole('img', { name: '5 sur 5 : 4 avis' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Notes basses/ }))
+    expect(await screen.findByRole('button', { name: /Casque/ })).toBeTruthy()
+    await waitFor(() => expect(screen.getAllByRole('img', { name: / sur 5$/ })).toHaveLength(1))
   })
 
   it('étoiles lisibles', () => expect(stars(4)).toBe('★★★★☆'))
@@ -121,7 +134,7 @@ describe('Avis clients (lot 7.3)', () => {
     expect(await screen.findByText('Motif : Doublon')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Remettre en ligne/ }))
     await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledWith('r1', true, undefined))
-    fireEvent.click(screen.getByRole('button', { name: 'Masqués' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Masqués/ }))
     await waitFor(() => expect(api.listReviews).toHaveBeenCalledWith('hidden'))
   })
 
@@ -150,7 +163,7 @@ describe('Avis clients (lot 7.3)', () => {
     expect(await screen.findByText('Photo masquée ; le client est prévenu.')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: 'Remettre en ligne' })[0]!)
     await waitFor(() => expect(api.setPhotoVisibility).toHaveBeenCalledWith('ph2', true, undefined))
-    fireEvent.click(screen.getByRole('button', { name: 'Avec photos' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Avec photos/ }))
     await waitFor(() => expect(api.listReviews).toHaveBeenCalledWith('photos'))
   })
 })

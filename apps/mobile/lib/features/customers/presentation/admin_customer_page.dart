@@ -17,22 +17,22 @@ import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../orders/presentation/admin/admin_order_page.dart';
 import '../../orders/presentation/order_detail_page.dart' show externalLinkLauncherProvider;
+import '../../orders/presentation/order_parts.dart' show mmF;
 import '../../pricing/data/pricing_repository.dart' show fcfa;
 import '../data/customers_repository.dart';
 import 'admin_customers_page.dart';
-import '../../../design_system/components/mm_tone.dart';
+import '../../../design_system/components/mm_tabs.dart';
 import '../../../design_system/components/mm_v2.dart';
-import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
 import '../../orders/data/orders_repository.dart' show PaymentMethod;
 import '../../orders/presentation/admin/admin_orders_page.dart' show StaffStatusBadge;
-import '../../orders/presentation/admin/console_v3_widgets.dart' show ConsoleCard, KpiCard, initialsOf;
+import '../../orders/presentation/admin/console_v3_widgets.dart' show InitialsAvatar;
 
 final customerProvider = FutureProvider.autoDispose.family<CustomerDetail, String>(
   (ref, id) => ref.watch(customersRepositoryProvider).detail(id),
 );
 
-/// Fiche client (lot 8.4, maquette ADM4-Fiche-client) : bandeau et actions, chiffres, commandes, profil calculé,
-/// adresses, avis, suspension.
+/// Fiche client (lot 3, maquette L3-13) : actions et chiffres en tête, puis Résumé, Commandes, Avis, Points, Notes,
+/// E-mails.
 class AdminCustomerPage extends ConsumerWidget {
   const AdminCustomerPage({required this.customerId, super.key});
 
@@ -74,342 +74,234 @@ class AdminCustomerPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(customerProvider(customerId));
-    final open = ref.read(externalLinkLauncherProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Fiche client')),
-      body: switch (detail) {
-        AsyncError(:final error) => Padding(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          child: MmBanner(
-            kind: MmBannerKind.error,
-            message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-          ),
-        ),
-        AsyncData(value: final d) => RefreshIndicator(
-          color: MmColors.primary,
-          onRefresh: () {
-            ref.invalidate(customerLoyaltyProvider(customerId));
-            ref.invalidate(customerEmailsProvider(customerId));
-            ref.invalidate(customerNotesProvider(customerId));
-            return ref.refresh(customerProvider(customerId).future);
-          },
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              _Hero(d: d, open: open),
-              _Kpis(d: d),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: CustomerNotesTile(userId: customerId, customerName: d.row.displayName),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: CustomerLoyaltyTile(userId: customerId),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: CustomerEmailsTile(userId: customerId),
-              ),
-              _OrdersCard(d: d),
-              _ProfileCard(d: d),
-              _AddressesCard(d: d),
-              if (d.reviews.isNotEmpty) _ReviewsCard(d: d),
-              if (d.canManage)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('customer-status'),
-                    style: d.row.suspended
-                        ? null
-                        : OutlinedButton.styleFrom(
-                            foregroundColor: MmColors.error,
-                            side: const BorderSide(color: MmColors.error),
-                            minimumSize: const Size.fromHeight(46),
-                          ),
-                    icon: Icon(d.row.suspended ? Icons.lock_open : Icons.block),
-                    label: Text(d.row.suspended ? 'Réactiver le compte' : 'Suspendre le compte'),
-                    onPressed: () => _toggle(context, ref, d),
-                  ),
+    final d = detail.value;
+    if (d == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Client')),
+        body: detail.hasError
+            ? Padding(
+                padding: const EdgeInsets.all(MmSizes.pageGutter),
+                child: MmBanner(
+                  kind: MmBannerKind.error,
+                  message: detail.error is CatalogFailure
+                      ? (detail.error! as CatalogFailure).message
+                      : 'Chargement impossible.',
                 ),
+              )
+            : const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+      );
+    }
+    String n(String label, int count) => count > 0 ? '$label $count' : label;
+    final latest = d.orders.take(3).toList();
+    return MmTabbedPage(
+      title: 'Client',
+      header: _Header(d: d, open: ref.read(externalLinkLauncherProvider), onStatus: () => _toggle(context, ref, d)),
+      onRefresh: () {
+        ref
+          ..invalidate(customerLoyaltyProvider(customerId))
+          ..invalidate(customerEmailsProvider(customerId))
+          ..invalidate(customerNotesProvider(customerId));
+        return ref.refresh(customerProvider(customerId).future);
+      },
+      tabs: [
+        (
+          label: 'Résumé',
+          child: MmTabList(
+            children: [
+              MmPanel(
+                title: 'Dernières commandes',
+                children: [
+                  for (final o in latest) _OrderRow(o),
+                  if (latest.isEmpty) const Text('Aucune commande.', style: _muted),
+                ],
+              ),
+              _ContactCard(d: d),
+              _ProfileCard(d: d),
             ],
           ),
         ),
-        _ => const Center(child: CircularProgressIndicator(color: MmColors.primary)),
-      },
+        (
+          label: n('Commandes', d.orders.length),
+          child: MmTabList(
+            children: [
+              MmPanel(
+                children: [
+                  for (final (i, o) in d.orders.indexed) _OrderRow(o, divider: i > 0),
+                  if (d.orders.isEmpty) const Text('Aucune commande.', style: _muted),
+                ],
+              ),
+            ],
+          ),
+        ),
+        (
+          label: n('Avis', d.reviewsCount),
+          child: MmTabList(
+            children: [
+              if (d.reviews.isEmpty)
+                const MmPanel(children: [Text('Aucun avis.', style: _muted)])
+              else
+                _ReviewsCard(d: d),
+            ],
+          ),
+        ),
+        (label: 'Points', child: MmTabList(children: [CustomerLoyaltyTile(userId: customerId)])),
+        (
+          label: n('Notes', d.notesCount),
+          child: MmTabList(
+            children: [CustomerNotesTile(userId: customerId, customerName: d.row.displayName)],
+          ),
+        ),
+        (label: 'E-mails', child: MmTabList(children: [CustomerEmailsTile(userId: customerId)])),
+      ],
     );
   }
 }
 
 const _muted = TextStyle(fontSize: 12, color: MmColors.inkMuted);
 
-/// Bandeau sombre : avatar, contact, pastilles (fidèle, compte ou invité, statut), actions rapides.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.d, required this.open});
+/// Avatar, nom, téléphone, actions et chiffres (maquette L3-13).
+class _Header extends StatelessWidget {
+  const _Header({required this.d, required this.open, required this.onStatus});
 
   final CustomerDetail d;
   final void Function(Uri) open;
+  final VoidCallback onStatus;
 
   @override
   Widget build(BuildContext context) {
     final r = d.row;
-    Widget action(String label, IconData icon, Color bg, Color fg, VoidCallback? onTap) => Expanded(
-      child: Material(
-        color: onTap == null ? bg.withValues(alpha: .4) : bg,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 16, color: fg),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    return Container(
-      color: mmConsoleDark,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: MmColors.primary,
-                child: Text(
-                  initialsOf(r.displayName),
-                  style: const TextStyle(color: MmColors.onPrimary, fontWeight: FontWeight.w700, fontSize: 20),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      r.displayName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: MmFonts.heading,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 19,
-                      ),
-                    ),
-                    Text(
-                      [?r.whatsapp, if (r.name != null) ?r.email].join(' · '),
-                      style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 13),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        if (d.insights.loyal) const MmStatusPill(label: 'Fidèle', kind: MmPillKind.orange),
-                        MmStatusPill(label: d.isGuest ? 'Invité' : 'Compte', kind: MmPillKind.info),
-                        if (d.isStaff) const MmStatusPill(label: 'Équipe', kind: MmPillKind.mute),
-                        if (d.notesCount > 0)
-                          MmStatusPill(
-                            label: '${d.notesCount} note${d.notesCount > 1 ? 's' : ''}',
-                            kind: MmPillKind.warn,
-                          ),
-                        r.suspended ? const SuspendedBadge() : const MmStatusPill(label: 'Actif', kind: MmPillKind.ok),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              action(
-                'Appeler',
-                Icons.call,
-                const Color(0x1FFFFFFF),
-                Colors.white,
-                r.whatsapp == null ? null : () => open(Uri(scheme: 'tel', path: r.whatsapp)),
-              ),
-              const SizedBox(width: 8),
-              action(
-                'WhatsApp',
-                Icons.chat,
-                const Color(0xFF25D366),
-                Colors.white,
-                r.whatsapp == null ? null : () => open(Uri.https('wa.me', '/${r.whatsapp!.replaceAll('+', '')}')),
-              ),
-              const SizedBox(width: 8),
-              action(
-                'E-mail',
-                Icons.mail_outline,
-                const Color(0x1FFFFFFF),
-                Colors.white,
-                r.email == null ? null : () => open(Uri(scheme: 'mailto', path: r.email)),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Kpis extends StatelessWidget {
-  const _Kpis({required this.d});
-
-  final CustomerDetail d;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = d.row.stats;
-    Widget k(String label, String value, IconData icon, Color color, {Key? key, Color bg = MmColors.tile}) => Expanded(
-      child: KpiCard(
-        label: label,
-        icon: icon,
-        color: color,
-        child: Container(
-          color: bg == MmColors.tile ? null : bg,
-          child: Text(
-            value,
-            key: key,
-            style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 17),
-          ),
-        ),
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              k(
-                'Commandes',
-                '${s.ordersCount}${s.cancelledCount > 0 ? ' (dont ${s.cancelledCount} annulée${s.cancelledCount > 1 ? 's' : ''})' : ''}',
-                Icons.inventory_2_outlined,
-                const Color(0xFF1D4ED8),
-              ),
-              const SizedBox(width: 8),
-              k(
-                'Commandé',
-                fcfa(s.orderedFcfa),
-                Icons.shopping_bag_outlined,
-                MmColors.primary,
-                key: const ValueKey('customer-ordered'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              k('Encaissé', fcfa(s.paidFcfa), Icons.payments_outlined, const Color(0xFF047857)),
-              const SizedBox(width: 8),
-              k('Reste à payer', fcfa(s.balanceFcfa), Icons.schedule, const Color(0xFF9A3412)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.icon, required this.children, this.trailing});
-
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => ConsoleCard(title: title, icon: icon, trailing: trailing, children: children);
-}
-
-class _OrdersCard extends StatelessWidget {
-  const _OrdersCard({required this.d});
-
-  final CustomerDetail d;
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    title: 'Commandes',
-    icon: Icons.inventory_2_outlined,
-    trailing: d.orders.isEmpty ? null : Text('${d.orders.length}', style: _muted),
-    children: [
-      if (d.orders.isEmpty) const Text('Aucune commande.', style: _muted),
-      for (final (i, o) in d.orders.indexed)
-        InkWell(
-          onTap: () => context.push(AdminOrderPage.routeFor(o.id)),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              border: i == 0 ? null : const Border(top: BorderSide(color: MmColors.background)),
-            ),
-            child: PeekScope(
-              child: Row(
+    final wa = r.whatsapp;
+    final s = r.stats;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            InitialsAvatar(name: r.displayName, size: 58),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final t in o.thumbs.take(2))
+                  Text(
+                    r.displayName,
+                    style: const TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w700, fontSize: 18),
+                  ),
+                  Text(
+                    [?wa, 'depuis le ${shortDate(r.createdAt)}'].join(', '),
+                    style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                  ),
+                  if (r.suspended || d.insights.loyal || d.isStaff || d.isGuest)
                     Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox.square(
-                          dimension: 36,
-                          child: ColoredBox(
-                            color: MmColors.background,
-                            child: CatalogImage(path: t, decodeWidth: 120),
-                          ),
-                        ),
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (r.suspended) const SuspendedBadge(),
+                          if (d.insights.loyal) const MmStatusPill(label: 'Fidèle', kind: MmPillKind.ok),
+                          if (d.isStaff) const MmStatusPill(label: 'Équipe', kind: MmPillKind.info),
+                          if (d.isGuest) const MmStatusPill(label: 'Sans compte', kind: MmPillKind.mute),
+                        ],
                       ),
                     ),
-                  if (o.thumbs.isEmpty)
-                    Container(
-                      width: 36,
-                      height: 36,
-                      margin: const EdgeInsets.only(right: 4),
-                      decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
-                      child: const Icon(Icons.receipt_long_outlined, size: 18),
-                    ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PeekName(
-                          '${o.number} · ${fcfa(o.totalFcfa)}',
-                          type: PeekType.order,
-                          id: o.id,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
-                        Text(
-                          [
-                            mmDateTime(o.createdAt),
-                            '${o.articles} article${o.articles > 1 ? 's' : ''}',
-                            if (o.status != 'cancelled' && o.paidFcfa < o.dueFcfa)
-                              'reste ${fcfa(o.dueFcfa - o.paidFcfa)}',
-                          ].join(' · '),
-                          style: _muted,
-                        ),
-                      ],
-                    ),
-                  ),
-                  StaffStatusBadge(status: o.status),
                 ],
               ),
             ),
-          ),
+          ],
         ),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            MmTileAction(
+              icon: Icons.chat_outlined,
+              label: 'Écrire',
+              color: MmColors.primary,
+              onTap: wa == null ? null : () => open(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
+            ),
+            MmTileAction(
+              icon: Icons.call_outlined,
+              label: 'Appeler',
+              onTap: wa == null ? null : () => open(Uri(scheme: 'tel', path: wa)),
+            ),
+            if (d.canManage)
+              MmTileAction(
+                key: const ValueKey('customer-status'),
+                icon: r.suspended ? Icons.lock_open : Icons.lock_outline,
+                label: r.suspended ? 'Réactiver' : 'Suspendre',
+                color: r.suspended ? MmColors.primary : MmColors.error,
+                onTap: onStatus,
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        MmFigures([
+          (
+            label: s.cancelledCount > 0
+                ? 'commandes, dont ${s.cancelledCount} annulée${s.cancelledCount > 1 ? 's' : ''}'
+                : 'commandes',
+            value: '${s.ordersCount}',
+          ),
+          (label: 'commandé', value: mmF(s.orderedFcfa)),
+          (label: 'encaissé', value: mmF(s.paidFcfa)),
+          (label: 'reste à payer', value: mmF(s.balanceFcfa)),
+        ]),
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+}
+
+class _OrderRow extends StatelessWidget {
+  const _OrderRow(this.o, {this.divider = true});
+
+  final CustomerOrder o;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = o.dueFcfa - o.paidFcfa;
+    return PeekScope(
+      child: MmPanelRow(
+        divider: divider,
+        title: PeekName(
+          o.title ?? '${o.articles} article${o.articles > 1 ? 's' : ''}',
+          type: PeekType.order,
+          id: o.id,
+          maxLines: 2,
+        ),
+        subtitle: [
+          o.number,
+          mmDateTimeShort(o.createdAt),
+          if (o.status != 'cancelled' && rest > 0) 'reste ${mmF(rest)}',
+        ].join(', '),
+        trailing: Text(mmF(o.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+        pill: StaffStatusBadge(status: o.status),
+        onTap: () => context.push(AdminOrderPage.routeFor(o.id)),
+      ),
+    );
+  }
+}
+
+class _ContactCard extends StatelessWidget {
+  const _ContactCard({required this.d});
+
+  final CustomerDetail d;
+
+  @override
+  Widget build(BuildContext context) => MmPanel(
+    title: 'Coordonnées',
+    children: [
+      for (final a in d.addresses)
+        MmPanelInfo(
+          Icons.place_outlined,
+          [a.city, ?a.district, if (a.sector != null) 'secteur ${a.sector}'].join(', '),
+          hint: [?a.label, ?a.landmark, ?a.phone, if (a.isDefault) 'par défaut'].join(', '),
+        ),
+      if (d.addresses.isEmpty) const MmPanelInfo(Icons.place_outlined, 'Aucune adresse enregistrée'),
+      if (d.row.email case final email?) MmPanelInfo(Icons.mail_outline, email, hint: 'E-mail du compte'),
     ],
   );
 }
@@ -441,9 +333,8 @@ class _ProfileCard extends StatelessWidget {
         ],
       ),
     );
-    return _Card(
+    return MmPanel(
       title: 'Profil',
-      icon: Icons.person_outline,
       children: [
         kv('Client depuis', longDate(d.row.createdAt)),
         if (s.lastOrderAt != null) kv('Dernière commande', relativeDay(s.lastOrderAt!)),
@@ -458,66 +349,6 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-class _AddressesCard extends StatelessWidget {
-  const _AddressesCard({required this.d});
-
-  final CustomerDetail d;
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    title: 'Adresses',
-    icon: Icons.place_outlined,
-    trailing: d.addresses.isEmpty ? null : Text('${d.addresses.length}', style: _muted),
-    children: [
-      if (d.addresses.isEmpty) const Text('Aucune adresse enregistrée.', style: _muted),
-      for (final (i, a) in d.addresses.indexed)
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            border: i == 0 ? null : const Border(top: BorderSide(color: MmColors.background)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.location_on, size: 18, color: MmColors.primary),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            [?a.label, a.city].join(' · '),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        if (a.isDefault) ...[
-                          const SizedBox(width: 6),
-                          const MmStatusPill(label: 'Par défaut', kind: MmPillKind.mute),
-                        ],
-                      ],
-                    ),
-                    Text(
-                      [?a.district, if (a.sector != null) 'secteur ${a.sector}', ?a.landmark, ?a.phone].join(' · '),
-                      style: _muted,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
 class _ReviewsCard extends StatelessWidget {
   const _ReviewsCard({required this.d});
 
@@ -526,9 +357,8 @@ class _ReviewsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final avg = d.reviews.fold<int>(0, (n, r) => n + r.rating) / d.reviews.length;
-    return _Card(
+    return MmPanel(
       title: 'Avis publiés',
-      icon: Icons.star_outline_rounded,
       trailing: Text('${d.reviewsCount} · moyenne ${avg.toStringAsFixed(1).replaceAll('.', ',')}', style: _muted),
       children: [
         for (final r in d.reviews)
