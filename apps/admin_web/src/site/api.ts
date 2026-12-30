@@ -76,6 +76,8 @@ export interface ShopReview {
   reply: string | null
   reply_by: string | null
   author: string
+  initials: string | null
+  avatar: string | null
   product: string
   slug: string
 }
@@ -168,7 +170,7 @@ export interface Reviews {
   average: number | null
   count: number
   distribution: Record<string, number>
-  items: { id: string; rating: number; comment: string | null; created_at: string; author: string; variant: string | null; reply: string | null; reply_by: string | null; photos: { id: string; path: string }[] }[]
+  items: { id: string; rating: number; comment: string | null; created_at: string; author: string; initials: string | null; avatar: string | null; variant: string | null; reply: string | null; reply_by: string | null; photos: { id: string; path: string }[] }[]
 }
 
 export interface CartLine {
@@ -247,7 +249,7 @@ export interface OrderItem {
   total_fcfa: number
   lines: { size: string | null; color_name: string | null; quantity: number }[]
   can_review: boolean
-  review: { id: string; rating: number; comment: string | null } | null
+  review: { id: string; rating: number; comment: string | null; anonymous?: boolean } | null
 }
 export interface OrderPart {
   id: string

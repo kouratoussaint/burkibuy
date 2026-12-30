@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -304,26 +306,33 @@ class _History extends StatelessWidget {
                   decoration: const BoxDecoration(
                     border: Border(top: BorderSide(color: MmColors.background)),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(r.productName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                            Text(
-                              [
-                                _dm(r.at),
-                                r.unitCost == null ? '${r.quantity} pièces' : '${r.quantity} × ${fcfaOr(r.unitCost)}',
-                                ?r.invoiceRef,
-                              ].join(' · '),
-                              style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                            ),
-                          ],
+                  child: PeekScope(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PeekName(
+                                r.productName,
+                                type: PeekType.product,
+                                id: r.productId,
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                              ),
+                              Text(
+                                [
+                                  _dm(r.at),
+                                  r.unitCost == null ? '${r.quantity} pièces' : '${r.quantity} × ${fcfaOr(r.unitCost)}',
+                                  ?r.invoiceRef,
+                                ].join(' · '),
+                                style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (r.total != null) Text(fcfaOr(r.total), style: const TextStyle(fontWeight: FontWeight.w700)),
-                    ],
+                        if (r.total != null) Text(fcfaOr(r.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ],
+                    ),
                   ),
                 ),
               if (p.canFinance && p.items.isNotEmpty)

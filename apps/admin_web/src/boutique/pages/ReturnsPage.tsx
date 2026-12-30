@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { REASONS, type ReturnInfo, returnStep, type ReturnStep, returnSteps, shopStage, WISHES } from '../../returns/api'
@@ -146,10 +147,7 @@ function Detail({ r }: { r: ReturnInfo }) {
           <span>
             {r.item.options ?? `Quantité ${r.item.quantity}`}
             <small>
-              <Link to={`/ma-boutique/commandes/${r.order_id}`} className="b-link">
-                {r.order_number}
-              </Link>
-              , {r.customer}
+              <QuickPeek kind="order" id={r.order_id} side="shop" label={r.order_number} />, <QuickPeek kind="customer" id={r.order_id} side="shop" label={r.customer ?? 'Client'} />
             </small>
           </span>
           <b>{money(r.item.total_fcfa)}</b>

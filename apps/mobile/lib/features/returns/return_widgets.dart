@@ -1,3 +1,5 @@
+import '../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -131,7 +133,17 @@ class ReturnItem extends StatelessWidget {
 
 /// Ligne d'une liste de retours.
 class ReturnRow extends StatelessWidget {
-  const ReturnRow(this.r, {super.key, required this.status, required this.onTap, this.subtitle, this.detail});
+  const ReturnRow(
+    this.r, {
+    super.key,
+    required this.status,
+    required this.onTap,
+    this.subtitle,
+    this.detail,
+    this.side = PeekSide.client,
+  });
+
+  final PeekSide side;
 
   final ReturnInfo r;
   final ReturnStatus status;
@@ -149,27 +161,32 @@ class ReturnRow extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
-        child: Row(
-          children: [
-            MarketThumb(path: r.thumb, size: 60),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 3,
-                children: [
-                  Text(r.itemName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(
-                    subtitle ?? '${r.orderNumber}, ${mmDate(r.createdAt)}',
-                    style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
-                  ),
-                  if (detail != null) Text(detail!, style: const TextStyle(fontSize: 13.5)),
-                  MmStatusPill(label: status.label, kind: status.kind),
-                ],
+        child: PeekScope(
+          child: Row(
+            children: [
+              MarketThumb(path: r.thumb, size: 60),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    Text(r.itemName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    PeekName(
+                      subtitle ?? '${r.orderNumber}, ${mmDate(r.createdAt)}',
+                      type: PeekType.order,
+                      id: r.orderId,
+                      side: side,
+                      style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                    ),
+                    if (detail != null) Text(detail!, style: const TextStyle(fontSize: 13.5)),
+                    MmStatusPill(label: status.label, kind: status.kind),
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: MmColors.inkMuted),
-          ],
+              const Icon(Icons.chevron_right, color: MmColors.inkMuted),
+            ],
+          ),
         ),
       ),
     ),

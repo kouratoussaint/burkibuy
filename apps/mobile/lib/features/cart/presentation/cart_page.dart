@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -186,6 +188,7 @@ class _CartViewState extends ConsumerState<CartView> {
                             children: [
                               ShopHeader(
                                 name: group.shop.name,
+                                shopId: group.shop.id,
                                 logoPath: group.shop.logoPath,
                                 subtitle: group.shop.city,
                                 trailing: group.shop.verified && !group.shop.isPlatform
@@ -341,7 +344,10 @@ class _CartItemTile extends StatelessWidget {
         onPressed: busy ? null : onRemove,
       ),
       children: [
-        Text(
+        PeekName(
+          type: PeekType.product,
+          id: item.productId,
+          side: PeekSide.client,
           [
             item.productName,
             if (item.creationVersionId != null)

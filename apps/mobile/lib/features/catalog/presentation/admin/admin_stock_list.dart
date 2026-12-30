@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -239,7 +241,7 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
                 action == StockAction.receive ? 'Réception : quel article ?' : 'Inventaire : quel article ?',
                 style: Theme.of(ctx).textTheme.titleMedium,
               ),
-              for (final r in rows) _Row(row: r, onTap: () => Navigator.pop(ctx, r)),
+              for (final r in rows) _Row(row: r, peek: false, onTap: () => Navigator.pop(ctx, r)),
             ],
           ),
         ),
@@ -264,8 +266,10 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
 }
 
 class _Row extends ConsumerWidget {
-  const _Row({required this.row, required this.onTap});
+  const _Row({required this.row, required this.onTap, this.peek = true});
 
+  /// Faux quand la ligne sert à choisir un article : l'appui partout la choisit.
+  final bool peek;
   final StockRow row;
   final VoidCallback onTap;
 
@@ -282,41 +286,49 @@ class _Row extends ConsumerWidget {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: MmColors.border)),
         ),
-        child: Row(
-          children: [
-            ProductThumb(url: r.thumbPath == null ? null : repo.publicUrl(r.thumbPath!), size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: PeekScope(
+          child: Row(
+            children: [
+              ProductThumb(url: r.thumbPath == null ? null : repo.publicUrl(r.thumbPath!), size: 44),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PeekName(
+                      r.productName,
+                      type: PeekType.product,
+                      id: peek ? r.productId : null,
+                      maxLines: 2,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      '${r.optionsLabel} · seuil ${r.threshold}',
+                      style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(r.productName, style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(
-                    '${r.optionsLabel} · seuil ${r.threshold}',
-                    style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                    '${r.available}',
+                    style: TextStyle(
+                      fontFamily: MmFonts.heading,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: low ? _red : MmColors.ink,
+                    ),
+                  ),
+                  Text(
+                    r.reserved == 0 ? 'dispo.' : '${r.reserved} réservé${r.reserved > 1 ? 's' : ''}',
+                    style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
                   ),
                 ],
               ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${r.available}',
-                  style: TextStyle(
-                    fontFamily: MmFonts.heading,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: low ? _red : MmColors.ink,
-                  ),
-                ),
-                Text(
-                  r.reserved == 0 ? 'dispo.' : '${r.reserved} réservé${r.reserved > 1 ? 's' : ''}',
-                  style: const TextStyle(fontSize: 12, color: MmColors.inkMuted),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

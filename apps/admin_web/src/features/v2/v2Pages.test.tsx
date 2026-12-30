@@ -236,7 +236,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     expect(await screen.findByText(/Trop petit/)).toBeTruthy()
     expect(screen.getByText('Le client conteste')).toBeTruthy()
     // Lot R1 : le nom du client (et non « Client »), cliquable pour l'aperçu.
-    expect(screen.getByRole('button', { name: /Zongo Awa/ })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Zongo Awa/ })).toHaveLength(2)
     const refuse = screen.getByText('Refuser le retour') as HTMLButtonElement
     expect(refuse.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Motif envoyé aux deux'), { target: { value: 'Article porté' } })

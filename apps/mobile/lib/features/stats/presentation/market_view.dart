@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -130,6 +132,7 @@ class MarketView extends StatelessWidget {
               for (final x in m.top)
                 _Row(
                   key: ValueKey('market-top-${x.id}'),
+                  shopId: x.id,
                   title: x.name,
                   sub: [?x.city, '${x.orders} commande${x.orders > 1 ? 's' : ''}'].join(' · '),
                   trailing: x.sales == null
@@ -145,6 +148,7 @@ class MarketView extends StatelessWidget {
               for (final x in m.watch)
                 _Row(
                   key: ValueKey('market-watch-${x.id}'),
+                  shopId: x.id,
                   title: x.name,
                   sub: x.line,
                   trailing: switch (x.reason) {
@@ -355,7 +359,9 @@ class _Sub extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({super.key, required this.title, required this.sub, this.trailing, this.onTap});
+  const _Row({super.key, required this.shopId, required this.title, required this.sub, this.trailing, this.onTap});
+
+  final String shopId;
 
   final String title;
   final String sub;
@@ -371,25 +377,27 @@ class _Row extends StatelessWidget {
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: MmColors.border)),
       ),
-      child: Row(
-        spacing: 10,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(sub, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
-              ],
+      child: PeekScope(
+        child: Row(
+          spacing: 10,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PeekName(
+                    title,
+                    type: PeekType.shop,
+                    id: shopId,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(sub, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
+                ],
+              ),
             ),
-          ),
-          ?trailing,
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     ),
   );

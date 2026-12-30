@@ -1,3 +1,5 @@
+import 'peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -352,15 +354,18 @@ class _Body extends StatelessWidget {
             child: Column(
               children: [
                 for (final r in o.recent)
-                  ListTile(
-                    title: Text(
-                      '${r.number} · ${r.customer}',
-                      maxLines: mmBigText(context) ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
+                  PeekScope(
+                    child: ListTile(
+                      title: PeekName(
+                        '${r.number} · ${r.customer}',
+                        type: PeekType.order,
+                        id: r.id,
+                        maxLines: mmBigText(context) ? 2 : 1,
+                      ),
+                      subtitle: Text('${mmAmount(r.totalFcfa)} F'),
+                      trailing: StaffStatusBadge(status: r.status),
+                      onTap: () => context.push(AdminOrderPage.routeFor(r.id)),
                     ),
-                    subtitle: Text('${mmAmount(r.totalFcfa)} F'),
-                    trailing: StaffStatusBadge(status: r.status),
-                    onTap: () => context.push(AdminOrderPage.routeFor(r.id)),
                   ),
               ],
             ),
@@ -428,19 +433,22 @@ class _UnpaidSectionState extends ConsumerState<_UnpaidSection> {
                         ),
                       ),
                     for (final r in shown)
-                      ListTile(
-                        key: ValueKey('unpaid-${r.id}'),
-                        title: Text(
-                          '${r.number} · ${r.customer}',
-                          maxLines: mmBigText(context) ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
+                      PeekScope(
+                        child: ListTile(
+                          key: ValueKey('unpaid-${r.id}'),
+                          title: PeekName(
+                            '${r.number} · ${r.customer}',
+                            type: PeekType.order,
+                            id: r.id,
+                            maxLines: mmBigText(context) ? 2 : 1,
+                          ),
+                          subtitle: Text(
+                            'Reste ${mmAmount(r.balance)} F'
+                            '${r.paid > 0 ? ' · payé ${mmAmount(r.paid)}' : ''}',
+                          ),
+                          trailing: StaffStatusBadge(status: r.status),
+                          onTap: () => context.push(AdminOrderPage.routeFor(r.id)),
                         ),
-                        subtitle: Text(
-                          'Reste ${mmAmount(r.balance)} F'
-                          '${r.paid > 0 ? ' · payé ${mmAmount(r.paid)}' : ''}',
-                        ),
-                        trailing: StaffStatusBadge(status: r.status),
-                        onTap: () => context.push(AdminOrderPage.routeFor(r.id)),
                       ),
                     if (d.items.length > 5)
                       TextButton(

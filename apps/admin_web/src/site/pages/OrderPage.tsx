@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PaymentLogo } from '../../components/PaymentLogo'
@@ -283,7 +284,9 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
               <Photo path={p.thumbs[i.id]} />
             </span>
             <div className="s-line__text">
-              <b>{i.title}</b>
+              <b>
+                <QuickPeek kind="product" id={i.product_id} side="client" label={i.title} />
+              </b>
               <small>{i.lines.map((l) => [l.size && `Taille ${l.size}`, l.color_name, `quantité ${l.quantity}`].filter(Boolean).join(', ')).join(' ; ')}</small>
               <span className="s-line__acts">
                 {i.can_review && (
@@ -472,8 +475,9 @@ export function ReviewDialog({ item, orderId, onClose }: { item: OrderItem; orde
   const { member, notify } = useSite()
   const [rating, setRating] = useState(item.review?.rating ?? 0)
   const [text, setText] = useState(item.review?.comment ?? '')
+  const [anonymous, setAnonymous] = useState(item.review?.anonymous ?? false)
   const send = useMutation({
-    mutationFn: () => rpc('submit_review', { p_order_item_id: item.id, p_rating: rating, p_comment: text.trim() || null }),
+    mutationFn: () => rpc('submit_review', { p_order_item_id: item.id, p_rating: rating, p_comment: text.trim() || null, p_anonymous: anonymous }),
     onSuccess: async () => {
       notify('Merci pour votre avis.')
       onClose()
@@ -509,6 +513,17 @@ export function ReviewDialog({ item, orderId, onClose }: { item: OrderItem; orde
           <label className="s-field">
             Commentaire (facultatif)
             <textarea rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <label className="s-anon">
+            <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
+            <span>
+              Avis anonyme
+              <small>
+                {anonymous
+                  ? 'Vos initiales remplacent votre photo et votre nom est masqué : « A*i Z***o ».'
+                  : 'Votre photo, votre prénom et l’initiale de votre nom s’affichent avec l’avis.'}
+              </small>
+            </span>
           </label>
           {send.isError && errorText(send.error)}
           <button type="submit" className="s-btn" disabled={!rating || send.isPending}>

@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +76,7 @@ class MoneyTitle extends StatelessWidget {
 class MoneyRows extends StatelessWidget {
   const MoneyRows({super.key, required this.rows});
 
-  final List<({String title, String detail, Widget trailing})> rows;
+  final List<({String title, String detail, Widget trailing, String? orderId})> rows;
 
   @override
   Widget build(BuildContext context) => MmTile(
@@ -86,20 +88,22 @@ class MoneyRows extends StatelessWidget {
             if (i > 0) const Divider(height: 1, color: MmColors.border),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text(r.detail, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
-                      ],
+              child: PeekScope(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PeekName(r.title, type: PeekType.order, id: r.orderId, side: PeekSide.shop, maxLines: 2),
+                          Text(r.detail, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  r.trailing,
-                ],
+                    const SizedBox(width: 12),
+                    r.trailing,
+                  ],
+                ),
               ),
             ),
           ],

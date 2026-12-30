@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { QuickPeek } from '../peek/QuickPeek'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Card, CardTitle, Pill } from '../../ui/ui'
 import { duration, rate1, share, watchLine, type MarketStats, type WatchReason } from './marketApi'
@@ -167,9 +167,9 @@ export function MarketTab({ m }: { m: MarketStats }) {
                 {m.shops.top.map((x) => (
                   <li key={x.id}>
                     <span className="v3-grow">
-                      <Link className="mk-name" to={`/vendeurs?q=${encodeURIComponent(x.name)}`}>
-                        {x.name}
-                      </Link>
+                      <b className="mk-name">
+                        <QuickPeek kind="shop" id={x.id} label={x.name} />
+                      </b>
                       <small>
                         {[x.city, plural(x.orders, 'commande')].filter(Boolean).join(' · ')}
                       </small>
@@ -194,9 +194,9 @@ export function MarketTab({ m }: { m: MarketStats }) {
                   return (
                     <li key={x.id}>
                       <span className="v3-grow">
-                        <Link className="mk-name" to={`/vendeurs?q=${encodeURIComponent(x.name)}`}>
-                          {x.name}
-                        </Link>
+                        <b className="mk-name">
+                        <QuickPeek kind="shop" id={x.id} label={x.name} />
+                      </b>
                         <small>{w.text}</small>
                       </span>
                       <Pill tone={r.tone} icon={r.icon}>

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ReviewItem } from '../ReviewItem'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useSession } from '../../app/session-context'
@@ -364,6 +365,7 @@ function Product({ p }: { p: ProductData }) {
               <div className="s-avg">
                 <div>
                   <b>{decimal(reviews.data.average ?? 0)}</b>
+                  <Stars value={reviews.data.average ?? 0} />
                   <span>{plural(reviews.data.count, 'avis', 'avis')}</span>
                 </div>
                 <div>
@@ -371,33 +373,26 @@ function Product({ p }: { p: ProductData }) {
                     const pct = Math.round(((reviews.data!.distribution[n] ?? 0) * 100) / reviews.data!.count)
                     return (
                       <div key={n} className="s-avg__row">
-                        {n} <Star size={13} />
+                        {n} <Star size={11} />
                         <span>
                           <i style={{ width: `${pct}%` }} />
                         </span>
-                        <small>{pct} %</small>
+                        <small>{reviews.data!.distribution[n] ?? 0}</small>
                       </div>
                     )
                   })}
                 </div>
               </div>
               {reviews.data.items.map((r) => (
-                <article key={r.id} className="s-review">
-                  <div>
-                    <Stars value={r.rating} />
-                    <b>{r.author}</b>
-                  </div>
-                  {r.comment && <p>{r.comment}</p>}
-                  <small>
-                    Achat livré{r.variant ? `, ${r.variant.replaceAll(' · ', ', ')}` : ''}, {dateOnly(r.created_at)}
-                  </small>
-                  {r.reply && (
-                    <div className="s-review__reply">
-                      <b>Réponse de {r.reply_by && r.reply_by !== 'BurkiBuy' ? `la boutique ${r.reply_by}` : 'BurkiBuy'}</b>
-                      <p>{r.reply}</p>
-                    </div>
-                  )}
-                </article>
+                <ReviewItem
+                  key={r.id}
+                  r={r}
+                  meta={
+                    <>
+                      Achat livré{r.variant ? `, ${r.variant.replaceAll(' · ', ', ')}` : ''}, {dateOnly(r.created_at)}
+                    </>
+                  }
+                />
               ))}
               {reviews.data.count > reviews.data.items.length && <MoreReviews p={p} />}
             </>
@@ -462,14 +457,15 @@ function MoreReviews({ p }: { p: ProductData }) {
         <Dialog title={`Avis sur ${p.name}`} onClose={() => setOpen(false)}>
           {all.isPending && <p>Chargement…</p>}
           {all.data?.items.map((r) => (
-            <article key={r.id} className="s-review">
-              <div>
-                <Stars value={r.rating} />
-                <b>{r.author}</b>
-              </div>
-              {r.comment && <p>{r.comment}</p>}
-              <small>{dateOnly(r.created_at)}</small>
-            </article>
+            <ReviewItem
+                  key={r.id}
+                  r={r}
+                  meta={
+                    <>
+                      {dateOnly(r.created_at)}
+                    </>
+                  }
+                />
           ))}
         </Dialog>
       )}

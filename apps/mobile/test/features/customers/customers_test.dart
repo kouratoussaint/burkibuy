@@ -182,7 +182,13 @@ void main() {
     expect(find.textContaining('reste 6'), findsOneWidget);
     await tester.tap(find.text('WhatsApp'));
     expect(opened.single.toString(), 'https://wa.me/22670000001');
-    await tester.tap(find.textContaining('BB-000001'));
+    await tester.tap(find.byKey(const ValueKey('peek-order-o1')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), '/admin/clients/c1', reason: 'le numéro ouvre l’aperçu, pas la page');
+    await tester.ensureVisible(find.byKey(const ValueKey('peek-order-o1')));
+    await tester.pumpAndSettle();
+    final number = tester.getRect(find.byKey(const ValueKey('peek-order-o1')));
+    await tester.tapAt(number.bottomLeft + const Offset(4, 8));
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/admin/commandes/o1');
   });

@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/date_time.dart';
@@ -381,7 +383,18 @@ class _ReviewCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(r.productName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    PeekName(
+                      r.productName,
+                      type: PeekType.product,
+                      id: r.productId,
+                      maxLines: 2,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    ),
+                    if (r.anonymous)
+                      const Text(
+                        'Avis anonyme pour les clients',
+                        style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
+                      ),
                     Row(
                       children: [
                         RatingStars(rating: r.rating.toDouble(), size: 14),

@@ -1,3 +1,4 @@
+import '../../admin/presentation/peek.dart';
 import '../../admin/data/client_email_repository.dart' show customerEmailsProvider;
 import '../../../core/format/date_time.dart';
 import 'customer_emails_tile.dart';
@@ -355,53 +356,57 @@ class _OrdersCard extends StatelessWidget {
             decoration: BoxDecoration(
               border: i == 0 ? null : const Border(top: BorderSide(color: MmColors.background)),
             ),
-            child: Row(
-              children: [
-                for (final t in o.thumbs.take(2))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox.square(
-                        dimension: 36,
-                        child: ColoredBox(
-                          color: MmColors.background,
-                          child: CatalogImage(path: t, decodeWidth: 120),
+            child: PeekScope(
+              child: Row(
+                children: [
+                  for (final t in o.thumbs.take(2))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox.square(
+                          dimension: 36,
+                          child: ColoredBox(
+                            color: MmColors.background,
+                            child: CatalogImage(path: t, decodeWidth: 120),
+                          ),
                         ),
                       ),
                     ),
+                  if (o.thumbs.isEmpty)
+                    Container(
+                      width: 36,
+                      height: 36,
+                      margin: const EdgeInsets.only(right: 4),
+                      decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
+                      child: const Icon(Icons.receipt_long_outlined, size: 18),
+                    ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PeekName(
+                          '${o.number} · ${fcfa(o.totalFcfa)}',
+                          type: PeekType.order,
+                          id: o.id,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        Text(
+                          [
+                            mmDateTime(o.createdAt),
+                            '${o.articles} article${o.articles > 1 ? 's' : ''}',
+                            if (o.status != 'cancelled' && o.paidFcfa < o.dueFcfa)
+                              'reste ${fcfa(o.dueFcfa - o.paidFcfa)}',
+                          ].join(' · '),
+                          style: _muted,
+                        ),
+                      ],
+                    ),
                   ),
-                if (o.thumbs.isEmpty)
-                  Container(
-                    width: 36,
-                    height: 36,
-                    margin: const EdgeInsets.only(right: 4),
-                    decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(8)),
-                    child: const Icon(Icons.receipt_long_outlined, size: 18),
-                  ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${o.number} · ${fcfa(o.totalFcfa)}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                      Text(
-                        [
-                          mmDateTime(o.createdAt),
-                          '${o.articles} article${o.articles > 1 ? 's' : ''}',
-                          if (o.status != 'cancelled' && o.paidFcfa < o.dueFcfa)
-                            'reste ${fcfa(o.dueFcfa - o.paidFcfa)}',
-                        ].join(' · '),
-                        style: _muted,
-                      ),
-                    ],
-                  ),
-                ),
-                StaffStatusBadge(status: o.status),
-              ],
+                  StaffStatusBadge(status: o.status),
+                ],
+              ),
             ),
           ),
         ),

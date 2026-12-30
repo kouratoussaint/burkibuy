@@ -1,3 +1,5 @@
+import '../../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,8 +104,10 @@ class _AdminOrderGroupPageState extends ConsumerState<AdminOrderGroupPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  PeekName(
                     g.customer,
+                    type: PeekType.customer,
+                    id: g.parts.firstOrNull?.id,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: MmColors.onPrimary),
                   ),
                   if (g.place.isNotEmpty)
@@ -156,6 +160,8 @@ class _AdminOrderGroupPageState extends ConsumerState<AdminOrderGroupPage> {
         children: [
           ShopHeader(
             name: p.shop.name,
+            shopId: p.shop.id,
+            side: PeekSide.team,
             logoPath: p.shop.logoPath,
             subtitle: '${p.number}, $who',
             trailing: p.late

@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,20 +84,23 @@ class SellerStatsPage extends ConsumerWidget {
           title: 'Meilleurs articles',
           children: [
             for (final t in s.top)
-              Row(
-                spacing: 10,
-                children: [
-                  MarketThumb(path: t.thumb, size: 40),
-                  Expanded(
-                    child: StatsBar(
-                      label: t.name,
-                      value: mmF(t.salesFcfa),
-                      note: '${t.pieces} vendu${t.pieces > 1 ? 's' : ''}',
-                      part: best == 0 ? 0 : t.salesFcfa / best,
-                      valueColor: MmColors.ink,
+              PeekScope(
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    MarketThumb(path: t.thumb, size: 40),
+                    Expanded(
+                      child: StatsBar(
+                        label: t.name,
+                        productId: t.id,
+                        value: mmF(t.salesFcfa),
+                        note: '${t.pieces} vendu${t.pieces > 1 ? 's' : ''}',
+                        part: best == 0 ? 0 : t.salesFcfa / best,
+                        valueColor: MmColors.ink,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
           ],
         ),
@@ -339,7 +344,11 @@ class StatsBar extends StatelessWidget {
     this.part,
     this.tone = MmTone.ok,
     this.valueColor,
+    this.productId,
   });
+
+  /// Donné : le libellé ouvre l'aperçu de l'article.
+  final String? productId;
 
   final String label;
   final String value;
@@ -358,12 +367,7 @@ class StatsBar extends StatelessWidget {
         spacing: 8,
         children: [
           Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
+            child: PeekName(label, type: PeekType.product, id: productId, side: PeekSide.shop),
           ),
           Text(
             value,

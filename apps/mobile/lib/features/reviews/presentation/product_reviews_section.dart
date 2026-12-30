@@ -68,58 +68,65 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
           Text('Aucun avis pour le moment. Les clients notent l’article après l’avoir reçu.', style: muted)
         else ...[
           Row(
+            key: const ValueKey('reviews-summary'),
+            spacing: MmSpace.s4,
             children: [
-              Text(formatAverage(reviews.average ?? 0), style: text.headlineMedium),
-              const SizedBox(width: MmSpace.s3),
+              Column(
+                children: [
+                  Text(formatAverage(reviews.average ?? 0), style: text.headlineMedium?.copyWith(height: 1.1)),
+                  RatingStars(rating: reviews.average ?? 0, size: 14),
+                  Text('${reviews.count} avis', style: muted),
+                ],
+              ),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RatingStars(rating: reviews.average ?? 0, size: 20),
-                    Text('${reviews.count} avis', style: muted),
-                  ],
+                  children: [for (var star = 5; star >= 1; star--) _DistributionRow(star: star, reviews: reviews)],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: MmSpace.s2),
-          for (var star = 5; star >= 1; star--) _DistributionRow(star: star, reviews: reviews),
           if (reviews.strip.isNotEmpty) ...[const SizedBox(height: MmSpace.s3), _PhotoStrip(reviews: reviews)],
-          const SizedBox(height: MmSpace.s2),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: MmSpace.s2,
-              children: [
-                ChoiceChip(
-                  label: const Text('Tous'),
-                  selected: _star == null && !_withPhotos,
-                  onSelected: (_) => setState(() {
-                    _star = null;
-                    _withPhotos = false;
-                  }),
-                ),
-                if (reviews.withPhotos > 0)
+          if (reviews.withPhotos > 0 || reviews.distribution.values.where((n) => n > 0).length > 1)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: MmSpace.s2,
+                children: [
                   ChoiceChip(
-                    key: const ValueKey('review-filter-photos'),
-                    avatar: const Icon(Icons.photo_outlined, size: 16),
-                    label: Text('Avec photos (${reviews.withPhotos})'),
-                    selected: _withPhotos,
-                    onSelected: (on) => setState(() => _withPhotos = on),
+                    visualDensity: VisualDensity.compact,
+
+                    label: const Text('Tous'),
+                    selected: _star == null && !_withPhotos,
+                    onSelected: (_) => setState(() {
+                      _star = null;
+                      _withPhotos = false;
+                    }),
                   ),
-                for (var star = 5; star >= 1; star--)
-                  if ((reviews.distribution[star] ?? 0) > 0)
+                  if (reviews.withPhotos > 0)
                     ChoiceChip(
-                      key: ValueKey('review-filter-$star'),
-                      avatar: const Icon(Icons.star, size: 14, color: reviewStarColor),
-                      label: Text('$star (${reviews.distribution[star]})'),
-                      selected: _star == star,
-                      onSelected: (on) => setState(() => _star = on ? star : null),
+                      visualDensity: VisualDensity.compact,
+
+                      key: const ValueKey('review-filter-photos'),
+                      avatar: const Icon(Icons.photo_outlined, size: 16),
+                      label: Text('Avec photos (${reviews.withPhotos})'),
+                      selected: _withPhotos,
+                      onSelected: (on) => setState(() => _withPhotos = on),
                     ),
-              ],
+                  for (var star = 5; star >= 1; star--)
+                    if ((reviews.distribution[star] ?? 0) > 0)
+                      ChoiceChip(
+                        visualDensity: VisualDensity.compact,
+
+                        key: ValueKey('review-filter-$star'),
+                        avatar: const Icon(Icons.star, size: 14, color: reviewStarColor),
+                        label: Text('$star (${reviews.distribution[star]})'),
+                        selected: _star == star,
+                        onSelected: (on) => setState(() => _star = on ? star : null),
+                      ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: MmSpace.s5),
+          const Divider(height: MmSpace.s3),
           if ((_star != null || _withPhotos) && !reviews.items.any(_keep))
             Text(
               _star == null
@@ -130,13 +137,25 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             ),
           for (final r in reviews.items.where(_keep)) ...[
             Row(
+              spacing: 10,
               children: [
-                RatingStars(rating: r.rating.toDouble(), size: 14),
-                const SizedBox(width: MmSpace.s2),
+                ReviewAvatar(review: r),
                 Expanded(
-                  child: Text(r.author, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r.author, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          RatingStars(rating: r.rating.toDouble(), size: 14),
+                          Text(_date(r.createdAt), style: muted),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                Text(_date(r.createdAt), style: muted),
               ],
             ),
             if (r.variant != null && r.variant!.isNotEmpty) Text('Article acheté : ${r.variant}', style: muted),
@@ -287,25 +306,30 @@ class _DistributionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = reviews.distribution[star] ?? 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    const small = TextStyle(fontSize: 12, height: 1.3, color: MmColors.inkMuted);
+    return Semantics(
+      label: '$star étoile${star > 1 ? 's' : ''} : $n avis',
+      excludeSemantics: true,
       child: Row(
+        spacing: 6,
         children: [
-          SizedBox(width: 22, child: Text('$star', textAlign: TextAlign.end)),
-          const Icon(Icons.star, size: 14, color: reviewStarColor),
-          const SizedBox(width: MmSpace.s2),
+          SizedBox(width: 8, child: Text('$star', style: small)),
+          const Icon(Icons.star, size: 11, color: reviewStarColor),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
                 value: reviews.count == 0 ? 0 : n / reviews.count,
-                minHeight: 8,
+                minHeight: 6,
                 color: reviewStarColor,
                 backgroundColor: MmColors.border,
               ),
             ),
           ),
-          SizedBox(width: 32, child: Text('$n', textAlign: TextAlign.end)),
+          SizedBox(
+            width: 24,
+            child: Text('$n', textAlign: TextAlign.end, style: small),
+          ),
         ],
       ),
     );

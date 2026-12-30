@@ -95,7 +95,7 @@ describe('Clients (lot 8.4)', () => {
     await screen.findByLabelText('Fiche de Awa Zongo')
     expect(screen.getByText(/dont 1 annulée/)).toBeTruthy()
     expect(screen.getByText(/Gounghin/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'BB-000001' }).getAttribute('href')).toBe('/commandes?commande=o1')
+    expect(screen.getByTestId('peek-order-o1').textContent).toBe('BB-000001')
     expect(screen.queryByRole('button', { name: 'Suspendre le compte' })).toBeNull()
   })
 

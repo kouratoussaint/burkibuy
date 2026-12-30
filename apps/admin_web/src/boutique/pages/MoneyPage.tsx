@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
 import { parseFcfa } from '../../features/catalog/api'
 import { rpc, SiteError } from '../../site/api'
@@ -109,7 +110,9 @@ function Movements({ list }: { list: Movement[] }) {
       {list.map((x) => (
         <li key={x.id}>
           <span>
-            <b>{movementTitle(x)}</b>
+            <b>
+              <QuickPeek kind="order" id={x.order_number ? x.order_id : null} side="shop" label={movementTitle(x)} />
+            </b>
             <small>{movementDetail(x)}</small>
           </span>
           <b className={x.amount_fcfa > 0 ? 'is-in' : undefined}>{signed(x.amount_fcfa)}</b>

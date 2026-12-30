@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,7 +122,13 @@ class _ReportCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          PeekName(
+            r.title,
+            type: r.productId == null ? PeekType.shop : PeekType.product,
+            id: r.productId ?? r.shopId,
+            maxLines: 2,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           Text(
             r.productId == null
                 ? 'Toute la boutique'

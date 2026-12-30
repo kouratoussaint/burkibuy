@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/tokens.g.dart';
+import '../../orders/presentation/admin/console_v3_widgets.dart' show InitialsAvatar;
 import '../data/reviews_repository.dart';
 
 final reviewsRepositoryProvider = Provider<ReviewsRepository>(
@@ -21,6 +22,40 @@ final ratingSummariesProvider = FutureProvider<Map<String, RatingSummary>?>((ref
 final productReviewsProvider = FutureProvider.autoDispose.family<ProductReviews, String>(
   (ref, productId) => ref.watch(reviewsRepositoryProvider).forProduct(productId),
 );
+
+final reviewAvatarUrlProvider = FutureProvider.autoDispose.family<String, String>(
+  (ref, path) => ref.watch(reviewsRepositoryProvider).avatarUrl(path),
+  retry: (_, _) => null,
+);
+
+/// Photo du client à côté de son avis ; ses initiales s'il n'en a pas ou si l'avis est anonyme (B88).
+class ReviewAvatar extends ConsumerWidget {
+  const ReviewAvatar({super.key, required this.review, this.size = 36});
+
+  final ReviewItem review;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final initials = ExcludeSemantics(
+      child: InitialsAvatar(name: review.author, size: size),
+    );
+    final path = review.avatar;
+    final url = path == null ? null : ref.watch(reviewAvatarUrlProvider(path)).value;
+    if (url == null) return initials;
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        cacheWidth: (size * 3).round(),
+        semanticLabel: 'Photo de ${review.author}',
+        errorBuilder: (_, _, _) => initials,
+      ),
+    );
+  }
+}
 
 const reviewStarColor = Color(0xFFF59E0B);
 

@@ -1,4 +1,5 @@
 import { LoadError } from '../../ui/LoadError'
+import { OrderPeek } from '../peek/Peek'
 import { CustomerEmails } from './CustomerEmails'
 import { CustomerNotes } from './CustomerNotes'
 import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
@@ -9,7 +10,7 @@ import { Avatar, Pill } from '../../ui/ui'
 import { Icon } from '../../ui/Icon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { fcfa, type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
 import {
@@ -322,7 +323,7 @@ function CustomerPanel(props: { id: string }) {
         <ul>
           {c.orders.map((o) => (
             <li key={o.id}>
-              <Link to={`/commandes?commande=${o.id}`}>{o.number}</Link> · {fcfa(o.total_fcfa)} ·{' '}
+              <OrderPeek orderId={o.id} number={o.number} /> · {fcfa(o.total_fcfa)} ·{' '}
               {statusLabel(o.status)} · {day(o.created_at)} · {o.articles} article{o.articles > 1 ? 's' : ''}
               {o.status !== 'cancelled' && o.paid_fcfa < (o.due_fcfa ?? o.total_fcfa) && ` · reste ${fcfa((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa)}`}
               {orderPoints(o.id) && <Pill tone="info" icon="star">{orderPoints(o.id)}</Pill>}

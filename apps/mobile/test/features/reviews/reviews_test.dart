@@ -179,6 +179,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('avis anonyme : la case explique ce qui s’affiche et part avec l’avis (B88)', (tester) async {
+    when(
+      () => reviews.submit(
+        any(),
+        rating: any(named: 'rating'),
+        comment: any(named: 'comment'),
+        anonymous: any(named: 'anonymous'),
+      ),
+    ).thenAnswer((_) async => 'rv1');
+    await pumpOrder(tester, _order());
+    await tester.tap(find.text('Donner mon avis'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Votre photo, votre prénom'), findsOneWidget);
+    await tester.tap(find.byTooltip('5 étoiles'));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('review-anonymous')));
+    await tester.tap(find.byKey(const ValueKey('review-anonymous')));
+    await tester.pump();
+    expect(find.textContaining('Vos initiales remplacent votre photo'), findsOneWidget);
+    await tester.ensureVisible(find.text('Publier mon avis'));
+    await tester.tap(find.text('Publier mon avis'));
+    await tester.pumpAndSettle();
+    verify(() => reviews.submit('i1', rating: 5, comment: null, anonymous: true)).called(1);
+  });
+
   testWidgets('article reçu : donner son avis (note obligatoire, commentaire facultatif)', (tester) async {
     await pumpOrder(tester, _order());
     await tester.tap(find.text('Donner mon avis'));

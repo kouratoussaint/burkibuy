@@ -205,15 +205,17 @@ class PaymentView {
 
 /// Avis du client sur une ligne de sa commande.
 class MyReview {
-  const MyReview({required this.id, required this.rating, this.comment, this.hiddenReason});
+  const MyReview({required this.id, required this.rating, this.comment, this.hiddenReason, this.anonymous = false});
 
   factory MyReview.fromJson(Map<String, dynamic> j) => MyReview(
     id: j['id'] as String,
     rating: (j['rating'] as num).toInt(),
     comment: j['comment'] as String?,
     hiddenReason: j['hidden_reason'] as String?,
+    anonymous: j['anonymous'] as bool? ?? false,
   );
 
+  final bool anonymous;
   final String id;
   final int rating;
   final String? comment;

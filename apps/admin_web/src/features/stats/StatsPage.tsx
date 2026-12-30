@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { QuickPeek } from '../peek/QuickPeek'
 import logoUrl from '../../assets/brand/logo.png'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -754,7 +755,9 @@ function SalesTab({ s, group, setGroup }: { s: Stats; group: Group; setGroup: (g
                         <span className="st-thumb">
                           <Icon name="bag" size={15} />
                         </span>
-                        <b>{t.name}</b>
+                        <b>
+                          <QuickPeek kind="product" id={t.product_id} label={t.name} />
+                        </b>
                       </td>
                       <td>{t.quantity}</td>
                       {s.can_finance && <td>{fcfa(t.amount_fcfa)}</td>}
@@ -1378,7 +1381,9 @@ function LoyaltyTab({ l }: { l: LoyaltyStats }) {
                     <td>
                       <span className="v3-cell-person">
                         <Avatar name={x.name} size={28} />
-                        <b>{x.name}</b>
+                        <b>
+                          <CustomerPeek name={x.name} customerId={x.id} />
+                        </b>
                       </span>
                     </td>
                     <td className="num">{n(x.used)}</td>
@@ -1526,7 +1531,9 @@ function ProfitTab({ pr }: { pr: Profit }) {
                         <span className="st-thumb">
                           <Icon name="bag" size={15} />
                         </span>
-                        <b>{x.name}</b>
+                        <b>
+                          <QuickPeek kind="product" id={x.id} label={x.name} />
+                        </b>
                       </td>
                       <td>{x.pieces}</td>
                       <td>{fcfa(x.sales_fcfa)}</td>

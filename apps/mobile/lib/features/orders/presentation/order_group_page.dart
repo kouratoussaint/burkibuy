@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,6 +199,7 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
       children: [
         ShopHeader(
           name: p.shop.name,
+          shopId: p.shop.id,
           logoPath: p.shop.logoPath,
           subtitle: '${pickup ? 'Retrait' : 'Livraison'} ${p.part} sur ${p.parts}',
           trailing: p.awaitingPayment
@@ -210,32 +213,34 @@ class _OrderGroupPageState extends ConsumerState<OrderGroupPage> {
           PartSteps(status: p.status, pickup: pickup, times: {for (final e in p.events.reversed) e.toStatus: e.at}),
         ?(partPaymentNotice(p) ?? partClientNotice(p)),
         for (final i in p.items)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox.square(
-                  dimension: 64,
-                  child: ColoredBox(
-                    color: MmColors.surfaceMuted,
-                    child: CatalogImage(path: p.thumbs[i.id], decodeWidth: 200, zoomTitle: i.title),
+          PeekScope(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(
+                    dimension: 64,
+                    child: ColoredBox(
+                      color: MmColors.surfaceMuted,
+                      child: CatalogImage(path: p.thumbs[i.id], decodeWidth: 200, zoomTitle: i.title),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(i.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text(i.lines.join(', '), style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
-                    const SizedBox(height: 2),
-                    Text(mmF(i.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PeekName(i.title, type: PeekType.product, id: i.productId, side: PeekSide.client, maxLines: 2),
+                      Text(i.lines.join(', '), style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
+                      const SizedBox(height: 2),
+                      Text(mmF(i.totalFcfa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         if (!pickup) AmountLine(p.courierFeeFcfa > 0 ? 'Livraison, au livreur' : 'Livraison', p.deliveryFeeFcfa),
         if (p.discountFcfa > 0) AmountLine('Remise', -p.discountFcfa),

@@ -24,12 +24,12 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 -- 3. Ce qu'un visiteur sans compte (anon) peut appeler ou lire.
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  array['category_template', 'delivery_fee_for', 'email_unsubscribe', 'log_search', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'site_home', 'site_menu', 'site_product', 'site_products', 'site_search', 'site_shop', 'site_shops', 'trending_searches'],
+  array['category_template', 'delivery_fee_for', 'email_unsubscribe', 'log_search', 'peek', 'product_available', 'product_low_stock', 'product_rating_summaries', 'product_reviews_list', 'product_sales_counts', 'shop_best_sellers', 'site_home', 'site_menu', 'site_product', 'site_products', 'site_search', 'site_shop', 'site_shops', 'trending_searches'],
   'Visiteur : seules les fonctions publiques de la boutique (notes, avis, ventes, frais de livraison d''une ville, meilleures ventes, pages du site des clients) et le lien de désabonnement (jeton aléatoire, D96)');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('anon', p.oid, 'execute')),
-  array['creation_withdrawn', 'product_is_public', 'review_photo_is_public', 'template_is_public', 'valid_model_credit', 'valid_model_layout'],
+  array['avatar_is_public', 'creation_withdrawn', 'product_is_public', 'review_photo_is_public', 'template_is_public', 'valid_model_credit', 'valid_model_layout'],
   'Visiteur : fonctions internes limitées à celles des règles de lecture du catalogue et des photos d''avis en ligne (R2)');
 select is((select array_agg(distinct schemaname || '.' || tablename order by schemaname || '.' || tablename)
            from pg_policies where cmd in ('SELECT', 'ALL') and roles && array['anon', 'public']::name[]

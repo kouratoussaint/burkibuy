@@ -1,3 +1,5 @@
+import '../../admin/presentation/peek.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +64,12 @@ class AdminBadgesPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(b.shopName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      PeekName(
+                        b.shopName,
+                        type: PeekType.shop,
+                        id: b.shopId,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                       Text(
                         [?b.ownerName, b.city].join(', '),
                         style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),

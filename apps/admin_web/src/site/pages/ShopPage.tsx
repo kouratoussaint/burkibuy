@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { ReviewItem } from '../ReviewItem'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { RichText } from '../../ui/RichText'
 import { type Card, rpc, search, type ShopPageData } from '../api'
 import { setting, useSite, whatsappUrl } from '../context'
 import { arrivalDay, dateOnly, leadHours, money, plural } from '../format'
-import { Cards, Crumbs, Empty, Failed, Loading, Photo, Rating, Section, ShopLogo, Stars, Verified } from '../parts'
+import { Cards, Crumbs, Empty, Failed, Loading, Photo, Rating, Section, ShopLogo, Verified } from '../parts'
 import { SiteIcon } from '../SiteIcon'
 import { usePageTitle } from '../usePageTitle'
 import { ReportDialog } from './ProductPage'
@@ -222,22 +223,15 @@ export function ShopPage() {
             <Section title="Avis des clients" icon="star">
               {s.avis.length === 0 && <p className="s-muted">Pas encore d’avis.</p>}
               {s.avis.map((r) => (
-                <article key={r.id} className="s-review">
-                  <div>
-                    <Stars value={r.rating} />
-                    <b>{r.author}</b>
-                  </div>
-                  {r.comment && <p>{r.comment}</p>}
-                  <small>
-                    <Link to={`/article/${r.slug}`}>{r.product}</Link>, {dateOnly(r.created_at)}
-                  </small>
-                  {r.reply && (
-                    <div className="s-review__reply">
-                      <b>Réponse de {r.reply_by && r.reply_by !== 'BurkiBuy' ? `la boutique ${r.reply_by}` : 'BurkiBuy'}</b>
-                      <p>{r.reply}</p>
-                    </div>
-                  )}
-                </article>
+                <ReviewItem
+                  key={r.id}
+                  r={r}
+                  meta={
+                    <>
+                      <Link to={`/article/${r.slug}`}>{r.product}</Link>, {dateOnly(r.created_at)}
+                    </>
+                  }
+                />
               ))}
             </Section>
           )}

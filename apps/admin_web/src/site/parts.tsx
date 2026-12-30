@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { usePeekHold } from '../features/peek/usePeekHold'
 import { Link } from 'react-router'
 import { initialsOf } from '../ui/format'
 import { type Brand, type Card, type Category, imageUrl, type ShopCardData } from './api'
@@ -110,8 +111,10 @@ export function ProductCard({ card, rank, plain }: { card: Card; rank?: number; 
   const day = arrivalDay(card.lead_hours)
   const when = day.charAt(0).toUpperCase() + day.slice(1)
   const sold = card.ends_at ? card.sold_percent : null
+  const hold = usePeekHold('product', card.id)
   return (
-    <article className="s-card">
+    <article className="s-card" onContextMenu={hold.onContextMenu}>
+      {hold.card}
       <div className="s-card__pic">
         <Photo path={card.thumb} />
         {rank ? <span className="s-rank">{rank}</span> : off > 0 && <span className="s-off">−{off} %</span>}
@@ -252,8 +255,11 @@ export const Verified = () => (
   </span>
 )
 export function ShopTile({ shop }: { shop: ShopCardData }) {
+  const hold = usePeekHold('shop', shop.id)
   return (
-    <Link to={`/boutique/${shop.id}`} className="s-shop">
+    <>
+    {hold.card}
+    <Link to={`/boutique/${shop.id}`} className="s-shop" onContextMenu={hold.onContextMenu}>
       <span className="s-shop__top">
         <ShopLogo shop={shop} />
         <span>
@@ -277,6 +283,7 @@ export function ShopTile({ shop }: { shop: ShopCardData }) {
         <b>Voir la boutique</b>
       </span>
     </Link>
+    </>
   )
 }
 

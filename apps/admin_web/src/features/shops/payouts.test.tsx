@@ -132,7 +132,7 @@ describe('argent des vendeurs', () => {
   it('vérifie un règlement, montant corrigé', async () => {
     permissions.add('shops.payouts')
     wrap(<PayoutsPage />)
-    fireEvent.click(await screen.findByRole('button', { name: /Shop Tech/ }))
+    fireEvent.click(await screen.findAllByRole('button', { name: 'Shop Tech' }).then((l) => l.find((b) => !b.dataset.testid)!))
     fireEvent.change(await screen.findByLabelText('Montant reçu'), { target: { value: '11 000' } })
     fireEvent.click(screen.getByRole('button', { name: 'Argent reçu' }))
     await waitFor(() => expect(api.decideSettlement).toHaveBeenCalledWith('r1', true, 11000, null))
