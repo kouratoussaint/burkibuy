@@ -10,7 +10,10 @@ import '../../../design_system/components/mm_v2.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
+import '../../../design_system/components/mm_lists.dart';
 import '../../../design_system/components/mm_text_field.dart';
+import '../../exports/export_document.dart';
+import '../../exports/export_widgets.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../catalog/data/catalog_repository.dart';
@@ -50,6 +53,76 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
   (String, _Panel)? _open;
 
   void _toggle(String id, _Panel p) => setState(() => _open = _open == (id, p) ? null : (id, p));
+
+  /// Lot 2 : regroupés par boutique ; tri au choix.
+  MmOrganized _organized = const {};
+  String get _group => _organized.one('group', 'shop');
+
+  List<AdminReview> _rows(List<AdminReview> all) {
+    final rows = [
+      for (final r in all)
+        if (!_lowOnly || r.rating <= 2) r,
+    ];
+    return switch (_organized.one('sort', 'recent')) {
+      'worst' => rows..sort((a, b) => a.rating.compareTo(b.rating)),
+      'best' => rows..sort((a, b) => b.rating.compareTo(a.rating)),
+      _ => rows,
+    };
+  }
+
+  Widget _card(AdminReview r, Set<String> perms) => _ReviewCard(
+    key: ValueKey('review-${r.id}'),
+    review: r,
+    busy: _busy,
+    open: _open?.$1 == r.id ? _open!.$2 : null,
+    canCustomer: perms.contains('customers.read'),
+    canOrder: perms.contains('orders.read'),
+    onToggle: (p) => _toggle(r.id, p),
+    onVisibility: () => _set(r, visible: r.hidden),
+    onPhoto: (ph, i) => _setPhoto(r, ph, i),
+  );
+
+  Future<void> _organize() async {
+    final v = await showMmOrganize(
+      context,
+      sections: const [
+        MmOrganizeSection('group', 'Regrouper par', [
+          ('shop', 'Boutique'),
+          ('product', 'Article'),
+          ('rating', 'Note'),
+          ('none', 'Aucun'),
+        ]),
+        MmOrganizeSection('sort', 'Trier', [
+          ('recent', 'Plus récents'),
+          ('worst', 'Notes les plus basses'),
+          ('best', 'Notes les plus hautes'),
+        ]),
+      ],
+      value: {
+        'group': {'shop'},
+        'sort': {'recent'},
+        ..._organized,
+      },
+      result: (_) => 'Voir la liste',
+    );
+    if (v != null && mounted) setState(() => _organized = v);
+  }
+
+  static ExportSpec<AdminReview> _spec(List<AdminReview> rows) => ExportSpec(
+    title: 'Avis clients',
+    filename: exportName('avis'),
+    rows: rows,
+    columns: [
+      ExportColumn('Date', (r) => mmDateTime(r.createdAt), width: 17),
+      ExportColumn('Boutique', (r) => r.shopName, width: 18),
+      ExportColumn('Article', (r) => r.productName, width: 26),
+      ExportColumn('Note sur 5', (r) => r.rating, width: 10),
+      ExportColumn('Client', (r) => r.author, width: 20),
+      ExportColumn('Avis', (r) => r.comment ?? '', width: 40),
+      ExportColumn('Réponse', (r) => r.reply ?? '', width: 30),
+      ExportColumn('État', (r) => r.hidden ? 'Masqué' : 'En ligne', width: 11),
+    ],
+  );
 
   Future<void> _set(AdminReview r, {required bool visible}) async {
     String? reason;
@@ -117,7 +190,18 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
     final reviews = ref.watch(adminReviewsProvider(_status));
     final stats = ref.watch(adminReviewStatsProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Avis clients')),
+      appBar: AppBar(
+        title: const Text('Avis clients'),
+        actions: [
+          IconButton(
+            key: const ValueKey('organize'),
+            tooltip: 'Regrouper, trier',
+            icon: const Icon(Icons.filter_list),
+            onPressed: _organize,
+          ),
+          if (reviews.value case final v?) ExportAction<AdminReview>(load: () async => _spec(_rows(v))),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
         children: [
@@ -170,17 +254,19 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
             AsyncData(:final value) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final r in value.where((r) => !_lowOnly || r.rating <= 2))
-                  _ReviewCard(
-                    key: ValueKey('review-${r.id}'),
-                    review: r,
-                    busy: _busy,
-                    open: _open?.$1 == r.id ? _open!.$2 : null,
-                    canCustomer: perms.contains('customers.read'),
-                    canOrder: perms.contains('orders.read'),
-                    onToggle: (p) => _toggle(r.id, p),
-                    onVisibility: () => _set(r, visible: r.hidden),
-                    onPhoto: (ph, i) => _setPhoto(r, ph, i),
+                if (_group == 'none')
+                  for (final r in _rows(value)) _card(r, perms)
+                else
+                  MmGroupedList<AdminReview>(
+                    groups: mmGroupRows(_rows(value), switch (_group) {
+                      'product' => (r) => (id: r.productId ?? r.productName, label: r.productName),
+                      'rating' => (r) => (id: '${r.rating}', label: '${r.rating} sur 5'),
+                      _ => (r) => (id: r.shopName, label: r.shopName),
+                    }),
+                    detail: (g) =>
+                        '${g.rows.length} avis, '
+                        '${(g.rows.fold(0, (a, r) => a + r.rating) / g.rows.length).toStringAsFixed(1).replaceAll('.', ',')} sur 5',
+                    row: (r) => _card(r, perms),
                   ),
               ],
             ),
@@ -468,14 +554,20 @@ class _ReviewCard extends ConsumerWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              Flexible(child: link(r.author, Icons.person_outline, _Panel.customer, ValueKey('review-author-${r.id}'))),
-              const SizedBox(width: 10),
-              link(r.orderNumber, Icons.inventory_2_outlined, _Panel.order, ValueKey('review-order-${r.id}')),
-              const Spacer(),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: r.hidden ? MmColors.primary : MmColors.error),
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  children: [
+                    link(r.author, Icons.person_outline, _Panel.customer, ValueKey('review-author-${r.id}')),
+                    link(r.orderNumber, Icons.inventory_2_outlined, _Panel.order, ValueKey('review-order-${r.id}')),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: r.hidden ? 'Remettre en ligne' : 'Masquer',
+                color: r.hidden ? MmColors.primary : mmAmber,
                 onPressed: busy ? null : onVisibility,
-                child: Text(r.hidden ? 'Remettre en ligne' : 'Masquer'),
+                icon: Icon(r.hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
               ),
             ],
           ),

@@ -8,11 +8,14 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => CatalogRepository(ref.watch(supabaseClientProvider)),
 );
 
-/// Filtre de la liste admin : recherche + statut (null = tous).
-typedef ProductFilter = ({String search, PublicationStatus? status});
+/// Filtre de la liste admin : recherche, statut (null = tous), tri ; `platform` : seulement les articles de BurkiBuy
+/// (choix d'un article à vendre, à mettre en promotion ou à annoncer).
+typedef ProductFilter = ({String search, PublicationStatus? status, String sort, bool platform});
 
 final adminProductsProvider = FutureProvider.autoDispose.family<List<ProductSummary>, ProductFilter>(
-  (ref, f) => ref.watch(catalogRepositoryProvider).listProducts(search: f.search, status: f.status),
+  (ref, f) => ref
+      .watch(catalogRepositoryProvider)
+      .listProducts(search: f.search, status: f.status, sort: f.sort, platform: f.platform),
 );
 
 final adminCategoriesProvider = FutureProvider.autoDispose<List<CatalogCategory>>(

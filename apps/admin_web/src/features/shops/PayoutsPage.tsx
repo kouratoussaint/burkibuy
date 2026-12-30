@@ -1,7 +1,13 @@
 import { LoadError } from '../../ui/LoadError'
 import { QuickPeek } from '../peek/QuickPeek'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
+import { type ExportSpec, exportName } from '../../lib/exporter'
+import { ExportMenu } from '../../ui/ExportMenu'
+import { Icon } from '../../ui/Icon'
+import { DataList, type DateRange, Drawer, type FilterValue, IconAction, ListBar, SelectionBar } from '../../ui/list/List'
+import { dayGroup, facet, groupRows } from '../../ui/list/spec'
+import { useSelection } from '../../ui/list/useSelection'
 import { useSession } from '../../app/session-context'
 import { dateTime, money } from '../../ui/format'
 import { ImageViewer } from '../../ui/ImageViewer'
@@ -27,7 +33,32 @@ import { openShopDocument } from './shopsApi'
 
 type Picked = { kind: 'payout'; id: string } | { kind: 'settlement'; id: string }
 
-/** Retraits des vendeurs et règlements de leurs sommes dues (maquette V3-W-Versements). */
+const GROUPS = [
+  { id: 'shop', label: 'Boutique' },
+  { id: 'status', label: 'État' },
+  { id: 'day', label: 'Jour' },
+  { id: 'none', label: 'Aucun' },
+] as const
+const STATUS_NAMES: Record<Payout['status'], string> = { requested: 'À envoyer', paid: 'Envoyé', refused: 'Refusé', cancelled: 'Annulé' }
+const GROUP_BY: Record<string, ((p: Payout) => { id: string; label: string }) | null> = {
+  shop: (p) => ({ id: p.shop.id, label: p.shop.name }),
+  status: (p) => ({ id: p.status, label: STATUS_NAMES[p.status] }),
+  day: (p) => dayGroup(p.requested_at),
+  none: null,
+}
+const SORTS = [
+  { id: 'due', label: 'À envoyer d’abord' },
+  { id: 'recent', label: 'Plus récents' },
+  { id: 'amount', label: 'Montant' },
+] as const
+const idOf = (p: Payout) => p.id
+const plural = (n: number) => `${n} retrait${n > 1 ? 's' : ''}`
+const sum = (rows: Payout[]) => rows.reduce((a, p) => a + p.amount_fcfa, 0)
+/** Jour local d'une date, comparable aux champs de date. */
+const localDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
+const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Retraits des vendeurs et règlements de leurs sommes dues (lot 2, maquette L2-6). */
 export function PayoutsPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('shops.payouts')
@@ -36,6 +67,48 @@ export function PayoutsPage() {
   const [picked, setPicked] = useState<Picked | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['payouts', filter], queryFn: () => fetchPayouts(filter), enabled: allowed, refetchInterval: 60_000 })
+  const [search, setSearch] = useState('')
+  const [group, setGroup] = useState('shop')
+  const [sort, setSort] = useState('due')
+  const [range, setRange] = useState<DateRange>({ from: '', to: '' })
+  const [chosen, setChosen] = useState<FilterValue>({})
+  const all = useMemo(() => q.data?.items ?? [], [q.data])
+  const rows = useMemo(() => {
+    const text = fold(search.trim())
+    const digits = search.replace(/\D/g, '')
+    const list = all.filter(
+      (p) =>
+        (!text || fold(`${p.shop.name} ${p.number} ${p.holder} ${p.reference ?? ''}`).includes(text) || (digits.length > 3 && p.phone.includes(digits))) &&
+        (!chosen['shop']?.length || chosen['shop'].includes(p.shop.id)) &&
+        (!chosen['method']?.length || chosen['method'].includes(p.method)) &&
+        (!range.from || localDay(p.requested_at) >= range.from) &&
+        (!range.to || localDay(p.requested_at) <= range.to),
+    )
+    // Sans tri choisi, l'ordre du serveur : le plus pressé en premier.
+    if (sort === 'recent') list.sort((a, b) => b.requested_at.localeCompare(a.requested_at))
+    if (sort === 'amount') list.sort((a, b) => b.amount_fcfa - a.amount_fcfa)
+    return list
+  }, [all, search, sort, chosen, range])
+  const groups = useMemo(() => groupRows(rows, GROUP_BY[group] ?? null), [rows, group])
+  const sel = useSelection(rows, idOf)
+  const spec = (list: Payout[]): ExportSpec<Payout> => ({
+    title: 'Retraits',
+    subtitle: `${plural(list.length)}, ${money(sum(list))}`,
+    filename: exportName('retraits'),
+    totals: true,
+    rows: list,
+    columns: [
+      { header: 'Retrait', value: (p) => p.number, width: 14 },
+      { header: 'Boutique', value: (p) => p.shop.name, width: 22 },
+      { header: 'Demandé', value: (p) => dateTime(p.requested_at), width: 17 },
+      { header: 'Reçu sur', value: (p) => METHOD_LABELS[p.method], width: 14 },
+      { header: 'Numéro', value: (p) => localPhone(p.phone), width: 15 },
+      { header: 'Au nom de', value: (p) => p.holder, width: 20 },
+      { header: 'État', value: (p) => STATUS_NAMES[p.status], width: 12 },
+      { header: 'Référence', value: (p) => p.reference ?? '', width: 16 },
+      { header: 'Montant (FCFA)', value: (p) => p.amount_fcfa, money: true, width: 14 },
+    ],
+  })
   if (!allowed) {
     return (
       <p className="mm-banner mm-banner--info" role="status">
@@ -53,8 +126,8 @@ export function PayoutsPage() {
   const d = q.data
   const settlement = picked?.kind === 'settlement' ? d?.settlements.find((s) => s.id === picked.id) : undefined
   return (
-    <div className="v3-page">
-      <div className="v3-toolbar">
+    <div className="v3-page ls-page">
+      <div className="ls-top">
         {PAYOUT_FILTERS.map((f) => (
           <Chip
             key={f.id}
@@ -63,6 +136,7 @@ export function PayoutsPage() {
             onClick={() => {
               setFilter(f.id)
               setPicked(null)
+              sel.clear()
             }}
           >
             {f.label}
@@ -74,31 +148,121 @@ export function PayoutsPage() {
             À envoyer <b className="po-due">{money(d.due_fcfa)}</b>
           </span>
         )}
+        <ExportMenu compact load={() => spec(rows)} />
       </div>
+      <ListBar
+        search={{ placeholder: 'Boutique ou numéro du retrait', value: search, onChange: setSearch }}
+        group={{ value: group, options: GROUPS, onChange: setGroup }}
+        sort={{ value: sort, options: SORTS, onChange: setSort }}
+        filters={{
+          range,
+          onRange: setRange,
+          value: chosen,
+          onChange: setChosen,
+          sections: [
+            { id: 'shop', label: 'Boutique', options: facet(all, (p) => ({ id: p.shop.id, label: p.shop.name })) },
+            { id: 'method', label: 'Reçu sur', options: facet(all, (p) => ({ id: p.method, label: METHOD_LABELS[p.method] })) },
+          ],
+        }}
+        total={d && `${plural(rows.length)}, ${money(sum(rows))}`}
+        result={`Voir ${plural(rows.length)}`}
+        onSelectAll={rows.length ? sel.toggleAll : undefined}
+      />
       {message && (
         <p className="mm-banner mm-banner--success" role="status">
           {message}
         </p>
       )}
       {q.error && <LoadError error={q.error} retry={() => void q.refetch()} what="les retraits" />}
-      {q.isPending && <p>Chargement…</p>}
-      {d && (
-        <div className="sh-grid">
-          <div className="mm-stack">
-            <Card className="sh-list">
-              {d.items.length === 0 ? (
-                <p className="mm-muted po-empty">{filter === 'requested' ? 'Aucun retrait à envoyer pour le moment.' : 'Rien ici pour le moment.'}</p>
+      {q.isPending && <p className="ls-empty">Chargement…</p>}
+      {d && rows.length === 0 && (
+        <p className="ls-empty">{filter === 'requested' && all.length === 0 ? 'Aucun retrait à envoyer pour le moment.' : 'Rien ici pour le moment.'}</p>
+      )}
+      <DataList
+        label="Retraits"
+        groups={groups}
+        grouped={group !== 'none'}
+        expandAll={Boolean(search.trim())}
+        idOf={idOf}
+        nameOf={(p) => `le retrait ${p.number}`}
+        selection={sel}
+        currentId={picked?.kind === 'payout' ? picked.id : null}
+        onOpen={(p) => {
+          setMessage(null)
+          setPicked({ kind: 'payout', id: p.id })
+        }}
+        groupInfo={(g) => {
+          const wait = g.rows.filter((p) => p.status === 'requested').length
+          return {
+            avatar: group === 'shop' ? <Avatar name={g.label} size={36} /> : undefined,
+            count: plural(g.rows.length),
+            badge: wait > 0 && group !== 'status' && <Pill tone="warn">{wait} à envoyer</Pill>,
+            total: money(sum(g.rows)),
+          }
+        }}
+        actionsWidth="200px"
+        columns={[
+          {
+            id: 'date',
+            head: 'Demandé',
+            width: '170px',
+            cell: (p) => (
+              <>
+                <b>{dateTime(p.requested_at)}</b>
+                <small>{group === 'shop' ? p.number : p.shop.name}</small>
+              </>
+            ),
+          },
+          {
+            id: 'method',
+            head: 'Reçu sur',
+            width: 'minmax(0, 1fr)',
+            cell: (p) => (
+              <>
+                {METHOD_LABELS[p.method]}
+                <small>
+                  {localPhone(p.phone)}, {p.holder}
+                </small>
+              </>
+            ),
+          },
+          { id: 'amount', head: 'Montant', width: '110px', num: true, cell: (p) => <b>{money(p.amount_fcfa)}</b> },
+          {
+            id: 'state',
+            head: 'État',
+            width: 'minmax(130px, 0.8fr)',
+            cell: (p) => {
+              const left = timeLeft(p.due_at)
+              return p.status === 'requested' ? (
+                <Pill tone={left.tone}>{left.label}</Pill>
               ) : (
-                <PayoutTable
-                  items={d.items}
-                  selected={picked?.kind === 'payout' ? picked.id : null}
-                  onPick={(id) => {
-                    setMessage(null)
-                    setPicked({ kind: 'payout', id })
-                  }}
-                />
-              )}
-            </Card>
+                <>
+                  <Pill tone={p.status === 'paid' ? 'ok' : 'mute'}>{STATUS_NAMES[p.status]}</Pill>
+                  <small>{p.reference ? `Réf. ${p.reference}` : p.reason}</small>
+                </>
+              )
+            },
+          },
+        ]}
+        actions={(p) =>
+          p.status === 'requested' ? (
+            <button type="button" className="v3-btn v3-btn--primary" onClick={() => setPicked({ kind: 'payout', id: p.id })}>
+              <Icon name="check" size={16} /> Valider le paiement
+            </button>
+          ) : (
+            <IconAction kind="view" name={p.number} onClick={() => setPicked({ kind: 'payout', id: p.id })} />
+          )
+        }
+      />
+      <SelectionBar
+        count={sel.picked.length}
+        label={`${plural(sel.picked.length)}, ${money(sum(sel.picked))}`}
+        onClear={sel.clear}
+        spec={() => spec(sel.picked)}
+      />
+      {d && (
+        <>
+          <div className="mm-stack">
             {(filter === 'requested' || filter === 'all') && d.settlements.length > 0 && (
               <Card className="sh-list">
                 <h2 className="po-title">Règlements à vérifier</h2>
@@ -161,16 +325,17 @@ export function PayoutsPage() {
               </Card>
             )}
           </div>
-          {picked?.kind === 'payout' ? (
-            <PayoutPanel key={picked.id} id={picked.id} onDone={done} />
-          ) : settlement ? (
-            <SettlementPanel key={settlement.id} settlement={settlement} onDone={done} />
-          ) : (
-            <Card className="sh-panel">
-              <p className="mm-muted">Choisissez une ligne pour voir le détail.</p>
-            </Card>
+          {picked?.kind === 'payout' && (
+            <Drawer wide title="Retrait" onClose={() => setPicked(null)}>
+              <PayoutPanel key={picked.id} id={picked.id} onDone={done} />
+            </Drawer>
           )}
-        </div>
+          {settlement && (
+            <Drawer wide title="Règlement" onClose={() => setPicked(null)}>
+              <SettlementPanel key={settlement.id} settlement={settlement} onDone={done} />
+            </Drawer>
+          )}
+        </>
       )}
     </div>
   )
@@ -191,57 +356,6 @@ function Pick({ name, detail, on, onClick }: { name: string; detail?: string; on
         {detail && <small>{detail}</small>}
       </span>
     </button>
-  )
-}
-
-function PayoutTable({ items, selected, onPick }: { items: Payout[]; selected: string | null; onPick: (id: string) => void }) {
-  return (
-    <table className="mm-table">
-      <thead>
-        <tr>
-          <th>Vendeur</th>
-          <th className="sh-num">Montant</th>
-          <th>Recevoir sur</th>
-          <th>Demandé</th>
-          <th>{items.every((p) => p.status === 'requested') ? 'Reste' : items.some((p) => p.status === 'requested') ? 'Reste ou traité' : 'Traité'}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((p) => {
-          const left = timeLeft(p.due_at)
-          return (
-            <tr key={p.id} className={p.id === selected ? 'is-on' : undefined}>
-              <td>
-                <Pick
-                  name={p.shop.name}
-                  detail={[p.shop.seller_type === 'company' ? 'Entreprise' : 'Particulier', p.shop.city].filter(Boolean).join(', ')}
-                  on={p.id === selected}
-                  onClick={() => onPick(p.id)}
-                />
-              </td>
-              <td className="sh-num">
-                <b>{money(p.amount_fcfa)}</b>
-              </td>
-              <td>
-                {METHOD_LABELS[p.method]}
-                <small className="mm-muted mm-block">{localPhone(p.phone)}</small>
-              </td>
-              <td>{dateTime(p.requested_at)}</td>
-              <td>
-                {p.status === 'requested' ? (
-                  <Pill tone={left.tone}>{left.label}</Pill>
-                ) : (
-                  <>
-                    {dateTime(p.decided_at)}
-                    <small className="mm-muted mm-block">{p.reference ? `Réf. ${p.reference}` : p.reason}</small>
-                  </>
-                )}
-              </td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
   )
 }
 

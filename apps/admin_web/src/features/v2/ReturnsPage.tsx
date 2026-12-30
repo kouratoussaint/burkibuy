@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickPeek } from '../peek/QuickPeek'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { type ExportSpec, exportName } from '../../lib/exporter'
+import { ExportMenu } from '../../ui/ExportMenu'
+import { DataList, Drawer, type FilterValue, IconAction, ListBar, SelectionBar } from '../../ui/list/List'
+import { dayGroup, facet, groupRows } from '../../ui/list/spec'
+import { useSelection } from '../../ui/list/useSelection'
 import { useSession } from '../../app/session-context'
 import { REASONS, type ReturnInfo, returnSteps, teamStage, WISHES } from '../../returns/api'
 import { StepList, Thread } from '../../returns/parts'
@@ -19,7 +24,23 @@ const TABS: { id: ReturnBucket | 'all'; label: string; empty: string }[] = [
 ]
 const TONES: Record<SiteTone, Tone> = { wait: 'warn', move: 'info', ok: 'ok', off: 'mute', bad: 'bad' }
 
-/** Retours (maquette W-Retours) : BurkiBuy tranche les cas sans réponse ou contestés, et rembourse. */
+const GROUPS = [
+  { id: 'shop', label: 'Boutique' },
+  { id: 'stage', label: 'Situation' },
+  { id: 'day', label: 'Jour' },
+  { id: 'none', label: 'Aucun' },
+] as const
+const SORTS = [
+  { id: 'urgent', label: 'À traiter d’abord' },
+  { id: 'recent', label: 'Plus récents' },
+  { id: 'amount', label: 'Montant' },
+] as const
+const idOf = (r: ReturnInfo) => r.id
+const plural = (n: number) => `${n} retour${n > 1 ? 's' : ''}`
+const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const NONE: ReturnInfo[] = []
+
+/** Retours (lot 2 ; détail : maquette W-Retours) : BurkiBuy tranche les cas sans réponse ou contestés, et rembourse. */
 export function ReturnsPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('orders.manage')
@@ -28,6 +49,39 @@ export function ReturnsPage() {
   const [picked, setPicked] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['returns', tab], queryFn: () => fetchReturns(tab), enabled: allowed, refetchInterval: 60_000 })
+  const items = q.data?.items ?? NONE
+  const hours = q.data?.seller_hours
+  const [search, setSearch] = useState('')
+  const [group, setGroup] = useState('shop')
+  const [sort, setSort] = useState('urgent')
+  const [chosen, setChosen] = useState<FilterValue>({})
+  const rows = useMemo(() => {
+    const text = fold(search.trim())
+    const list = items.filter(
+      (r) =>
+        (!text || fold(`${r.item.name} ${r.order_number} ${r.shop.name} ${r.customer}`).includes(text)) &&
+        (!chosen['shop']?.length || chosen['shop'].includes(r.shop.id)) &&
+        (!chosen['wish']?.length || chosen['wish'].includes(r.wish)),
+    )
+    if (sort === 'recent') list.sort((a, b) => b.created_at.localeCompare(a.created_at))
+    if (sort === 'amount') list.sort((a, b) => b.item.total_fcfa - a.item.total_fcfa)
+    return list
+  }, [items, search, sort, chosen])
+  const groups = useMemo(
+    () =>
+      groupRows(
+        rows,
+        group === 'shop'
+          ? (r) => ({ id: r.shop.id, label: r.shop.name })
+          : group === 'stage'
+            ? (r) => ({ id: teamStage(r, hours).label, label: teamStage(r, hours).label })
+            : group === 'day'
+              ? (r) => dayGroup(r.created_at)
+              : null,
+      ),
+    [rows, group, hours],
+  )
+  const sel = useSelection(rows, idOf)
   if (!allowed) {
     return (
       <p className="mm-banner mm-banner--info" role="status">
@@ -35,17 +89,32 @@ export function ReturnsPage() {
       </p>
     )
   }
-  const items = q.data?.items ?? []
-  const hours = q.data?.seller_hours
-  const current = items.find((r) => r.id === picked) ?? items[0]
+  const current = picked ? items.find((r) => r.id === picked) : undefined
+  const spec = (list: ReturnInfo[]): ExportSpec<ReturnInfo> => ({
+    title: 'Retours',
+    subtitle: plural(list.length),
+    filename: exportName('retours'),
+    totals: true,
+    rows: list,
+    columns: [
+      { header: 'Commande', value: (r) => r.order_number, width: 14 },
+      { header: 'Demandé', value: (r) => dateTime(r.created_at), width: 17 },
+      { header: 'Article', value: (r) => r.item.name, width: 28 },
+      { header: 'Boutique', value: (r) => r.shop.name, width: 20 },
+      { header: 'Client', value: (r) => r.customer, width: 20 },
+      { header: 'Motif', value: (r) => REASONS[r.reason] ?? '', width: 20 },
+      { header: 'Situation', value: (r) => teamStage(r, hours).label, width: 20 },
+      { header: 'Montant (FCFA)', value: (r) => r.item.total_fcfa, money: true, width: 14 },
+    ],
+  })
   const done = async (text: string) => {
     setMessage(text)
     setPicked(null)
     await Promise.all([['returns'], ['console_header']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
   }
   return (
-    <div className="v3-page">
-      <div className="v3-toolbar">
+    <div className="v3-page ls-page">
+      <div className="ls-top">
         {TABS.map((t) => (
           <Chip
             key={t.id}
@@ -55,12 +124,31 @@ export function ReturnsPage() {
               setTab(t.id)
               setPicked(null)
               setMessage(null)
+              sel.clear()
             }}
           >
             {t.label}
           </Chip>
         ))}
+        <span className="v3-grow" />
+        <ExportMenu compact load={() => spec(rows)} />
       </div>
+      <ListBar
+        search={{ placeholder: 'Article, commande, boutique ou client', value: search, onChange: setSearch }}
+        group={{ value: group, options: GROUPS, onChange: setGroup }}
+        sort={{ value: sort, options: SORTS, onChange: setSort }}
+        filters={{
+          value: chosen,
+          onChange: setChosen,
+          sections: [
+            { id: 'shop', label: 'Boutique', options: facet(items, (r) => ({ id: r.shop.id, label: r.shop.name })) },
+            { id: 'wish', label: 'Demande du client', options: facet(items, (r) => ({ id: r.wish, label: WISHES[r.wish] ?? r.wish })) },
+          ],
+        }}
+        total={q.data && plural(rows.length)}
+        result={`Voir ${plural(rows.length)}`}
+        onSelectAll={rows.length ? sel.toggleAll : undefined}
+      />
       {message && (
         <p className="mm-banner mm-banner--success" role="status">
           {message}
@@ -71,61 +159,63 @@ export function ReturnsPage() {
           {q.error.message}
         </p>
       )}
-      {q.data && (
-        <div className="sh-grid">
-          <Card className="sh-list">
-            {items.length === 0 ? (
-              <p className="mm-muted po-empty">{TABS.find((t) => t.id === tab)!.empty}</p>
-            ) : (
-              <table className="mm-table">
-                <thead>
-                  <tr>
-                    <th>Article</th>
-                    <th>Vendeur</th>
-                    <th>Client</th>
-                    <th>Situation</th>
-                    <th className="sh-num">Montant</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((r) => {
-                    const s = teamStage(r, hours)
-                    return (
-                      <tr key={r.id} className={r.id === current?.id ? 'is-on' : undefined}>
-                        <td>
-                          <button type="button" className="sh-pick" aria-pressed={r.id === current?.id} onClick={() => setPicked(r.id)}>
-                            <span>
-                              <b>{r.item.name}</b>
-                              <small>
-                                {r.order_number}, {dateTime(r.created_at)}
-                              </small>
-                            </span>
-                          </button>
-                        </td>
-                        <td>
-                          <b>
-                            <QuickPeek kind="shop" id={r.shop.id} label={r.shop.name} />
-                          </b>
-                          <small className="mm-muted mm-block">{r.shop.city}</small>
-                        </td>
-                        <td>
-                          <CustomerPeek name={r.customer} customerId={r.customer_id} orderId={r.order_id} />
-                        </td>
-                        <td>
-                          <Pill tone={TONES[s.tone]}>{s.label}</Pill>
-                        </td>
-                        <td className="sh-num">
-                          <b>{money(r.item.total_fcfa)}</b>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            )}
-          </Card>
-          {current && <Panel key={`${current.id}-${current.stage}`} r={current} onDone={done} />}
-        </div>
+      {q.data && rows.length === 0 && <p className="ls-empty">{items.length ? 'Aucun retour ne correspond.' : TABS.find((t) => t.id === tab)!.empty}</p>}
+      <DataList
+        label="Retours"
+        groups={groups}
+        grouped={group !== 'none'}
+        expandAll={Boolean(search.trim())}
+        idOf={idOf}
+        nameOf={(r) => `le retour de ${r.item.name}`}
+        selection={sel}
+        currentId={picked}
+        onOpen={(r) => setPicked(r.id)}
+        groupInfo={(g) => ({ count: plural(g.rows.length), total: money(g.rows.reduce((a, r) => a + r.item.total_fcfa, 0)) })}
+        actionsWidth="52px"
+        columns={[
+          {
+            id: 'item',
+            head: 'Article',
+            width: 'minmax(0, 1.4fr)',
+            cell: (r) => (
+              <>
+                <b>{r.item.name}</b>
+                <small>
+                  {r.order_number}, {dateTime(r.created_at)}
+                </small>
+              </>
+            ),
+          },
+          {
+            id: 'shop',
+            head: 'Boutique',
+            width: 'minmax(0, 1fr)',
+            cell: (r) => (
+              <>
+                <QuickPeek kind="shop" id={r.shop.id} label={r.shop.name} />
+                <small>{r.shop.city}</small>
+              </>
+            ),
+          },
+          { id: 'customer', head: 'Client', width: 'minmax(0, 1fr)', cell: (r) => <CustomerPeek name={r.customer} customerId={r.customer_id} orderId={r.order_id} /> },
+          {
+            id: 'stage',
+            head: 'Situation',
+            width: '190px',
+            cell: (r) => {
+              const s = teamStage(r, hours)
+              return <Pill tone={TONES[s.tone]}>{s.label}</Pill>
+            },
+          },
+          { id: 'amount', head: 'Montant', width: '100px', num: true, cell: (r) => <b>{money(r.item.total_fcfa)}</b> },
+        ]}
+        actions={(r) => <IconAction kind="view" name={r.item.name} onClick={() => setPicked(r.id)} />}
+      />
+      <SelectionBar count={sel.picked.length} label={plural(sel.picked.length)} onClear={sel.clear} spec={() => spec(sel.picked)} />
+      {current && (
+        <Drawer wide title="Retour" onClose={() => setPicked(null)}>
+          <Panel key={`${current.id}-${current.stage}`} r={current} onDone={done} />
+        </Drawer>
       )}
     </div>
   )

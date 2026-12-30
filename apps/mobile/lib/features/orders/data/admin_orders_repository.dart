@@ -55,6 +55,9 @@ class AdminOrderRow {
     this.proofPending = false,
     this.awaitingPayment = false,
     this.shopName,
+    this.shopId,
+    this.shopLogo,
+    this.phone,
     this.sellerDelivers = false,
     this.late = false,
     this.parts = 1,
@@ -80,6 +83,9 @@ class AdminOrderRow {
     proofPending: j['proof_pending'] as bool? ?? false,
     awaitingPayment: j['awaiting_payment'] as bool? ?? false,
     shopName: j['shop_name'] as String?,
+    shopId: j['shop_id'] as String?,
+    shopLogo: j['shop_logo'] as String?,
+    phone: j['phone'] as String?,
     sellerDelivers: j['handed_by'] == 'seller',
     late: j['late'] as bool? ?? false,
     parts: (j['parts'] as num?)?.toInt() ?? 1,
@@ -111,6 +117,11 @@ class AdminOrderRow {
 
   /// Vendeur ; vide pour une vente de BurkiBuy.
   final String? shopName;
+  final String? shopId;
+  final String? shopLogo;
+
+  /// Téléphone du client, pour lui écrire depuis la liste.
+  final String? phone;
   final bool sellerDelivers;
 
   /// Vendeur sans réponse au-delà du délai réglé.
@@ -495,10 +506,16 @@ class AdminOrdersRepository {
     }
   }
 
-  Future<AdminOrderList> list({String? status, String? search, bool late = false}) => _guard(() async {
+  Future<AdminOrderList> list({String? status, String? search, bool late = false, DateTime? from}) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'admin_list_orders',
-      params: {'p_status': status, 'p_search': search, 'p_limit': 100, if (late) 'p_late': true},
+      params: {
+        'p_status': status,
+        'p_search': search,
+        'p_limit': 200,
+        if (late) 'p_late': true,
+        if (from != null) 'p_from': from.toIso8601String().substring(0, 10),
+      },
     );
     return (
       items: [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) AdminOrderRow.fromJson(i)],

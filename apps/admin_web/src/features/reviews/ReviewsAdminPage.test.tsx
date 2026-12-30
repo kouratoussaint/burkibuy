@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReviewsAdminPage } from './ReviewsAdminPage'
 import { stars } from './reviewsApi'
@@ -66,7 +66,28 @@ describe('Avis clients (lot 7.3)', () => {
     api.listReviews.mockResolvedValue([{ ...review, reply: 'Merci Awa !', replied_at: '2026-12-16T10:00:00Z' }])
     fireEvent.click(screen.getByRole('button', { name: 'Avec réponse' }))
     expect(await screen.findByText('Réponse de BurkiBuy')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Répondre$/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Répondre/ })).toBeNull()
+  })
+
+  it('lot 2 : par boutique, et masquer plusieurs avis avec un seul motif', async () => {
+    permissions.add('catalog.manage')
+    api.listReviews.mockResolvedValue([
+      { ...review, shop: { id: 's1', name: 'Awa Mode' } },
+      { ...review, id: 'r2', rating: 1, shop: { id: 's2', name: 'Faso Électro' } },
+    ])
+    renderPage()
+    expect(await screen.findByRole('region', { name: 'Awa Mode' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Faso Électro' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Tout sélectionner' }))
+    const bar = within(screen.getByRole('region', { name: 'Actions sur la sélection' }))
+    expect(bar.getByText('2 avis')).toBeTruthy()
+    fireEvent.click(bar.getByRole('button', { name: 'Masquer' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Masquer 2 avis ?' }))
+    fireEvent.change(dialog.getByLabelText(/Motif/), { target: { value: 'Faux avis' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Masquer' }))
+    await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledTimes(2))
+    expect(api.setReviewVisibility).toHaveBeenLastCalledWith('r2', false, 'Faux avis')
+    expect(await screen.findByText('2 avis masqués.')).toBeTruthy()
   })
 
   it('étoiles lisibles', () => expect(stars(4)).toBe('★★★★☆'))
@@ -82,9 +103,9 @@ describe('Avis clients (lot 7.3)', () => {
     renderPage()
     expect(await screen.findByText('Bonne qualité')).toBeInTheDocument()
     // Aperçus client et commande (D106) au lieu d'un texte.
-    expect(screen.getByRole('button', { name: /Awa Z\./ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Awa Z\./ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /BB-2026-000001/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Masquer' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Masquer l’avis/ }))
     const confirm = screen.getByRole('button', { name: 'Confirmer le masquage' })
     expect(confirm).toBeDisabled()
     fireEvent.change(screen.getByLabelText(/Motif/), { target: { value: 'Propos hors sujet' } })
@@ -97,8 +118,8 @@ describe('Avis clients (lot 7.3)', () => {
     permissions.add('catalog.manage')
     api.listReviews.mockResolvedValue([{ ...review, status: 'hidden', hidden_reason: 'Doublon' }])
     renderPage()
-    expect(await screen.findByText('Masqué : Doublon')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Remettre en ligne' }))
+    expect(await screen.findByText('Motif : Doublon')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Remettre en ligne/ }))
     await waitFor(() => expect(api.setReviewVisibility).toHaveBeenCalledWith('r1', true, undefined))
     fireEvent.click(screen.getByRole('button', { name: 'Masqués' }))
     await waitFor(() => expect(api.listReviews).toHaveBeenCalledWith('hidden'))

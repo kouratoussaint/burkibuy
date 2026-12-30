@@ -82,10 +82,13 @@ describe('Clients (lot 8.4)', () => {
     await screen.findByText('Awa Zongo')
     expect(screen.getByText('1 client')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Rechercher un client'), { target: { value: 'BB-000001' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'recent', 0))
-    fireEvent.change(screen.getByLabelText('Trier par'), { target: { value: 'amount' } })
-    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'amount', 0))
+    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'recent', 0, 'all'))
+    fireEvent.change(screen.getByLabelText('Trier'), { target: { value: 'amount' } })
+    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'amount', 0, 'all'))
+    fireEvent.click(screen.getByRole('button', { name: 'Reste à payer' }))
+    await waitFor(() => expect(api.listCustomers).toHaveBeenLastCalledWith('BB-000001', 'amount', 0, 'owing'))
+    fireEvent.click(screen.getByRole('button', { name: 'Voir Awa Zongo' }))
+    expect(await screen.findByRole('dialog', { name: 'Fiche client' })).toBeTruthy()
   })
 
   it('fiche : chiffres, adresses, commandes ; lecture seule sans customers.manage', async () => {

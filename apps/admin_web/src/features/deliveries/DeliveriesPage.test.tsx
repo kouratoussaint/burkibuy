@@ -78,8 +78,8 @@ describe('Livraisons (lot 8.2)', () => {
   it('responsable : toutes les livraisons, changement de livreur', async () => {
     permissions.add('orders.manage')
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Toutes' }))
-    await waitFor(() => expect(api.listDeliveries).toHaveBeenCalledWith(true))
+    fireEvent.click(await screen.findByRole('button', { name: /^Livreur et date/ }))
+    expect(api.listDeliveries).toHaveBeenCalledWith(true)
     await screen.findByRole('option', { name: 'Moussa' })
     fireEvent.change(screen.getByLabelText('Livreur'), { target: { value: 'd2' } })
     await waitFor(() => expect(api.setDelivery).toHaveBeenCalledWith('o1', 'd2', '2026-12-16'))

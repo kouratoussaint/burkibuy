@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,36 +9,26 @@ import '../orders/presentation/payments_widgets.dart' show paymentsRepositoryPro
 import 'export_document.dart';
 import 'receipt_pdf.dart';
 
-/// Bouton « Exporter » de la barre d'une liste de la console : Excel (.xlsx) ou PDF, puis partage.
-/// `load` fournit toutes les lignes au moment de l'export.
-class ExportAction<T> extends StatelessWidget {
-  const ExportAction({super.key, required this.load});
-
-  final Future<ExportSpec<T>> Function() load;
-
-  Future<void> _run(BuildContext context, bool pdf) async {
-    try {
-      final spec = await load();
-      if (spec.rows.isEmpty) {
-        if (context.mounted) MmToast.show(context, 'Rien à exporter.', kind: MmBannerKind.info);
-        return;
-      }
-      if (pdf) {
-        await shareBytes(await buildTablePdf(spec), '${spec.filename}.pdf', pdfMime, subject: spec.title);
-      } else {
-        await shareBytes(buildXlsx(spec), '${spec.filename}.xlsx', xlsxMime, subject: spec.title);
-      }
-    } catch (e) {
-      if (context.mounted) MmToast.show(context, 'Export impossible : $e', kind: MmBannerKind.error);
+Future<void> _export<T>(BuildContext context, Future<ExportSpec<T>> Function() load, {required bool pdf}) async {
+  try {
+    final spec = await load();
+    if (spec.rows.isEmpty) {
+      if (context.mounted) MmToast.show(context, 'Rien à exporter.', kind: MmBannerKind.info);
+      return;
     }
+    if (pdf) {
+      await shareBytes(await buildTablePdf(spec), '${spec.filename}.pdf', pdfMime, subject: spec.title);
+    } else {
+      await shareBytes(buildXlsx(spec), '${spec.filename}.xlsx', xlsxMime, subject: spec.title);
+    }
+  } catch (e) {
+    if (context.mounted) MmToast.show(context, 'Export impossible : $e', kind: MmBannerKind.error);
   }
+}
 
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: const ValueKey('export-action'),
-    tooltip: 'Exporter',
-    icon: const Icon(Icons.ios_share),
-    onPressed: () => showModalBottomSheet<void>(
+/// Choix du format, pour toute une liste ou pour une sélection (lot 2).
+Future<void> showExportSheet<T>(BuildContext context, Future<ExportSpec<T>> Function() load) =>
+    showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
@@ -55,7 +46,7 @@ class ExportAction<T> extends StatelessWidget {
               subtitle: const Text('À ouvrir dans Excel, Google Sheets ou WPS'),
               onTap: () {
                 Navigator.pop(sheet);
-                _run(context, false);
+                _export(context, load, pdf: false);
               },
             ),
             ListTile(
@@ -65,13 +56,41 @@ class ExportAction<T> extends StatelessWidget {
               subtitle: const Text('À imprimer ou à envoyer'),
               onTap: () {
                 Navigator.pop(sheet);
-                _run(context, true);
+                _export(context, load, pdf: true);
               },
             ),
           ],
         ),
       ),
+    );
+
+/// Copie en colonnes, à coller dans un message ou un tableur.
+Future<void> copyRows<T>(BuildContext context, ExportSpec<T> spec) async {
+  String cell(Object? v) => '${v ?? ''}'.replaceAll(RegExp(r'[\t\n]+'), ' ');
+  await Clipboard.setData(
+    ClipboardData(
+      text: [
+        spec.columns.map((c) => c.header).join('\t'),
+        for (final r in spec.rows) spec.columns.map((c) => cell(c.value(r))).join('\t'),
+      ].join('\n'),
     ),
+  );
+  if (context.mounted) MmToast.show(context, 'Copié.', kind: MmBannerKind.success);
+}
+
+/// Bouton « Exporter » de la barre d'une liste de la console : Excel (.xlsx) ou PDF, puis partage.
+/// `load` fournit toutes les lignes au moment de l'export.
+class ExportAction<T> extends StatelessWidget {
+  const ExportAction({super.key, required this.load});
+
+  final Future<ExportSpec<T>> Function() load;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('export-action'),
+    tooltip: 'Exporter',
+    icon: const Icon(Icons.ios_share),
+    onPressed: () => showExportSheet(context, load),
   );
 }
 

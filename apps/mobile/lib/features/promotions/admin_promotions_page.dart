@@ -269,7 +269,11 @@ class _PromotionFormState extends ConsumerState<_PromotionForm> {
   @override
   Widget build(BuildContext context) {
     final products =
-        ref.watch(adminProductsProvider((search: '', status: PublicationStatus.published))).value ??
+        ref
+            .watch(
+              adminProductsProvider((search: '', status: PublicationStatus.published, sort: 'name', platform: true)),
+            )
+            .value ??
         const <ProductSummary>[];
     final categories = ref.watch(adminCategoriesProvider).value ?? const <CatalogCategory>[];
     return Scaffold(

@@ -2111,3 +2111,28 @@ summary.b-line--link {
   top: 50%;
   transform: translateY(-50%);
 }
+
+/* Lot 2 : cases à cocher de « Mes articles ». */
+.b-table .b-cell-check {
+  width: 40px;
+  padding-inline: 0;
+}
+.b-table tr.is-checked td {
+  background: var(--mm-color-icon-tint);
+}
+@media (max-width: 820px) {
+  .b-table--products .b-cell-check {
+    grid-area: 1 / 1;
+    align-self: center;
+    margin-left: -10px;
+    z-index: 1;
+  }
+  .b-table--products .b-cell-main {
+    padding-left: 34px !important;
+  }
+  .b-table tr.is-checked {
+    background: var(--mm-color-icon-tint);
+    box-shadow: 0 0 0 6px var(--mm-color-icon-tint);
+    border-radius: 4px;
+  }
+}

@@ -1,9 +1,13 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 import { useSession } from '../../app/session-context'
-import { exportName } from '../../lib/exporter'
+import { type ExportSpec, exportName } from '../../lib/exporter'
 import { ExportMenu } from '../../ui/ExportMenu'
-import { ACTION_LABELS, type AuditFilter, type AuditItem, auditLog, auditValue, NO_FILTER } from './auditApi'
+import { ACTION_LABELS, type AuditFilter, type AuditItem, auditLog, auditValue } from './auditApi'
+import { DataList, type DateRange, type FilterValue, ListBar, SelectionBar } from '../../ui/list/List'
+import { dayGroup, groupRows } from '../../ui/list/spec'
+import { useDebounced } from '../../ui/list/useDebounced'
+import { useSelection } from '../../ui/list/useSelection'
 
 const at = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' })
 
@@ -17,12 +21,32 @@ function summary(i: AuditItem): string {
   return name ? auditValue(name) : ''
 }
 
-/** Administration › Journal des opérations (lot C7). */
+const GROUPS = [
+  { id: 'day', label: 'Jour' },
+  { id: 'actor', label: 'Membre' },
+  { id: 'entity', label: 'Domaine' },
+  { id: 'none', label: 'Aucun' },
+] as const
+const GROUP_BY: Record<string, ((i: AuditItem) => { id: string; label: string }) | null> = {
+  day: (i) => dayGroup(i.at),
+  actor: (i) => ({ id: i.actor_id ?? '', label: i.actor ?? 'Système' }),
+  entity: (i) => ({ id: i.entity, label: i.entity_label }),
+  none: null,
+}
+const idOf = (i: AuditItem) => String(i.id)
+const plural = (n: number) => `${n} opération${n > 1 ? 's' : ''}`
+const NONE: AuditItem[] = []
+
+/** Administration › Journal des opérations (lot C7) : par jour, filtres et sélection (lot 2). */
 export function AuditPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('audit.read')
-  const [draft, setDraft] = useState<AuditFilter>(NO_FILTER)
-  const [filter, setFilter] = useState<AuditFilter>(NO_FILTER)
+  const [input, setInput] = useState('')
+  const search = useDebounced(input)
+  const [group, setGroup] = useState('day')
+  const [range, setRange] = useState<DateRange>({ from: '', to: '' })
+  const [chosen, setChosen] = useState<FilterValue>({})
+  const filter: AuditFilter = { entity: chosen['entity']?.[0] ?? '', actor: chosen['actor']?.[0] ?? '', search, ...range }
   const [open, setOpen] = useState<number | null>(null)
   const pages = useInfiniteQuery({
     queryKey: ['audit', filter],
@@ -30,7 +54,11 @@ export function AuditPage() {
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.next_before,
     enabled: allowed,
+    placeholderData: keepPreviousData,
   })
+  const items = useMemo(() => pages.data?.pages.flatMap((p) => p.items) ?? NONE, [pages.data])
+  const groups = useMemo(() => groupRows(items, GROUP_BY[group] ?? null), [items, group])
+  const sel = useSelection(items, idOf)
 
   if (!allowed) {
     return (
@@ -40,103 +68,81 @@ export function AuditPage() {
     )
   }
   const first = pages.data?.pages[0]
-  const items = pages.data?.pages.flatMap((p) => p.items) ?? []
-  const set = (patch: Partial<AuditFilter>) => setDraft((d) => ({ ...d, ...patch }))
+  const spec = (list: AuditItem[]): ExportSpec<AuditItem> => ({
+    title: 'Journal des opérations',
+    subtitle: plural(list.length),
+    filename: exportName('journal'),
+    rows: list,
+    columns: [
+      { header: 'Date', value: (i) => at(i.at), width: 18 },
+      { header: 'Membre', value: (i) => i.actor ?? '', width: 20 },
+      { header: 'Domaine', value: (i) => i.entity_label, width: 18 },
+      { header: 'Action', value: (i) => ACTION_LABELS[i.action] ?? i.action, width: 14 },
+      { header: 'Détail', value: (i) => summary(i), width: 40 },
+    ],
+  })
 
   return (
-    <section className="v3-page no-page">
-      <h1 className="no-title">Journal des opérations</h1>
-      <form
-        className="mm-tile audit-filters"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setFilter(draft)
+    <section className="v3-page no-page ls-page">
+      <div className="ls-top">
+        <h1 className="v3-sr">Journal des opérations</h1>
+        <span className="v3-grow" />
+        <ExportMenu compact load={() => spec(items)} />
+      </div>
+      <ListBar
+        search={{ placeholder: 'N° de commande, article, code…', label: 'Recherche', value: input, onChange: setInput }}
+        group={{ value: group, options: GROUPS, onChange: setGroup }}
+        filters={{
+          range,
+          onRange: setRange,
+          value: chosen,
+          onChange: setChosen,
+          sections: [
+            { id: 'entity', label: 'Domaine', single: true, options: (first?.entities ?? []).map((e) => ({ id: e.entity, label: e.label })) },
+            { id: 'actor', label: 'Membre', single: true, options: (first?.actors ?? []).map((x) => ({ id: x.id, label: x.name ?? x.id })) },
+          ],
         }}
-      >
-        <label className="mm-field">
-          <span>Domaine</span>
-          <select className="mm-input" value={draft.entity} onChange={(e) => set({ entity: e.target.value })}>
-            <option value="">Tous</option>
-            {(first?.entities ?? []).map((e) => (
-              <option key={e.entity} value={e.entity}>
-                {e.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mm-field">
-          <span>Membre</span>
-          <select className="mm-input" value={draft.actor} onChange={(e) => set({ actor: e.target.value })}>
-            <option value="">Tous</option>
-            {(first?.actors ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name ?? a.id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mm-field">
-          <span>Du</span>
-          <input className="mm-input" type="date" value={draft.from} onChange={(e) => set({ from: e.target.value })} />
-        </label>
-        <label className="mm-field">
-          <span>Au</span>
-          <input className="mm-input" type="date" value={draft.to} onChange={(e) => set({ to: e.target.value })} />
-        </label>
-        <label className="mm-field audit-search">
-          <span>Recherche</span>
-          <input
-            className="mm-input"
-            placeholder="N° de commande, article, code…"
-            value={draft.search}
-            onChange={(e) => set({ search: e.target.value })}
-          />
-        </label>
-        <button type="submit" className="mm-button">
-          Filtrer
-        </button>
-        <ExportMenu
-          load={() => ({
-            title: 'Journal des opérations',
-            subtitle: `${items.length} opérations`,
-            filename: exportName('journal'),
-            rows: items,
-            columns: [
-              { header: 'Date', value: (i) => at(i.at), width: 18 },
-              { header: 'Membre', value: (i) => i.actor ?? '', width: 20 },
-              { header: 'Domaine', value: (i) => i.entity_label, width: 18 },
-              { header: 'Action', value: (i) => ACTION_LABELS[i.action] ?? i.action, width: 14 },
-              { header: 'Détail', value: (i) => summary(i), width: 40 },
-            ],
-          })}
-        />
-      </form>
+        total={first && `${plural(items.length)}${pages.hasNextPage ? ' affichées' : ''}`}
+        result="Voir les opérations"
+        onSelectAll={items.length ? sel.toggleAll : undefined}
+      />
       {pages.error && (
         <p className="mm-banner mm-banner--error" role="alert">
           {pages.error.message}
         </p>
       )}
-      <div className="mm-tile">
-        <ul className="pr-list audit-list">
-          {items.map((i) => (
-            <li key={i.id}>
-              <button
-                type="button"
-                className="audit-row"
-                aria-expanded={open === i.id}
-                onClick={() => setOpen(open === i.id ? null : i.id)}
-              >
-                <span className="audit-when">{at(i.at)}</span>
-                <span className="v3-grow">
-                  <b>
-                    {ACTION_LABELS[i.action] ?? i.action} · {i.entity_label}
-                  </b>
-                  <small>
-                    {i.actor ?? 'Système'}
-                    {summary(i) ? ` · ${summary(i)}` : ''}
-                  </small>
-                </span>
-              </button>
+      {pages.isPending && <p className="ls-empty">Chargement…</p>}
+      {!pages.isPending && !pages.error && items.length === 0 && <p className="ls-empty">Aucune opération pour ces filtres.</p>}
+      <DataList
+        label="Opérations"
+        groups={groups}
+        grouped={group !== 'none'}
+        expandAll={Boolean(search)}
+        idOf={idOf}
+        nameOf={(i) => `${ACTION_LABELS[i.action] ?? i.action}, ${i.entity_label}, ${at(i.at)}`}
+        selection={sel}
+        currentId={open == null ? null : String(open)}
+        onOpen={(i) => setOpen(open === i.id ? null : i.id)}
+        groupInfo={(g) => ({ count: plural(g.rows.length) })}
+        columns={[
+          {
+            id: 'what',
+            head: 'Opération',
+            width: 'minmax(0, 1.2fr)',
+            cell: (i) => (
+              <>
+                <b>
+                  {ACTION_LABELS[i.action] ?? i.action}, {i.entity_label}
+                </b>
+                <small>{at(i.at)}</small>
+              </>
+            ),
+          },
+          { id: 'who', head: 'Membre', width: 'minmax(0, 0.8fr)', cell: (i) => i.actor ?? 'Système' },
+          { id: 'detail', head: 'Détail', width: 'minmax(0, 1.4fr)', cell: (i) => <span className="mm-muted">{summary(i)}</span> },
+        ]}
+        extra={(i) => (
+          <>
               {open === i.id && (
                 <dl className="audit-detail">
                   {i.changes
@@ -156,10 +162,10 @@ export function AuditPage() {
                       ))}
                 </dl>
               )}
-            </li>
-          ))}
-          {!pages.isPending && items.length === 0 && <li className="mm-muted">Aucune opération pour ces filtres.</li>}
-        </ul>
+          </>
+        )}
+      />
+      <SelectionBar count={sel.picked.length} label={plural(sel.picked.length)} onClear={sel.clear} spec={() => spec(sel.picked)} />
         {pages.hasNextPage && (
           <button
             type="button"
@@ -170,7 +176,6 @@ export function AuditPage() {
             Plus ancien
           </button>
         )}
-      </div>
     </section>
   )
 }

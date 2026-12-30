@@ -69,7 +69,11 @@ class _ArticlePickerState extends ConsumerState<ArticlePicker> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final products =
-        ref.watch(adminProductsProvider((search: '', status: PublicationStatus.published))).value ??
+        ref
+            .watch(
+              adminProductsProvider((search: '', status: PublicationStatus.published, sort: 'name', platform: true)),
+            )
+            .value ??
         const <ProductSummary>[];
     final variants = _productId == null
         ? const <ProductVariant>[]

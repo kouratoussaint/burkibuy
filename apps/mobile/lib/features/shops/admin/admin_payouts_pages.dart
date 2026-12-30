@@ -11,7 +11,10 @@ import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_image_viewer.dart';
+import '../../../design_system/components/mm_lists.dart';
 import '../../../design_system/components/mm_text_field.dart';
+import '../../exports/export_document.dart';
+import '../../exports/export_widgets.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -39,8 +42,14 @@ class AdminPayoutsPage extends ConsumerStatefulWidget {
   ConsumerState<AdminPayoutsPage> createState() => _AdminPayoutsPageState();
 }
 
+typedef _Item = ({SellerPayout payout, PayoutShop shop});
+
 class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
   String _filter = 'all';
+
+  /// Lot 2 : regroupés par boutique ; tri au choix.
+  MmOrganized _organized = const {};
+  String get _group => _organized.one('group', 'shop');
 
   void _refresh() => ref
     ..invalidate(adminPayoutsProvider)
@@ -61,7 +70,18 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
     final v = data.value;
     final n = v?.counts['requested'] ?? 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Retraits')),
+      appBar: AppBar(
+        title: const Text('Retraits'),
+        actions: [
+          IconButton(
+            key: const ValueKey('organize'),
+            tooltip: 'Regrouper, trier',
+            icon: const Icon(Icons.filter_list),
+            onPressed: _organize,
+          ),
+          if (v != null) ExportAction<_Item>(load: () async => _spec(_sorted(v.items))),
+        ],
+      ),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () => ref.refresh(adminPayoutsProvider(_filter).future).then((_) {}, onError: (_) {}),
@@ -106,15 +126,24 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
                         ? 'Aucun retrait'
                         : 'Rien ici pour le moment',
                   ),
-                for (final (:payout, :shop) in v.items)
-                  _Row(
-                    key: ValueKey('payout-${payout.id}'),
-                    shop: shop,
-                    detail: moneyMethodLabel(payout.method),
-                    method: payout.method,
-                    amountFcfa: payout.amountFcfa,
-                    pill: payout.open ? _left(payout.dueAt) : _decided(payout),
-                    onTap: () => _open(AdminPayoutPage.routeFor(payout.id)),
+                if (_group == 'none')
+                  for (final i in _sorted(v.items)) _payout(i)
+                else
+                  MmGroupedList<_Item>(
+                    groups: mmGroupRows(_sorted(v.items), switch (_group) {
+                      'status' => (i) => (id: i.payout.status, label: _status(i.payout)),
+                      'day' => (i) => mmDayGroup(i.payout.requestedAt),
+                      _ => (i) => (id: i.shop.id, label: i.shop.name),
+                    }),
+                    detail: (g) =>
+                        '${g.rows.length} retrait${g.rows.length > 1 ? 's' : ''}, '
+                        '${mmF(g.rows.fold(0, (a, i) => a + i.payout.amountFcfa))}',
+                    leading: _group == 'shop'
+                        ? (g) => ShopLogo(name: g.label, path: g.rows.first.shop.logoPath, size: 36)
+                        : null,
+                    waiting: (g) => g.rows.where((i) => i.payout.open).length,
+                    waitingLabel: 'à envoyer',
+                    row: _payout,
                   ),
                 if (_filter == 'requested' || _filter == 'all') ...[
                   if (v.settlements.isNotEmpty) const MoneyTitle('Règlements à vérifier'),
@@ -159,6 +188,117 @@ class _AdminPayoutsPageState extends ConsumerState<AdminPayoutsPage> {
       ),
     );
   }
+
+  /// Sous le nom de sa boutique, un retrait se lit par sa date et son moyen (maquette L2-6).
+  Widget _payout(_Item i) => _group == 'shop' ? _line(i) : _card(i);
+
+  Widget _line(_Item i) => InkWell(
+    key: ValueKey('payout-${i.payout.id}'),
+    onTap: () => _open(AdminPayoutPage.routeFor(i.payout.id)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          MobileMoneyLogo(code: i.payout.method, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(moneyMethodLabel(i.payout.method), style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  mmDateTimeShort(i.payout.requestedAt),
+                  style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(mmF(i.payout.amountFcfa), style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              if (i.payout.open)
+                _left(i.payout.dueAt)
+              else
+                MmStatusPill(
+                  label: _status(i.payout),
+                  kind: i.payout.status == 'paid' ? MmPillKind.ok : MmPillKind.bad,
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _card(_Item i) => _Row(
+    key: ValueKey('payout-${i.payout.id}'),
+    shop: i.shop,
+    detail: '${moneyMethodLabel(i.payout.method)}, ${mmDateTimeShort(i.payout.requestedAt)}',
+    method: i.payout.method,
+    amountFcfa: i.payout.amountFcfa,
+    pill: i.payout.open ? _left(i.payout.dueAt) : _decided(i.payout),
+    onTap: () => _open(AdminPayoutPage.routeFor(i.payout.id)),
+  );
+
+  static String _status(SellerPayout p) => switch (p.status) {
+    'requested' => 'À envoyer',
+    'paid' => 'Envoyé',
+    'refused' => 'Refusé',
+    _ => 'Annulé',
+  };
+
+  /// Sans autre tri, l'ordre du serveur : le plus pressé en premier.
+  List<_Item> _sorted(List<_Item> items) => switch (_organized.one('sort', 'due')) {
+    'recent' => [...items]..sort((a, b) => b.payout.requestedAt.compareTo(a.payout.requestedAt)),
+    'amount' => [...items]..sort((a, b) => b.payout.amountFcfa.compareTo(a.payout.amountFcfa)),
+    _ => items,
+  };
+
+  Future<void> _organize() async {
+    final v = await showMmOrganize(
+      context,
+      sections: const [
+        MmOrganizeSection('group', 'Regrouper par', [
+          ('shop', 'Boutique'),
+          ('status', 'État'),
+          ('day', 'Jour'),
+          ('none', 'Aucun'),
+        ]),
+        MmOrganizeSection('sort', 'Trier', [
+          ('due', 'À envoyer d\'abord'),
+          ('recent', 'Plus récents'),
+          ('amount', 'Montant'),
+        ]),
+      ],
+      value: {
+        'group': {'shop'},
+        'sort': {'due'},
+        ..._organized,
+      },
+      result: (_) => 'Voir la liste',
+    );
+    if (v != null && mounted) setState(() => _organized = v);
+  }
+
+  static ExportSpec<_Item> _spec(List<_Item> rows) => ExportSpec(
+    title: 'Retraits',
+    filename: exportName('retraits'),
+    totals: true,
+    rows: rows,
+    columns: [
+      ExportColumn('Retrait', (i) => i.payout.number),
+      ExportColumn('Boutique', (i) => i.shop.name, width: 22),
+      ExportColumn('Demandé', (i) => mmDateTime(i.payout.requestedAt), width: 17),
+      ExportColumn('Reçu sur', (i) => moneyMethodLabel(i.payout.method), width: 14),
+      ExportColumn('Numéro', (i) => i.payout.phone, width: 15),
+      ExportColumn('Au nom de', (i) => i.payout.holder, width: 20),
+      ExportColumn('État', (i) => _status(i.payout), width: 12),
+      ExportColumn('Référence', (i) => i.payout.reference ?? '', width: 16),
+      ExportColumn('Montant (FCFA)', (i) => i.payout.amountFcfa, money: true),
+    ],
+  );
 
   static MmStatusPill _left(DateTime due) => MmStatusPill(
     label: timeLeft(due),

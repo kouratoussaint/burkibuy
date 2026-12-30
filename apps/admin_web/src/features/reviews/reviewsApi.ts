@@ -25,6 +25,8 @@ export const reviewSchema = z.object({
   product_id: z.string(),
   anonymous: z.boolean().default(false),
   product_name: z.string(),
+  /** Boutique de l'article (lot 2). */
+  shop: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   author: z.string(),
   order_number: z.string(),
   // P2-A (C11) : réponse publique de la boutique.

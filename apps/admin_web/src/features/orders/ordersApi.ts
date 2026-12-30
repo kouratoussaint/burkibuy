@@ -72,6 +72,10 @@ const rowSchema = z.object({
   awaiting_payment: z.boolean().default(false),
   // Lot V2 : vendeur (vide pour BurkiBuy), qui livre, retard de réponse.
   shop_name: z.string().nullable().default(null),
+  /** Lot 2 : boutique (BurkiBuy comprise) et téléphone du client. */
+  shop_id: z.string().nullable().default(null),
+  shop_logo: z.string().nullable().default(null),
+  phone: z.string().nullable().default(null),
   handed_by: z.enum(['seller', 'platform']).default('platform'),
   // Jamais null : une partie pas encore payée n'est pas en retard (correction du 29/12/2026).
   late: z.boolean().nullish().transform((v) => v ?? false),
@@ -86,13 +90,15 @@ const listSchema = z.object({
   awaiting: z.number().default(0),
 })
 
-export async function listOrders(status: OrderStatus | null, search: string, limit = 100, shopId: string | null = null, late = false) {
+export async function listOrders(status: OrderStatus | null, search: string, limit = 100, shopId: string | null = null, late = false, range = { from: '', to: '' }) {
   const { data, error } = await supabase.rpc('admin_list_orders', {
     p_status: status,
     p_search: search || null,
     p_limit: limit,
     p_shop_id: shopId,
     p_late: late,
+    p_from: range.from || null,
+    p_to: range.to || null,
   })
   if (error) throw new Error(toFrench(error))
   return listSchema.parse(data)

@@ -73,7 +73,16 @@ class _AnnouncementsTileState extends ConsumerState<AnnouncementsTile> {
               .watch(announcementPreviewProvider((audience: _audience, productId: needsProduct ? _product : null)))
               .value;
     final products = needsProduct
-        ? (ref.watch(adminProductsProvider((search: '', status: PublicationStatus.published))).value ??
+        ? (ref
+                  .watch(
+                    adminProductsProvider((
+                      search: '',
+                      status: PublicationStatus.published,
+                      sort: 'name',
+                      platform: true,
+                    )),
+                  )
+                  .value ??
               const <ProductSummary>[])
         : const <ProductSummary>[];
     final history = ref.watch(announcementsProvider).value ?? const [];

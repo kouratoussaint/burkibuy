@@ -27,7 +27,7 @@ import 'seller_orders_page.dart';
 import 'seller_stats_page.dart';
 import 'shop_widgets.dart';
 
-const _all = (filter: 'all', search: '');
+const _all = (filter: 'all', search: '', sort: 'recent');
 
 /// « Ma boutique » (maquettes V2-A-MaBoutique, validée le 30/12/2026).
 class MyShopPage extends ConsumerWidget {
