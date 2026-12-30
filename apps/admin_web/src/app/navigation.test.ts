@@ -49,7 +49,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
 
   it('place de marché : chaque droit ouvre sa page (B20)', () => {
     expect(visibleNavItems(new Set(['shops.read'])).map((i) => i.label)).toEqual(['Boutiques', 'Signalements'])
-    expect(visibleNavItems(new Set(['shops.verify'])).map((i) => i.label)).toEqual(['Demandes de badge'])
+    expect(visibleNavItems(new Set(['shops.verify'])).map((i) => i.label)).toEqual(['Demandes de vérification'])
     expect(visibleNavItems(new Set(['shops.payouts'])).map((i) => i.label)).toEqual([
       'Retraits et sommes dues',
       'Chiffres par boutique',

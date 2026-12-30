@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/feedback/feedback.dart';
 
 import '../../../../core/supabase/providers.dart';
+import '../../../../design_system/components/mm_pinned_search.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_text_field.dart';
 import '../../../../design_system/components/mm_tile.dart';
@@ -222,167 +223,168 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
                 ),
               ],
             ),
-      body: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () => ref.refresh(adminOrdersProvider(filter).future),
-        child: ListView(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          children: [
-            MmTextField(
-              label: 'Rechercher une commande…',
-              hint: 'Numéro, client ou téléphone',
-              controller: _search,
-              icon: Icons.search,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (v) => setState(() => _query = v.trim()),
-            ),
-            const SizedBox(height: MmSpace.s3),
-            Row(
-              children: [
-                OrderCounter(
-                  label: 'À confirmer',
-                  value: (counts['received'] ?? 0) - (orders.value?.awaiting ?? 0),
-                  icon: Icons.mark_email_unread_outlined,
-                  color: MmColors.primary,
-                ),
-                const SizedBox(width: 8),
-                OrderCounter(
-                  label: 'Captures',
-                  value: orders.value?.items.where((o) => o.proofPending).length ?? 0,
-                  icon: Icons.receipt_long_outlined,
-                  color: const Color(0xFF1D4ED8),
-                ),
-                const SizedBox(width: 8),
-                OrderCounter(
-                  label: 'À préparer',
-                  value: (counts['approved'] ?? 0) + (counts['production_preparation'] ?? 0),
-                  icon: Icons.inventory_2_outlined,
-                  color: const Color(0xFF047857),
-                ),
-              ],
-            ),
-            const SizedBox(height: MmSpace.s3),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+      body: MmPinnedSearch(
+        search: MmTextField(
+          label: 'Rechercher une commande…',
+          hint: 'Numéro, client ou téléphone',
+          controller: _search,
+          icon: Icons.search,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (v) => setState(() => _query = v.trim()),
+        ),
+        child: RefreshIndicator(
+          color: MmColors.primary,
+          onRefresh: () => ref.refresh(adminOrdersProvider(filter).future),
+          child: ListView(
+            padding: const EdgeInsets.all(MmSizes.pageGutter),
+            children: [
+              Row(
                 children: [
-                  for (final s in _filters)
-                    Padding(
-                      padding: const EdgeInsets.only(right: MmSpace.s2),
-                      child: ChoiceChip(
-                        label: Text(switch (s) {
-                          null => 'Toutes ($total)',
-                          lateFilter => 'En retard (${orders.value?.late ?? 0})',
-                          awaitingFilter => 'Attendent le paiement (${orders.value?.awaiting ?? 0})',
-                          'received' => 'Reçue (${(counts['received'] ?? 0) - (orders.value?.awaiting ?? 0)})',
-                          _ => '${staffStatusLabel(s)} (${counts[s] ?? 0})',
-                        }),
-                        selected: _status == s,
-                        onSelected: (_) => setState(() => _status = s),
-                      ),
-                    ),
+                  OrderCounter(
+                    label: 'À confirmer',
+                    value: (counts['received'] ?? 0) - (orders.value?.awaiting ?? 0),
+                    icon: Icons.mark_email_unread_outlined,
+                    color: MmColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  OrderCounter(
+                    label: 'Captures',
+                    value: orders.value?.items.where((o) => o.proofPending).length ?? 0,
+                    icon: Icons.receipt_long_outlined,
+                    color: const Color(0xFF1D4ED8),
+                  ),
+                  const SizedBox(width: 8),
+                  OrderCounter(
+                    label: 'À préparer',
+                    value: (counts['approved'] ?? 0) + (counts['production_preparation'] ?? 0),
+                    icon: Icons.inventory_2_outlined,
+                    color: const Color(0xFF047857),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: MmSpace.s3),
-            switch (orders) {
-              AsyncError(:final error) => MmErrorState(
-                what: 'les commandes',
-                message: error is CatalogFailure
-                    ? error.message
-                    : 'Vérifiez votre connexion. Si le problème continue, il est déjà signalé à l\'équipe technique.',
-                offline: mmIsOffline(error),
-                onRetry: () => ref.invalidate(adminOrdersProvider(filter)),
-              ),
-              AsyncData(:final value) when value.items.isEmpty => MmTile(
-                children: [Text('Aucune commande.', style: text.bodyMedium)],
-              ),
-              AsyncData(:final value) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!selecting && perms.contains('orders.manage') && value.items.any((o) => o.status == 'received'))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: MmSpace.s2),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.swipe_right_alt, size: 18, color: MmColors.inkMuted),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text('Glissez une commande reçue vers la droite pour la confirmer.', style: muted),
-                          ),
-                        ],
+              const SizedBox(height: MmSpace.s3),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final s in _filters)
+                      Padding(
+                        padding: const EdgeInsets.only(right: MmSpace.s2),
+                        child: ChoiceChip(
+                          label: Text(switch (s) {
+                            null => 'Toutes ($total)',
+                            lateFilter => 'En retard (${orders.value?.late ?? 0})',
+                            awaitingFilter => 'Attendent le paiement (${orders.value?.awaiting ?? 0})',
+                            'received' => 'Reçue (${(counts['received'] ?? 0) - (orders.value?.awaiting ?? 0)})',
+                            _ => '${staffStatusLabel(s)} (${counts[s] ?? 0})',
+                          }),
+                          selected: _status == s,
+                          onSelected: (_) => setState(() => _status = s),
+                        ),
                       ),
-                    ),
-                  for (final o in value.items) ...[
-                    _SwipeToConfirm(
-                      enabled: !selecting && perms.contains('orders.manage') && o.status == 'received',
-                      onConfirm: () async {
-                        try {
-                          await ref
-                              .read(adminOrdersRepositoryProvider)
-                              .transition(o.id, from: 'received', to: 'approved');
-                          ref.read(feedbackProvider).fire(MmSound.ok, MmHaptic.success);
-                          if (context.mounted) {
-                            MmToast.show(context, 'Commande ${o.number} confirmée.', kind: MmBannerKind.success);
+                  ],
+                ),
+              ),
+              const SizedBox(height: MmSpace.s3),
+              switch (orders) {
+                AsyncError(:final error) => MmErrorState(
+                  what: 'les commandes',
+                  message: error is CatalogFailure
+                      ? error.message
+                      : 'Vérifiez votre connexion. Si le problème continue, il est déjà signalé à l\'équipe technique.',
+                  offline: mmIsOffline(error),
+                  onRetry: () => ref.invalidate(adminOrdersProvider(filter)),
+                ),
+                AsyncData(:final value) when value.items.isEmpty => MmTile(
+                  children: [Text('Aucune commande.', style: text.bodyMedium)],
+                ),
+                AsyncData(:final value) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!selecting && perms.contains('orders.manage') && value.items.any((o) => o.status == 'received'))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: MmSpace.s2),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.swipe_right_alt, size: 18, color: MmColors.inkMuted),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text('Glissez une commande reçue vers la droite pour la confirmer.', style: muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    for (final o in value.items) ...[
+                      _SwipeToConfirm(
+                        enabled: !selecting && perms.contains('orders.manage') && o.status == 'received',
+                        onConfirm: () async {
+                          try {
+                            await ref
+                                .read(adminOrdersRepositoryProvider)
+                                .transition(o.id, from: 'received', to: 'approved');
+                            ref.read(feedbackProvider).fire(MmSound.ok, MmHaptic.success);
+                            if (context.mounted) {
+                              MmToast.show(context, 'Commande ${o.number} confirmée.', kind: MmBannerKind.success);
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              MmToast.show(
+                                context,
+                                mmErrorMessage(e, 'Confirmation impossible.'),
+                                kind: MmBannerKind.error,
+                              );
+                            }
                           }
-                        } catch (e) {
-                          if (context.mounted) {
-                            MmToast.show(
-                              context,
-                              mmErrorMessage(e, 'Confirmation impossible.'),
-                              kind: MmBannerKind.error,
-                            );
-                          }
-                        }
-                        ref.invalidate(adminOrdersProvider);
-                      },
-                      key: ValueKey('swipe-${o.id}'),
-                      child: InkWell(
-                        key: ValueKey('admin-order-${o.id}'),
-                        borderRadius: BorderRadius.circular(16),
-                        onLongPress: () => setState(() => _toggle(o.id)),
-                        onTap: () async {
-                          if (selecting) return setState(() => _toggle(o.id));
-                          // Vente d'un vendeur : d'abord toute la commande, avec les actions sur son retard.
-                          await context.push(
-                            o.shopName == null && o.parts == 1
-                                ? AdminOrderPage.routeFor(o.id)
-                                : AdminOrderGroupPage.routeFor(o.id),
-                          );
                           ref.invalidate(adminOrdersProvider);
                         },
-                        child: _selected.contains(o.id)
-                            ? DecoratedBox(
-                                key: ValueKey('selected-${o.id}'),
-                                position: DecorationPosition.foreground,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: MmColors.primary, width: 2),
-                                ),
-                                child: Stack(
-                                  children: [
-                                    OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
-                                    const Positioned(
-                                      top: 8,
-                                      right: 8,
-                                      child: Icon(Icons.check_circle, color: MmColors.primary, size: 22),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
+                        key: ValueKey('swipe-${o.id}'),
+                        child: InkWell(
+                          key: ValueKey('admin-order-${o.id}'),
+                          borderRadius: BorderRadius.circular(16),
+                          onLongPress: () => setState(() => _toggle(o.id)),
+                          onTap: () async {
+                            if (selecting) return setState(() => _toggle(o.id));
+                            // Vente d'un vendeur : d'abord toute la commande, avec les actions sur son retard.
+                            await context.push(
+                              o.shopName == null && o.parts == 1
+                                  ? AdminOrderPage.routeFor(o.id)
+                                  : AdminOrderGroupPage.routeFor(o.id),
+                            );
+                            ref.invalidate(adminOrdersProvider);
+                          },
+                          child: _selected.contains(o.id)
+                              ? DecoratedBox(
+                                  key: ValueKey('selected-${o.id}'),
+                                  position: DecorationPosition.foreground,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: MmColors.primary, width: 2),
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
+                                      const Positioned(
+                                        top: 8,
+                                        right: 8,
+                                        child: Icon(Icons.check_circle, color: MmColors.primary, size: 22),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : OrderRowCard(order: o, timeLabel: _date(o.createdAt)),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: MmSpace.s2),
+                      const SizedBox(height: MmSpace.s2),
+                    ],
                   ],
-                ],
-              ),
-              _ => const Padding(
-                padding: EdgeInsets.all(MmSpace.s6),
-                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-              ),
-            },
-          ],
+                ),
+                _ => const Padding(
+                  padding: EdgeInsets.all(MmSpace.s6),
+                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                ),
+              },
+            ],
+          ),
         ),
       ),
     );

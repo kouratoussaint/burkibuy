@@ -204,3 +204,39 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* Plusieurs valeurs en une fois (B98). */
+.ch-inline--new {
+  align-items: flex-start;
+}
+.ch-multi {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ch .ch-multi input {
+  width: 100%;
+  flex: none;
+}
+/* Le site impose sa couleur aux boutons : blanc sur vert ici aussi. */
+.ch .ch-btn {
+  color: #fff;
+}
+.ch .ch-btn--plain {
+  color: var(--mm-color-ink-muted);
+  background: transparent;
+}
+.ch-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ch-ready span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e2efe3;
+  font-size: 13px;
+  font-weight: 600;
+}

@@ -26,6 +26,8 @@ export interface ShopSettings {
   limitToStock: boolean
   maxQty: string
   lowStockNote: boolean
+  promoBlink: boolean
+  imageDownload: boolean
   /** Lot F2 (maquettes F2-W) : réglages rendus modifiables. */
   leadHours: { city: string; hours: string }[]
   defaultLeadHours: string
@@ -129,6 +131,8 @@ export async function getSettings(): Promise<ShopSettings> {
     limitToStock: v['orders.limit_qty_to_stock'] !== false,
     maxQty: typeof v['orders.max_qty_per_item'] === 'number' ? String(v['orders.max_qty_per_item']) : '0',
     lowStockNote: v['product.low_stock_note'] !== false,
+    promoBlink: v['promo.blink'] !== false,
+    imageDownload: v['product.image_download'] !== false,
     leadHours: Object.entries(rec(v['delivery.lead_hours'])).map(([city, h]) => ({ city, hours: num(h, 24) })),
     defaultLeadHours: num(v['delivery.default_lead_hours'], 24),
     returnsEnabled: v['returns.enabled'] !== false,
@@ -266,6 +270,8 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
       'orders.limit_qty_to_stock': s.limitToStock,
       'orders.max_qty_per_item': maxQty ?? 0,
       'product.low_stock_note': s.lowStockNote,
+      'promo.blink': s.promoBlink,
+      'product.image_download': s.imageDownload,
       'delivery.lead_hours': lead,
       'delivery.default_lead_hours': int('Délai des autres villes', s.defaultLeadHours, 1),
       'returns.enabled': s.returnsEnabled,

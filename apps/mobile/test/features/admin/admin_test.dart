@@ -37,7 +37,7 @@ void main() {
         'Commandes',
         'Boutiques',
         'Signalements',
-        'Demandes de badge',
+        'Demandes de vérification',
         'Retraits et sommes dues',
         'Place de marché',
         'Catalogue',

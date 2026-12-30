@@ -9,6 +9,7 @@ import {
   featureValue,
   priceCombos,
   setFeature,
+  splitValues,
   toggleValue,
   type TypeTemplate,
 } from './choices'
@@ -23,19 +24,44 @@ function enter(e: KeyboardEvent<HTMLInputElement>, action: () => void) {
 
 const PALETTE = ['#111827', '#FFFFFF', '#9CA3AF', '#C0C0C0', '#D4AF37', '#2563EB', '#DC2626', '#16A34A', '#EAB308', '#EC4899', '#7C3AED', '#92400E', '#E7D7B5']
 
+const tooLong = (values: string[]) => values.some((v) => v.length > 40)
+/** « S ; M ; L » et l'aperçu de ce qui sera ajouté (maquette L1-1, B98). */
+function ValuesInput({ label, text, onText, onEnter, autoFocus }: { label: string; text: string; onText: (t: string) => void; onEnter: () => void; autoFocus?: boolean }) {
+  const values = splitValues(text)
+  return (
+    <span className="ch-multi">
+      <input aria-label={label} placeholder="Valeurs, séparées par ; (S ; M ; L)" autoFocus={autoFocus} value={text} onChange={(e) => onText(e.target.value)} onKeyDown={(e) => enter(e, onEnter)} />
+      {tooLong(values) ? (
+        <span className="ch-error">40 caractères au plus par valeur.</span>
+      ) : (
+        values.length > 1 && (
+          <span className="ch-ready" aria-live="polite">
+            {values.map((v) => (
+              <span key={v}>{v}</span>
+            ))}
+          </span>
+        )
+      )}
+    </span>
+  )
+}
+
 /** « Choix du client » d'un article (maquettes V6-Article-Telephone et V6-Article-Poids, B72). */
 export function ChoicesEditor({ state, onChange, template, basePrice }: { state: ChoicesState; onChange: (s: ChoicesState) => void; template: TypeTemplate; basePrice: number | null }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState(false)
+  const [text, setText] = useState('')
+  const values = color ? [] : splitValues(text)
   const active = activeDrafts(state)
   const combos = priceCombos(state)
   const count = combinationCount(state)
   const addChoice = () => {
     const n = name.trim()
-    if (!n || state.drafts.some((d) => d.name.toLowerCase() === n.toLowerCase())) return
-    onChange({ ...state, drafts: [...state.drafts, { name: n, color, price: false, offered: [], picked: [] }] })
+    if (!n || tooLong(values) || state.drafts.some((d) => d.name.toLowerCase() === n.toLowerCase())) return
+    onChange({ ...state, drafts: [...state.drafts, { name: n, color, price: false, offered: values.map((value) => ({ value, hex: null })), picked: values }] })
     setName('')
+    setText('')
     setColor(false)
     setAdding(false)
   }
@@ -52,13 +78,14 @@ export function ChoicesEditor({ state, onChange, template, basePrice }: { state:
         <Draft key={d.name} state={state} index={i} onChange={onChange} />
       ))}
       {adding ? (
-        <div className="ch-inline" role="group" aria-label="Nouveau choix">
+        <div className="ch-inline ch-inline--new" role="group" aria-label="Nouveau choix">
           <input aria-label="Nom du choix" autoFocus maxLength={40} placeholder="Ex. Pointure, Contenance" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => enter(e, addChoice)} />
+          {!color && <ValuesInput label="Valeurs, séparées par ;" text={text} onText={setText} onEnter={addChoice} />}
           <label className="ch-check">
             <input type="checkbox" checked={color} onChange={(e) => setColor(e.target.checked)} /> Couleurs
           </label>
           <button type="button" className="ch-btn" onClick={addChoice}>
-            Ajouter
+            {values.length > 1 ? `Ajouter les ${values.length}` : 'Ajouter'}
           </button>
           <button type="button" className="ch-btn ch-btn--plain" onClick={() => setAdding(false)}>
             Annuler
@@ -127,10 +154,16 @@ function Draft({ state, index, onChange }: { state: ChoicesState; index: number;
   const [text, setText] = useState('')
   const [hex, setHex] = useState('#111827')
   const id = useId()
+  const values = d.color ? [] : splitValues(text)
+  // Une couleur à la fois, chacune avec sa teinte : la ligne reste ouverte. Sinon, toutes les valeurs d'un coup.
   const add = () => {
-    onChange(addValue(state, index, { value: text, hex: d.color ? hex.toUpperCase() : null }))
+    if (d.color) onChange(addValue(state, index, { value: text.replace(/;/g, ''), hex: hex.toUpperCase() }))
+    else {
+      if (tooLong(values)) return
+      onChange(values.reduce((s, value) => addValue(s, index, { value, hex: null }), state))
+      setOther(false)
+    }
     setText('')
-    setOther(false)
   }
   return (
     <fieldset className="ch-draft" aria-labelledby={id}>
@@ -166,9 +199,16 @@ function Draft({ state, index, onChange }: { state: ChoicesState; index: number;
               ))}
             </span>
           )}
-          <input aria-label={`Autre valeur pour ${d.name}`} autoFocus maxLength={40} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => enter(e, add)} />
+          {d.color ? (
+            <input aria-label={`Autre valeur pour ${d.name}`} placeholder="Nom de la couleur" autoFocus maxLength={40} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => enter(e, add)} />
+          ) : (
+            <ValuesInput label={`Autre valeur pour ${d.name}`} autoFocus text={text} onText={setText} onEnter={add} />
+          )}
           <button type="button" className="ch-btn" onClick={add}>
-            Ajouter
+            {values.length > 1 ? `Ajouter les ${values.length}` : 'Ajouter'}
+          </button>
+          <button type="button" className="ch-btn ch-btn--plain" onClick={() => setOther(false)}>
+            {d.color ? 'Terminer' : 'Annuler'}
           </button>
         </div>
       )}

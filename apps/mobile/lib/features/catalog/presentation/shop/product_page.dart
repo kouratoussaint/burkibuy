@@ -174,7 +174,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                     dimension: 44,
                     child: photo == null
                         ? const ColoredBox(color: MmColors.primary)
-                        : CatalogImage(path: photo, decodeWidth: 120),
+                        : CatalogImage(path: photo, decodeWidth: 120, fit: BoxFit.contain),
                   ),
                 ),
               ),
@@ -223,7 +223,8 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               fit: StackFit.expand,
               children: [
                 ColoredBox(
-                  color: MmColors.surfaceMuted,
+                  // Image entière (B98) : le blanc complète une photo qui n'est pas carrée.
+                  color: MmColors.tile,
                   child: images.isEmpty
                       ? const CatalogImage(path: null)
                       : PageView.builder(
@@ -238,13 +239,14 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                                   paths: [for (final m in images) m.path],
                                   initial: i,
                                   title: product.name,
+                                  shop: seller?.name,
                                 ),
                               ),
                             ),
                             child: Semantics(
                               image: true,
                               label: '${images[i].altText ?? product.name}, toucher pour agrandir',
-                              child: CatalogImage(path: images[i].path, decodeWidth: 1000),
+                              child: CatalogImage(path: images[i].path, decodeWidth: 1000, fit: BoxFit.contain),
                             ),
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/supabase/providers.dart';
+import '../../../../design_system/components/mm_pinned_search.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_text_field.dart';
@@ -120,112 +121,118 @@ class _AdminBrandsPageState extends ConsumerState<AdminBrandsPage> {
         label: const Text('Marque'),
         onPressed: _busy ? null : () => _edit(null),
       ),
-      body: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () => ref.refresh(adminBrandsProvider.future),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSizes.pageGutter, MmSizes.pageGutter, 96),
-          children: [
-            if (brands.hasError && !brands.hasValue)
-              MmErrorState(
-                message: brands.error is CatalogFailure ? '${brands.error}' : 'Chargement impossible.',
-                onRetry: () => ref.invalidate(adminBrandsProvider),
-              )
-            else if (!brands.hasValue)
-              const MmListSkeleton(rows: 5, padding: EdgeInsets.zero)
-            else ...[
-              if (pending.isNotEmpty) ...[
-                MmTile(
-                  title: 'À vérifier',
-                  icon: Icons.loyalty_outlined,
-                  trailing: MmStatusPill(label: '${pending.length}', kind: MmPillKind.warn),
-                  children: [
-                    const Text('Les articles sont déjà en vente ; la marque s’affiche une fois acceptée.'),
-                    for (final b in pending)
-                      Column(
-                        key: ValueKey('pending-${b.name}'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                          Text(
-                            [?b.shopName, _articles(b.products)].join(', '),
-                            style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              FilledButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _run((r) => r.decideBrand(b.id!, 'accept'), 'Marque acceptée'),
-                                child: const Text('Accepter'),
-                              ),
-                              OutlinedButton(
-                                onPressed: _busy || known.isEmpty ? null : () => _merge(b, known),
-                                child: const Text('Réunir…'),
-                              ),
-                              OutlinedButton(onPressed: _busy ? null : () => _refuse(b), child: const Text('Refuser')),
-                            ],
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-                const SizedBox(height: MmSpace.s4),
-              ],
-              if (known.isEmpty)
-                const MmEmptyState(
-                  icon: Icons.loyalty_outlined,
-                  title: 'Aucune marque pour le moment',
-                  message: 'Ajoutez celles que vos vendeurs proposent le plus.',
+      body: MmPinnedSearch(
+        search: known.isEmpty
+            ? null
+            : MmTextField(
+                label: 'Chercher une marque',
+                icon: Icons.search,
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+              ),
+        child: RefreshIndicator(
+          color: MmColors.primary,
+          onRefresh: () => ref.refresh(adminBrandsProvider.future),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, MmSizes.pageGutter, MmSizes.pageGutter, 96),
+            children: [
+              if (brands.hasError && !brands.hasValue)
+                MmErrorState(
+                  message: brands.error is CatalogFailure ? '${brands.error}' : 'Chargement impossible.',
+                  onRetry: () => ref.invalidate(adminBrandsProvider),
                 )
+              else if (!brands.hasValue)
+                const MmListSkeleton(rows: 5, padding: EdgeInsets.zero)
               else ...[
-                MmTextField(
-                  label: 'Chercher une marque',
-                  icon: Icons.search,
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: MmSpace.s3),
-                Material(
-                  color: MmColors.tile,
-                  borderRadius: BorderRadius.circular(MmRadius.tile),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
+                if (pending.isNotEmpty) ...[
+                  MmTile(
+                    title: 'À vérifier',
+                    icon: Icons.loyalty_outlined,
+                    trailing: MmStatusPill(label: '${pending.length}', kind: MmPillKind.warn),
                     children: [
-                      for (final b in known)
-                        if (slugify(b.name).contains(key))
-                          ListTile(
-                            key: ValueKey('brand-${b.name}'),
-                            title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('${_articles(b.products)}${b.visible ? '' : ', cachée'}'),
-                            onTap: _busy ? null : () => _edit(b),
-                            onLongPress: _busy ? null : () => _merge(b, known),
-                            trailing: Switch(
-                              value: b.visible,
-                              onChanged: _busy
-                                  ? null
-                                  : (v) => _run(
-                                      (r) => r.saveBrand(id: b.id, name: b.name, visible: v),
-                                      v ? 'Marque visible' : 'Marque cachée',
-                                    ),
+                      const Text('Les articles sont déjà en vente ; la marque s’affiche une fois acceptée.'),
+                      for (final b in pending)
+                        Column(
+                          key: ValueKey('pending-${b.name}'),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                            Text(
+                              [?b.shopName, _articles(b.products)].join(', '),
+                              style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),
                             ),
-                          ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _run((r) => r.decideBrand(b.id!, 'accept'), 'Marque acceptée'),
+                                  child: const Text('Accepter'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: _busy || known.isEmpty ? null : () => _merge(b, known),
+                                  child: const Text('Réunir…'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: _busy ? null : () => _refuse(b),
+                                  child: const Text('Refuser'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                     ],
                   ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(top: MmSpace.s2),
-                  child: Text(
-                    'Appui long : réunir avec une autre marque.',
-                    style: TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                  const SizedBox(height: MmSpace.s4),
+                ],
+                if (known.isEmpty)
+                  const MmEmptyState(
+                    icon: Icons.loyalty_outlined,
+                    title: 'Aucune marque pour le moment',
+                    message: 'Ajoutez celles que vos vendeurs proposent le plus.',
+                  )
+                else ...[
+                  Material(
+                    color: MmColors.tile,
+                    borderRadius: BorderRadius.circular(MmRadius.tile),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final b in known)
+                          if (slugify(b.name).contains(key))
+                            ListTile(
+                              key: ValueKey('brand-${b.name}'),
+                              title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text('${_articles(b.products)}${b.visible ? '' : ', cachée'}'),
+                              onTap: _busy ? null : () => _edit(b),
+                              onLongPress: _busy ? null : () => _merge(b, known),
+                              trailing: Switch(
+                                value: b.visible,
+                                onChanged: _busy
+                                    ? null
+                                    : (v) => _run(
+                                        (r) => r.saveBrand(id: b.id, name: b.name, visible: v),
+                                        v ? 'Marque visible' : 'Marque cachée',
+                                      ),
+                              ),
+                            ),
+                      ],
+                    ),
                   ),
-                ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: MmSpace.s2),
+                    child: Text(
+                      'Appui long : réunir avec une autre marque.',
+                      style: TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+                    ),
+                  ),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
     );

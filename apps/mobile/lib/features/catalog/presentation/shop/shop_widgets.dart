@@ -13,6 +13,7 @@ import '../../../../core/feedback/feedback.dart';
 import '../../../../design_system/components/mm_motion.dart';
 
 import '../../../../design_system/components/mm_banner.dart';
+import '../../../../design_system/components/mm_blink.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/tokens.g.dart';
@@ -843,7 +844,36 @@ class PillButton extends StatelessWidget {
   }
 }
 
-/// Bandeau vert « Vente flash · Fin dans hh:mm:ss » de la fiche article (promotion datée).
+/// « Promo » et son éclair ; clignote selon le réglage de la console et celui du téléphone (maquette L1-4, B98).
+class PromoLabel extends ConsumerWidget {
+  const PromoLabel({super.key, this.size = 17});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MmBlink(
+    enabled: shopDisplay(ref).promoBlink && mmAnimate(context, ref),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.bolt, color: MmColors.highlight, size: size + 5),
+        const SizedBox(width: 4),
+        Text(
+          'Promo',
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: MmFonts.heading,
+            fontWeight: FontWeight.w700,
+            fontSize: size,
+            color: MmColors.highlight,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Bandeau « Promo, Fin dans hh:mm:ss » de la fiche article (promotion datée).
 class PromoCountdownStrip extends StatefulWidget {
   const PromoCountdownStrip({super.key, required this.endsAt});
 
@@ -889,14 +919,7 @@ class _PromoCountdownStripState extends State<PromoCountdownStrip> {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: MmSpace.s3,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              const Icon(Icons.bolt, size: 20, color: MmColors.highlight),
-              Text('Vente flash', style: style?.copyWith(color: MmColors.highlight)),
-            ],
-          ),
+          const PromoLabel(size: 15),
           Text(
             left.inDays >= 1 ? 'Fin dans ${left.inDays} j $clock' : 'Fin dans $clock',
             style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),

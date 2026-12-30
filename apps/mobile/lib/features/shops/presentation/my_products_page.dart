@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_pinned_search.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_tile.dart';
@@ -76,16 +77,9 @@ class _MyProductsPageState extends ConsumerState<MyProductsPage> {
     final canAdd = shop != null && !shop.suspended;
     return Scaffold(
       appBar: AppBar(title: const Text('Mes articles')),
-      body: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () async {
-          ref.invalidate(myShopProductsProvider);
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          children: [
-            if ((counts?.count('all') ?? 0) > 8 || _query.isNotEmpty) ...[
-              TextField(
+      body: MmPinnedSearch(
+        search: (counts?.count('all') ?? 0) > 8 || _query.isNotEmpty
+            ? TextField(
                 key: const ValueKey('my-products-search'),
                 controller: _search,
                 decoration: const InputDecoration(hintText: 'Rechercher un article', prefixIcon: Icon(Icons.search)),
@@ -93,56 +87,66 @@ class _MyProductsPageState extends ConsumerState<MyProductsPage> {
                   _debounce?.cancel();
                   _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
                 },
+              )
+            : null,
+        child: RefreshIndicator(
+          color: MmColors.primary,
+          onRefresh: () async {
+            ref.invalidate(myShopProductsProvider);
+          },
+          child: ListView(
+            padding: const EdgeInsets.all(MmSizes.pageGutter),
+            children: [
+              Wrap(
+                spacing: MmSpace.s2,
+                runSpacing: MmSpace.s2,
+                children: [
+                  for (final (id, label) in _filters)
+                    if (id == 'all' || id == _filter || (counts?.count(id) ?? 0) > 0)
+                      ChoiceChip(
+                        key: ValueKey('filter-$id'),
+                        label: Text(counts == null ? label : '$label ${counts.count(id)}'),
+                        selected: _filter == id,
+                        onSelected: (_) => setState(() => _filter = id),
+                      ),
+                ],
               ),
               const SizedBox(height: MmSpace.s3),
-            ],
-            Wrap(
-              spacing: MmSpace.s2,
-              runSpacing: MmSpace.s2,
-              children: [
-                for (final (id, label) in _filters)
-                  if (id == 'all' || id == _filter || (counts?.count(id) ?? 0) > 0)
-                    ChoiceChip(
-                      key: ValueKey('filter-$id'),
-                      label: Text(counts == null ? label : '$label ${counts.count(id)}'),
-                      selected: _filter == id,
-                      onSelected: (_) => setState(() => _filter = id),
-                    ),
-              ],
-            ),
-            const SizedBox(height: MmSpace.s3),
-            ...switch (list) {
-              AsyncValue(value: final v?) when v.items.isEmpty => [
-                MmEmptyState(
-                  icon: Icons.shopping_bag_outlined,
-                  title: _query.isNotEmpty || _filter != 'all' ? 'Aucun article ici' : 'Ajoutez votre premier article',
-                  message: _query.isNotEmpty || _filter != 'all'
-                      ? null
-                      : 'Une photo, un prix, une quantité : il est en vente dès que vous le publiez.',
-                ),
-              ],
-              AsyncValue(value: final v?) => [
-                for (final p in v.items) ...[
-                  _ProductCard(
-                    product: p,
-                    publishing: _publishing == p.id,
-                    onOpen: () => _open(p.id),
-                    onPublish: canAdd && _publishing == null ? () => _publish(p) : null,
-                    onWrite: () =>
-                        writeToBurkiBuy(context, ref, 'Bonjour BurkiBuy, mon article « ${p.name} » a été retiré.'),
+              ...switch (list) {
+                AsyncValue(value: final v?) when v.items.isEmpty => [
+                  MmEmptyState(
+                    icon: Icons.shopping_bag_outlined,
+                    title: _query.isNotEmpty || _filter != 'all'
+                        ? 'Aucun article ici'
+                        : 'Ajoutez votre premier article',
+                    message: _query.isNotEmpty || _filter != 'all'
+                        ? null
+                        : 'Une photo, un prix, une quantité : il est en vente dès que vous le publiez.',
                   ),
-                  const SizedBox(height: 10),
                 ],
-              ],
-              AsyncError(:final error) => [
-                MmErrorState(
-                  message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-                  onRetry: () => ref.invalidate(myShopProductsProvider),
-                ),
-              ],
-              _ => const [MmListSkeleton(rows: 4, padding: EdgeInsets.zero)],
-            },
-          ],
+                AsyncValue(value: final v?) => [
+                  for (final p in v.items) ...[
+                    _ProductCard(
+                      product: p,
+                      publishing: _publishing == p.id,
+                      onOpen: () => _open(p.id),
+                      onPublish: canAdd && _publishing == null ? () => _publish(p) : null,
+                      onWrite: () =>
+                          writeToBurkiBuy(context, ref, 'Bonjour BurkiBuy, mon article « ${p.name} » a été retiré.'),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+                AsyncError(:final error) => [
+                  MmErrorState(
+                    message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+                    onRetry: () => ref.invalidate(myShopProductsProvider),
+                  ),
+                ],
+                _ => const [MmListSkeleton(rows: 4, padding: EdgeInsets.zero)],
+              },
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: canAdd

@@ -155,7 +155,7 @@ function ProductsTab() {
 
   return (
     <>
-      <div className="mm-tile mm-toolbar">
+      <div className="mm-tile mm-toolbar is-pinned">
         <input
           type="search"
           className="mm-input"

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/mm_pinned_search.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
@@ -233,111 +234,113 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
     final products = ref.watch(adminProductsProvider(_filter));
     final repo = ref.read(catalogRepositoryProvider);
 
-    return RefreshIndicator(
-      color: MmColors.primary,
-      onRefresh: () => ref.refresh(adminProductsProvider(_filter).future),
-      child: ListView(
-        padding: const EdgeInsets.all(MmSizes.pageGutter),
-        children: [
-          MmTile(
-            children: [
-              MmTextField(
-                label: 'Rechercher un produit',
-                hint: 'Rechercher un produit…',
-                icon: Icons.search,
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                onChanged: (v) {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
-                },
-              ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final s in <PublicationStatus?>[null, ...PublicationStatus.values]) ...[
-                      _Segment(
-                        label: s == null ? 'Tous' : '${s.label}s',
-                        selected: _status == s,
-                        onTap: () => setState(() => _status = s),
-                      ),
-                      const SizedBox(width: MmSpace.s2),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: MmSpace.s3),
-          if (_selected.isNotEmpty) ...[
+    return MmPinnedSearch(
+      search: MmTextField(
+        label: 'Rechercher un produit',
+        hint: 'Rechercher un produit…',
+        icon: Icons.search,
+        controller: _search,
+        textInputAction: TextInputAction.search,
+        onChanged: (v) {
+          _debounce?.cancel();
+          _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
+        },
+      ),
+      child: RefreshIndicator(
+        color: MmColors.primary,
+        onRefresh: () => ref.refresh(adminProductsProvider(_filter).future),
+        child: ListView(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          children: [
             MmTile(
-              key: const ValueKey('bulk-bar'),
-              title: '${_selected.length} sélectionné${_selected.length > 1 ? 's' : ''}',
-              icon: Icons.checklist,
-              trailing: TextButton(onPressed: () => setState(_selected.clear), child: const Text('Effacer')),
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (action, label) in const [
-                      ('publish', 'Publier'),
-                      ('draft', 'Brouillon'),
-                      ('archive', 'Archiver'),
-                      ('duplicate', 'Dupliquer'),
-                      ('category', 'Catégorie…'),
-                    ])
-                      OutlinedButton(
-                        key: ValueKey('bulk-$action'),
-                        onPressed: _bulkBusy ? null : () => _bulk(action),
-                        child: Text(label),
-                      ),
-                  ],
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final s in <PublicationStatus?>[null, ...PublicationStatus.values]) ...[
+                        _Segment(
+                          label: s == null ? 'Tous' : '${s.label}s',
+                          selected: _status == s,
+                          onTap: () => setState(() => _status = s),
+                        ),
+                        const SizedBox(width: MmSpace.s2),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: MmSpace.s3),
-          ],
-          ...switch (products) {
-            AsyncData(:final value) when value.isEmpty => [
-              const MmTile(
-                title: 'Aucun produit',
-                icon: Icons.inventory_2_outlined,
-                children: [Text('Appuyez sur « Article » pour ajouter votre premier produit.')],
+            if (_selected.isNotEmpty) ...[
+              MmTile(
+                key: const ValueKey('bulk-bar'),
+                title: '${_selected.length} sélectionné${_selected.length > 1 ? 's' : ''}',
+                icon: Icons.checklist,
+                trailing: TextButton(onPressed: () => setState(_selected.clear), child: const Text('Effacer')),
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (action, label) in const [
+                        ('publish', 'Publier'),
+                        ('draft', 'Brouillon'),
+                        ('archive', 'Archiver'),
+                        ('duplicate', 'Dupliquer'),
+                        ('category', 'Catégorie…'),
+                      ])
+                        OutlinedButton(
+                          key: ValueKey('bulk-$action'),
+                          onPressed: _bulkBusy ? null : () => _bulk(action),
+                          child: Text(label),
+                        ),
+                    ],
+                  ),
+                ],
               ),
+              const SizedBox(height: MmSpace.s3),
             ],
-            AsyncData(:final value) => [
-              for (final p in value) ...[
-                _ProductTile(
-                  product: p,
-                  imageUrl: p.thumbPath == null ? null : repo.publicUrl(p.thumbPath!),
-                  selected: _selected.contains(p.id),
-                  onLongPress: () => _toggle(p.id),
-                  onTap: _selected.isNotEmpty
-                      ? () => _toggle(p.id)
-                      : () async {
-                          await context.push(AdminProductEditorPage.routeFor(p.id));
-                          ref.invalidate(adminProductsProvider);
-                        },
+            ...switch (products) {
+              AsyncData(:final value) when value.isEmpty => [
+                const MmTile(
+                  title: 'Aucun produit',
+                  icon: Icons.inventory_2_outlined,
+                  children: [Text('Appuyez sur « Article » pour ajouter votre premier produit.')],
                 ),
-                const SizedBox(height: MmSpace.s3),
               ],
-            ],
-            AsyncError(:final error) => [
-              MmBanner(
-                kind: MmBannerKind.error,
-                message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-              ),
-            ],
-            _ => [
-              const Padding(
-                padding: EdgeInsets.all(MmSpace.s6),
-                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-              ),
-            ],
-          },
-        ],
+              AsyncData(:final value) => [
+                for (final p in value) ...[
+                  _ProductTile(
+                    product: p,
+                    imageUrl: p.thumbPath == null ? null : repo.publicUrl(p.thumbPath!),
+                    selected: _selected.contains(p.id),
+                    onLongPress: () => _toggle(p.id),
+                    onTap: _selected.isNotEmpty
+                        ? () => _toggle(p.id)
+                        : () async {
+                            await context.push(AdminProductEditorPage.routeFor(p.id));
+                            ref.invalidate(adminProductsProvider);
+                          },
+                  ),
+                  const SizedBox(height: MmSpace.s3),
+                ],
+              ],
+              AsyncError(:final error) => [
+                MmBanner(
+                  kind: MmBannerKind.error,
+                  message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+                ),
+              ],
+              _ => [
+                const Padding(
+                  padding: EdgeInsets.all(MmSpace.s6),
+                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                ),
+              ],
+            },
+          ],
+        ),
       ),
     );
   }

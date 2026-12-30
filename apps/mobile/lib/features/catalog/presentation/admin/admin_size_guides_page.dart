@@ -251,7 +251,7 @@ class _GuideSheetState extends ConsumerState<_GuideSheet> {
             TextField(
               key: const ValueKey('guide-rows'),
               controller: _rows,
-              minLines: 4,
+              minLines: 5,
               maxLines: 10,
               decoration: const InputDecoration(
                 labelText: 'Une taille par ligne, valeurs séparées par « ; »',

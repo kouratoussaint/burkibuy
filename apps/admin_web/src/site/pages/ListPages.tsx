@@ -5,6 +5,7 @@ import { getCards, rpc, search, type ShopCardData } from '../api'
 import { childrenOf, cities, recentlySeen, rootCategories, searchPath, useSite } from '../context'
 import { plural, priceRangeLabel } from '../format'
 import { BrandLogo, BrandTile, Cards, Countdown, Crumbs, Empty, Failed, Loading, RayonImage, Section, ShopTile, TypeLinks } from '../parts'
+import { PromoLabel } from '../PromoLabel'
 import { RayonIcon, SiteIcon } from '../SiteIcon'
 import { SellButton } from '../SiteLayout'
 import { groupBrands } from '../logic'
@@ -78,7 +79,7 @@ export function RayonPage() {
     staleTime: 60_000,
   })
   const best = useQuery(q('best', { sort: 'best', size: '12' }))
-  const flash = useQuery(q('flash', { flash: true, size: '6' }))
+  const flash = useQuery(q('flash', { promo: true, size: '12' }))
   const fresh = useQuery(q('new', { sort: 'new', size: '6' }))
   const cat = best.data?.category
   usePageTitle(cat?.name)
@@ -127,10 +128,11 @@ export function RayonPage() {
           {(flash.data?.items.length ?? 0) > 2 && (
             <section className="s-flash">
               <div className="s-box__head">
-                <SiteIcon name="bolt" size={26} stroke={2.2} />
-                <h2>Ventes flash</h2>
-                <Countdown until={flash.data!.items.map((c) => c.ends_at ?? '9').sort()[0]!} />
-                <Link to={searchPath({ produits: slug, flash: true })} className="s-more">
+                <h2>
+                  <PromoLabel size={26} />
+                </h2>
+                {flash.data!.items[0]!.ends_at && <Countdown until={flash.data!.items[0]!.ends_at} />}
+                <Link to={searchPath({ produits: slug, promo: true })} className="s-more">
                   Tout voir
                   <SiteIcon name="chev" size={16} />
                 </Link>

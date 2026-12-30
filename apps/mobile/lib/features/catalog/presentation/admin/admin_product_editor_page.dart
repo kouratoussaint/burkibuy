@@ -702,6 +702,26 @@ class _EditorState extends ConsumerState<_Editor> {
 /// Photo choisie avant que l'article existe.
 typedef NewPhoto = ({Uint8List bytes, String extension});
 
+/// Une photo prise, ou plusieurs choisies à la fois dans la galerie ; vide si annulé.
+/// Réduites à 1600 px (JPEG 85 %) : légères sur les réseaux mobiles.
+Future<List<NewPhoto>> _pickPhotos(BuildContext context, {required bool camera}) async {
+  try {
+    final picker = ImagePicker();
+    final files = camera
+        ? [?await picker.pickImage(source: ImageSource.camera, maxWidth: 1600, maxHeight: 1600, imageQuality: 85)]
+        : await picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+    return [
+      for (final f in files)
+        (bytes: await f.readAsBytes(), extension: f.name.contains('.') ? f.name.split('.').last.toLowerCase() : 'jpg'),
+    ];
+  } catch (_) {
+    if (context.mounted) {
+      MmToast.show(context, 'Photo illisible. Choisissez-en une autre.', kind: MmBannerKind.error);
+    }
+    return const [];
+  }
+}
+
 /// Photos d'un nouvel article : choisies tout de suite, envoyées à la création. La première sert de vignette.
 class _NewPhotosTile extends StatelessWidget {
   const _NewPhotosTile({required this.photos, required this.busy, required this.onChanged});
@@ -711,25 +731,8 @@ class _NewPhotosTile extends StatelessWidget {
   final ValueChanged<List<NewPhoto>> onChanged;
 
   Future<void> _add(BuildContext context, {required bool camera}) async {
-    try {
-      final picker = ImagePicker();
-      // Photo réduite à 1600 px (JPEG 85 %) : légère sur les réseaux mobiles.
-      final files = camera
-          ? [?await picker.pickImage(source: ImageSource.camera, maxWidth: 1600, maxHeight: 1600, imageQuality: 85)]
-          : await picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
-      final added = [
-        for (final f in files)
-          (
-            bytes: await f.readAsBytes(),
-            extension: f.name.contains('.') ? f.name.split('.').last.toLowerCase() : 'jpg',
-          ),
-      ];
-      if (added.isNotEmpty) onChanged([...photos, ...added]);
-    } catch (_) {
-      if (context.mounted) {
-        MmToast.show(context, 'Photo illisible. Choisissez-en une autre.', kind: MmBannerKind.error);
-      }
-    }
+    final added = await _pickPhotos(context, camera: camera);
+    if (added.isNotEmpty) onChanged([...photos, ...added]);
   }
 
   @override
@@ -849,6 +852,8 @@ class _MediaTile extends ConsumerStatefulWidget {
 }
 
 class _MediaTileState extends ConsumerState<_MediaTile> {
+  /// Photos envoyées et total, pendant un envoi.
+  (int, int)? _sending;
   bool _busy = false;
   // Glisser-déposer : ordre affiché pendant le déplacement, enregistré au lâcher.
   List<String>? _order;
@@ -925,34 +930,60 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
   }
 
   Future<void> _add(List<ProductMedia> current) async {
-    final choice = await showModalBottomSheet<(ImageSource, MediaKind, String?)>(
+    final source = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
       backgroundColor: MmColors.tile,
-      builder: (_) => _AddMediaSheet(colors: widget.colors),
+      builder: (_) => const _PhotoSourceSheet(),
     );
-    if (choice == null) return;
-    final (source, kind, color) = choice;
+    if (source == null || !mounted) return;
+    final photos = await _pickPhotos(context, camera: source == ImageSource.camera);
+    if (photos.isEmpty || !mounted) return;
+    // Aperçu et couleur montrée ; sans couleur, une seule photo part tout de suite.
+    String? color;
+    if (photos.length > 1 || widget.colors.isNotEmpty) {
+      final r = await showModalBottomSheet<(String?,)>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: MmColors.tile,
+        builder: (_) => _AddPhotosSheet(photos: photos, colors: widget.colors),
+      );
+      if (r == null || !mounted) return;
+      color = r.$1;
+    }
     final variants = await ref.read(adminVariantsProvider(widget.product.id).future);
     final variantId = color == null
         ? null
-        : variants.where((v) => (v.colorName ?? '').toLowerCase() == color.toLowerCase()).firstOrNull?.id;
-    // Photo réduite à 1600 px (JPEG 85 %) : légère sur les réseaux mobiles.
-    final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
-    if (file == null) return;
+        : variants.where((v) => (v.colorName ?? '').toLowerCase() == color!.toLowerCase()).firstOrNull?.id;
+    if (!mounted) return;
+    var sent = 0;
+    setState(() => _sending = (0, photos.length));
     await _run(() async {
-      await ref
-          .read(catalogRepositoryProvider)
-          .uploadMedia(
-            productId: widget.product.id,
-            bytes: await file.readAsBytes(),
-            extension: file.name.contains('.') ? file.name.split('.').last : 'jpg',
-            kind: kind,
-            variantId: variantId,
-            altText: color == null ? widget.product.name : '${widget.product.name}, $color',
-            position: (current.isEmpty ? 0 : current.last.position) + 1,
+      for (final p in photos) {
+        try {
+          await ref
+              .read(catalogRepositoryProvider)
+              .uploadMedia(
+                productId: widget.product.id,
+                bytes: p.bytes,
+                extension: p.extension,
+                kind: MediaKind.photo,
+                variantId: variantId,
+                altText: color == null ? widget.product.name : '${widget.product.name}, $color',
+                position: (current.isEmpty ? 0 : current.last.position) + 1 + sent,
+              );
+        } on CatalogFailure catch (e) {
+          if (sent == 0) rethrow;
+          throw CatalogFailure(
+            '$sent photo${sent > 1 ? 's' : ''} sur ${photos.length} ajoutée${sent > 1 ? 's' : ''}. ${e.message}',
           );
-    }, 'Photo ajoutée');
+        }
+        sent++;
+        if (mounted) setState(() => _sending = (sent, photos.length));
+      }
+    }, photos.length == 1 ? 'Photo ajoutée' : '${photos.length} photos ajoutées');
+    if (mounted) setState(() => _sending = null);
   }
 
   @override
@@ -977,7 +1008,16 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
               label: const Text('Ajouter'),
             ),
       children: [
-        if (_busy || media.isLoading) const LinearProgressIndicator(color: MmColors.primary),
+        if (_sending case (final done, final all) when all > 1)
+          Text('Envoi des photos : $done sur $all', style: const TextStyle(fontWeight: FontWeight.w600)),
+        if (_busy || media.isLoading)
+          LinearProgressIndicator(
+            color: MmColors.primary,
+            value: switch (_sending) {
+              (final done, final all) when all > 1 && done > 0 => done / all,
+              _ => null,
+            },
+          ),
         if (list.length > 1)
           _selecting
               ? Wrap(
@@ -1328,55 +1368,127 @@ class _DraggableMedia extends StatelessWidget {
   );
 }
 
-class _AddMediaSheet extends ConsumerStatefulWidget {
-  const _AddMediaSheet({required this.colors});
-
-  final List<String> colors;
+class _PhotoSourceSheet extends StatelessWidget {
+  const _PhotoSourceSheet();
 
   @override
-  ConsumerState<_AddMediaSheet> createState() => _AddMediaSheetState();
-}
-
-class _AddMediaSheetState extends ConsumerState<_AddMediaSheet> {
-  final MediaKind _kind = MediaKind.photo;
-  String? _color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
       padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Ajouter une photo', style: Theme.of(context).textTheme.titleLarge),
+          Text('Ajouter des photos', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: MmSpace.s3),
-          if (widget.colors.isNotEmpty)
-            DropdownButtonFormField<String?>(
-              key: const ValueKey('media-color'),
-              initialValue: _color,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Couleur montrée'),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('Toutes couleurs')),
-                for (final c in widget.colors) DropdownMenuItem(value: c, child: Text(c)),
-              ],
-              onChanged: (v) => setState(() => _color = v),
-            ),
-          const SizedBox(height: MmSpace.s4),
-          MmButton(
-            label: 'Prendre une photo',
-            icon: Icons.photo_camera_outlined,
-            onPressed: () => Navigator.pop(context, (ImageSource.camera, _kind, _color)),
-          ),
-          const SizedBox(height: MmSpace.s2),
           MmButton(
             label: 'Choisir dans la galerie',
             icon: Icons.photo_library_outlined,
+            onPressed: () => Navigator.pop(context, ImageSource.gallery),
+          ),
+          const SizedBox(height: MmSpace.s2),
+          MmButton(
+            label: 'Prendre une photo',
+            icon: Icons.photo_camera_outlined,
             variant: MmButtonVariant.secondary,
-            onPressed: () => Navigator.pop(context, (ImageSource.gallery, _kind, _color)),
+            onPressed: () => Navigator.pop(context, ImageSource.camera),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// Photos choisies, dans l'ordre, et la couleur qu'elles montrent (maquette L1-3, B98). Rend (couleur ou null,).
+class _AddPhotosSheet extends StatefulWidget {
+  const _AddPhotosSheet({required this.photos, required this.colors});
+
+  final List<NewPhoto> photos;
+  final List<String> colors;
+
+  @override
+  State<_AddPhotosSheet> createState() => _AddPhotosSheetState();
+}
+
+class _AddPhotosSheetState extends State<_AddPhotosSheet> {
+  String? _color;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.photos.length;
+    final label = n == 1 ? 'Ajouter la photo' : 'Ajouter les $n photos';
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(MmSizes.pageGutter, 0, MmSizes.pageGutter, MmSpace.s4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(n == 1 ? 'Ajouter 1 photo' : 'Ajouter $n photos', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: MmSpace.s3),
+            GridView.count(
+              crossAxisCount: 4,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: MmSpace.s2,
+              crossAxisSpacing: MmSpace.s2,
+              children: [
+                for (final (i, p) in widget.photos.indexed)
+                  Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(MmRadius.md),
+                        child: Image.memory(
+                          p.bytes,
+                          fit: BoxFit.cover,
+                          cacheWidth: 240,
+                          semanticLabel: 'Photo ${i + 1}',
+                          errorBuilder: (_, _, _) => const ColoredBox(color: MmColors.background),
+                        ),
+                      ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: MmColors.primary,
+                          child: Text(
+                            '${i + 1}',
+                            style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            if (widget.colors.isNotEmpty) ...[
+              const SizedBox(height: MmSpace.s4),
+              const Text('Pour quelle couleur ?', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: MmSpace.s2),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final c in [null, ...widget.colors])
+                    ChoiceChip(
+                      key: ValueKey('photos-color-${c ?? 'all'}'),
+                      label: Text(c ?? 'Toutes'),
+                      selected: _color == c,
+                      onSelected: (_) => setState(() => _color = c),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: MmSpace.s4),
+            MmButton(
+              key: const ValueKey('photos-add'),
+              label: label,
+              onPressed: () => Navigator.pop(context, (_color,)),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -118,7 +118,7 @@ select lives_ok($$select public.add_to_cart(pg_temp.prod('Casque sans fil'), (se
 select lives_ok($$select public.place_order(gen_random_uuid(), 'delivery', '70000000-0000-4000-8000-000000000001')$$, 'commande');
 select is(public.site_home('Ouagadougou') #>> '{best,0,name}', 'Casque sans fil', 'accueil : meilleures ventes');
 select is(public.site_home('Ouagadougou') #>> '{best,0,sold}', '2', 'carte : nombre de ventes');
-select is(public.site_home('Ouagadougou') #>> '{flash,0,name}', 'Baskets de course légères', 'accueil : ventes flash');
+select is(public.site_home('Ouagadougou') #>> '{flash,0,name}', 'Baskets de course légères', 'accueil : la promotion qui finit bientôt en premier');
 select is((select count(*)::integer from jsonb_array_elements(public.site_home() -> 'reco') e where e ->> 'name' = 'Savon noir'), 0, 'accueil : pas d''article épuisé');
 select is(jsonb_array_length(public.site_home() -> 'blocks'), 2, 'accueil : un bloc par rayon rempli');
 select is((select string_agg(e ->> 'name', ', ' order by o) from jsonb_array_elements(public.site_products(array[pg_temp.prod('Robe longue brodée'), pg_temp.prod('Casque sans fil'), pg_temp.prod('Ballon caché')])) with ordinality x (e, o)),
@@ -130,7 +130,7 @@ select lives_ok($$select public.admin_update_settings('{"site.flash_days": 1, "s
 select lives_ok($$select public.admin_update_settings('{"shop.sales_badge_min": 5, "shop.sales_badge_cards": false}')$$, 'réglage des ventes affichées');
 select is(public.site_products(array[pg_temp.prod('Casque sans fil')]) #>> '{0,sold}', null, 'carte : ventes masquées par le réglage');
 select is(public.site_product(pg_temp.slug('Casque sans fil')) ->> 'sold', null, 'fiche : 2 ventes sous le seuil de 5');
-select is(jsonb_array_length(public.site_home() -> 'flash') || '/' || jsonb_array_length(public.site_home() -> 'blocks'), '0/1', 'réglages appliqués');
+select is(jsonb_array_length(public.site_home() -> 'flash') || '/' || jsonb_array_length(public.site_home() -> 'blocks'), '2/1', 'réglages appliqués ; Promo montre toutes les promotions (B98)');
 reset role;
 update public.brands set status = 'draft' where slug = 'zindo';
 update public.shops set status = 'suspended' where id = pg_temp.shop('c2');

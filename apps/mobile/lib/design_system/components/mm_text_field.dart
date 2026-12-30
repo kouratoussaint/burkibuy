@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens.g.dart';
@@ -73,7 +75,13 @@ class _MmTextFieldState extends State<MmTextField> {
       enableSuggestions: !widget.obscure,
       autocorrect: false,
       enabled: widget.enabled,
-      maxLines: widget.obscure ? 1 : widget.maxLines,
+      // Texte long : cinq lignes visibles au moins, environ 120 px (B98).
+      minLines: !widget.obscure && widget.maxLines >= 3 ? 5 : null,
+      maxLines: widget.obscure
+          ? 1
+          : widget.maxLines >= 3
+          ? math.max(8, widget.maxLines)
+          : widget.maxLines,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onSubmitted,
       autovalidateMode: AutovalidateMode.onUserInteraction,

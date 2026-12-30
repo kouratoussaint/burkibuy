@@ -156,8 +156,8 @@ class _TemplateListState extends ConsumerState<_TemplateList> {
             TextField(
               key: const ValueKey('tpl-footer'),
               controller: _footer,
-              minLines: 2,
-              maxLines: 4,
+              minLines: 5,
+              maxLines: 8,
               maxLength: 500,
               decoration: const InputDecoration(labelText: 'Pied de page'),
             ),

@@ -7,6 +7,7 @@ import { initialsOf } from '../ui/format'
 import { childrenOf, cities, identity, mobileMoney, rootCategories, searchPath, setting, useProfile, useSite, whatsappUrl } from './context'
 import { localPhone, money, quickLabel } from './format'
 import { BrandTile, Dialog, Loading, RayonImage } from './parts'
+import { PromoLabel } from './PromoLabel'
 import { RayonIcon, SiteIcon, type SiteIconName } from './SiteIcon'
 import { SiteProvider } from './SiteProvider'
 import { useMyShop } from '../boutique/api'
@@ -46,7 +47,7 @@ function useShortcuts(): { icon: SiteIconName; label: string; to: string; hot?: 
   const budget = setting(menu, 'site.budget_price', 5000)
   const quick = quickLabel(menu.settings, city)
   return [
-    { icon: 'bolt', label: 'Ventes flash', to: searchPath({ flash: true }), hot: true },
+    { icon: 'bolt', label: 'Promo', to: searchPath({ promo: true }), hot: true },
     { icon: 'spark', label: 'Nouveautés', to: searchPath({ tri: 'new' }) },
     { icon: 'rise', label: 'Meilleures ventes', to: searchPath({ tri: 'best' }) },
     ...(menu.brands.length ? [{ icon: 'tag' as const, label: 'Marques', to: '/marques' }] : []),
@@ -447,8 +448,14 @@ function Header() {
                 className={s.hot ? 'is-hot' : undefined}
                 aria-current={s.to === pathname || s.to === pathname + search ? 'page' : undefined}
               >
-                <SiteIcon name={s.icon} size={17} />
-                {s.label}
+                {s.hot ? (
+                  <PromoLabel size={17} />
+                ) : (
+                  <>
+                    <SiteIcon name={s.icon} size={17} />
+                    {s.label}
+                  </>
+                )}
               </Link>
             ))}
           </nav>
@@ -501,7 +508,7 @@ function Footer() {
           </div>
           {col('Acheter', [
             ['Tous les produits', '/produits'],
-            ['Ventes flash', searchPath({ flash: true })],
+            ['Promo', searchPath({ promo: true })],
             ...(menu.brands.length ? ([['Marques', '/marques']] as [string, string][]) : []),
             ['Boutiques', '/boutiques'],
             ['Suivre ma commande', '/suivi'],

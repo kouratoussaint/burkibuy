@@ -226,7 +226,7 @@ function Start({ shop, published }: { shop: MyShop; published: boolean }) {
           step(
             shop.verified,
             'Boutique vérifiée',
-            asked === 'pending' ? 'Documents en cours de contrôle' : asked === 'rejected' && !shop.verified ? 'Demande refusée' : 'Badge facultatif',
+            asked === 'pending' ? 'Documents en cours de contrôle' : asked === 'rejected' && !shop.verified ? 'Demande refusée' : 'Vérification facultative',
             !shop.verified && asked !== 'pending' && (
               <Link to="/ma-boutique/badge" className="s-btn s-btn--soft">
                 {asked === 'rejected' ? 'Refaire' : 'Demander'}

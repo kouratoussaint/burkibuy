@@ -100,8 +100,8 @@ class _EmailFormState extends ConsumerState<_EmailForm> {
             TextField(
               key: const ValueKey('mail-recipients'),
               controller: _recipients,
-              minLines: 2,
-              maxLines: 5,
+              minLines: 5,
+              maxLines: 8,
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(labelText: 'Destinataires (une adresse par ligne)'),
             ),

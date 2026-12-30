@@ -151,9 +151,14 @@ class ShopHistoryItem {
         detail: null,
       ),
       'debt_reopened' => (icon: Icons.check, tone: MmTone.ok, title: 'Rouverte, somme due réglée', detail: null),
-      'badge_request' => (icon: Icons.verified_outlined, tone: MmTone.wait, title: 'Badge demandé', detail: null),
-      'badge_approved' => (icon: Icons.verified_outlined, tone: MmTone.ok, title: 'Badge accordé', detail: who),
-      'badge_rejected' => (icon: Icons.verified_outlined, tone: MmTone.bad, title: 'Badge refusé', detail: who),
+      'badge_request' => (
+        icon: Icons.verified_outlined,
+        tone: MmTone.wait,
+        title: 'Vérification demandée',
+        detail: null,
+      ),
+      'badge_approved' => (icon: Icons.verified_outlined, tone: MmTone.ok, title: 'Vérification accordée', detail: who),
+      'badge_rejected' => (icon: Icons.verified_outlined, tone: MmTone.bad, title: 'Vérification refusée', detail: who),
       'payout_paid' => (
         icon: MmIcons.forSellers,
         tone: MmTone.ok,

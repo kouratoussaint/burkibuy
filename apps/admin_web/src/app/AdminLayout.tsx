@@ -199,17 +199,17 @@ export function AdminLayout() {
             <b>{name}</b>
             <span>{role}</span>
           </span>
-          <Link to="/" className="v3-iconbtn v3-iconbtn--dark" title="Voir le site" onClick={() => rememberSpace('site')}>
-            <Icon name="bag" label="Voir le site" />
+        </div>
+        {/* Sous la photo et le nom, avec leur texte (maquette L1-12, B98). */}
+        <div className="v3-me__actions">
+          <Link to="/" className="v3-me__action" onClick={() => rememberSpace('site')}>
+            <Icon name="eye" />
+            Voir le site
           </Link>
           <FxSettingsButton />
-          <button
-            type="button"
-            className="v3-iconbtn v3-iconbtn--dark"
-            onClick={() => void signOut()}
-            title="Se déconnecter"
-          >
-            <Icon name="logout" label="Se déconnecter" />
+          <button type="button" className="v3-me__action" onClick={() => void signOut()}>
+            <Icon name="logout" />
+            Se déconnecter
           </button>
         </div>
       </aside>

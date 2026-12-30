@@ -310,7 +310,7 @@ void main() {
         find.descendant(of: shortcuts, matching: find.byWidgetPredicate((w) => w is Text && _shown(w) == label)),
       );
       expect(find.descendant(of: shortcuts, matching: find.byType(InkWell)), findsNWidgets(8));
-      await shortcut('Ventes flash');
+      await shortcut('Promo');
       expect(opened!.promoOnly, isTrue);
       await shortcut('Livré en 6 h');
       expect(opened!.city, 'Ouagadougou');
@@ -334,7 +334,7 @@ void main() {
       );
       expect(find.byType(FavoriteButton), findsNothing, reason: 'ni cœur ni panier sur les articles (B59)');
       opened = null;
-      await tester.tap(find.byKey(const ValueKey('see-all-Ventes flash')));
+      await tester.tap(find.byKey(const ValueKey('see-all-promo')));
       expect(opened?.promoOnly, isTrue);
       await tester.scrollUntilVisible(find.text('Mugs'), 200, scrollable: list);
       await tester.tap(find.text('Mugs'));
@@ -463,7 +463,7 @@ void main() {
       expect(arrivalDay(6, DateTime(2026, 12, 25, 22)), 'Demain');
     });
 
-    testWidgets('Ventes flash : compte à rebours jusqu’à la fin de la promotion', (tester) async {
+    testWidgets('Promo : compte à rebours jusqu’à la fin de la promotion', (tester) async {
       final json = Map<String, dynamic>.from(shopCatalogJson);
       final products = [for (final p in json['products'] as List) Map<String, dynamic>.from(p as Map)];
       products.first['promo_ends_at'] = DateTime.now()
@@ -474,10 +474,13 @@ void main() {
       final catalog = ShopCatalog.fromJson(json);
       final promos = catalog.products.where((p) => p.onPromo(DateTime.now())).toList();
       await tester.pumpWidget(
-        MaterialApp(
-          theme: MmTheme.light(),
-          home: Scaffold(
-            body: FlashStrip(promos: promos, now: DateTime.now(), onSeeAll: () {}, child: const SizedBox()),
+        ProviderScope(
+          overrides: [shopDisplayProvider.overrideWith((ref) async => const ShopDisplay())],
+          child: MaterialApp(
+            theme: MmTheme.light(),
+            home: Scaffold(
+              body: FlashStrip(promos: promos, now: DateTime.now(), onSeeAll: () {}, child: const SizedBox()),
+            ),
           ),
         ),
       );

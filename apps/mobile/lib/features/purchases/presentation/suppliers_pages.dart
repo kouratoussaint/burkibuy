@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_pinned_search.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_toast.dart';
@@ -60,54 +61,55 @@ class _AdminSuppliersPageState extends ConsumerState<AdminSuppliersPage> {
               label: const Text('Nouveau fournisseur'),
             )
           : null,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 96),
-        children: [
-          TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher un fournisseur'),
-            onChanged: (v) => setState(() => _search = v),
-          ),
-          const SizedBox(height: 8),
-          switch (list) {
-            AsyncError(:final error) => MmBanner(
-              kind: MmBannerKind.error,
-              message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-            ),
-            AsyncData(:final value) when value.items.isEmpty => const MmEmptyState(
-              icon: Icons.local_shipping_outlined,
-              title: 'Aucun fournisseur.',
-              message: 'Ajoutez-en un ici ou à la prochaine réception.',
-            ),
-            AsyncData(:final value) => Column(
-              children: [
-                for (final s in value.items)
-                  Card(
-                    key: ValueKey('supplier-${s.id}'),
-                    margin: const EdgeInsets.only(bottom: 8),
-                    color: MmColors.tile,
-                    elevation: 0,
-                    child: ListTile(
-                      leading: InitialsAvatar(name: s.name, size: 38),
-                      title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(
-                        [
-                          s.city,
-                          '${s.receipts} réception${s.receipts > 1 ? 's' : ''}',
-                          if (s.lastAt != null) 'dernière le ${_dm(s.lastAt!)}',
-                          if (!s.active) 'archivé',
-                        ].whereType<String>().join(' · '),
+      body: MmPinnedSearch(
+        search: TextField(
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher un fournisseur'),
+          onChanged: (v) => setState(() => _search = v),
+        ),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 96),
+          children: [
+            switch (list) {
+              AsyncError(:final error) => MmBanner(
+                kind: MmBannerKind.error,
+                message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+              ),
+              AsyncData(:final value) when value.items.isEmpty => const MmEmptyState(
+                icon: Icons.local_shipping_outlined,
+                title: 'Aucun fournisseur.',
+                message: 'Ajoutez-en un ici ou à la prochaine réception.',
+              ),
+              AsyncData(:final value) => Column(
+                children: [
+                  for (final s in value.items)
+                    Card(
+                      key: ValueKey('supplier-${s.id}'),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      color: MmColors.tile,
+                      elevation: 0,
+                      child: ListTile(
+                        leading: InitialsAvatar(name: s.name, size: 38),
+                        title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text(
+                          [
+                            s.city,
+                            '${s.receipts} réception${s.receipts > 1 ? 's' : ''}',
+                            if (s.lastAt != null) 'dernière le ${_dm(s.lastAt!)}',
+                            if (!s.active) 'archivé',
+                          ].whereType<String>().join(' · '),
+                        ),
+                        trailing: s.total == null
+                            ? const Icon(Icons.chevron_right)
+                            : Text(fcfaOr(s.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        onTap: () => context.push(AdminSupplierPage.routeFor(s.id)),
                       ),
-                      trailing: s.total == null
-                          ? const Icon(Icons.chevron_right)
-                          : Text(fcfaOr(s.total), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      onTap: () => context.push(AdminSupplierPage.routeFor(s.id)),
                     ),
-                  ),
-              ],
-            ),
-            _ => const MmListSkeleton(),
-          },
-        ],
+                ],
+              ),
+              _ => const MmListSkeleton(),
+            },
+          ],
+        ),
       ),
     );
   }
@@ -458,7 +460,8 @@ class _SupplierSheetState extends ConsumerState<_SupplierSheet> {
           TextField(
             controller: _note,
             maxLength: 500,
-            maxLines: 3,
+            minLines: 5,
+            maxLines: 8,
             decoration: const InputDecoration(labelText: 'Note'),
           ),
           if (widget.supplier != null)

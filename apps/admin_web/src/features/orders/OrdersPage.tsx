@@ -212,7 +212,7 @@ export function OrdersPage() {
           })}
         </div>
         <form
-          className="v3-toolbar v3-orders__filters"
+          className="v3-toolbar v3-orders__filters is-pinned"
           onSubmit={(e) => {
             e.preventDefault()
             setQuery(search.trim())

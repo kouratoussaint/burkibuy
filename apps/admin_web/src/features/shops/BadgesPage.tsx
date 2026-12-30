@@ -8,7 +8,7 @@ import { ImageViewer } from '../../ui/ImageViewer'
 import { Avatar, Card, Pill } from '../../ui/ui'
 import { type BadgeRequest, decideBadge, DOCUMENT_LABELS, fetchBadgeRequests, openShopDocument } from './shopsApi'
 
-/** Demandes de badge (maquette V1-W-DemandesDeBadge validée le 25/12/2026) : file, pièces, décision. */
+/** Demandes de vérification (maquette V1-W-DemandesDeBadge validée le 25/12/2026) : file, pièces, décision. */
 export function BadgesPage() {
   const { permissions } = useSession()
   const allowed = permissions.has('shops.verify')
@@ -58,13 +58,13 @@ export function BadgesPage() {
         <Card>
           <p className="v3-done">
             <Icon name="check" size={20} stroke={2.5} />
-            Aucune demande de badge à contrôler.
+            Aucune demande de vérification à contrôler.
           </p>
         </Card>
       )}
       {current && (
         <div className="v3-station">
-          <ul className="v3-station__queue" aria-label="Demandes de badge">
+          <ul className="v3-station__queue" aria-label="Demandes de vérification">
             {list.map((b) => (
               <li key={b.id}>
                 <button

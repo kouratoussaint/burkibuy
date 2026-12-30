@@ -98,7 +98,7 @@ export function BrandsPage() {
           </div>
         </Card>
       )}
-      <div className="mm-tile mm-toolbar">
+      <div className="mm-tile mm-toolbar is-pinned">
         <input type="search" className="mm-input" aria-label="Chercher une marque" placeholder="Chercher une marque" value={search} onChange={(e) => setSearch(e.target.value)} />
         <span className="mm-spacer" />
         <p className="mm-muted">Une marque sans article n’apparaît pas sur le site.</p>

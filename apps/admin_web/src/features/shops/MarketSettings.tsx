@@ -74,8 +74,8 @@ export function MarketSettingsTab() {
           <SettingRow label="Ouverture de nouvelles boutiques" hint="Coupée : les boutiques déjà ouvertes continuent">
             <Toggle label="Ouverture de nouvelles boutiques" checked={form.openEnabled} onChange={(v) => set({ openEnabled: v })} />
           </SettingRow>
-          <SettingRow label="Demandes de badge">
-            <Toggle label="Demandes de badge" checked={form.badgeEnabled} onChange={(v) => set({ badgeEnabled: v })} />
+          <SettingRow label="Demandes de vérification">
+            <Toggle label="Demandes de vérification" checked={form.badgeEnabled} onChange={(v) => set({ badgeEnabled: v })} />
           </SettingRow>
           <SettingRow label="Retrait chez le vendeur" hint="Le vendeur choisit de le proposer ou non">
             <Toggle label="Retrait chez le vendeur" checked={form.pickupEnabled} onChange={(v) => set({ pickupEnabled: v })} />
@@ -484,8 +484,8 @@ export function SiteHomeSettings({ form, set }: { form: MarketSettings; set: (pa
         <SettingRow label="Bannières dans le grand cadre" hint="Les suivantes passent en petites bannières">
           <UnitInput label="Bannières dans le grand cadre" value={form.siteHero} onChange={(v) => set({ siteHero: v })} />
         </SettingRow>
-        <SettingRow label="Vente flash" hint="Une promotion qui finit dans ce délai, ou avant">
-          <UnitInput label="Vente flash" unit="jours" value={form.siteFlashDays} onChange={(v) => set({ siteFlashDays: v })} />
+        <SettingRow label="Compte à rebours des promos" hint="Affiché quand la promotion finit dans ce délai, ou avant">
+          <UnitInput label="Compte à rebours des promos" unit="jours" value={form.siteFlashDays} onChange={(v) => set({ siteFlashDays: v })} />
         </SettingRow>
         <SettingRow label="Raccourci « Moins de »">
           <UnitInput label="Raccourci « Moins de »" unit="F" value={form.siteBudget} onChange={(v) => set({ siteBudget: v })} />

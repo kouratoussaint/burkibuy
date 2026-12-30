@@ -39,7 +39,7 @@ const SECTIONS: { id: Tab; label: string; hint: string; icon: IconName; tone: To
   },
   { id: 'commandes', label: 'Commandes et livraison', hint: 'Délais, frais de livraison, retrait, annulation', icon: 'box', tone: 'info' },
   { id: 'paiements', label: 'Paiements', hint: 'Orange Money, Moov Money, captures', icon: 'wallet', tone: 'ok' },
-  { id: 'boutique', label: 'Site et application', hint: 'Accueil, rayons, ventes flash, application Android', icon: 'eye', tone: 'info' },
+  { id: 'boutique', label: 'Site et application', hint: 'Accueil, rayons, promo, application Android', icon: 'eye', tone: 'info' },
   { id: 'catalogue', label: 'Catalogue et clients', hint: 'Teintes, clients, rapport', icon: 'bag', tone: 'info' },
   { id: 'textes', label: 'Textes et messages', hint: 'Messages rapides, garanties, fiche', icon: 'chat', tone: 'mute' },
   { id: 'fidelite', label: 'Fidélité', hint: 'Points gagnés, réductions, expiration', icon: 'star', tone: 'wait' },
@@ -486,6 +486,14 @@ function ShopDisplaySettings({ form, set }: { form: ShopSettings; set: (patch: P
             onChange={(e) => set({ lowStockNote: e.target.checked })}
           />
           <span>Indiquer « Plus que N en stock » sous le seuil d’alerte de l’article</span>
+        </label>
+        <label className="mm-checkbox">
+          <input type="checkbox" checked={form.promoBlink} onChange={(e) => set({ promoBlink: e.target.checked })} />
+          <span>Faire clignoter « Promo »</span>
+        </label>
+        <label className="mm-checkbox">
+          <input type="checkbox" checked={form.imageDownload} onChange={(e) => set({ imageDownload: e.target.checked })} />
+          <span>Téléchargement des images d’un article, avec le nom BurkiBuy et celui de la boutique</span>
         </label>
       </div>
     </div>

@@ -170,3 +170,14 @@ class ProductOptions {
 }
 
 const builderSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];
+
+/// Valeurs saisies en une fois, séparées par un point-virgule (B98) : sans vide ni doublon, dans l'ordre.
+/// « · » et « | » servent aux combinaisons : retirés.
+List<String> splitValues(String input) {
+  final out = <String>[];
+  for (final part in input.split(';')) {
+    final v = part.replaceAll(RegExp('[·|]'), '').trim();
+    if (v.isNotEmpty && !out.any((o) => o.toLowerCase() == v.toLowerCase())) out.add(v);
+  }
+  return out;
+}

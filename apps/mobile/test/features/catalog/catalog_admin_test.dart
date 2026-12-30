@@ -334,6 +334,45 @@ void main() {
       expect(find.text('Seuil d’alerte : 4'), findsOneWidget);
     });
 
+    testWidgets('article existant : plusieurs photos à la fois, dans l’ordre (B98)', (tester) async {
+      ImagePickerPlatform.instance = _Gallery();
+      final sent = <int>[];
+      when(
+        () => repo.uploadMedia(
+          productId: any(named: 'productId'),
+          bytes: any(named: 'bytes'),
+          extension: any(named: 'extension'),
+          kind: any(named: 'kind'),
+          altText: any(named: 'altText'),
+          position: any(named: 'position'),
+          variantId: any(named: 'variantId'),
+        ),
+      ).thenAnswer((i) async => sent.add(i.namedArguments[#position] as int));
+      when(() => repo.getProduct('p1')).thenAnswer(
+        (_) async => const ProductDetail(id: 'p1', slug: 'sac', name: 'Sac', status: PublicationStatus.published),
+      );
+      when(() => repo.productOptions('p1')).thenAnswer((_) async => const ProductOptions());
+      when(() => repo.listVariants('p1')).thenAnswer((_) async => const []);
+      when(() => repo.listMedia('p1')).thenAnswer(
+        (_) async => const [
+          ProductMedia(id: 'm1', productId: 'p1', kind: MediaKind.photo, path: 'products/p1/m1.webp', position: 4),
+        ],
+      );
+      await pump(tester, AdminProductEditorPage.routeFor('p1'));
+      await tester.binding.setSurfaceSize(const Size(360, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(TextButton), matching: find.text('Ajouter')).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choisir dans la galerie'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ajouter 2 photos'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('photos-add')));
+      await tester.pumpAndSettle();
+      expect(sent, [5, 6]);
+      expect(find.text('2 photos ajoutées'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
     testWidgets('nouvel article : photos d’abord, puis nom et prix ; photos envoyées à la création', (tester) async {
       ImagePickerPlatform.instance = _Gallery();
       when(
@@ -481,8 +520,9 @@ void main() {
       expect(find.text('6'), findsOneWidget, reason: '8 en stock − 2 réservés');
       await tester.tap(find.byKey(const ValueKey('other-taille')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('other-value')), 'XL');
-      await tester.tap(find.text('Ajouter').last);
+      await tester.enterText(find.byKey(const ValueKey('other-value')), 'XL ; 2XL;xl ; ');
+      await tester.pump();
+      await tester.tap(find.text('Ajouter les 2'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('combo-on-m')));
       await tester.pumpAndSettle();
@@ -497,11 +537,11 @@ void main() {
       ).captured;
       expect(
         [for (final c in captured[0] as List<ProductChoice>) (c.name, c.values.map((v) => v.value).join(', '))],
-        [('Taille', 'M, L, XL'), ('Couleur', 'Blanc')],
+        [('Taille', 'M, L, XL, 2XL'), ('Couleur', 'Blanc')],
       );
       expect(
         [for (final p in captured[1] as List<ComboPrice>) (p.values.single, p.price, p.available)],
-        [('M', null, false), ('L', 5500, true), ('XL', null, true)],
+        [('M', null, false), ('L', 5500, true), ('XL', null, true), ('2XL', null, true)],
       );
       verify(() => repo.setProductFeatures('p1', const [])).called(1);
     });

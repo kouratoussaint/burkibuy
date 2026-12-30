@@ -167,7 +167,7 @@ class _Body extends ConsumerWidget {
                 detail: switch (shop.badgeStatus) {
                   'pending' => 'Documents en cours de contrôle',
                   'rejected' => 'Refusée : ${shop.badgeReason ?? 'envoyez de nouveaux documents'}',
-                  _ => 'Badge facultatif',
+                  _ => 'Vérification facultative',
                 },
                 action: shop.verified || shop.badgeStatus == 'pending' || !info.badgeEnabled || shop.suspended
                     ? null

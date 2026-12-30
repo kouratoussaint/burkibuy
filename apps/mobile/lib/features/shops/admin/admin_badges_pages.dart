@@ -22,7 +22,7 @@ import 'market_widgets.dart';
 
 const _right = 'Ouvrir les pièces, donner le badge';
 
-/// Demandes de badge (maquette V1-A-DemandesDeBadge).
+/// Demandes de vérification (maquette V1-A-DemandesDeBadge).
 class AdminBadgesPage extends ConsumerWidget {
   const AdminBadgesPage({super.key});
 
@@ -32,12 +32,17 @@ class AdminBadgesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
     if (!perms.contains('shops.verify')) {
-      return const MarketGate(title: 'Demandes de badge', right: _right, allowed: false, child: SizedBox.shrink());
+      return const MarketGate(
+        title: 'Demandes de vérification',
+        right: _right,
+        allowed: false,
+        child: SizedBox.shrink(),
+      );
     }
     final list = ref.watch(badgeRequestsProvider);
     final items = list.value ?? const <BadgeRequest>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Demandes de badge')),
+      appBar: AppBar(title: const Text('Demandes de vérification')),
       body: RefreshIndicator(
         color: MmColors.primary,
         onRefresh: () async => ref.invalidate(badgeRequestsProvider),
@@ -52,7 +57,7 @@ class AdminBadgesPage extends ConsumerWidget {
             else if (!list.hasValue)
               const MmListSkeleton(rows: 3, padding: EdgeInsets.zero)
             else if (items.isEmpty)
-              const MmEmptyState(icon: Icons.verified_outlined, title: 'Aucune demande de badge à contrôler.')
+              const MmEmptyState(icon: Icons.verified_outlined, title: 'Aucune demande de vérification à contrôler.')
             else ...[
               const Text('Les plus anciennes d’abord', style: TextStyle(fontSize: 13, color: MmColors.inkMuted)),
               const SizedBox(height: 10),

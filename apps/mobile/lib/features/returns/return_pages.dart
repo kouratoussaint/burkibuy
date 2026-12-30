@@ -256,7 +256,8 @@ class _ReturnPageState extends ConsumerState<ReturnPage> {
         TextField(
           key: const ValueKey('contest-note'),
           controller: _note,
-          maxLines: 3,
+          minLines: 5,
+          maxLines: 8,
           maxLength: 1000,
           decoration: const InputDecoration(
             labelText: 'Votre réponse',

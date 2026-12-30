@@ -13,6 +13,8 @@ class ShopDisplay {
     this.limitToStock = true,
     this.maxQtyPerItem = 0,
     this.lowStockNote = true,
+    this.promoBlink = true,
+    this.imageDownload = true,
     this.returnsEnabled = true,
     this.noReturnDelay = false,
     this.returnDays = 7,
@@ -72,6 +74,8 @@ class ShopDisplay {
     'orders.limit_qty_to_stock',
     'orders.max_qty_per_item',
     'product.low_stock_note',
+    'promo.blink',
+    'product.image_download',
     'returns.enabled',
     'returns.window_days',
     'returns.conditions',
@@ -101,6 +105,8 @@ class ShopDisplay {
       limitToStock: flag('orders.limit_qty_to_stock', true),
       maxQtyPerItem: count('orders.max_qty_per_item', 0),
       lowStockNote: flag('product.low_stock_note', true),
+      promoBlink: flag('promo.blink', true),
+      imageDownload: flag('product.image_download', true),
       returnsEnabled: flag('returns.enabled', true),
       noReturnDelay: flag('returns.no_delay', false),
       returnDays: count('returns.window_days', 7),
@@ -140,6 +146,10 @@ class ShopDisplay {
   final int maxQtyPerItem;
   final bool lowStockNote;
 
+  /// « Promo » clignote ; les images d'un article se téléchargent (B98).
+  final bool promoBlink;
+  final bool imageDownload;
+
   /// Retours (lot F2) : acceptés, délai en jours après la réception, conditions montrées au client.
   final bool returnsEnabled;
 
@@ -178,6 +188,8 @@ class ShopDisplay {
     'orders.limit_qty_to_stock': limitToStock,
     'orders.max_qty_per_item': maxQtyPerItem,
     'product.low_stock_note': lowStockNote,
+    'promo.blink': promoBlink,
+    'product.image_download': imageDownload,
     'returns.enabled': returnsEnabled,
     'returns.no_delay': noReturnDelay,
     'returns.window_days': returnDays,
@@ -201,6 +213,8 @@ class ShopDisplay {
     bool? limitToStock,
     int? maxQtyPerItem,
     bool? lowStockNote,
+    bool? promoBlink,
+    bool? imageDownload,
     bool? returnsEnabled,
     bool? noReturnDelay,
     int? returnDays,
@@ -218,6 +232,8 @@ class ShopDisplay {
     limitToStock: limitToStock ?? this.limitToStock,
     maxQtyPerItem: maxQtyPerItem ?? this.maxQtyPerItem,
     lowStockNote: lowStockNote ?? this.lowStockNote,
+    promoBlink: promoBlink ?? this.promoBlink,
+    imageDownload: imageDownload ?? this.imageDownload,
     returnsEnabled: returnsEnabled ?? this.returnsEnabled,
     noReturnDelay: noReturnDelay ?? this.noReturnDelay,
     returnDays: returnDays ?? this.returnDays,
