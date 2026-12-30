@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
+import { newSettingsValues, parseNewSettings } from './newSettings'
 import { SettingsPage } from './SettingsPage'
 import { DEFAULT_SHARE_MESSAGE, exampleNumber, parseAmount, sharePreview, ussdPreview } from './settingsApi'
 
@@ -46,6 +47,7 @@ function renderPage(search = '') {
 }
 
 const base = {
+  ...parseNewSettings({}),
   deliveryEnabled: true,
   pickupEnabled: true,
   pickupPlace: '',
@@ -176,6 +178,7 @@ describe('Paramètres (lot 8.1)', () => {
       'Site et application',
       'Catalogue et clients',
       'Textes et messages',
+      'Alertes de l’équipe',
       'Fidélité',
       'E-mails',
       'Identité de BurkiBuy',
@@ -243,4 +246,52 @@ describe('Paramètres (lot 8.1)', () => {
       identity: { rccm: 'BF-OUA-2026-B-1' },
     })
   })
+
+  it('lot 5 : livraison offerte, heures, bandeau et alertes', async () => {
+    permissions.add('settings.manage')
+    renderPage('?section=commandes')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Livraison offerte' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bobo-Dioulasso' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ouagadougou' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'La boutique' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Samedi' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un jour' }))
+    fireEvent.change(screen.getByLabelText('Date du jour férié'), { target: { value: '2027-01-01' } })
+    fireEvent.change(screen.getByLabelText('Nom du jour férié'), { target: { value: 'Nouvel An' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+    expect(screen.getByText('01/01/2027')).toBeInTheDocument()
+    await openSection('Alertes de l’équipe')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Retrait demandé, Caissier(ère)' }))
+    await openSection('Site et application')
+    fireEvent.change(screen.getByLabelText('Texte'), { target: { value: 'Bonnes fêtes' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Rouge' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
+    const sent = newSettingsValues(api.saveSettings.mock.calls[0]?.[0])
+    expect(sent).toMatchObject({
+      'delivery.free_enabled': true,
+      'delivery.free_cities': ['Ouagadougou', 'Bobo-Dioulasso'],
+      'delivery.free_payer': 'shop',
+      'delivery.service_hours': { 6: ['08:00', '18:00'] },
+      'delivery.holidays': [{ date: '2027-01-01', name: 'Nouvel An' }],
+      'team.alerts': { payout: ['caissier'] },
+      'app.notice': { on: false, text: 'Bonnes fêtes', color: 'red', from: null },
+    })
+  })
+
+  it('lot 5 : la maintenance se confirme en tapant FERMER', async () => {
+    permissions.add('settings.manage')
+    renderPage('?section=boutique')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Mode maintenance' }))
+    const box = screen.getByRole('dialog', { name: 'Passer en maintenance ?' })
+    const go = within(box).getByRole('button', { name: 'Fermer aux clients' })
+    fireEvent.change(within(box).getByLabelText('Tapez FERMER pour confirmer'), { target: { value: 'fermer' } })
+    expect(go).toBeDisabled()
+    fireEvent.change(within(box).getByLabelText('Tapez FERMER pour confirmer'), { target: { value: 'FERMER' } })
+    expect(go).toBeEnabled()
+    fireEvent.click(within(box).getByRole('button', { name: 'Annuler' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Mode maintenance' })).not.toBeChecked()
+  })
+
 })

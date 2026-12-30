@@ -8,7 +8,8 @@ import { RichText } from '../../ui/RichText'
 import { imageUrl, rpc, search, type ShopPageData } from '../api'
 import { setting, useSite, whatsappUrl } from '../context'
 import { SORTS, type Sort } from '../filters'
-import { arrivalDay, dateOnly, dateTime, decimal, leadHours, plural } from '../format'
+import { arrivalDay, dateOnly, dateTime, decimal, plural } from '../format'
+import { arrivalHours } from '../rules'
 import { Cards, Dialog, Empty, Failed, Loading, ShopLogo, Star, Verified } from '../parts'
 import { ReviewItem } from '../ReviewItem'
 import { SiteIcon } from '../SiteIcon'
@@ -132,7 +133,7 @@ export function ShopPage() {
               {setting(menu, 'orders.delivery_enabled', true) && (
                 <span>
                   <SiteIcon name="truck" size={18} />
-                  Livré {arrivalDay(leadHours(menu.settings, city, s.city))} à {city}
+                  Livré {arrivalDay(arrivalHours(menu.settings, city, s.city))} à {city}
                 </span>
               )}
               {s.pickup ? (

@@ -220,6 +220,8 @@ export interface Cart {
   items: CartItem[]
   total_fcfa: number
   complete: boolean
+  /** Commande minimum et livraison offerte (lot 5). */
+  rules?: { min_shop: number; free_min: number | null; free_cities: string[] }
 }
 export interface Address {
   id: string
@@ -236,6 +238,7 @@ export interface Profile {
   first_name: string | null
   last_name: string | null
   whatsapp_e164: string | null
+  gender?: 'female' | 'male' | null
 }
 export interface OrderSummary {
   id: string
@@ -291,6 +294,9 @@ export interface OrderPart {
   due_fcfa?: number
   /** La livraison se paie en espèces au livreur. */
   delivery_apart?: boolean
+  /** Livraison offerte : frais du livreur, payés par BurkiBuy ou par la boutique. */
+  delivery_offered_fcfa?: number
+  delivery_offered_by?: 'platform' | 'shop' | null
   paid_fcfa: number
   balance_fcfa: number | null
   step_messages: { to_status: string; message: string }[]
@@ -399,7 +405,7 @@ export async function setFavorite(productId: string, on: boolean): Promise<void>
   if (error) throw siteError(error)
 }
 export async function getProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase.from('profiles').select('id, first_name, last_name, whatsapp_e164').eq('id', userId).maybeSingle()
+  const { data, error } = await supabase.from('profiles').select('id, first_name, last_name, whatsapp_e164, gender').eq('id', userId).maybeSingle()
   if (error) throw siteError(error)
   return data as Profile | null
 }
@@ -407,6 +413,15 @@ export async function saveProfile(userId: string, p: Partial<Omit<Profile, 'id'>
   const { error } = await supabase.from('profiles').update(p).eq('id', userId)
   if (error) throw siteError(error)
 }
+export type PayChoice = 'orange_money' | 'moov_money' | 'cod' | 'ask'
+export interface Preferences {
+  payment: PayChoice
+  city: string | null
+  address_id: string | null
+}
+export const getPreferences = () => rpc<Preferences>('my_shopping_preferences')
+export const savePreferences = (p: { payment?: PayChoice; city?: string }) =>
+  rpc<Preferences>('set_my_shopping_preferences', { ...(p.payment ? { p_payment: p.payment } : {}), ...(p.city !== undefined ? { p_city: p.city } : {}) })
 export async function getAddresses(userId: string): Promise<Address[]> {
   const { data, error } = await supabase
     .from('addresses')

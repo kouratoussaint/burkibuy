@@ -177,6 +177,7 @@ function Identity({ delivery }: { delivery: boolean }) {
               </Field>
             </div>
             {shop.commission_rate != null && <Line label="Commission de BurkiBuy" value={rate(shop.commission_rate)} />}
+            {shop.category_rates?.map((c) => <Line key={c.id} label={c.name} value={rate(c.rate)} />)}
           </Box>
         </>
       )}

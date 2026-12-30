@@ -7,6 +7,7 @@ import type { MarketForm } from './useMarketForm'
 /** Sommaire de la page Place de marché (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
 const MARKET_SECTIONS: [string, IconName, string][] = [
   ['boutiques', 'shop', 'Boutiques'],
+  ['commission', 'wallet', 'Commission'],
   ['options', 'gear', 'Options des vendeurs'],
   ['bannieres', 'img', 'Bannières des boutiques'],
   ['paiement', 'wallet', 'Paiement'],
@@ -23,7 +24,7 @@ const MARKET_SECTIONS: [string, IconName, string][] = [
  * des vendeurs, retours, articles, signalements et pièces, équipe. Enregistrés par la barre du bas de la page.
  */
 export function MarketSettingsTab({ market }: { market: MarketForm }) {
-  const { q, form, set, canRate } = market
+  const { q, form, set } = market
   const [word, setWord] = useState('')
   if (q.isError) {
     return (
@@ -74,23 +75,8 @@ export function MarketSettingsTab({ market }: { market: MarketForm }) {
           <SettingRow label="Délai de retour le plus long" hint="Le plus court se règle dans Commandes et livraison">
             <UnitInput label="Délai de retour le plus long" unit="jours" value={form.returnDaysMax} onChange={(v) => set({ returnDaysMax: v })} />
           </SettingRow>
-          <SettingRow
-            label="Commission générale"
-            hint={canRate ? 'Un taux propre se règle dans Boutiques' : 'Demande le droit « Régler la commission »'}
-          >
-            <span className="set-num" style={{ width: 120 }}>
-              <input
-                inputMode="decimal"
-                aria-label="Commission générale"
-                placeholder="À régler"
-                value={form.rate}
-                disabled={!canRate}
-                onChange={(e) => set({ rate: e.target.value })}
-              />
-              <span className="set-num__unit">%</span>
-            </span>
-          </SettingRow>
         </section>
+        <CommissionCards market={market} />
         <section className="mm-tile pm-sec" id="pm-options" aria-labelledby="pm-options-t">
           <h2 className="pm-sec__title" id="pm-options-t">
             <span className="pm-ib pm-ib--ok">
@@ -553,4 +539,85 @@ function Sections({
       </span>
     </SettingRow>
   ))
+}
+
+/** Commission générale, par catégorie, et l'ordre des taux (lot 5, maquette L5-4). */
+function CommissionCards({ market }: { market: MarketForm }) {
+  const { form, set, canRate, cats, rateOf, setRate } = market
+  if (!form) return null
+  const own = (cats.data?.categories ?? []).filter((c) => rateOf(c.id) !== null).length
+  const percent = (label: string, value: string, onChange: (v: string) => void) => (
+    <span className="set-num" style={{ width: 112 }}>
+      <input inputMode="decimal" aria-label={label} placeholder="À régler" value={value} disabled={!canRate} onChange={(e) => onChange(e.target.value)} />
+      <span className="set-num__unit">%</span>
+    </span>
+  )
+  return (
+    <>
+      <section className="mm-tile pm-sec" id="pm-commission" aria-labelledby="pm-commission-t">
+        <h2 className="pm-sec__title" id="pm-commission-t">
+          <span className="pm-ib pm-ib--ok">
+            <Icon name="wallet" size={18} />
+          </span>
+          Commission générale
+        </h2>
+        <SettingRow label="Taux appliqué par défaut" hint={canRate ? 'Sur le prix des articles, sans la livraison' : 'Demande le droit « Régler la commission »'}>
+          {percent('Taux appliqué par défaut', form.rate, (rate) => set({ rate }))}
+        </SettingRow>
+      </section>
+      <section className="mm-tile pm-sec" aria-labelledby="pm-cat-t">
+        <h2 className="pm-sec__title" id="pm-cat-t">
+          Commission par catégorie
+          {own > 0 && <small className="pm-sec__count">{own > 1 ? `${own} taux propres` : '1 taux propre'}</small>}
+        </h2>
+        {cats.isError && (
+          <p className="mm-banner mm-banner--error" role="alert">
+            {cats.error.message}
+          </p>
+        )}
+        {cats.data?.categories.map((c) => {
+          const rate = rateOf(c.id)
+          return (
+            <SettingRow key={c.id} label={c.name} hint={`${c.products} article${c.products > 1 ? 's' : ''} en ligne`}>
+              {rate === null ? (
+                <>
+                  <span className="pm-general">Taux général, {form.rate || '—'} %</span>
+                  <button type="button" className="v3-btn v3-btn--sm" disabled={!canRate} aria-label={`Taux propre pour ${c.name}`} onClick={() => setRate(c.id, '')}>
+                    Taux propre
+                  </button>
+                </>
+              ) : (
+                <>
+                  {percent(`Commission, ${c.name}`, rate, (v) => setRate(c.id, v))}
+                  <button type="button" className="ls-act" title="Reprendre le taux général" aria-label={`Taux général pour ${c.name}`} disabled={!canRate} onClick={() => setRate(c.id, null)}>
+                    <Icon name="x" size={18} />
+                  </button>
+                </>
+              )}
+            </SettingRow>
+          )
+        })}
+      </section>
+      <section className="mm-tile pm-sec" aria-labelledby="pm-ordre-t">
+        <h2 className="pm-sec__title" id="pm-ordre-t">
+          Quel taux s’applique ?
+        </h2>
+        <ol className="pm-order">
+          <li>
+            <b>1. La boutique</b>
+            si elle a son taux
+          </li>
+          <li>
+            <b>2. La catégorie</b>
+            si elle a son taux
+          </li>
+          <li>
+            <b>3. Le taux général</b>
+            sinon
+          </li>
+        </ol>
+        <p className="set-note">Un changement vaut pour les prochaines commandes.</p>
+      </section>
+    </>
+  )
 }

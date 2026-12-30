@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PaymentLogo } from '../../components/PaymentLogo'
 import { confirmReceived, getOrderGroup, type OrderItem, type OrderPart, rpc, sendProof, SiteError } from '../api'
-import { dialCode, mobileMoney, setting, useSite, whatsappUrl } from '../context'
+import { dialCode, mobileMoney, setting, usePreferences, useSite, whatsappUrl } from '../context'
 import { arrivalAt, dateTime, isDone, localPhone, money, overallStatus, plural, statusLabel, statusTone, stepIndex } from '../format'
 import { Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Star } from '../parts'
 import { SiteIcon } from '../SiteIcon'
@@ -312,7 +312,7 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
       })}
       <div className="s-row">
         <span>{p.fulfillment === 'pickup' ? 'Retrait' : courier > 0 ? 'Livraison, au livreur' : 'Livraison'}</span>
-        <b>{p.delivery_fee_fcfa > 0 ? money(p.delivery_fee_fcfa) : 'Gratuit'}</b>
+        <b>{p.delivery_fee_fcfa > 0 ? money(p.delivery_fee_fcfa) : p.delivery_offered_fcfa ? `Offerte par ${p.delivery_offered_by === 'shop' ? 'la boutique' : 'BurkiBuy'}` : 'Gratuit'}</b>
       </div>
       {dueOf(p) > 0 && setting(menu, 'payments.proofs_enabled', true) && mobileMoney(menu).length > 0 && (
         <button type="button" className="s-btn s-btn--line" onClick={() => setPaying(true)}>
@@ -382,11 +382,14 @@ function PayBox({ parts, orderId, open }: { parts: OrderPart[]; orderId: string;
 
 /** Paiement mobile d'une ou plusieurs parties : numéros de BurkiBuy avec leur logo, paiement direct, puis capture. */
 function PayDialog({ parts, orderId, onClose }: { parts: OrderPart[]; orderId: string; onClose: () => void }) {
-  const { menu, notify } = useSite()
+  const { menu, notify, session, member } = useSite()
   const queryClient = useQueryClient()
-  const methods = mobileMoney(menu)
+  // Le moyen préféré d'abord.
+  const preferred = usePreferences(session?.user.id, member).data?.payment
+  const methods = [...mobileMoney(menu)].sort((a, b) => Number(b.code === preferred) - Number(a.code === preferred))
   const due = parts.reduce((a, p) => a + dueOf(p), 0)
-  const [method, setMethod] = useState<string>(methods[0]?.code ?? 'orange_money')
+  const [picked, setMethod] = useState<string | null>(null)
+  const method = picked ?? methods[0]?.code ?? 'orange_money'
   const [amount, setAmount] = useState(String(due))
   const [file, setFile] = useState<File | null>(null)
   const many = parts.length > 1

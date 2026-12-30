@@ -102,7 +102,9 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
     promo_starts_at: dayToInstant(start, false),
     promo_ends_at: dayToInstant(end, true),
   })
-  const { fee, gain } = earnings(shown.price ?? 0, shop.commission_rate)
+  // Taux de la catégorie principale, sinon celui de la boutique.
+  const commission = shop.category_rates?.find((c) => c.id === root)?.rate ?? shop.commission_rate
+  const { fee, gain } = earnings(shown.price ?? 0, commission)
 
   /** Première saisie à corriger, ou null. */
   function check(publish: boolean): string | null {
@@ -329,7 +331,7 @@ function Editor({ product: p }: { product: ProductDetail | null }) {
               {shown.price != null && shown.price > 0 && (
                 <div className="b-gain">
                   <Line label="Le client paie" value={money(shown.price)} />
-                  {shop.commission_rate != null && <Line label={`Commission BurkiBuy, ${rate(shop.commission_rate)}`} value={`−${money(fee)}`} />}
+                  {commission != null && <Line label={`Commission BurkiBuy, ${rate(commission)}`} value={`−${money(fee)}`} />}
                   <Line label="Vous gagnez" value={money(gain)} strong />
                 </div>
               )}

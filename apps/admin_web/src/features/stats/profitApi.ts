@@ -22,6 +22,7 @@ const period = z.object({
   expenses_fcfa: z.number(),
   expenses_count: z.number(),
   profit_fcfa: z.number(),
+  offered_fcfa: z.number().optional(),
   commission_fcfa: z.number(),
   seller_sales_fcfa: z.number(),
   by_category: z.array(

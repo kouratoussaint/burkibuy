@@ -11,11 +11,12 @@ import { AdminEmailSettingsTab } from './AdminEmailSettings'
 import { ClientEmailSettingsTab } from './ClientEmailSettings'
 import { countChanges } from './countChanges'
 import { LoyaltySettings } from './LoyaltySettings'
+import { DeliveryRules, NoticeSettings, TeamAlertSettings } from './NewSettings'
 import { getSettings, saveSettings, type ShopSettings } from './settingsApi'
 import { findSettings } from './settingsIndex'
 import { CatalogClientSettings, IdentitySettings, OrderSettings, PaymentSettings, ShopDisplaySettings, TextSettings } from './SettingsSections'
 
-type Tab = 'marche' | 'commandes' | 'paiements' | 'boutique' | 'catalogue' | 'textes' | 'fidelite' | 'emails' | 'identite'
+type Tab = 'marche' | 'commandes' | 'paiements' | 'boutique' | 'catalogue' | 'textes' | 'alertes' | 'fidelite' | 'emails' | 'identite'
 type Tone = 'ok' | 'wait' | 'info' | 'mute'
 
 /** Paramètres en liste (lot C2, maquette C2-3-W-Parametres), dans le même ordre que l'application. */
@@ -27,11 +28,12 @@ const SECTIONS: { id: Tab; label: string; hint: string; icon: IconName; tone: To
     icon: 'shop',
     tone: 'ok',
   },
-  { id: 'commandes', label: 'Commandes et livraison', hint: 'Délais, frais de livraison, retrait, annulation', icon: 'box', tone: 'info' },
+  { id: 'commandes', label: 'Commandes et livraison', hint: 'Livraison offerte, délais, frais, heures de service', icon: 'box', tone: 'info' },
   { id: 'paiements', label: 'Paiements', hint: 'Orange Money, Moov Money, captures', icon: 'wallet', tone: 'ok' },
-  { id: 'boutique', label: 'Site et application', hint: 'Accueil, rayons, promo, application Android', icon: 'eye', tone: 'info' },
+  { id: 'boutique', label: 'Site et application', hint: 'Bandeau, maintenance, accueil, promo', icon: 'eye', tone: 'info' },
   { id: 'catalogue', label: 'Catalogue et clients', hint: 'Teintes, clients, rapport', icon: 'bag', tone: 'info' },
   { id: 'textes', label: 'Textes et messages', hint: 'Messages rapides, garanties, fiche', icon: 'chat', tone: 'mute' },
+  { id: 'alertes', label: 'Alertes de l’équipe', hint: 'Qui reçoit quoi, résumé du soir', icon: 'bell', tone: 'info' },
   { id: 'fidelite', label: 'Fidélité', hint: 'Points gagnés, réductions, expiration', icon: 'star', tone: 'wait' },
   { id: 'emails', label: 'E-mails', hint: 'À l’administrateur et aux clients, quota Brevo', icon: 'msg', tone: 'mute' },
   { id: 'identite', label: 'Identité de BurkiBuy', hint: 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', icon: 'doc', tone: 'mute' },
@@ -175,10 +177,17 @@ export function SettingsPage() {
           </p>
         )}
         {tab === 'marche' && <MarketSettingsTab market={market} />}
-        {tab === 'commandes' && <OrderSettings form={form} set={set} />}
+        {tab === 'commandes' && (
+          <>
+            <DeliveryRules form={form} set={set} />
+            <OrderSettings form={form} set={set} />
+          </>
+        )}
+        {tab === 'alertes' && <TeamAlertSettings form={form} set={set} />}
         {tab === 'paiements' && <PaymentSettings form={form} set={set} />}
         {tab === 'boutique' && (
           <>
+            <NoticeSettings form={form} set={set} closed={query.data?.maintenance.on ?? false} />
             <ShopDisplaySettings form={form} set={set} />
             {market.form && <SiteHomeSettings form={market.form} set={market.set} />}
           </>

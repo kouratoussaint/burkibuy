@@ -11,12 +11,12 @@ import {
   leadHours,
   localPhone,
   overallStatus,
-  quickLabel,
   stepIndex,
   toE164,
 } from './format'
 import { bannerPath, cartGroups, groupBrands, regularOf, splitName } from './logic'
 import { colorsOf, pickVariant, sizesOf } from './variants'
+import { quickLabel } from './rules'
 
 const S = { 'delivery.lead_hours': { Ouagadougou: 6 }, 'delivery.default_lead_hours': 24 }
 

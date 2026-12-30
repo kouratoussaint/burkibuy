@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useSession } from '../app/session-context'
 import { addToCart, type Card, setFavorite } from './api'
-import { cities, EMPTY_MENU, readLocal, SiteContext, type SiteState, useCart, useFavorites, useMenu, writeLocal } from './context'
+import { cities, EMPTY_MENU, readLocal, SiteContext, type SiteState, useCart, useFavorites, useMenu, usePreferences, writeLocal } from './context'
 import { Dialog } from './parts'
 
 const CITY = 'bb.ville'
@@ -18,7 +18,9 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const menu = useMenu().data ?? EMPTY_MENU
   const [chosen, setChosen] = useState(() => readLocal(CITY))
   const list = cities(menu)
-  const city = chosen && list.includes(chosen) ? chosen : (list[0] ?? 'Ouagadougou')
+  // Ville choisie sur cet appareil, sinon celle de « Mes préférences ».
+  const preferred = usePreferences(userId, member).data?.city
+  const city = [chosen, preferred].find((c) => c && list.includes(c)) ?? list[0] ?? 'Ouagadougou'
   const cart = useCart(userId).data
   const favoriteIds = useFavorites(userId, member).data
   const favorites = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds])

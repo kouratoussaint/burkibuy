@@ -69,6 +69,7 @@ export function HelpPage() {
   const { menu } = useSite()
   const who = identity(menu)
   const faq = Array.isArray(menu.settings['help.faq']) ? (menu.settings['help.faq'] as { q?: string; a?: string }[]).filter((e) => e.q && e.a) : []
+  const freeCities = Array.isArray(menu.settings['delivery.free_cities']) ? (menu.settings['delivery.free_cities'] as string[]) : []
   const lead = menu.settings['delivery.lead_hours'] as Record<string, number> | undefined
   return (
     <>
@@ -85,6 +86,12 @@ export function HelpPage() {
               ))}
               <li>Autres villes : {setting(menu, 'delivery.default_lead_hours', 24)} h</li>
               {menu.delivery_from != null && <li>Frais à partir de {money(menu.delivery_from)}, comptés une fois par vendeur</li>}
+              {setting(menu, 'delivery.free_enabled', false) && (
+                <li>
+                  Livraison offerte dès {money(setting(menu, 'delivery.free_min', 25000))} chez une même boutique
+                  {freeCities.length > 0 && `, à ${freeCities.join(', ')}`}
+                </li>
+              )}
               <li>Retrait gratuit chez les vendeurs qui le proposent</li>
             </ul>
           </Section>

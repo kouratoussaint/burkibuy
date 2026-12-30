@@ -73,6 +73,7 @@ function Sale({ d }: { d: MovementDetail }) {
         <Line label={sale ? 'Prix des articles' : 'Ventes'} value={sale ? money(d.sales_fcfa + d.code_fcfa) : signed(d.sales_fcfa)} />
         {d.code_fcfa > 0 && <Line label={`Votre code ${d.code ?? ''}`} value={signed(-d.code_fcfa)} />}
         <Line label={`Commission de BurkiBuy${d.commission_rate == null ? '' : `, ${rate(d.commission_rate)}`}`} value={d.commission_fcfa ? signed(-d.commission_fcfa) : money(0)} />
+        {(d.delivery_fcfa ?? 0) !== 0 && <Line label={d.delivery_fcfa! < 0 ? 'Livraison offerte, à votre charge' : 'Livraison payée par BurkiBuy, pour votre livreur'} value={signed(d.delivery_fcfa!)} />}
         {d.cash_fcfa > 0 && <Line label="Déjà reçu en espèces" value={signed(-d.cash_fcfa)} />}
         <hr />
         <Line label={d.cash_fcfa > 0 || !sale ? 'Sur votre compte' : 'Vous gagnez'} value={d.amount_fcfa < 0 ? signed(d.amount_fcfa) : money(d.amount_fcfa)} strong />

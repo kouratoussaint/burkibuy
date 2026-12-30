@@ -41,6 +41,8 @@ export interface MyShop {
   whatsapp: string | null
   debt_blocked: boolean
   commission_rate: number | null
+  /** Taux propres à des catégories (lot 5) ; vide si la boutique a son taux. */
+  category_rates?: { id: string; name: string; rate: number }[]
   /** Paiement à la livraison, réglé par BurkiBuy pour chaque boutique. */
   cod_enabled?: boolean
   slug?: string
@@ -129,7 +131,7 @@ export interface SellerOrder {
   release_on_confirm?: boolean
   return_days?: number
   handed_at?: string | null
-  money: { items_fcfa: number; delivery_fcfa: number; commission_rate: number | null; commission_fcfa: number; earnings_fcfa: number }
+  money: { items_fcfa: number; delivery_fcfa: number; commission_rate: number | null; commission_fcfa: number; earnings_fcfa: number; offered_fcfa?: number; offered_by?: 'platform' | 'shop' }
   actions: OrderAction[]
   cancel_reason: string | null
   steps: Record<string, string>

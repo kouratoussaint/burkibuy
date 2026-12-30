@@ -1,11 +1,12 @@
 import { fromLoyaltyDraft, type LoyaltyDraft, parseLoyalty, toLoyaltyDraft } from './loyalty'
 import { toFrench } from '../../lib/errors'
+import { type NewSettings, newSettingsValues, parseNewSettings } from './newSettings'
 import { supabase } from '../../lib/supabase'
 
 /** Paramètres de la boutique (lot 8.1), lus et enregistrés par RPC avec contrôles côté serveur (settings.manage). */
 export type CancelRule = 'none' | 'received' | 'approved'
 
-export interface ShopSettings {
+export interface ShopSettings extends NewSettings {
   deliveryEnabled: boolean
   pickupEnabled: boolean
   pickupPlace: string
@@ -111,6 +112,7 @@ export async function getSettings(): Promise<ShopSettings> {
     : ['received']
   const fees = (v['delivery.city_fees'] ?? {}) as Record<string, number>
   return {
+    ...parseNewSettings(v),
     deliveryEnabled: v['orders.delivery_enabled'] !== false,
     pickupEnabled: v['orders.pickup_enabled'] !== false,
     pickupPlace: typeof v['orders.pickup_place'] === 'string' ? (v['orders.pickup_place'] as string) : '',
@@ -256,6 +258,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
   if (s.palette.some((c) => !/^#[0-9A-F]{6}$/i.test(c))) throw new Error('Teintes : codes #RRGGBB.')
   const { error } = await supabase.rpc('admin_update_settings', {
     p_values: {
+      ...newSettingsValues(s),
       'orders.delivery_enabled': s.deliveryEnabled,
       'orders.pickup_enabled': s.pickupEnabled,
       'orders.pickup_place': s.pickupPlace.trim() || null,

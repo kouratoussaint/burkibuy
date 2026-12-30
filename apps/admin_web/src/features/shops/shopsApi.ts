@@ -70,6 +70,16 @@ export const remindShop = (shopId: string) => rpc('admin_remind_shop', { p_shop_
 export const setCommission = (rate: number | null, shopId: string | null) =>
   run('admin_set_commission', { p_rate: rate, p_shop_id: shopId })
 
+const categoryRates = z.object({
+  general_rate: z.number(),
+  can_edit: z.boolean(),
+  own_shops: z.number(),
+  categories: z.array(z.object({ id: z.string(), name: z.string(), rate: z.number().nullable(), products: z.number() })),
+})
+export type CategoryRates = z.infer<typeof categoryRates>
+export const getCategoryRates = () => rpc('admin_category_commissions', undefined, categoryRates)
+export const saveCategoryRates = (rates: Record<string, number | null>) => rpc('admin_set_category_commissions', { p_rates: rates }, categoryRates)
+
 export const setShopCod = (shopId: string, enabled: boolean) => run('admin_set_shop_cod', { p_shop_id: shopId, p_enabled: enabled })
 
 export const setShopCarrier = (shopId: string, carrier: Carrier | null) =>

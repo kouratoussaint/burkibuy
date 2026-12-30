@@ -78,7 +78,7 @@ export function CustomerWindow({ id, onClose }: { id: string; onClose: () => voi
               {c.is_staff && <Pill tone="info">Équipe</Pill>}
             </h2>
             <span>
-              {[c.whatsapp, `depuis le ${dateOnly(c.created_at)}`, !c.profile_completed && 'profil incomplet'].filter(Boolean).join(', ')}
+              {[c.whatsapp, c.gender === 'female' ? 'Femme' : c.gender === 'male' ? 'Homme' : null, `depuis le ${dateOnly(c.created_at)}`, !c.profile_completed && 'profil incomplet'].filter(Boolean).join(', ')}
             </span>
           </div>
         </>

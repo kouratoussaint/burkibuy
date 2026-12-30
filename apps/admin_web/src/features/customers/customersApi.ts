@@ -40,6 +40,8 @@ const detailSchema = z.object({
   name: z.string().nullable(),
   email: z.string().nullable(),
   whatsapp: z.string().nullable(),
+  /** Facultatif, vu par l'équipe seulement (lot 5). */
+  gender: z.enum(['female', 'male']).nullable().optional(),
   status: z.enum(['active', 'suspended']),
   created_at: z.string(),
   profile_completed: z.boolean(),

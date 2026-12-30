@@ -184,10 +184,22 @@ function Order({ o }: { o: SellerOrder }) {
             <Box title="Votre argent" icon="wallet">
               <Line label="Articles" value={money(o.money.items_fcfa)} />
               <Line label={`Commission BurkiBuy${o.money.commission_rate == null ? '' : `, ${rate(o.money.commission_rate)}`}`} value={`−${money(o.money.commission_fcfa)}`} />
+              {o.money.offered_by === 'shop' && <Line label="Livraison offerte, à votre charge" value={`−${money(o.money.offered_fcfa ?? 0)}`} />}
               <hr />
               <Line label="Vous gagnez" value={money(o.money.earnings_fcfa)} strong />
               {o.discount_fcfa > 0 && <small>La remise de {money(o.discount_fcfa)} faite au client est à la charge de BurkiBuy.</small>}
             </Box>
+            {(o.money.offered_fcfa ?? 0) > 0 && o.status !== 'cancelled' && (
+              <Box title="Livraison offerte" icon="truck" more={<b>{money(o.money.offered_fcfa!)}</b>}>
+                <p className="s-muted">
+                  {o.money.offered_by === 'shop'
+                    ? `Le client ne paie pas la livraison. ${o.handed_by === 'seller' ? 'Vous payez le livreur.' : 'BurkiBuy retient ce montant pour le livreur.'}`
+                    : o.handed_by === 'seller'
+                      ? 'Payée par BurkiBuy : ajoutée à votre argent, pour votre livreur.'
+                      : 'Payée au livreur par BurkiBuy.'}
+                </p>
+              </Box>
+            )}
             {o.delivery_fee_fcfa > 0 && o.status !== 'cancelled' && (
               <Box title="Livraison" icon="truck" more={<b>{money(o.delivery_fee_fcfa)}</b>}>
                 <p className="s-muted">Pour le livreur, payée en espèces par le client. Ne compte pas dans votre argent.</p>
