@@ -68,13 +68,13 @@ select throws_ok($$select public.admin_purge_test_data()$$, '22023', 'Choisissez
 select throws_ok($$select public.admin_purge_test_data(p_products => true)$$, '22023',
   'Des commandes contiennent ces articles : cochez aussi « Commandes ».', 'Articles commandés : commandes à cocher aussi');
 select is((select public.admin_purge_test_data(p_categories => true) - 'media_paths'),
-  '{"orders": 0, "reviews": 0, "products": 0, "categories": 0, "kept_categories": 4}'::jsonb,
+  '{"orders": 0, "reviews": 0, "products": 0, "kept_products": 0, "categories": 0, "kept_categories": 4}'::jsonb,
   'Catégories gardées tant qu''elles contiennent des articles');
 create temp table purge on commit drop as
 select public.admin_purge_test_data(p_orders => true, p_reviews => true, p_products => true, p_categories => true) as r;
 reset role;
 select is((select r - 'media_paths' from purge),
-  '{"orders": 1, "reviews": 0, "products": 20, "categories": 4, "kept_categories": 0}'::jsonb, 'Tout est effacé');
+  '{"orders": 1, "reviews": 0, "products": 20, "kept_products": 0, "categories": 4, "kept_categories": 0}'::jsonb, 'Tout est effacé');
 select is((select jsonb_array_length(r -> 'media_paths') from purge), 154, 'Chemins des photos renvoyés pour les supprimer');
 select is((select count(*)::int from public.products), 1, 'Le vrai article est intact');
 

@@ -67,7 +67,7 @@ export function TestDataPage() {
         {
           key: 'orders',
           label: 'Commandes',
-          detail: `${plural(s.orders, 'commande contenant', 'commandes contenant')} des articles de test, avec leur suivi et leurs notifications`,
+          detail: `${plural(s.orders, 'commande', 'commandes')} d’articles de test seulement, avec leur suivi et leur argent dans le solde des boutiques`,
           disabled: ordersLocked,
         },
         {
@@ -106,6 +106,8 @@ export function TestDataPage() {
         <p className="mm-banner mm-banner--success" role="status">
           Effacé : {plural(result.products, 'article', 'articles')}, {plural(result.orders, 'commande', 'commandes')},{' '}
           {plural(result.reviews, 'avis', 'avis')}, {plural(result.categories, 'catégorie', 'catégories')}.
+          {result.kept_products > 0 &&
+            ` ${plural(result.kept_products, 'article gardé et retiré', 'articles gardés et retirés')} de la vente (vendus avec un vrai article).`}
           {result.kept_categories > 0 &&
             ` ${plural(result.kept_categories, 'catégorie gardée', 'catégories gardées')} (elles contiennent encore des articles).`}
           {result.photosLeft > 0 &&

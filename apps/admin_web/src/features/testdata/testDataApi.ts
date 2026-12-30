@@ -19,6 +19,8 @@ export const purgeSchema = z.object({
   orders: z.number(),
   reviews: z.number(),
   products: z.number(),
+  /** Articles de test vendus avec un vrai article : gardés, retirés de la vente (B93). */
+  kept_products: z.number().default(0),
   categories: z.number(),
   kept_categories: z.number(),
   media_paths: z.array(z.string()),
