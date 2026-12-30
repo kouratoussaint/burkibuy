@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../banners/banner_design.dart';
 import '../../../core/format/date_time.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -47,6 +48,8 @@ class ShopSheetData {
     this.top = const [],
     this.confirmMinutes,
     this.bannerAt,
+    this.banner,
+    this.pausedUntil,
   });
 
   factory ShopSheetData.fromJson(Map<String, dynamic> j) {
@@ -103,6 +106,8 @@ class ShopSheetData {
           ),
       ],
       confirmMinutes: (j['confirm_minutes'] as num?)?.toInt(),
+      banner: BannerDesign.fromJson(j['banner_view'] as Map<String, dynamic>?),
+      pausedUntil: DateTime.tryParse(j['paused_until'] as String? ?? '')?.toLocal(),
       bannerAt: DateTime.tryParse(j['banner_at'] as String? ?? '')?.toLocal(),
       statements: statementMonthsFrom(j['statements']),
       history: [
@@ -146,6 +151,10 @@ class ShopSheetData {
   final List<({String name, String? thumb, int? priceFcfa, int sold})> top;
   final int? confirmMinutes;
   final DateTime? bannerAt;
+
+  /// Bannière faite d'un modèle.
+  final BannerDesign? banner;
+  final DateTime? pausedUntil;
 }
 
 class ShopHistoryItem {

@@ -67,6 +67,9 @@ export interface ShopCardData {
   categories: string[]
   created_at: string
   thumbs: string[]
+  /** Adresse courte, et pause en cours (lot 4). */
+  slug?: string | null
+  paused_until?: string | null
 }
 export interface ShopReview {
   id: string
@@ -87,6 +90,13 @@ export interface ShopPageData extends ShopCardData {
   return_days: number
   /** Bannière, si les réglages l'affichent. */
   banner: string | null
+  /** Bannière faite d'un modèle : passe avant l'image. */
+  banner_view?: Record<string, unknown> | null
+  pause_message?: string | null
+  opening?: Record<string, [string, string] | null> | null
+  closed_days?: { date: string; label?: string | null }[]
+  /** Demande déjà faite : « Me prévenir à la réouverture ». */
+  alerted?: boolean
   /** Catégories principales, dans l'ordre du catalogue. */
   groups: { id: string; slug: string; name: string; count: number }[]
   /** Types qui ont un article ; [parent] : adresse de la catégorie principale. */
@@ -99,8 +109,9 @@ export interface HomeBanner {
   subtitle: string | null
   image_path: string | null
   background: string
-  link_kind: 'none' | 'promo' | 'newest' | 'category' | 'product'
+  link_kind: 'none' | 'promo' | 'newest' | 'category' | 'product' | 'shop' | 'shops'
   link_value: string | null
+  design?: Record<string, unknown> | null
 }
 export interface HomeData {
   banners: HomeBanner[]

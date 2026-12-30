@@ -71,6 +71,14 @@ const ShopReturnsPage = page(() => import('./boutique/pages/ReturnsPage'), 'Shop
 const MoneyPage = page(() => import('./boutique/pages/MoneyPage'), 'MoneyPage')
 const PayoutPage = page(() => import('./boutique/pages/PayoutPage'), 'PayoutPage')
 const BadgePage = page(() => import('./boutique/pages/BadgePage'), 'BadgePage')
+const PromotionsShopPage = page(() => import('./boutique/pages/SellPages'), 'PromotionsPage')
+const CodesPage = page(() => import('./boutique/pages/SellPages'), 'CodesPage')
+const ShopBannerPage = page(() => import('./boutique/pages/SellPages'), 'ShopBannerPage')
+const ShopReviewsPage = page(() => import('./boutique/pages/ClientPages'), 'ReviewsPage')
+const ShopCustomersPage = page(() => import('./boutique/pages/ClientPages'), 'ShopCustomersPage')
+const SharePage = page(() => import('./boutique/pages/SharePage'), 'SharePage')
+const SellerHelpPage = page(() => import('./boutique/pages/SellerHelpPage'), 'SellerHelpPage')
+const ShortLinkPage = page(() => import('./site/pages/ShortLinkPage'), 'ShortLinkPage')
 const ShopSettingsPage = page(() => import('./boutique/pages/SettingsPage'), 'ShopSettingsPage')
 const LegalPage = lazy(() => import('./features/legal/LegalPage').then((m) => ({ default: m.LegalPage })))
 const RayonsPage = page(() => import('./site/pages/ListPages'), 'RayonsPage')
@@ -134,7 +142,20 @@ const router = createBrowserRouter(
         { path: 'versements', element: <Navigate to="/ma-boutique/argent" replace /> },
         { path: 'versement', element: <Navigate to="/ma-boutique/retrait" replace /> },
         { path: 'badge', element: <BadgePage /> },
+        { path: 'promotions', element: <PromotionsShopPage /> },
+        { path: 'codes', element: <CodesPage /> },
+        { path: 'banniere', element: <ShopBannerPage /> },
+        { path: 'avis', element: <ShopReviewsPage /> },
+        { path: 'clients', element: <ShopCustomersPage /> },
+        { path: 'partager', element: <SharePage /> },
+        { path: 'aide', element: <SellerHelpPage /> },
         { path: 'reglages', element: <ShopSettingsPage /> },
+        { path: 'reglages/:section', element: <ShopSettingsPage /> },
+        // Adresses de l'application, ouvertes depuis une notification.
+        { path: 'horaires', element: <Navigate to="/ma-boutique/reglages/horaires" replace /> },
+        { path: 'commandes-et-stock', element: <Navigate to="/ma-boutique/reglages/commandes" replace /> },
+        { path: 'notifications', element: <Navigate to="/ma-boutique/reglages/notifications" replace /> },
+        { path: 'compte-de-retrait', element: <Navigate to="/ma-boutique/reglages/compte" replace /> },
         { path: '*', element: <Navigate to="/ma-boutique" replace /> },
       ],
     },
@@ -161,6 +182,8 @@ const router = createBrowserRouter(
         { path: '/compte/:page', element: <AccountPage /> },
         { path: '/suivi', element: <TrackPage /> },
         { path: '/aide', element: <HelpPage /> },
+        // Lien court d'une boutique (burkibuy.com/app/nom) ; les adresses du site passent avant.
+        { path: '/:slug', element: <ShortLinkPage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

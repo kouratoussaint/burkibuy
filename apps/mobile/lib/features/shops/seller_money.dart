@@ -76,6 +76,10 @@ class SellerPayout {
 
 class MoneyMovement {
   const MoneyMovement({
+    this.id = 0,
+    this.title,
+    this.payoutMethod,
+    this.payoutStatus,
     required this.kind,
     required this.amountFcfa,
     required this.createdAt,
@@ -89,6 +93,10 @@ class MoneyMovement {
   });
 
   factory MoneyMovement.fromJson(Map<String, dynamic> j) => MoneyMovement(
+    id: _int(j['id']),
+    title: j['title'] as String?,
+    payoutMethod: j['payout_method'] as String?,
+    payoutStatus: j['payout_status'] as String?,
     kind: j['kind'] as String,
     amountFcfa: _int(j['amount_fcfa']),
     createdAt: _date(j['created_at'])!,
@@ -100,6 +108,15 @@ class MoneyMovement {
     heldByReturn: j['held_by_return'] == true,
     awaitingClient: j['awaiting_client'] == true,
   );
+
+  final int id;
+
+  /// Noms des articles de la commande.
+  final String? title;
+  final String? payoutMethod;
+
+  /// requested, paid, refused ou cancelled.
+  final String? payoutStatus;
 
   /// order, return, correction, payout, payout_back ou settlement.
   final String kind;
@@ -130,6 +147,7 @@ typedef Settlement = ({int amountFcfa, String method, String status, String? rea
 class SellerMoney {
   const SellerMoney({
     this.availableFcfa = 0,
+    this.paidFcfa = 0,
     this.pendingFcfa = 0,
     this.debtFcfa = 0,
     this.debtLimitFcfa = 0,
@@ -157,6 +175,7 @@ class SellerMoney {
     final settlement = j['settlement'] as Map<String, dynamic>?;
     return SellerMoney(
       availableFcfa: _int(j['available_fcfa']),
+      paidFcfa: _int(j['paid_fcfa']),
       pendingFcfa: _int(j['pending_fcfa']),
       debtFcfa: _int(j['debt_fcfa']),
       debtLimitFcfa: _int(j['debt_limit_fcfa']),
@@ -202,6 +221,9 @@ class SellerMoney {
   }
 
   final int availableFcfa;
+
+  /// Déjà retiré depuis l'ouverture.
+  final int paidFcfa;
   final int pendingFcfa;
   final int debtFcfa;
 

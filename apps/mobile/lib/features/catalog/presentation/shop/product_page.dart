@@ -506,7 +506,9 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       ),
       bottomNavigationBar: MmActionBar(
         children: [
-          if (forSale && (!canAct || soldOut) && product.variants.isNotEmpty)
+          if (product.seller?.paused ?? false)
+            PauseNotice(shop: product.seller!)
+          else if (forSale && (!canAct || soldOut) && product.variants.isNotEmpty)
             BackInStockButton(product: product, variantId: selectedVariant?.id)
           else
             Row(

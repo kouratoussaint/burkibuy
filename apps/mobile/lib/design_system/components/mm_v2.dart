@@ -423,7 +423,9 @@ class MmEmptyState extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (actionIcon != null) ...[Icon(actionIcon, size: 20), const SizedBox(width: 8)],
-                  Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Flexible(
+                    child: Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
             ),

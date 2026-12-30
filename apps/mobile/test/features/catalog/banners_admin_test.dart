@@ -55,6 +55,9 @@ void main() {
     expect(find.text('Aucune bannière'), findsOneWidget);
     await tester.tap(find.text('Créer une bannière'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('banner-own-image')), 400);
+    await tester.tap(find.byKey(const ValueKey('banner-own-image')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('banner-save')));
     await tester.pumpAndSettle();
     expect(find.text('Le titre est obligatoire.'), findsOneWidget);
@@ -64,6 +67,22 @@ void main() {
     final saved = verify(() => repo.save(captureAny(), id: null)).captured.single as HomeBanner;
     expect(saved.title, 'Soldes de fin d\'année');
     expect(saved.linkKind, 'promo');
+  });
+
+  testWidgets('modèle Livraison (lot 4) : couleur et texte gardés pour les anciennes versions', (tester) async {
+    final repo = await pump(tester, const []);
+    await tester.tap(find.text('Créer une bannière'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('template-delivery')), 200);
+    await tester.tap(find.byKey(const ValueKey('template-delivery')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('banner-save')));
+    await tester.pumpAndSettle();
+    final saved = verify(() => repo.save(captureAny(), id: null)).captured.single as HomeBanner;
+    expect(saved.design!['template'], 'delivery');
+    expect(saved.title, isNotEmpty);
+    expect(saved.background, matches(r'^#[0-9A-F]{6}$'));
+    expect(saved.linkKind, 'newest');
   });
 
   testWidgets('liste : état en ligne, masquer une bannière', (tester) async {

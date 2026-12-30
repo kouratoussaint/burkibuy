@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { BannerArt } from '../../banners/BannerArt'
+import { readDesign } from '../../banners/design'
 import { RichText } from '../../ui/RichText'
 import { getCards, getHome, type HomeBanner, imageUrl } from '../api'
 import { childrenOf, recentlySeen, rootCategories, searchPath, setting, useSite } from '../context'
@@ -55,8 +57,20 @@ function Hero({ banners }: { banners: HomeBanner[] }) {
   }
   const b = banners[i]!
   const to = bannerPath(b)
+  const design = readDesign(b.design)
   return (
     <div className="s-hero" role="group" aria-roledescription="carrousel" aria-label="À la une">
+      {design ? (
+        <div className="s-hero__design" key={b.id}>
+          {to ? (
+            <Link to={to}>
+              <BannerArt design={design} tall />
+            </Link>
+          ) : (
+            <BannerArt design={design} tall />
+          )}
+        </div>
+      ) : (
       <div className={`s-hero__slide${isDark(b.background) ? ' is-dark' : ''}`} style={{ background: b.background }} key={b.id}>
         <div className="s-hero__text">
           <strong>{b.title}</strong>
@@ -69,6 +83,7 @@ function Hero({ banners }: { banners: HomeBanner[] }) {
         </div>
         {b.image_path && <img src={imageUrl(b.image_path)} alt="" className="s-hero__img" />}
       </div>
+      )}
       {n > 1 && (
         <>
           <button type="button" className="s-arrow s-arrow--prev" onClick={() => go(i - 1)}>
@@ -201,7 +216,11 @@ export function HomePage() {
     banners: () =>
       d && d.banners.length > inHero && (
         <div className="s-banners">
-          {d.banners.slice(inHero, inHero + 3).map((b) => (
+          {d.banners.slice(inHero, inHero + 3).map((b) => readDesign(b.design) ? (
+            <Link key={b.id} to={bannerPath(b) ?? '/produits'} className="is-design">
+              <BannerArt design={readDesign(b.design)!} />
+            </Link>
+          ) : (
             <Link key={b.id} to={bannerPath(b) ?? '/produits'} className={isDark(b.background) ? 'is-dark' : undefined} style={{ background: b.background }}>
               <span>
                 <b>{b.title}</b>

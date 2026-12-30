@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/providers.dart';
+import '../banners/banner_design.dart';
 import 'seller_orders.dart';
 import '../reviews/data/reviews_repository.dart' show ReviewItem;
 import '../catalog/data/catalog_repository.dart';
@@ -459,9 +460,18 @@ String shopLink(String id) => 'https://burkibuy.com/app/boutique/$id';
 
 /// Ce que la page d'une boutique ajoute aux colonnes publiques (`site_shop`).
 class ShopPageInfo {
-  const ShopPageInfo({this.banner, this.rating, this.reviews = 0, this.reviewItems = const []});
+  const ShopPageInfo({
+    this.design,
+    this.alerted = false,
+    this.banner,
+    this.rating,
+    this.reviews = 0,
+    this.reviewItems = const [],
+  });
 
   factory ShopPageInfo.fromJson(Map<String, dynamic> j) => ShopPageInfo(
+    design: BannerDesign.fromJson(j['banner_view'] as Map<String, dynamic>?),
+    alerted: j['alerted'] == true,
     banner: j['banner'] as String?,
     rating: (j['rating'] as num?)?.toDouble(),
     reviews: (j['reviews'] as num?)?.toInt() ?? 0,
@@ -471,6 +481,11 @@ class ShopPageInfo {
     ],
   );
 
+  /// Bannière faite d'un modèle ; elle passe avant l'image.
+  final BannerDesign? design;
+
+  /// Je serai prévenu à la réouverture.
+  final bool alerted;
   final String? banner;
   final double? rating;
   final int reviews;

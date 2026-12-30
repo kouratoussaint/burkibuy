@@ -275,6 +275,10 @@ class MarketSettings {
     'marketplace.brand_auto': false,
     'marketplace.banners_enabled': true,
     'marketplace.banners_verified_only': false,
+    'marketplace.seller_promos': true,
+    'marketplace.seller_codes': true,
+    'marketplace.pause_enabled': true,
+    'marketplace.thanks_enabled': true,
     'site.empty_types': true,
     'returns.client_pays': true,
   };
@@ -282,6 +286,7 @@ class MarketSettings {
   /// (libellé, valeur de départ, minimum, maximum)
   static const numbers = {
     'marketplace.return_days_max': ('Délai de retour le plus long', 90, 1, 365),
+    'marketplace.pause_max_days': ('Pause la plus longue', 60, 1, 365),
     'marketplace.max_products': ('Articles par boutique', 0, 0, 100000),
     'marketplace.max_photos': ('Photos par article', 10, 1, 50),
     'marketplace.brand_pending_max': ('Marques en attente par boutique', 10, 1, 200),

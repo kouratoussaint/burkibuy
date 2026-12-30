@@ -195,6 +195,11 @@ export interface MarketSettings {
   brandAuto: boolean
   bannersEnabled: boolean
   bannersVerifiedOnly: boolean
+  sellerPromos: boolean
+  sellerCodes: boolean
+  thanks: boolean
+  pause: boolean
+  pauseMaxDays: string
   brandPendingMax: string
   invitationDays: string
   /** E-mail automatique à la personne invitée. */
@@ -304,6 +309,11 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     brandAuto: v['marketplace.brand_auto'] === true,
     bannersEnabled: v['marketplace.banners_enabled'] !== false,
     bannersVerifiedOnly: v['marketplace.banners_verified_only'] === true,
+    sellerPromos: v['marketplace.seller_promos'] !== false,
+    sellerCodes: v['marketplace.seller_codes'] !== false,
+    thanks: v['marketplace.thanks_enabled'] !== false,
+    pause: v['marketplace.pause_enabled'] !== false,
+    pauseMaxDays: n(v['marketplace.pause_max_days'], 60),
     brandPendingMax: n(v['marketplace.brand_pending_max'], 10),
     invitationDays: n(v['team.invitation_days'], 7),
     invitationEmail: v['team.invitation_email'] !== false,
@@ -394,6 +404,11 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.brand_auto': s.brandAuto,
       'marketplace.banners_enabled': s.bannersEnabled,
       'marketplace.banners_verified_only': s.bannersVerifiedOnly,
+      'marketplace.seller_promos': s.sellerPromos,
+      'marketplace.seller_codes': s.sellerCodes,
+      'marketplace.thanks_enabled': s.thanks,
+      'marketplace.pause_enabled': s.pause,
+      'marketplace.pause_max_days': int('Pause la plus longue', s.pauseMaxDays, 1, 365),
       'marketplace.brand_pending_max': int('Marques en attente par boutique', s.brandPendingMax, 1, 200),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
       'team.invitation_email': s.invitationEmail,
@@ -467,6 +482,10 @@ const sheetSchema = z.object({
   top: z.array(z.object({ id: z.string(), name: z.string(), thumb: z.string().nullable(), price_fcfa: z.number().nullable(), sold: z.number() })).optional(),
   confirm_minutes: z.number().nullable().optional(),
   banner_at: z.string().nullable().optional(),
+  /** Bannière faite d'un modèle, et pause en cours (lot 4). */
+  banner_view: z.record(z.string(), z.unknown()).nullable().optional(),
+  slug: z.string().nullable().optional(),
+  paused_until: z.string().nullable().optional(),
 })
 export type ShopSheet = z.infer<typeof sheetSchema>
 export const fetchShopSheet = (shopId: string, period: SheetPeriod) =>

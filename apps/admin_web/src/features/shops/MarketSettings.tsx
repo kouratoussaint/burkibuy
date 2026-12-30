@@ -7,6 +7,7 @@ import type { MarketForm } from './useMarketForm'
 /** Sommaire de la page Place de marché (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
 const MARKET_SECTIONS: [string, IconName, string][] = [
   ['boutiques', 'shop', 'Boutiques'],
+  ['options', 'gear', 'Options des vendeurs'],
   ['bannieres', 'img', 'Bannières des boutiques'],
   ['paiement', 'wallet', 'Paiement'],
   ['argent', 'send', 'Argent des vendeurs'],
@@ -89,6 +90,31 @@ export function MarketSettingsTab({ market }: { market: MarketForm }) {
               <span className="set-num__unit">%</span>
             </span>
           </SettingRow>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-options" aria-labelledby="pm-options-t">
+          <h2 className="pm-sec__title" id="pm-options-t">
+            <span className="pm-ib pm-ib--ok">
+              <Icon name="gear" size={18} />
+            </span>
+            Options des vendeurs
+          </h2>
+          <SettingRow label="Promotions sur plusieurs articles">
+            <Toggle label="Promotions sur plusieurs articles" checked={form.sellerPromos} onChange={(v) => set({ sellerPromos: v })} />
+          </SettingRow>
+          <SettingRow label="Codes de réduction des vendeurs" hint="La réduction est à la charge du vendeur, la commission porte sur le prix réduit">
+            <Toggle label="Codes de réduction des vendeurs" checked={form.sellerCodes} onChange={(v) => set({ sellerCodes: v })} />
+          </SettingRow>
+          <SettingRow label="Message de remerciement" hint="Écrit par le vendeur, envoyé une fois la commande remise">
+            <Toggle label="Message de remerciement" checked={form.thanks} onChange={(v) => set({ thanks: v })} />
+          </SettingRow>
+          <SettingRow label="Mise en pause d’une boutique" hint="Les articles restent visibles, sans commande possible">
+            <Toggle label="Mise en pause d’une boutique" checked={form.pause} onChange={(v) => set({ pause: v })} />
+          </SettingRow>
+          {form.pause && (
+            <SettingRow label="Pause la plus longue">
+              <UnitInput label="Pause la plus longue" unit="jours" value={form.pauseMaxDays} onChange={(v) => set({ pauseMaxDays: v })} />
+            </SettingRow>
+          )}
         </section>
         <section className="mm-tile pm-sec" id="pm-bannieres" aria-labelledby="pm-bannieres-t">
           <h2 className="pm-sec__title" id="pm-bannieres-t">

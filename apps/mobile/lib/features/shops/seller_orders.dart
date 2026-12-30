@@ -143,6 +143,7 @@ class SellerOrder {
     required this.customer,
     required this.items,
     required this.itemsFcfa,
+    this.codeFcfa = 0,
     required this.commissionFcfa,
     required this.earningsFcfa,
     this.confirmBefore,
@@ -197,6 +198,7 @@ class SellerOrder {
       returnDays: (j['return_days'] as num?)?.toInt() ?? 7,
       handedAt: j['handed_at'] == null ? null : DateTime.parse(j['handed_at'] as String).toLocal(),
       itemsFcfa: (money['items_fcfa'] as num).toInt(),
+      codeFcfa: (money['code_fcfa'] as num? ?? 0).toInt(),
       deliveryFeeFcfa: (j['delivery_fee_fcfa'] as num? ?? 0).toInt(),
       dueFcfa: (j['due_fcfa'] as num? ?? j['total_fcfa'] as num).toInt(),
       commissionRate: money['commission_rate'] as num? ?? 0,
@@ -247,7 +249,10 @@ class SellerOrder {
 
   /// Remise au client.
   final DateTime? handedAt;
+
+  /// Articles, votre code de réduction déjà déduit ([codeFcfa]).
   final int itemsFcfa;
+  final int codeFcfa;
 
   /// Livraison, payée au livreur : hors de l'argent du vendeur.
   final int deliveryFeeFcfa;

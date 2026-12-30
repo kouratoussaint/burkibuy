@@ -335,11 +335,12 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
     title: 'Votre argent',
     icon: Icons.account_balance_wallet_outlined,
     children: [
-      AmountLine(o.items.length > 1 || o.items.first.quantity > 1 ? 'Articles' : 'Article', o.itemsFcfa),
+      AmountLine(o.items.length > 1 || o.items.first.quantity > 1 ? 'Articles' : 'Article', o.itemsFcfa + o.codeFcfa),
+      if (o.codeFcfa > 0) AmountLine('Votre code de réduction', -o.codeFcfa),
       AmountLine('Commission BurkiBuy, ${rateLabel(o.commissionRate)}', -o.commissionFcfa),
       const Divider(height: 1, color: MmColors.border),
       AmountLine('Vous gagnez', o.earningsFcfa, strong: true, valueKey: const ValueKey('earnings')),
-      if (o.discountFcfa > 0)
+      if (o.discountFcfa > o.codeFcfa)
         Text(
           'La remise de ${mmF(o.discountFcfa)} faite au client est à la charge de BurkiBuy.',
           style: const TextStyle(fontSize: 13, color: MmColors.inkMuted),

@@ -43,6 +43,11 @@ export interface MyShop {
   commission_rate: number | null
   /** Paiement à la livraison, réglé par BurkiBuy pour chaque boutique. */
   cod_enabled?: boolean
+  slug?: string
+  paused_until?: string | null
+  pause_message?: string | null
+  opening?: Record<string, [string, string] | null> | null
+  closed_days?: { date: string; label?: string | null }[]
   badge: { status: 'pending' | 'approved' | 'rejected'; reason: string | null; created_at: string } | null
 }
 export type ProductState = 'published' | 'draft' | 'archived' | 'withdrawn'
@@ -158,6 +163,11 @@ export interface Movement {
   payout_number: string | null
   available_at: string | null
   held_by_return: boolean
+  awaiting_client?: boolean
+  /** Article vendu, ou moyen et état du retrait (lot 4). */
+  title?: string | null
+  payout_method?: Wallet | null
+  payout_status?: Payout['status'] | null
 }
 export type Wallet = 'orange_money' | 'moov_money'
 export const WALLETS: Record<Wallet, string> = { orange_money: 'Orange Money', moov_money: 'Moov Money' }
@@ -179,6 +189,8 @@ export interface Payout {
 export interface Money {
   available_fcfa: number
   pending_fcfa: number
+  /** Déjà retiré depuis l'ouverture. */
+  paid_fcfa?: number
   debt_fcfa: number
   debt_limit_fcfa: number
   debt_warning: boolean
@@ -189,7 +201,7 @@ export interface Money {
   return_days: number
   commission_rate: number | null
   identity_needed: boolean
-  accounts: { method: Wallet; phone: string; holder: string }[]
+  accounts: { method: Wallet; phone: string; holder: string; is_default?: boolean }[]
   payout: Payout | null
   settlement: { amount_fcfa: number; method: Wallet; status: 'pending' | 'accepted' | 'rejected'; reason: string | null; created_at: string } | null
   debt_reason: { cash_fcfa: number; commission_fcfa: number; other_fcfa: number } | null

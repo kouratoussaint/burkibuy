@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../design_system/components/mm_rich_text.dart';
 import '../../../../design_system/tokens.g.dart';
+import '../../../banners/banner_design.dart';
 import '../../domain/shop_models.dart';
 import 'product_page.dart';
 import 'shop_providers.dart';
@@ -147,6 +148,9 @@ class _BannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (BannerDesign.fromJson(banner.view) case final design?) {
+      return DesignBanner(design, fill: true, onTap: banner.linkKind == 'none' ? null : onTap);
+    }
     final bg = _hex(banner.background);
     final dark = bg.computeLuminance() < .4;
     final fg = dark ? Colors.white : MmColors.ink;

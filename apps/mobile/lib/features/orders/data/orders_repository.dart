@@ -649,11 +649,18 @@ class OrdersRepository {
   });
 
   /// Lot C3 : remise prévue d'un code promo pour le panier actuel ; refus expliqué (CatalogFailure) sinon.
-  Future<({String code, int discountFcfa})> checkPromoCode(String code) => _guard(() async {
-    final r = await _client.rpc<Map<String, dynamic>>('check_promo_code', params: {'p_code': code.trim()});
-    if (r['error'] case final String message) throw CatalogFailure(message);
-    return (code: r['code'] as String, discountFcfa: (r['discount_fcfa'] as num).toInt());
-  });
+  /// [shopId] : code d'une boutique, il ne baisse que sa partie.
+  Future<({String code, int discountFcfa, String? shopId, String? shop})> checkPromoCode(String code) =>
+      _guard(() async {
+        final r = await _client.rpc<Map<String, dynamic>>('check_promo_code', params: {'p_code': code.trim()});
+        if (r['error'] case final String message) throw CatalogFailure(message);
+        return (
+          code: r['code'] as String,
+          discountFcfa: (r['discount_fcfa'] as num).toInt(),
+          shopId: r['shop_id'] as String?,
+          shop: r['shop'] as String?,
+        );
+      });
 
   Future<int> deliveryFee(String city) =>
       _guard(() async => (await _client.rpc<num>('delivery_quote', params: {'p_city': city})).toInt());

@@ -45,6 +45,7 @@ SellerMoney money({
   'available_fcfa': available,
   'pending_fcfa': pending,
   'debt_fcfa': debt,
+  'paid_fcfa': 31500,
   'debt_limit_fcfa': 10000,
   'debt_warning': debt >= 8000,
   'blocked': blocked,
@@ -81,7 +82,14 @@ SellerMoney money({
       'created_at': '2026-12-24T10:00:00Z',
     },
     {'kind': 'order', 'amount_fcfa': 24750, 'order_number': 'BB-000112', 'created_at': '2026-12-17T16:20:00Z'},
-    {'kind': 'payout', 'amount_fcfa': -31500, 'payout_number': 'VR-000003', 'created_at': '2026-12-16T11:05:00Z'},
+    {
+      'kind': 'payout',
+      'amount_fcfa': -31500,
+      'payout_method': 'orange_money',
+      'payout_status': 'paid',
+      'payout_number': 'VR-000003',
+      'created_at': '2026-12-16T11:05:00Z',
+    },
   ],
 });
 

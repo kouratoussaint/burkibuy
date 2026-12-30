@@ -234,7 +234,8 @@ void main() {
 
   testWidgets('code promo (C3) : refus expliqué, remise appliquée au total, code envoyé', (tester) async {
     when(() => orders.checkPromoCode('FAUX')).thenThrow(const CatalogFailure('Ce code promo n\'existe pas.'));
-    when(() => orders.checkPromoCode('TABASKI25')).thenAnswer((_) async => (code: 'TABASKI25', discountFcfa: 1500));
+    when(() => orders.checkPromoCode('TABASKI25'))
+        .thenAnswer((_) async => (code: 'TABASKI25', discountFcfa: 1500, shopId: null, shop: null));
     when(
       () => orders.place(
         idempotencyKey: any(named: 'idempotencyKey'),

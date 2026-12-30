@@ -121,16 +121,20 @@ const bannerSchema = z.object({
   subtitle: z.string().nullable(),
   image_path: z.string().nullable(),
   background: z.string(),
-  link_kind: z.enum(['none', 'category', 'product', 'promo', 'newest']),
+  link_kind: z.enum(['none', 'category', 'product', 'promo', 'newest', 'shop', 'shops']),
   link_value: z.string().nullable(),
+  starts_at: z.string().nullable().default(null),
   ends_at: z.string().nullable(),
+  /** Modèle (lot 4) ; [design_view] : le même, avec les noms, prix et photos. */
+  design: z.record(z.string(), z.unknown()).nullable().default(null),
+  design_view: z.record(z.string(), z.unknown()).nullable().default(null),
   position: z.number(),
   active: z.boolean(),
 })
 export type Banner = z.infer<typeof bannerSchema>
-export type BannerInput = Omit<Banner, 'id'>
+export type BannerInput = Omit<Banner, 'id' | 'design_view'>
 export async function fetchBanners(): Promise<Banner[]> {
-  const { data, error } = await supabase.from('home_banners').select().order('position')
+  const { data, error } = await supabase.from('home_banners').select('*, design_view').order('position')
   if (error) throw new Error(toFrench(error))
   return z.array(bannerSchema).parse(data)
 }
@@ -158,6 +162,8 @@ export const LINK_LABELS = {
   newest: 'Nouveautés',
   category: 'Une catégorie',
   product: 'Un article',
+  shop: 'Une boutique',
+  shops: 'Les boutiques',
 } as const
 
 export const fcfa = (v: number) => `${v.toLocaleString('fr-FR').replace(/ |\s/g, ' ')} FCFA`

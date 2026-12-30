@@ -3,11 +3,12 @@ import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
 /** Lot C5 : annonces aux clients (catégorie Promotions), avec limite par semaine. */
-export type Audience = 'all' | 'loyal' | 'favorites'
+export type Audience = 'all' | 'loyal' | 'favorites' | 'sellers'
 export const AUDIENCE_LABELS: Record<Audience, string> = {
   all: 'Tous les clients',
   loyal: 'Clients fidèles',
   favorites: 'Clients qui ont mis un article en favori',
+  sellers: 'Vendeurs',
 }
 
 /** Page ouverte par l'annonce. */
@@ -26,7 +27,7 @@ const itemSchema = z.object({
   id: z.string(),
   title: z.string(),
   message: z.string(),
-  audience: z.enum(['all', 'loyal', 'favorites']),
+  audience: z.enum(['all', 'loyal', 'favorites', 'sellers']),
   product: z.string().nullable(),
   recipients: z.number(),
   sent_by: z.string().nullable(),

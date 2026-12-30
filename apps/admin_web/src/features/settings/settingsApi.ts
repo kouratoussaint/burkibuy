@@ -38,6 +38,8 @@ export interface ShopSettings {
   proofsEnabled: boolean
   quickMessages: string[]
   faq: { q: string; a: string }[]
+  /** Aide aux vendeurs (lot 4) : fiches et questions, lues dans « Ma boutique ». */
+  sellerHelp: { kind: 'guide' | 'faq'; q: string; a: string }[]
   guarantees: Guarantee[]
   reassurance: { title: string; subtitle: string }[]
   sizes: string[]
@@ -145,6 +147,7 @@ export async function getSettings(): Promise<ShopSettings> {
     proofsEnabled: v['payments.proofs_enabled'] !== false,
     quickMessages: strList(v['orders.quick_messages'], []),
     faq: list(v['help.faq']).map((f) => ({ q: str(f['q']), a: str(f['a']) })),
+    sellerHelp: list(v['help.sellers']).map((h) => ({ kind: h['kind'] === 'guide' ? ('guide' as const) : ('faq' as const), q: str(h['q']), a: str(h['a']) })),
     guarantees: list(v['home.guarantees']).map((g) => ({
       icon: (GUARANTEE_ICONS as readonly string[]).includes(str(g['icon'])) ? (g['icon'] as GuaranteeIcon) : 'shield',
       text: str(g['text']),
@@ -246,6 +249,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
     mm[code] = { enabled: m.enabled, number: m.number.replace(/\s/g, ''), holder: m.holder.trim(), ussd: m.ussd.trim() }
   }
   const faq = s.faq.filter((f) => f.q.trim() || f.a.trim())
+  if (s.sellerHelp.some((h) => !h.q.trim() !== !h.a.trim())) throw new Error('Aide aux vendeurs : chaque titre a besoin d’un texte.')
   if (faq.some((f) => !f.q.trim() || !f.a.trim())) throw new Error('FAQ : chaque question a besoin d’une réponse.')
   const sizes = [...new Set(s.sizes.map((x) => x.trim().toUpperCase()).filter(Boolean))]
   if (sizes.some((x) => x.length > 20)) throw new Error('Tailles : 20 caractères au plus.')
@@ -281,6 +285,7 @@ export async function saveSettings(s: ShopSettings): Promise<void> {
       'payments.proofs_enabled': s.proofsEnabled,
       'orders.quick_messages': s.quickMessages.map((m) => m.trim()).filter(Boolean),
       'help.faq': faq.map((f) => ({ q: f.q.trim(), a: f.a.trim() })),
+      'help.sellers': s.sellerHelp.filter((h) => h.q.trim() && h.a.trim()).map((h) => ({ kind: h.kind, q: h.q.trim(), a: h.a.trim() })),
       'home.guarantees': s.guarantees.map((g) => ({ icon: g.icon, text: g.text.trim(), enabled: g.enabled })),
       'product.reassurance': s.reassurance.map((r) => ({ title: r.title.trim(), subtitle: r.subtitle.trim() })),
       'catalog.sizes': sizes,
