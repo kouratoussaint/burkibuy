@@ -46,7 +46,7 @@ final teamInvitationProvider = FutureProvider.autoDispose<TeamInvitation?>(
 class TeamInvitationCard extends ConsumerStatefulWidget {
   const TeamInvitationCard({super.key, required this.onAccepted});
 
-  /// Recharge les droits : l'entrée « Espace équipe » apparaît.
+  /// Recharge les droits : l'entrée « Console d'administration » apparaît.
   final VoidCallback onAccepted;
 
   @override

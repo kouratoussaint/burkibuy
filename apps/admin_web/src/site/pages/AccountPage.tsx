@@ -1,67 +1,94 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router'
+import { type ReactNode, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
-import { LEGAL_PATHS } from '../../features/legal/legalPaths'
+import { useSignOut } from '../../app/SignOutDialog'
+import { useMyShop, useOrderCounts } from '../../boutique/api'
+import { supabase } from '../../lib/supabase'
 import { initialsOf } from '../../ui/format'
-import { type Address, deleteAddress, getCards, getNotices, type Loyalty, rpc, saveAddress, saveProfile, SiteError } from '../api'
-import { cities, setting, useAddresses, useOrders, useProfile, useSite } from '../context'
-import { dateOnly, dateTime, groupOrders, isDone, isToPay, localPhone, money, type OrderRow, overallStatus, plural, stepIndex, toE164 } from '../format'
+import { type Address, deleteAddress, getCards, getNotices, type Loyalty, rpc, saveAddress, SiteError } from '../api'
+import { cities, useAddresses, useOrders, useProfile, useSite } from '../context'
+import { dateOnly, dateTime, groupOrders, isDone, isToPay, localPhone, money, type OrderRow, overallStatus, plural, stepIndex } from '../format'
 import { Cards, Dialog, Empty, Failed, Loading, Notice, Photo, Section } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
-import { SellTile } from '../SiteLayout'
 import { usePageTitle } from '../usePageTitle'
 import { clientStage, getMyReturns } from '../../returns/api'
 import { StatusBadge } from './OrderPage'
-import { PreferencesPage } from './PreferencesPage'
+import { AccountSettings } from './AccountSettings'
 
 const PAGES = {
   commandes: 'Mes commandes',
-  favoris: 'Mes favoris',
   retours: 'Retours et échanges',
+  favoris: 'Favoris',
   points: 'Mes points',
   adresses: 'Mes adresses',
+  reglages: 'Réglages',
   notifications: 'Notifications',
-  profil: 'Mon profil',
-  preferences: 'Mes préférences',
 } as const
 type Page = keyof typeof PAGES
-const ICONS: Record<Page, SiteIconName> = { commandes: 'box', favoris: 'heart', retours: 'ret', points: 'star', adresses: 'pin', notifications: 'bell', profil: 'user', preferences: 'gear' }
+const ICONS: Record<Page, SiteIconName> = { commandes: 'box', retours: 'ret', favoris: 'heart', points: 'gift', adresses: 'pin', reglages: 'gear', notifications: 'bell' }
 
+/** Anciennes pages réunies dans « Réglages » (maquette CB-10). */
+const MOVED: Record<string, string> = { profil: '/compte/reglages', preferences: '/compte/reglages' }
+
+/** Compte (maquettes CP-8 et CB-9) : les espaces de travail d'abord, puis les achats, puis les réglages. */
 export function AccountPage() {
   const { page } = useParams()
-  const { session, member, menu } = useSite()
-  const { signOut, loading } = useSession()
+  const { session, member, menu, staff } = useSite()
+  const { loading } = useSession()
   const navigate = useNavigate()
+  const out = useSignOut(() => navigate('/'))
+  const shop = useMyShop().data
   const current = page && page in PAGES ? (page as Page) : undefined
   usePageTitle(current ? PAGES[current] : 'Mon compte')
   if (loading) return <Loading cards={2} />
-  if (page && !current) return <Navigate to="/compte" replace />
+  if (page && !current) return <Navigate to={MOVED[page] ?? '/compte'} replace />
   // Sans compte : les commandes passées sur cet appareil restent visibles, le reste demande un compte.
   if (!member) return <GuestAccount withOrders={Boolean(session)} />
-  const list = (Object.keys(PAGES) as Page[]).filter((p) => p !== 'preferences' && (p !== 'points' || menu.loyalty))
-  const out = () => void signOut().then(() => navigate('/'))
+  const entry = (p: Page, badge?: ReactNode) => (
+    <Link to={`/compte/${p}`} className={p === (current ?? 'commandes') ? 'active' : undefined} aria-current={p === current ? 'page' : undefined}>
+      <SiteIcon name={ICONS[p]} />
+      {PAGES[p]}
+      {badge}
+      <SiteIcon name="chev" size={16} />
+    </Link>
+  )
   return (
     <div className={current ? 's-acc s-acc--sub' : 's-acc'}>
+      {out.dialog}
       <aside className="s-acc__side">
         <nav aria-label="Mon compte" className="s-box s-acc__nav">
-          <NavLink to="/compte" end>
-            <SiteIcon name="home" />
-            Mon compte
-          </NavLink>
-          {list.map((p) => (
-            <NavLink key={p} to={`/compte/${p}`}>
-              <SiteIcon name={ICONS[p]} />
-              {PAGES[p]}
+          {shop && (
+            <Link to="/ma-boutique">
+              <SiteIcon name="shop" />
+              Ma boutique
+              <ShopBadge />
               <SiteIcon name="chev" size={16} />
-            </NavLink>
-          ))}
-          <button type="button" onClick={out}>
+            </Link>
+          )}
+          {staff && (
+            <Link to="/console">
+              <SiteIcon name="shield" />
+              Console d’administration
+              <TeamBadge />
+              <SiteIcon name="chev" size={16} />
+            </Link>
+          )}
+          {(shop || staff) && <hr />}
+          {entry('commandes')}
+          {entry('retours')}
+          {entry('favoris')}
+          {menu.loyalty && entry('points')}
+          {entry('adresses')}
+          <hr />
+          {entry('reglages')}
+          {entry('notifications', <UnreadBadge />)}
+          <hr />
+          <button type="button" className="s-acc__out" onClick={out.ask}>
             <SiteIcon name="logout" />
             Se déconnecter
           </button>
         </nav>
-        <SellTile />
       </aside>
       <div className="s-acc__main">
         {current && (
@@ -77,11 +104,48 @@ export function AccountPage() {
         {current === 'points' && <Points />}
         {current === 'adresses' && <Addresses />}
         {current === 'notifications' && <Notices />}
-        {current === 'profil' && <ProfileForm />}
-        {current === 'preferences' && <PreferencesPage />}
+        {current === 'reglages' && <AccountSettings />}
       </div>
     </div>
   )
+}
+
+const Count = ({ n, label }: { n: number | undefined; label: string }) =>
+  n ? (
+    <i className="s-num" aria-label={`${n} ${label}`}>
+      {n > 99 ? '99+' : n}
+    </i>
+  ) : null
+
+const ShopBadge = () => <Count n={useOrderCounts().data?.counts.to_confirm} label="à confirmer" />
+
+/** Mêmes sujets que « À traiter » dans la console Android. */
+const TODO = ['unassigned', 'late_sellers', 'my_deliveries', 'to_confirm', 'sellers_to_confirm', 'proofs', 'payouts_to_send', 'to_prepare', 'ready', 'awaiting_payment', 'low_stock']
+function TeamBadge() {
+  const { session } = useSite()
+  const n = useQuery({
+    queryKey: ['site', 'team-todo', session?.user.id],
+    queryFn: async () => {
+      const [o, h] = await Promise.all([rpc<Record<string, unknown>>('console_overview'), rpc<Record<string, unknown>>('console_header')])
+      return TODO.reduce((a, k) => a + Number(o[k] ?? 0), Number(h['returns_open'] ?? 0))
+    },
+    staleTime: 60_000,
+  }).data
+  return <Count n={n} label="à traiter" />
+}
+
+function UnreadBadge() {
+  const { session } = useSite()
+  const id = session?.user.id
+  const n = useQuery({
+    queryKey: ['site', 'notices', id, 'unread'],
+    queryFn: async () => {
+      const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', id!).is('read_at', null)
+      return count ?? 0
+    },
+    enabled: Boolean(id),
+  }).data
+  return <Count n={n} label="à lire" />
 }
 
 function GuestAccount({ withOrders }: { withOrders: boolean }) {
@@ -110,7 +174,7 @@ function GuestAccount({ withOrders }: { withOrders: boolean }) {
 }
 
 function OrderRows({ rows }: { rows: OrderRow[] }) {
-  const { notify, menu } = useSite()
+  const { notify } = useSite()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const again = useMutation({
@@ -132,52 +196,37 @@ function OrderRows({ rows }: { rows: OrderRow[] }) {
     },
     onError: (e) => notify(e.message),
   })
+  /** Une seule action par commande, la plus utile maintenant ; le reste est dans la commande. */
+  const action = (o: OrderRow) => {
+    const status = overallStatus(o.statuses)
+    const done = isDone(status)
+    const to = `/commande/${o.id}`
+    if (isToPay(o)) return <Link to={to}>Payer</Link>
+    if (done && o.parts.some((p) => !p.reviewed)) return <Link to={to}>Donner mon avis</Link>
+    if (done || status === 'cancelled') {
+      return (
+        <button type="button" disabled={again.isPending} onClick={() => again.mutate(o)}>
+          Racheter
+        </button>
+      )
+    }
+    return <Link to={to}>Suivre</Link>
+  }
   return (
-    <div className="s-orders">
-      {rows.map((o) => {
-        const status = overallStatus(o.statuses)
-        const done = isDone(status)
-        return (
-          <article key={o.id}>
-            <span className="s-orders__pics">
-              {o.thumbs.map((t) => (
-                <span key={t}>
-                  <Photo path={t} />
-                </span>
-              ))}
-            </span>
-            <div>
-              <b>{o.number}</b>
-              <span>{o.shops}</span>
-              <small>{dateTime(o.created_at)}</small>
-            </div>
-            <div className="s-orders__end">
-              <StatusBadge status={status} />
-              <b>{money(o.total)}</b>
-            </div>
-            <div className="s-line__acts">
-              <Link to={`/commande/${o.id}`} className="s-textbtn">
-                Voir la commande
-              </Link>
-              {done && o.parts.some((p) => !p.reviewed) && (
-                <Link to={`/commande/${o.id}`} className="s-textbtn">
-                  Donner mon avis
-                </Link>
-              )}
-              {done && setting(menu, 'returns.enabled', true) && (
-                <Link to={`/commande/${o.id}`} className="s-textbtn">
-                  Demander un retour
-                </Link>
-              )}
-              {(done || status === 'cancelled') && (
-                <button type="button" className="s-textbtn" disabled={again.isPending} onClick={() => again.mutate(o)}>
-                  Racheter
-                </button>
-              )}
-            </div>
-          </article>
-        )
-      })}
+    <div className="s-olist">
+      {rows.map((o) => (
+        <article key={o.id}>
+          <Link to={`/commande/${o.id}`} className="s-olist__who">
+            <b>{o.shops}</b>
+            <small>
+              {o.number}, le {dateTime(o.created_at)}
+            </small>
+          </Link>
+          <StatusBadge status={overallStatus(o.statuses)} />
+          <b className="s-olist__sum">{money(o.total)}</b>
+          <span className="s-olist__act">{action(o)}</span>
+        </article>
+      ))}
     </div>
   )
 }
@@ -191,37 +240,31 @@ const FILTERS = {
 } as const satisfies Record<string, readonly [string, SiteIconName, (o: OrderRow) => boolean]>
 type FilterKey = keyof typeof FILTERS
 
+/** Page d'accueil du compte : identité et points, puis les commandes (sur téléphone, leurs étapes et le menu). */
 function Overview() {
-  const { session, menu, city, favorites } = useSite()
+  const { session, menu } = useSite()
   const profile = useProfile().data
   const orders = useOrders()
   const loyalty = useLoyalty(menu.loyalty).data
   const rows = groupOrders(orders.data ?? [])
-  const ids = [...favorites]
-  const favs = useQuery({ queryKey: ['site', 'cards', ids, city], queryFn: () => getCards(ids, city), enabled: ids.length > 0 })
-  const cheaper = (favs.data ?? []).filter((c) => c.on_promo && c.in_stock).slice(0, 4)
-  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ')
+  const name = [profile?.last_name, profile?.first_name].filter(Boolean).join(' ')
   const worth = loyalty?.config.mode === 'value' ? loyalty.balance * loyalty.config.point_value : 0
   return (
     <>
-      <section className="s-hello">
+      <section className="s-me">
         <span className="s-avatar s-avatar--big">{initialsOf(name || session?.user.email)}</span>
         <div>
-          <h1>Bonjour{profile?.first_name && `, ${profile.first_name}`}</h1>
-          <span>{session?.user.email}</span>
+          <h1>{name || 'Mon compte'}</h1>
+          <span>{profile?.whatsapp_e164 ? `+226 ${localPhone(profile.whatsapp_e164)}` : session?.user.email}</span>
         </div>
-        {loyalty?.enabled && (
-          <Link to="/compte/points">
-            <span>
-              Mes points
-              <b>{loyalty.balance}</b>
-              {worth > 0 && <small>soit {money(worth)}</small>}
-            </span>
-            <u>Voir</u>
+        {loyalty?.enabled && loyalty.balance > 0 && (
+          <Link to="/compte/points" className="s-textbtn">
+            {plural(loyalty.balance, 'point')}
+            {worth > 0 && `, soit ${money(worth)}`}
           </Link>
         )}
       </section>
-      <nav aria-label="Commandes par état" className="s-states">
+      <nav aria-label="Commandes par état" className="s-states s-states--phone">
         {(Object.keys(FILTERS) as FilterKey[]).map((k) => {
           const [label, icon, test] = FILTERS[k]
           const n = rows.filter(test).length
@@ -235,26 +278,15 @@ function Overview() {
             </Link>
           )
         })}
-        <Link to="/compte/retours">
-          <SiteIcon name="ret" size={24} />
-          Retours
-        </Link>
       </nav>
-      <Section title="Dernières commandes" icon="box" to="/compte/commandes" more="Toutes mes commandes">
-        {orders.isPending && <p>Chargement…</p>}
-        {orders.isSuccess && !rows.length && <p className="s-muted">Vous n’avez pas encore commandé.</p>}
-        <OrderRows rows={rows.slice(0, 3)} />
-      </Section>
-      {cheaper.length > 0 && (
-        <Section title="Mes favoris en baisse de prix" icon="heart" to="/compte/favoris" more="Tous mes favoris">
-          <Cards items={cheaper} />
-        </Section>
-      )}
+      <div className="s-only-wide">
+        <Orders home />
+      </div>
     </>
   )
 }
 
-function Orders() {
+function Orders({ home = false }: { home?: boolean }) {
   const orders = useOrders()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -262,23 +294,24 @@ function Orders() {
   const state = raw in FILTERS ? (raw as FilterKey) : null
   const rows = groupOrders(orders.data ?? [])
   const shown = state ? rows.filter(FILTERS[state][2]) : rows
+  const tab = (key: FilterKey | null, label: string, n: number) => (
+    <button key={label} type="button" aria-pressed={state === key} onClick={() => void navigate(key ? `/compte/commandes?etat=${key}` : '/compte/commandes')}>
+      {label}
+      {n > 0 && <i className="s-num">{n}</i>}
+    </button>
+  )
   return (
-    <Section title="Mes commandes" icon="box">
-      <div className="s-chips">
-        <button type="button" className="s-chip" aria-pressed={!state} onClick={() => void navigate('/compte/commandes')}>
-          Toutes {rows.length}
-        </button>
-        {(Object.keys(FILTERS) as FilterKey[]).map((k) => (
-          <button key={k} type="button" className="s-chip" aria-pressed={state === k} onClick={() => void navigate(`/compte/commandes?etat=${k}`)}>
-            {FILTERS[k][0]} {rows.filter(FILTERS[k][2]).length}
-          </button>
-        ))}
+    <section className="s-box" aria-label="Mes commandes">
+      {!home && <h1 className="s-title s-title--in">Mes commandes</h1>}
+      <div className="s-otabs">
+        {tab(null, 'Toutes', 0)}
+        {(Object.keys(FILTERS) as FilterKey[]).map((k) => tab(k, FILTERS[k][0], rows.filter(FILTERS[k][2]).length))}
       </div>
       {orders.isPending && <p>Chargement…</p>}
       {orders.isError && <Failed error={orders.error} retry={() => void orders.refetch()} />}
-      {orders.isSuccess && !shown.length && <p className="s-muted">Aucune commande ici.</p>}
+      {orders.isSuccess && !shown.length && <p className="s-muted">{rows.length ? 'Aucune commande ici.' : 'Vous n’avez pas encore commandé.'}</p>}
       <OrderRows rows={shown} />
-    </Section>
+    </section>
   )
 }
 
@@ -287,7 +320,7 @@ function Favorites() {
   const ids = [...favorites]
   const q = useQuery({ queryKey: ['site', 'cards', ids, city], queryFn: () => getCards(ids, city), enabled: ids.length > 0 })
   return (
-    <Section title="Mes favoris" icon="heart">
+    <Section title="Favoris" icon="heart">
       {ids.length === 0 ? (
         <Empty icon="heart" title="Pas encore de favori" text="Touchez le cœur d’un article pour le garder ici.">
           <Link to="/" className="s-btn">
@@ -493,84 +526,6 @@ function Notices() {
           )}
         </div>
       ))}
-    </Section>
-  )
-}
-
-function ProfileForm() {
-  const { session, notify } = useSite()
-  const queryClient = useQueryClient()
-  const q = useProfile()
-  const save = useMutation({
-    mutationFn: async (f: FormData) => {
-      const phone = toE164(String(f.get('phone') ?? ''))
-      if (!phone) throw new SiteError('Numéro WhatsApp : saisissez les 8 chiffres.')
-      const text = (k: string) => String(f.get(k) ?? '').trim() || null
-      await saveProfile(session!.user.id, { first_name: text('first'), last_name: text('last'), whatsapp_e164: phone, gender: f.get('gender') === 'female' ? 'female' : f.get('gender') === 'male' ? 'male' : null })
-    },
-    onSuccess: async () => {
-      notify('Profil enregistré.')
-      await queryClient.invalidateQueries({ queryKey: ['site', 'profile'] })
-    },
-  })
-  if (q.isPending) return <Loading cards={1} />
-  return (
-    <Section title="Mon profil" icon="user">
-      <form
-        className="s-stack s-narrow"
-        onSubmit={(e) => {
-          e.preventDefault()
-          save.mutate(new FormData(e.currentTarget))
-        }}
-      >
-        <label className="s-field">
-          Nom
-          <input name="last" autoComplete="family-name" maxLength={60} defaultValue={q.data?.last_name ?? ''} />
-        </label>
-        <label className="s-field">
-          Prénom
-          <input name="first" autoComplete="given-name" maxLength={60} defaultValue={q.data?.first_name ?? ''} />
-        </label>
-        <label className="s-field">
-          Numéro WhatsApp
-          <input name="phone" type="tel" autoComplete="tel-national" placeholder="70 00 00 00" defaultValue={localPhone(q.data?.whatsapp_e164)} />
-        </label>
-        <fieldset className="s-pays s-pays--three">
-          <legend>Sexe (facultatif)</legend>
-          {(
-            [
-              ['female', 'Femme'],
-              ['male', 'Homme'],
-              ['', 'Ne pas préciser'],
-            ] as const
-          ).map(([v, label]) => (
-            <label key={v}>
-              <input type="radio" name="gender" value={v} defaultChecked={(q.data?.gender ?? '') === v} />
-              {label}
-            </label>
-          ))}
-          <small className="s-muted">Sert seulement à nos statistiques, jamais montré aux vendeurs ni aux autres clients.</small>
-        </fieldset>
-        <p>
-          <small className="s-muted">Adresse e-mail</small>
-          <br />
-          {session?.user.email}
-        </p>
-        {save.isError && <Notice>{save.error.message}</Notice>}
-        <button type="submit" className="s-btn" disabled={save.isPending}>
-          Enregistrer
-        </button>
-      </form>
-      <Link to="/compte/preferences" className="s-row s-golink">
-        <span>
-          <b>Mes préférences</b>
-          <small>Paiement, ville, adresse, notifications</small>
-        </span>
-        <SiteIcon name="chev" size={18} />
-      </Link>
-      <Link to={LEGAL_PATHS['suppression-compte']} className="s-textbtn s-textbtn--muted">
-        Supprimer mon compte
-      </Link>
     </Section>
   )
 }

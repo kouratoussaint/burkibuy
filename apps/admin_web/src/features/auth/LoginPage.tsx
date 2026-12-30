@@ -8,14 +8,10 @@ import { afterLogin } from '../../app/space'
 import { LEGAL_PATHS } from '../legal/legalPaths'
 import { strongPassword } from './password'
 import './login.css'
+import { recoveryRedirect } from './recovery'
 
 type Mode = 'login' | 'signup' | 'forgot' | 'sent' | 'confirm' | 'reset' | 'done'
 
-
-/** Adresse de retour du lien « Mot de passe oublié » : cette page, en mode « nouveau mot de passe ». */
-function recoveryRedirect(): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}connexion?nouveau-mot-de-passe=1`
-}
 
 /**
  * Page de connexion et d'inscription, la même pour tous (B23) : mêmes comptes que l'application, permissions vérifiées

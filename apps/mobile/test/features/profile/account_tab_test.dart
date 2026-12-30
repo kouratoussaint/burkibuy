@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:burkibuy/core/feedback/feedback.dart';
 import 'package:burkibuy/core/supabase/providers.dart';
-import 'package:burkibuy/features/admin/data/console_settings.dart';
+import 'package:burkibuy/features/admin/data/console_repository.dart';
 import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:burkibuy/features/loyalty/data/loyalty_repository.dart';
 import 'package:burkibuy/features/orders/data/orders_repository.dart';
@@ -13,13 +13,24 @@ import 'package:burkibuy/features/orders/presentation/checkout_page.dart' show m
 import 'package:burkibuy/features/orders/presentation/my_orders_section.dart';
 import 'package:burkibuy/features/orders/presentation/order_detail_page.dart' show supportWhatsappProvider;
 import 'package:burkibuy/features/returns/returns.dart' show myReturnsProvider;
+import 'package:burkibuy/features/notifications/data/notifications_repository.dart' show NotificationPreferences;
+import 'package:burkibuy/features/notifications/presentation/notification_preferences_page.dart';
 import 'package:burkibuy/features/profile/data/profile_repository.dart';
+import 'package:burkibuy/features/profile/presentation/account_team.dart';
+import 'package:burkibuy/features/profile/presentation/widgets/account_rows.dart';
+import 'package:burkibuy/features/shops/seller_orders.dart' show sellerOrdersProvider;
+import 'package:burkibuy/features/shops/shops.dart';
 import 'package:burkibuy/features/profile/presentation/account_tab.dart';
 import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
 
 class _Fav extends FavoritesNotifier {
   @override
   Future<Set<String>> build() async => {'p1', 'p2', 'p3'};
+}
+
+class _Prefs extends ShoppingPreferencesNotifier {
+  @override
+  Future<ShoppingPreferences> build() async => (payment: 'orange_money', city: null);
 }
 
 OrderSummary _o(String id, String status, {int paid = 0, bool reviewed = false}) => OrderSummary.fromJson({
@@ -35,14 +46,19 @@ OrderSummary _o(String id, String status, {int paid = 0, bool reviewed = false})
 });
 
 void main() {
-  testWidgets('Mon compte (design mixte) : compteurs, commandes par étape, réglages sur la page, panier', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 3400);
-    tester.view.devicePixelRatio = 2.6;
+  /// Compte affiché avec ces droits ; les fournisseurs du réseau sont remplacés.
+  Future<List<String>> pumpAccount(
+    WidgetTester tester, {
+    Set<String> perms = const {},
+    List<String> roles = const [],
+    Map<String, dynamic> overview = const {},
+    MyShop? shop,
+    double width = 415,
+  }) async {
+    tester.view.physicalSize = Size(width, 1700);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    String? stage;
-    var openedOrders = 0;
+    final seen = <String>[];
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -50,20 +66,41 @@ void main() {
           builder: (_, _) => Scaffold(
             body: Consumer(
               builder: (context, ref, _) {
-                ref.listen(orderStageRequestProvider, (_, s) => stage = s ?? stage);
-                return AccountTab(onOpenOrders: () => openedOrders++);
+                ref.listen(orderStageRequestProvider, (_, s) => seen.add('étape $s'));
+                return AccountTab(onOpenOrders: () => seen.add('commandes'));
               },
             ),
           ),
         ),
-        GoRoute(path: FeedbackSettingsPage.route, builder: (_, _) => const FeedbackSettingsPage()),
       ],
+      errorBuilder: (_, s) {
+        seen.add(s.uri.toString());
+        return const Scaffold();
+      },
     );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           currentUserEmailProvider.overrideWith((ref) => 'awa@test.bf'),
-          myPermissionsProvider.overrideWith((ref) async => {'orders.read'}),
+          myPermissionsProvider.overrideWith((ref) async => perms),
+          consoleOverviewProvider.overrideWith((ref) async => ConsoleOverview.fromJson(overview)),
+          consoleHeaderProvider.overrideWith(
+            (ref) async => (
+              name: null,
+              roles: roles,
+              returnsOpen: 1,
+              reportsOpen: null,
+              badgesPending: null,
+              brandsPending: null,
+              payoutsPending: null,
+            ),
+          ),
+          myShopProvider.overrideWith((ref) async => shop),
+          sellerOrdersProvider.overrideWith((ref) async => throw Exception('hors sujet')),
+          shoppingPreferencesProvider.overrideWith(_Prefs.new),
+          notificationPreferencesProvider.overrideWith(
+            (ref) async => const NotificationPreferences(promotions: false, points: false),
+          ),
           profileProvider.overrideWith(
             (ref) async => const Profile(firstName: 'Awa', lastName: 'Zongo', whatsapp: '+22670000001'),
           ),
@@ -89,49 +126,114 @@ void main() {
           ),
           addressesProvider.overrideWith((ref) async => const []),
           myReturnsProvider.overrideWith((ref) async => const []),
-          consoleSettingsProvider.overrideWith((ref) async => const ConsoleSettings()),
           supportWhatsappProvider.overrideWith((ref) async => '+22667402044'),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
+    return seen;
+  }
+
+  int countOf(WidgetTester tester, String key) => tester.widget<AccountRow>(find.byKey(ValueKey(key))).count;
+  double top(WidgetTester tester, String text) => tester.getTopLeft(find.text(text)).dy;
+
+  testWidgets('Compte d’un client (CB-1) : une entrée par page, valeurs utiles, commandes par étape', (tester) async {
+    final seen = await pumpAccount(tester);
     expect(find.text('Zongo Awa'), findsOneWidget);
-    expect(find.text('Client fidèle'), findsOneWidget, reason: '4 commandes ≥ 2');
-    expect(find.text('1\u00a0250'), findsWidgets);
-    expect(find.text('Points · 12\u202f500 F'), findsOneWidget);
-    expect(find.text('Espace équipe'), findsOneWidget);
-    expect(find.text('Écrire à BurkiBuy'), findsOneWidget);
-    // Une seule entrée par page ; réglages sortis de la roue (design mixte, 27/12/2026).
-    for (final t in ['Favoris et alertes de prix', 'Mes points', 'Retours et échanges', 'Ouvrir ma boutique']) {
-      expect(find.text(t), findsNothing, reason: '$t : déjà en compteur ou dans « Mes commandes »');
-    }
+    expect(find.text('+226 70 00 00 01'), findsOneWidget);
+    expect(find.text('1\u202f250, soit 12\u202f500 F'), findsOneWidget);
+    expect(find.text('5 sur 7'), findsOneWidget, reason: 'deux notifications coupées');
+    expect(find.text('Orange Money'), findsOneWidget);
     for (final t in [
+      'Retours et échanges',
+      'Favoris',
+      'Mes points',
+      'Mes adresses',
       'Mes informations',
       'Mot de passe',
+      'Mes préférences',
       'Notifications',
+      'Taille du texte',
       'Animations et sons',
+      'Questions fréquentes',
+      'Écrire à BurkiBuy',
       'Conditions et confidentialité',
-      'Supprimer mon compte',
       'Se déconnecter',
+      'Supprimer mon compte',
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.byKey(const ValueKey('account-settings')), findsNothing, reason: 'plus de roue');
+    expect(find.text('Console d’administration'), findsNothing);
+    expect(find.text('Ma boutique'), findsNothing);
     expect(find.byKey(const ValueKey('cart-button')), findsOneWidget);
-    expect(find.byKey(const ValueKey('counter-addresses')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('stage-shortcut-delivery')));
     await tester.pump();
-    expect((stage, openedOrders), ('delivery', 1));
-    await tester.ensureVisible(find.text('Animations et sons'));
-    await tester.tap(find.text('Animations et sons'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('fx-sounds')), findsOneWidget);
+    expect(seen, ['étape delivery', 'commandes']);
   });
 
-  testWidgets('Compte invité (concept A) : en-tête vert sous l’heure, panier, groupes, fonctions verrouillées', (
-    tester,
-  ) async {
+  testWidgets('se déconnecter demande confirmation ; « Rester connecté » ne fait rien', (tester) async {
+    await pumpAccount(tester);
+    await tester.tap(find.byKey(const ValueKey('account-sign-out')));
+    await tester.pumpAndSettle();
+    expect(find.text('Se déconnecter ?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sign-out-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Se déconnecter ?'), findsNothing);
+    expect(find.text('Zongo Awa'), findsOneWidget);
+  });
+
+  testWidgets('administrateur avec boutique (CB-3) : les deux espaces, total à traiter', (tester) async {
+    await pumpAccount(
+      tester,
+      width: 340,
+      perms: {'users.manage', 'orders.manage', 'orders.read', 'payments.record', 'shops.payouts'},
+      roles: ['Administrateur'],
+      overview: {'to_confirm': 2, 'sellers_to_confirm': 1, 'proofs': 4},
+      shop: MyShop(
+        id: 's1',
+        name: 'FS SHOP',
+        type: SellerType.values.first,
+        city: 'Bobo-Dioulasso',
+        status: 'active',
+        createdAt: DateTime(2026, 12, 26),
+      ),
+    );
+    expect(find.text('Équipe BurkiBuy, administrateur'), findsOneWidget);
+    expect(countOf(tester, 'account-staff'), 8, reason: '3 commandes, 4 captures, 1 retour');
+    expect(find.byKey(const ValueKey('team-orders')), findsNothing);
+    expect(top(tester, 'Ma boutique'), lessThan(top(tester, 'Console d’administration')));
+    expect(top(tester, 'Console d’administration'), lessThan(top(tester, 'Mes commandes')));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('livreur (CB-6) : ses livraisons d’abord, puis la console', (tester) async {
+    final seen = await pumpAccount(
+      tester,
+      perms: {'orders.read', 'deliveries.manage', 'payments.record'},
+      roles: ['Livreur'],
+      overview: {'my_deliveries': 3, 'proofs': 9},
+    );
+    expect(countOf(tester, 'team-deliveries'), 3);
+    expect(countOf(tester, 'account-staff'), 0);
+    expect(find.byKey(const ValueKey('team-proofs')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('team-deliveries')));
+    await tester.pumpAndSettle();
+    expect(seen.last, '/admin/livraisons');
+  });
+
+  test('raccourcis selon les droits', () {
+    expect(teamShortcutsFor({'orders.manage', 'deliveries.manage', 'payments.record'}), [TeamShortcut.orders]);
+    expect(teamShortcutsFor({'orders.read', 'payments.record'}), [TeamShortcut.proofs]);
+    expect(teamShortcutsFor({'orders.read', 'payments.record', 'shops.payouts'}), [
+      TeamShortcut.proofs,
+      TeamShortcut.payouts,
+    ]);
+    expect(teamShortcutsFor({'users.manage', 'orders.manage'}), isEmpty);
+    expect(teamShortcutsFor({'production.read'}), isEmpty);
+  });
+
+  testWidgets('Compte d’un visiteur (CB-7) : créer un compte, retrouver sa commande', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 40);
@@ -156,11 +258,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Bienvenue')).dy, greaterThan(40), reason: 'pas sous la barre d’état');
-    expect(find.byKey(const ValueKey('cart-button')), findsOneWidget);
-    for (final t in ['Retrouver ma commande', 'Centre d’aide et FAQ', 'Conditions et confidentialité', 'Mes avis']) {
+    for (final t in ['Retrouver ma commande', 'Taille du texte', 'Questions fréquentes', 'Se connecter']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.text('Notifications'), findsNothing, reason: 'pas encore de session invitée');
+    expect(find.text('Se déconnecter'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('guest-create-account')));
     await tester.pumpAndSettle();
     expect(find.text('Écran inscription'), findsOneWidget);

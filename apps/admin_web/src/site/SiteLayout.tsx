@@ -1,7 +1,7 @@
 import { type FormEvent, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from 'react-router'
 import logoUrl from '../assets/brand/logo.png'
-import { useSession } from '../app/session-context'
+import { useSignOut } from '../app/SignOutDialog'
 import { LEGAL_PATHS } from '../features/legal/legalPaths'
 import { initialsOf } from '../ui/format'
 import { childrenOf, cities, identity, mobileMoney, rootCategories, searchPath, setting, useProfile, useSite, whatsappUrl } from './context'
@@ -254,15 +254,16 @@ function useCloseOutside(open: boolean, close: () => void) {
 /** Menu du compte selon le profil : visiteur, client ou équipe (maquette WEB-MenuSelonProfil). */
 function AccountMenu() {
   const { session, member, staff } = useSite()
-  const { signOut } = useSession()
   const profile = useProfile().data
   const shop = useMyShop().data
   const navigate = useNavigate()
+  const out = useSignOut(() => navigate('/'))
   const [open, setOpen] = useState(false)
   const ref = useCloseOutside(open, () => setOpen(false))
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ')
   return (
     <div className="s-account" ref={ref}>
+      {out.dialog}
       <button type="button" className="s-hbtn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <SiteIcon name="user" size={26} />
         <span>
@@ -297,7 +298,7 @@ function AccountMenu() {
                   {staff && (
                     <Link to="/console" className="s-menu__space">
                       <SiteIcon name="gear" />
-                      <b>Console BurkiBuy</b>
+                      <b>Console d’administration</b>
                     </Link>
                   )}
                 </div>
@@ -330,7 +331,7 @@ function AccountMenu() {
               className="s-menu__link"
               onClick={() => {
                 setOpen(false)
-                void signOut().then(() => navigate('/'))
+                out.ask()
               }}
             >
               <SiteIcon name="logout" />

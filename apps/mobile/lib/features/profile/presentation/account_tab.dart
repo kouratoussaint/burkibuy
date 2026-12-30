@@ -2,20 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/rules/text_size.dart';
-import '../../../design_system/components/mm_tone.dart';
-import '../../shops/presentation/options/option_parts.dart' show OptionRow;
-import 'preferences_pages.dart' show TextSizePage;
 import '../../../core/config/contact.dart' show developedBy;
 import '../../../core/feedback/feedback.dart';
-import '../../../core/push/push_service.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/rules/text_size.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_image_viewer.dart';
 import '../../../design_system/components/mm_setting_row.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
-import '../../admin/data/console_settings.dart';
 import '../../cart/presentation/cart_page.dart' show CartButton;
 import '../../catalog/presentation/shop/product_page.dart' show FavoritesPage;
 import '../../catalog/presentation/shop/shop_providers.dart';
@@ -30,16 +25,19 @@ import '../../orders/presentation/order_detail_page.dart' show externalLinkLaunc
 import '../../returns/return_pages.dart' show MyReturnsPage;
 import '../../returns/returns.dart';
 import '../../returns/returns_widgets.dart' show HelpCenterPage;
-import '../../shops/presentation/sell_card.dart';
 import '../team_invitation.dart';
+import 'account_team.dart';
 import 'delete_account_page.dart';
+import 'preferences_pages.dart' show MyPreferencesPage, TextSizePage, payChoices;
 import 'profile_providers.dart';
+import 'widgets/account_rows.dart';
+import 'widgets/sign_out.dart';
 
 /// Version affichée en bas de « Mon compte ».
-const appVersionLabel = 'BurkiBuy · version 1.0';
+const appVersionLabel = 'BurkiBuy, version 1.0';
 
-/// « Mon compte », concept A du design mixte (maquette KM-Compte, 27/12/2026) : en-tête vert avec compteurs et
-/// panier, espace équipe, « Ma boutique » pour un vendeur, commandes par étape, réglages directement sur la page.
+/// Compte (proposition B, maquettes CB-1 à CB-6, 30/12/2026) : la même page pour tous. Seul le haut change : la
+/// boutique d'un vendeur, le travail d'un membre de l'équipe. Une seule entrée par page.
 class AccountTab extends ConsumerWidget {
   const AccountTab({super.key, this.onOpenOrders});
 
@@ -48,28 +46,30 @@ class AccountTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final email = ref.watch(currentUserEmailProvider);
-    final isStaff = ref.watch(myPermissionsProvider).value?.isNotEmpty ?? false;
     final profile = ref.watch(profileProvider).value;
-    final avatarUrl = ref.watch(myAvatarUrlProvider).value;
     final orders = ref.watch(myOrdersProvider).value ?? const <OrderSummary>[];
     final favorites = ref.watch(favoritesProvider).value?.length ?? 0;
     final loyalty = ref.watch(myLoyaltyProvider).value;
-    final addressList = ref.watch(addressesProvider).value;
-    final addresses = addressList?.length;
-    // Ville de l'adresse par défaut (maquette KM-Compte : « Ouagadougou · … »).
-    final city = (addressList?.where((a) => a.isDefault).firstOrNull ?? addressList?.firstOrNull)?.city;
-    final returns = ref.watch(myReturnsProvider).value ?? const <ReturnInfo>[];
-    final openReturns = returns.where((r) => !r.stage.finished).length;
-    final loyalMin = ref.watch(consoleSettingsProvider).value?.loyalMin ?? 2;
-    final kept = orders.where((o) => o.status != 'cancelled').length;
-    final name = [profile?.lastName, profile?.firstName].whereType<String>().join(' ').trim();
-    final initials = name.isEmpty
-        ? '?'
-        : name.split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
     final points = loyalty != null && loyalty.enabled;
-    final fx = ref.watch(feedbackPrefsProvider);
-    final fxLabel = [if (fx.animations) 'Animations', if (fx.sounds) 'sons'].join(', ');
+    final addresses = ref.watch(addressesProvider).value;
+    // Ville de l'adresse principale.
+    final city = (addresses?.where((a) => a.isDefault).firstOrNull ?? addresses?.firstOrNull)?.city;
+    final openReturns = (ref.watch(myReturnsProvider).value ?? const <ReturnInfo>[])
+        .where((r) => !r.stage.finished)
+        .length;
+    final payment = ref.watch(shoppingPreferencesProvider).value?.payment;
+    final notices = ref.watch(notificationPreferencesProvider).value;
+    final kinds = [
+      if (notices != null) ...[
+        notices.orders,
+        notices.payments,
+        notices.promotions,
+        notices.favorites,
+        notices.reopen,
+        notices.points,
+        notices.account,
+      ],
+    ];
 
     void openStage(String stage) {
       ref.read(orderStageRequestProvider.notifier).open(stage);
@@ -77,20 +77,11 @@ class AccountTab extends ConsumerWidget {
     }
 
     int count(bool Function(OrderSummary) test) => orders.where(test).length;
+    int inStage(String key) => count((o) => orderStages.firstWhere((s) => s.$1 == key).$3!.contains(o.status));
     final stages = [
       (Icons.account_balance_wallet_outlined, 'À payer', count(orderToPay), 'topay'),
-      (
-        Icons.inventory_2_outlined,
-        'En préparation',
-        count((o) => orderStages.firstWhere((s) => s.$1 == 'ongoing').$3!.contains(o.status)),
-        'ongoing',
-      ),
-      (
-        Icons.local_shipping_outlined,
-        'En livraison',
-        count((o) => orderStages.firstWhere((s) => s.$1 == 'delivery').$3!.contains(o.status)),
-        'delivery',
-      ),
+      (Icons.inventory_2_outlined, 'En préparation', inStage('ongoing'), 'ongoing'),
+      (Icons.local_shipping_outlined, 'En livraison', inStage('delivery'), 'delivery'),
       (Icons.star_border, 'À noter', count(orderToReview), 'review'),
     ];
 
@@ -99,258 +90,87 @@ class AccountTab extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // En-tête vert du concept A (maquette KM-Compte) : identité, modifier, panier, compteurs.
-          Container(
-            color: MmColors.primary,
-            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 12, 16),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    // Photo de profil (correction du 19/12/2026) : un toucher l'affiche en grand ; sans photo, les
-                    // initiales sur rond jaune, et un toucher ouvre la modification.
-                    Semantics(
-                      button: true,
-                      label: avatarUrl == null ? 'Ajouter une photo de profil' : 'Agrandir la photo de profil',
-                      child: InkWell(
-                        key: const ValueKey('account-avatar'),
-                        customBorder: const CircleBorder(),
-                        onTap: () => avatarUrl == null
-                            ? context.push(Routes.completeProfile)
-                            : showMmImageViewer(context, url: avatarUrl, title: 'Photo de profil'),
-                        child: Container(
-                          width: 60,
-                          height: 60,
-                          alignment: Alignment.center,
-                          clipBehavior: Clip.antiAlias,
-                          decoration: const BoxDecoration(color: MmColors.brandYellow, shape: BoxShape.circle),
-                          child: avatarUrl == null
-                              ? Text(initials, style: _initialsStyle)
-                              : Image.network(
-                                  avatarUrl,
-                                  key: const ValueKey('account-avatar-image'),
-                                  width: 60,
-                                  height: 60,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 180,
-                                  errorBuilder: (_, _, _) => Text(initials, style: _initialsStyle),
-                                ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name.isEmpty ? 'Mon profil' : name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: MmFonts.heading,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: MmColors.onPrimary,
-                            ),
-                          ),
-                          Text(
-                            [?city, profile?.whatsapp == null ? email : _phone(profile!.whatsapp!)].join(' · '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: MmColors.onPrimary),
-                          ),
-                          if (kept >= loyalMin)
-                            Container(
-                              key: const ValueKey('account-loyal'),
-                              margin: const EdgeInsets.only(top: 4),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: MmColors.brandYellow,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.star, size: 12, color: MmColors.ink),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Client fidèle',
-                                    style: TextStyle(color: MmColors.ink, fontSize: 11, fontWeight: FontWeight.w700),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      key: const ValueKey('account-avatar-edit'),
-                      tooltip: 'Modifier mon profil',
-                      style: _headerButton,
-                      icon: const Icon(Icons.edit_outlined, color: MmColors.onPrimary),
-                      onPressed: () => context.push(Routes.completeProfile),
-                    ),
-                    const SizedBox(width: 6),
-                    CartButton(background: Colors.white.withValues(alpha: .14)),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  spacing: 8,
-                  children: [
-                    // Une seule entrée par page (correction du 27/12/2026) : points, favoris et adresses ici ;
-                    // commandes et retours dans « Mes commandes ».
-                    if (points)
-                      _Counter(
-                        key: const ValueKey('counter-points'),
-                        value: _n(loyalty.balance),
-                        label: 'Points · ${_n(loyalty.balance * loyalty.config.pointValue)} F',
-                        onTap: () => context.push(MyPointsPage.route),
-                      ),
-                    _Counter(
-                      key: const ValueKey('counter-favorites'),
-                      value: '$favorites',
-                      label: 'Favoris',
-                      onTap: () => context.push(FavoritesPage.route),
-                    ),
-                    _Counter(
-                      key: const ValueKey('counter-addresses'),
-                      value: addresses == null ? '–' : '$addresses',
-                      label: 'Adresses',
-                      onTap: () => context.push(Routes.addresses),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (isStaff)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              child: Material(
-                color: MmColors.ink,
-                borderRadius: BorderRadius.circular(14),
-                child: ListTile(
-                  key: const ValueKey('account-staff'),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  leading: const Icon(Icons.admin_panel_settings_outlined, color: MmColors.highlight),
-                  title: const Text(
-                    'Espace équipe',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: const Text('Console BurkiBuy', style: TextStyle(color: Color(0xFFD1D5DB))),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.white),
-                  onTap: () => context.push(Routes.admin),
-                ),
-              ),
-            ),
+          const _Header(),
           TeamInvitationCard(onAccepted: () => ref.invalidate(myPermissionsProvider)),
-          // Vendeur : bouton « Ma boutique » ; l'invitation à vendre reste sur l'accueil (design mixte, 27/12/2026).
-          const SellCard(offer: false),
-          // Mes commandes par étape.
-          _Card(
-            padding: const EdgeInsets.fromLTRB(10, 4, 6, 14),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 4),
-                        child: Text(
-                          'Mes commandes',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 16),
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => openStage('all'),
-                      style: TextButton.styleFrom(foregroundColor: MmColors.primary),
-                      child: const Text('Tout voir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (icon, label, n, stage) in stages)
-                      _Stage(
-                        key: ValueKey('stage-shortcut-$stage'),
-                        icon: icon,
-                        label: label,
-                        count: n,
-                        onTap: () => openStage(stage),
-                      ),
-                    _Stage(
-                      key: const ValueKey('stage-shortcut-returns'),
-                      icon: Icons.assignment_return_outlined,
-                      label: 'Retours',
-                      count: openReturns,
-                      onTap: () => context.push(MyReturnsPage.route),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          // Réglages sortis de la roue (design mixte, 27/12/2026) : tout est sur cette page.
-          _Group(
-            title: 'Mon compte',
+          const AccountShopBlock(),
+          const AccountTeamBlock(),
+          _Orders(stages: stages, onOpen: openStage),
+          AccountBlock(
             rows: [
-              _Row(
-                Icons.badge_outlined,
+              AccountRow(
+                Icons.assignment_return_outlined,
+                'Retours et échanges',
+                key: const ValueKey('stage-shortcut-returns'),
+                value: openReturns == 0 ? null : '$openReturns en cours',
+                onTap: () => context.push(MyReturnsPage.route),
+              ),
+              AccountRow(
+                Icons.favorite_border,
+                'Favoris',
+                key: const ValueKey('counter-favorites'),
+                value: favorites == 0 ? null : '$favorites',
+                onTap: () => context.push(FavoritesPage.route),
+              ),
+              if (points)
+                AccountRow(
+                  Icons.card_giftcard_rounded,
+                  'Mes points',
+                  key: const ValueKey('counter-points'),
+                  value: loyalty.balance == 0
+                      ? null
+                      : '${_n(loyalty.balance)}, soit ${_n(loyalty.balance * loyalty.config.pointValue)} F',
+                  onTap: () => context.push(MyPointsPage.route),
+                ),
+              AccountRow(
+                Icons.location_on_outlined,
+                'Mes adresses',
+                key: const ValueKey('counter-addresses'),
+                value: city,
+                onTap: () => context.push(Routes.addresses),
+              ),
+            ],
+          ),
+          AccountBlock(
+            title: 'Réglages',
+            rows: [
+              AccountRow(
+                Icons.person_outline,
                 'Mes informations',
-                warn: profile != null && !profile.isComplete ? 'À compléter' : null,
+                value: profile != null && !profile.isComplete ? 'À compléter' : null,
+                warn: true,
                 onTap: () => context.push(Routes.completeProfile),
               ),
-              _Row(Icons.lock_outline, 'Mot de passe', onTap: () => context.push(Routes.resetPassword)),
-              _Row(
+              AccountRow(Icons.lock_outline, 'Mot de passe', onTap: () => context.push(Routes.resetPassword)),
+              AccountRow(
+                Icons.account_balance_wallet_outlined,
+                'Mes préférences',
+                key: const ValueKey('my-preferences'),
+                value: payment == null || payment == 'ask'
+                    ? null
+                    : payChoices.where((c) => c.$1 == payment).firstOrNull?.$2,
+                onTap: () => context.push(MyPreferencesPage.route),
+              ),
+              AccountRow(
                 Icons.notifications_none_rounded,
                 'Notifications',
-                value: 'Push, e-mail',
+                value: kinds.isEmpty ? null : '${kinds.where((on) => on).length} sur ${kinds.length}',
                 onTap: () => context.push(NotificationPreferencesPage.route),
               ),
+              ..._phoneRows(context, ref),
             ],
           ),
-          _Group(
-            title: 'Ce téléphone',
+          const _Help(),
+          AccountBlock(
             rows: [
-              _Row(
-                Icons.auto_awesome_outlined,
-                'Animations et sons',
-                value: fxLabel.isEmpty ? 'Coupés' : fxLabel[0].toUpperCase() + fxLabel.substring(1),
-                onTap: () => context.push(FeedbackSettingsPage.route),
+              AccountRow(
+                Icons.logout,
+                'Se déconnecter',
+                key: const ValueKey('account-sign-out'),
+                color: accountRed,
+                chevron: false,
+                onTap: () => signOutAndGoHome(context, ref),
               ),
             ],
-          ),
-          _Group(
-            title: 'Aide',
-            rows: [
-              _Row(Icons.help_outline, 'Centre d’aide et FAQ', onTap: () => context.push(HelpCenterPage.route)),
-              if (ref.watch(supportWhatsappProvider).value case final wa?)
-                _Row(
-                  Icons.chat_outlined,
-                  'Écrire à BurkiBuy',
-                  value: 'WhatsApp',
-                  onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
-                ),
-              _Row(
-                Icons.policy_outlined,
-                'Conditions et confidentialité',
-                onTap: () => context.push(LegalIndexPage.route),
-              ),
-            ],
-          ),
-          _Card(
-            child: ListTile(
-              key: const ValueKey('account-sign-out'),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              leading: const _RowIcon(Icons.logout, color: Color(0xFFB91C1C), tint: Color(0xFFFDE2E2)),
-              title: const Text('Se déconnecter', style: TextStyle(color: Color(0xFFB91C1C))),
-              onTap: () => signOutAndGoHome(context, ref),
-            ),
           ),
           const SizedBox(height: 10),
           Center(
@@ -361,45 +181,243 @@ class AccountTab extends ConsumerWidget {
               child: const Text('Supprimer mon compte', style: TextStyle(decoration: TextDecoration.underline)),
             ),
           ),
-          const SizedBox(height: 14),
-          const Center(
-            child: Text(
-              '$appVersionLabel · $developedBy',
-              key: ValueKey('developed-by'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
-            ),
-          ),
-          const SizedBox(height: 18),
+          const _Version(),
         ],
       ),
     );
   }
 }
 
+/// Réglages gardés sur ce téléphone, avec ou sans compte.
+List<Widget> _phoneRows(BuildContext context, WidgetRef ref) {
+  final fx = ref.watch(feedbackPrefsProvider);
+  return [
+    AccountRow(
+      Icons.format_size_rounded,
+      'Taille du texte',
+      key: const ValueKey('text-size'),
+      value: ref.watch(textSizeProvider)?.label ?? 'Automatique',
+      onTap: () => context.push(TextSizePage.route),
+    ),
+    AccountRow(
+      Icons.auto_awesome_outlined,
+      'Animations et sons',
+      value: fx.animations && fx.sounds
+          ? 'Activés'
+          : fx.animations || fx.sounds
+          ? (fx.sounds ? 'Sons' : 'Animations')
+          : 'Coupés',
+      onTap: () => context.push(FeedbackSettingsPage.route),
+    ),
+  ];
+}
+
+/// En-tête vert : la photo s'affiche en grand, le nom ouvre « Mes informations ».
+class _Header extends ConsumerWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider).value;
+    final avatarUrl = ref.watch(myAvatarUrlProvider).value;
+    final name = [profile?.lastName, profile?.firstName].whereType<String>().join(' ').trim();
+    final initials = name.isEmpty
+        ? '?'
+        : name.split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
+    final contact = profile?.whatsapp == null ? ref.watch(currentUserEmailProvider) : _phone(profile!.whatsapp!);
+    void edit() => context.push(Routes.completeProfile);
+    return Container(
+      color: MmColors.primary,
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 8, 14),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: avatarUrl == null ? 'Ajouter une photo de profil' : 'Agrandir la photo de profil',
+            child: InkWell(
+              key: const ValueKey('account-avatar'),
+              customBorder: const CircleBorder(),
+              onTap: () =>
+                  avatarUrl == null ? edit() : showMmImageViewer(context, url: avatarUrl, title: 'Photo de profil'),
+              child: Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                decoration: const BoxDecoration(color: MmColors.brandYellow, shape: BoxShape.circle),
+                child: avatarUrl == null
+                    ? Text(initials, style: _initialsStyle)
+                    : Image.network(
+                        avatarUrl,
+                        key: const ValueKey('account-avatar-image'),
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        cacheWidth: 168,
+                        errorBuilder: (_, _, _) => Text(initials, style: _initialsStyle),
+                      ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: InkWell(
+              key: const ValueKey('account-avatar-edit'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: edit,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name.isEmpty ? 'Mon profil' : name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: MmFonts.heading,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: MmColors.onPrimary,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: MmColors.onPrimary),
+                      ],
+                    ),
+                    Text(
+                      contact,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, color: MmColors.onPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const CartButton(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mes commandes par étape, avec le nombre en jaune.
+class _Orders extends StatelessWidget {
+  const _Orders({required this.stages, required this.onOpen});
+
+  final List<(IconData, String, int, String)> stages;
+  final void Function(String stage) onOpen;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+    child: Material(
+      color: MmColors.tile,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 6, 12),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Text(
+                      'Mes commandes',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 16),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => onOpen('all'),
+                  style: TextButton.styleFrom(foregroundColor: MmColors.primary),
+                  child: const Text('Tout voir', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (icon, label, n, stage) in stages)
+                  _Stage(
+                    key: ValueKey('stage-shortcut-$stage'),
+                    icon: icon,
+                    label: label,
+                    count: n,
+                    onTap: () => onOpen(stage),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Help extends ConsumerWidget {
+  const _Help();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AccountBlock(
+    title: 'Aide',
+    rows: [
+      AccountRow(Icons.help_outline, 'Questions fréquentes', onTap: () => context.push(HelpCenterPage.route)),
+      if (ref.watch(supportWhatsappProvider).value case final wa?)
+        AccountRow(
+          Icons.chat_outlined,
+          'Écrire à BurkiBuy',
+          value: 'WhatsApp',
+          onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
+        ),
+      AccountRow(
+        Icons.description_outlined,
+        'Conditions et confidentialité',
+        onTap: () => context.push(LegalIndexPage.route),
+      ),
+    ],
+  );
+}
+
+class _Version extends StatelessWidget {
+  const _Version();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
+    child: Text(
+      '$appVersionLabel. $developedBy',
+      key: ValueKey('developed-by'),
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 12.5, color: MmColors.inkMuted),
+    ),
+  );
+}
+
 const _initialsStyle = TextStyle(
   fontFamily: MmFonts.heading,
-  fontSize: 21,
+  fontSize: 19,
   fontWeight: FontWeight.w700,
   color: MmColors.ink,
 );
 
-/// Boutons carrés translucides de l'en-tête vert (modifier, panier).
-final _headerButton = IconButton.styleFrom(
-  backgroundColor: Colors.white.withValues(alpha: .14),
-  fixedSize: const Size(44, 44),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-);
-
-/// Compte d'un invité, concept A (correction du 27/12/2026) : en-tête vert sous l'heure du téléphone avec panier,
-/// « Créer un compte » en jaune, « Se connecter » ; mêmes groupes que le compte ; fonctions réservées verrouillées.
+/// Compte d'un visiteur (maquette CB-7) : créer un compte, se connecter, retrouver sa commande, réglages du téléphone.
 class GuestAccountTab extends ConsumerWidget {
   const GuestAccountTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fx = ref.watch(feedbackPrefsProvider);
-    final fxLabel = [if (fx.animations) 'Animations', if (fx.sounds) 'sons'].join(', ');
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    Widget label(String t) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(t, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+    );
     return ColoredBox(
       color: MmColors.surfaceMuted,
       child: ListView(
@@ -407,20 +425,12 @@ class GuestAccountTab extends ConsumerWidget {
         children: [
           Container(
             color: MmColors.primary,
-            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 12, 16),
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 14, 8, 18),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                const Row(
                   children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: const BoxDecoration(color: MmColors.brandYellow, shape: BoxShape.circle),
-                      child: const Icon(Icons.person_outline, size: 30, color: MmColors.ink),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -428,56 +438,53 @@ class GuestAccountTab extends ConsumerWidget {
                             'Bienvenue',
                             style: TextStyle(
                               fontFamily: MmFonts.heading,
-                              fontSize: 18,
+                              fontSize: 19,
                               fontWeight: FontWeight.w700,
                               color: MmColors.onPrimary,
                             ),
                           ),
-                          Text('Vous commandez sans compte', style: TextStyle(fontSize: 13, color: MmColors.onPrimary)),
+                          Text(
+                            'Un compte garde vos commandes et vos favoris.',
+                            style: TextStyle(fontSize: 14, color: MmColors.onPrimary),
+                          ),
                         ],
                       ),
                     ),
-                    CartButton(background: Colors.white.withValues(alpha: .14)),
+                    CartButton(),
                   ],
                 ),
                 const SizedBox(height: 14),
                 Padding(
-                  padding: const EdgeInsets.only(right: 4),
+                  padding: const EdgeInsets.only(right: 8),
                   child: Row(
-                    spacing: 8,
+                    spacing: 10,
                     children: [
                       Expanded(
-                        child: FilledButton.icon(
+                        child: FilledButton(
                           key: const ValueKey('guest-create-account'),
                           style: FilledButton.styleFrom(
                             backgroundColor: MmColors.brandYellow,
                             foregroundColor: MmColors.ink,
                             minimumSize: const Size(0, 48),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: shape,
                           ),
                           onPressed: () => context.push(Routes.signUp),
-                          icon: const Icon(Icons.person_add_alt, size: 18),
-                          label: const FittedBox(
-                            child: Text('Créer un compte', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700)),
-                          ),
+                          child: label('Créer un compte'),
                         ),
                       ),
                       Expanded(
-                        child: FilledButton.icon(
+                        child: OutlinedButton(
                           key: const ValueKey('guest-sign-in'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: .14),
+                          style: OutlinedButton.styleFrom(
                             foregroundColor: MmColors.onPrimary,
+                            side: const BorderSide(color: MmColors.onPrimary),
                             minimumSize: const Size(0, 48),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: shape,
                           ),
                           onPressed: () => context.push(Routes.signIn),
-                          icon: const Icon(Icons.login, size: 18),
-                          label: const FittedBox(
-                            child: Text('Se connecter', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w600)),
-                          ),
+                          child: label('Se connecter'),
                         ),
                       ),
                     ],
@@ -486,72 +493,25 @@ class GuestAccountTab extends ConsumerWidget {
               ],
             ),
           ),
-          _Group(
-            title: 'Mes commandes',
-            rows: [_Row(Icons.search, 'Retrouver ma commande', onTap: () => context.push(Routes.findOrder))],
+          AccountBlock(
+            rows: [AccountRow(Icons.search, 'Retrouver ma commande', onTap: () => context.push(Routes.findOrder))],
           ),
-          _Group(
-            title: 'Ce téléphone',
+          AccountBlock(
+            title: 'Réglages',
             rows: [
               // Notifications : seulement une fois la session invitée ouverte (premier panier).
               if (ref.watch(currentUserIdProvider) != null)
-                _Row(
+                AccountRow(
                   Icons.notifications_none_rounded,
                   'Notifications',
                   onTap: () => context.push(NotificationPreferencesPage.route),
                 ),
-              _Row(
-                Icons.auto_awesome_outlined,
-                'Animations et sons',
-                value: fxLabel.isEmpty ? 'Coupés' : fxLabel[0].toUpperCase() + fxLabel.substring(1),
-                onTap: () => context.push(FeedbackSettingsPage.route),
-              ),
+              ..._phoneRows(context, ref),
             ],
           ),
-          _Group(
-            title: 'Aide',
-            rows: [
-              _Row(Icons.help_outline, 'Centre d’aide et FAQ', onTap: () => context.push(HelpCenterPage.route)),
-              if (ref.watch(supportWhatsappProvider).value case final wa?)
-                _Row(
-                  Icons.chat_outlined,
-                  'Écrire à BurkiBuy',
-                  value: 'WhatsApp',
-                  onTap: () => ref.read(externalLinkLauncherProvider)(Uri.https('wa.me', '/${wa.replaceAll('+', '')}')),
-                ),
-              _Row(
-                Icons.policy_outlined,
-                'Conditions et confidentialité',
-                onTap: () => context.push(LegalIndexPage.route),
-              ),
-            ],
-          ),
-          _Group(
-            title: 'Avec un compte',
-            rows: [
-              for (final (icon, label) in const [
-                (Icons.favorite_border, 'Favoris et alertes'),
-                (Icons.star_outline_rounded, 'Mes avis'),
-                (Icons.assignment_return_outlined, 'Retours et échanges'),
-              ])
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                  leading: _RowIcon(icon, color: MmColors.inkMuted, tint: MmColors.surfaceMuted),
-                  title: Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
-                  trailing: const Icon(Icons.lock_outline, size: 20, color: MmColors.inkMuted),
-                  onTap: () => context.push(Routes.signUp),
-                ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          const Center(
-            child: Text(
-              '$appVersionLabel · $developedBy',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: MmColors.inkMuted),
-            ),
-          ),
-          const SizedBox(height: 18),
+          const _Help(),
+          const SizedBox(height: 10),
+          const _Version(),
         ],
       ),
     );
@@ -565,80 +525,6 @@ String _phone(String p) {
 }
 
 String _n(num v) => v.toInt().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202f');
-
-Future<void> signOutAndGoHome(BuildContext context, WidgetRef ref) async {
-  await ref.read(pushServiceProvider).beforeSignOut();
-  await ref.read(authRepositoryProvider).signOut();
-  // Retour à la boutique, en visiteur.
-  if (context.mounted) context.go(Routes.home);
-}
-
-/// Tuile blanche de « Mon compte » (Material : les lignes gardent leur effet au toucher).
-class _Card extends StatelessWidget {
-  const _Card({required this.child, this.padding = EdgeInsets.zero});
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-    child: Material(
-      color: MmColors.tile,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: MmColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(padding: padding, child: child),
-    ),
-  );
-}
-
-class _Counter extends StatelessWidget {
-  const _Counter({super.key, required this.value, required this.label, required this.onTap});
-
-  final String value;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Material(
-      color: Colors.white.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Text(
-                // Poppins n'a pas l'espace fine : espace insécable ordinaire entre les milliers.
-                value.replaceAll('\u202f', '\u00a0'),
-                style: const TextStyle(
-                  fontFamily: MmFonts.heading,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  color: MmColors.highlight,
-                ),
-              ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: MmColors.onPrimary),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
 class _Stage extends StatelessWidget {
   const _Stage({super.key, required this.icon, required this.label, required this.count, required this.onTap});
@@ -670,7 +556,7 @@ class _Stage extends StatelessWidget {
               textAlign: TextAlign.center,
               textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1),
               style: TextStyle(
-                fontSize: MediaQuery.sizeOf(context).width < 350 ? 10 : 11,
+                fontSize: MediaQuery.sizeOf(context).width < 350 ? 10.5 : 12,
                 height: 1.2,
                 letterSpacing: 0,
               ),
@@ -679,85 +565,6 @@ class _Stage extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.rows});
-
-  final String title;
-  final List<Widget> rows;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-        child: Text(
-          title.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: .6,
-            color: MmColors.inkMuted,
-          ),
-        ),
-      ),
-      _Card(child: Column(children: rows)),
-    ],
-  );
-}
-
-/// Icône des lignes de « Mon compte » : pastille teintée (maquette KM-Compte).
-class _RowIcon extends StatelessWidget {
-  const _RowIcon(this.icon, {this.color = MmColors.primary, this.tint = MmColors.iconTint});
-
-  final IconData icon;
-  final Color color;
-  final Color tint;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 34,
-    decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(9)),
-    child: Icon(icon, size: 19, color: color),
-  );
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.icon, this.label, {required this.onTap, this.value, this.warn});
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final String? warn;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-    leading: _RowIcon(icon),
-    title: Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (warn != null)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(999)),
-            child: Text(
-              warn!,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
-            ),
-          )
-        else if (value != null)
-          Text(value!, style: const TextStyle(fontSize: 12.5, color: MmColors.inkMuted)),
-        const Icon(Icons.chevron_right, color: MmColors.inkMuted),
-      ],
-    ),
-    onTap: onTap,
   );
 }
 
@@ -777,20 +584,6 @@ class FeedbackSettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         children: [
-          MmTile(
-            children: [
-              OptionRow(
-                key: const ValueKey('text-size'),
-                divider: false,
-                icon: Icons.format_size_rounded,
-                tone: MmTone.info,
-                label: 'Taille du texte',
-                value: ref.watch(textSizeProvider)?.label ?? 'Comme le téléphone',
-                onTap: () => context.push(TextSizePage.route),
-              ),
-            ],
-          ),
-          const SizedBox(height: MmSpace.s3),
           MmTile(
             children: [
               MmSettingSwitch(
