@@ -34,8 +34,7 @@ describe('Journal des opérations (C7)', () => {
           entity: 'public.products',
           entity_label: 'Articles',
           entity_id: 'p1',
-          changes: { price_fcfa: [5000, 5500] },
-          record: null,
+          line: { tone: 'update', title: 'Article modifié', detail: 'Robe : prix 5 000 F, puis 5 500 F', rows: [{ label: 'prix', before: '5 000 F', after: '5 500 F' }] },
         },
       ],
       next_before: null,
@@ -48,8 +47,9 @@ describe('Journal des opérations (C7)', () => {
     permissions.add('audit.read')
     renderPage()
     expect(await screen.findByText('Jeudi 17/12/2026')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^Modification, Articles/ }))
-    expect(screen.getByText('5500')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Article modifié/ }))
+    expect(screen.getByText('5 500 F')).toBeTruthy()
+    expect(screen.getByText('Prix')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Filtres/ }))
     fireEvent.click(screen.getByLabelText('Articles'))
     await waitFor(() =>

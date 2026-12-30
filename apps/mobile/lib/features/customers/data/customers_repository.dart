@@ -87,6 +87,9 @@ typedef CustomerOrder = ({
   int articles,
   DateTime createdAt,
   List<String> thumbs,
+
+  /// « Chemise en pagne et 1 autre » (lot 3) ; vide si la commande n'a plus d'article.
+  String? title,
 });
 
 /// Profil calculé sur les commandes non annulées (fiche client v4) : rien n'est saisi ni supposé.
@@ -169,6 +172,7 @@ class CustomerDetail {
           articles: (o['articles'] as num? ?? 0).toInt(),
           createdAt: DateTime.parse(o['created_at'] as String).toLocal(),
           thumbs: [for (final t in (o['thumbs'] as List? ?? const [])) t as String],
+          title: (j['titles'] as Map?)?[o['id']] as String?,
         ),
     ],
   );

@@ -1,3 +1,4 @@
+import { fold } from '../../lib/fold'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickPeek } from '../peek/QuickPeek'
 import { useMemo, useState } from 'react'
@@ -10,17 +11,20 @@ import { LoadError } from '../../ui/LoadError'
 import { Chip, Pill } from '../../ui/ui'
 import { useSession } from '../../app/session-context'
 import { PeekLinks } from '../peek/Peek'
+import { publicUrl } from '../catalog/api'
+import '../../ui/list/window.css'
 import { ReviewPhotos } from './ReviewPhotos'
-import { listReviews, replyToReview, type Review, type ReviewStatus, setReviewVisibility, stars } from './reviewsApi'
+import { getReviewStats, listReviews, replyToReview, type Review, type ReviewStatus, setReviewVisibility, stars } from './reviewsApi'
 import { dateTime } from '../../ui/format'
 
-const FILTERS: { value: ReviewStatus | null; label: string }[] = [
-  { value: null, label: 'Tous' },
-  { value: 'unanswered', label: 'Sans réponse' },
+type View = ReviewStatus | 'low' | null
+const FILTERS: { value: View; label: string; count?: 'total' | 'unanswered' | 'with_photos' | 'low' | 'hidden' }[] = [
+  { value: null, label: 'Tous', count: 'total' },
+  { value: 'unanswered', label: 'Sans réponse', count: 'unanswered' },
   { value: 'answered', label: 'Avec réponse' },
-  { value: 'photos', label: 'Avec photos' },
-  { value: 'visible', label: 'En ligne' },
-  { value: 'hidden', label: 'Masqués' },
+  { value: 'photos', label: 'Avec photos', count: 'with_photos' },
+  { value: 'low', label: 'Notes basses', count: 'low' },
+  { value: 'hidden', label: 'Masqués', count: 'hidden' },
 ]
 
 const GROUPS = [
@@ -43,7 +47,6 @@ const GROUP_BY: Record<string, ((r: Review) => { id: string; label: string }) | 
 }
 const idOf = (r: Review) => r.id
 const plural = (n: number) => `${n} avis`
-const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const NONE: Review[] = []
 
 /** Modération des avis clients (lot 7.3) : par boutique, tris, filtres et sélection (lot 2). */
@@ -51,7 +54,7 @@ export function ReviewsAdminPage() {
   const { permissions } = useSession()
   const queryClient = useQueryClient()
   const allowed = permissions.has('catalog.manage')
-  const [status, setStatus] = useState<ReviewStatus | null>(null)
+  const [status, setStatus] = useState<View>(null)
   const [hiding, setHiding] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -64,7 +67,8 @@ export function ReviewsAdminPage() {
       return queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
-  const reviews = useQuery({ queryKey: ['reviews', status], queryFn: () => listReviews(status), enabled: allowed })
+  const reviews = useQuery({ queryKey: ['reviews', status], queryFn: () => listReviews(status === 'low' ? null : status), enabled: allowed })
+  const stats = useQuery({ queryKey: ['reviews', 'stats'], queryFn: getReviewStats, enabled: allowed })
   const visibility = useMutation({
     mutationFn: (v: { review: Review; visible: boolean; reason?: string }) =>
       setReviewVisibility(v.review.id, v.visible, v.reason),
@@ -76,7 +80,7 @@ export function ReviewsAdminPage() {
     },
   })
 
-  const all = reviews.data ?? NONE
+  const all = useMemo(() => (status === 'low' ? reviews.data?.filter((r) => r.rating <= 2) : reviews.data) ?? NONE, [reviews.data, status])
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('shop')
   const [sort, setSort] = useState('recent')
@@ -140,11 +144,51 @@ export function ReviewsAdminPage() {
   return (
     <section className="v3-page ls-page">
       <h1 className="v3-sr">Avis clients</h1>
+      {stats.data && stats.data.total > 0 && (
+        <section className="v3-card rv-top" aria-label="Résumé des avis">
+          <div className="rv-top__avg">
+            <b>{(stats.data.average ?? 0).toLocaleString('fr-FR')}</b>
+            <span className="ls-stars" aria-hidden="true">
+              {stars(Math.round(stats.data.average ?? 0))}
+            </span>
+            <br />
+            {stats.data.total} avis
+          </div>
+          <div className="rv-bars">
+            {[5, 4, 3, 2, 1].map((n) => {
+              const c = stats.data.by_rating[n] ?? 0
+              return (
+                <div key={n} role="img" aria-label={`${n} sur 5 : ${c} avis`}>
+                  <span>{n}</span>
+                  <i>
+                    <span style={{ width: `${(100 * c) / Math.max(1, ...Object.values(stats.data.by_rating))}%` }} />
+                  </i>
+                  <span>{c}</span>
+                </div>
+              )
+            })}
+          </div>
+          <span className="v3-grow" />
+          {(
+            [
+              ['unanswered', 'sans réponse'],
+              ['low', stats.data.low > 1 ? 'notes basses' : 'note basse'],
+              ['hidden', stats.data.hidden > 1 ? 'masqués' : 'masqué'],
+            ] as const
+          ).map(([k, l]) => (
+            <div key={k} className="rv-top__n">
+              <b>{stats.data[k]}</b>
+              {l}
+            </div>
+          ))}
+        </section>
+      )}
       <div className="ls-top" role="group" aria-label="Filtrer les avis">
         {FILTERS.map((f) => (
           <Chip
             key={f.label}
             active={status === f.value}
+            count={f.count && stats.data?.[f.count]}
             onClick={() => {
               setStatus(f.value)
               sel.clear()
@@ -199,40 +243,28 @@ export function ReviewsAdminPage() {
         })}
         columns={[
           {
-            id: 'product',
-            head: 'Article',
+            id: 'review',
+            head: 'Avis',
             width: 'minmax(0, 1fr)',
             cell: (r) => (
-              <>
-                <QuickPeek kind="product" id={r.product_id} label={r.product_name} />
-                <small>{dateTime(r.created_at)}</small>
-              </>
-            ),
-          },
-          {
-            id: 'comment',
-            head: 'Avis',
-            width: 'minmax(0, 1.8fr)',
-            cell: (r) => (
-              <>
-                <span className="ls-stars" role="img" aria-label={`${r.rating} sur 5`}>
-                  {stars(r.rating)}
-                </span>{' '}
-                {r.status === 'hidden' && <Pill tone="mute">Masqué</Pill>}
-                <span className="mm-block">{r.comment ?? <span className="mm-muted">Sans commentaire</span>}</span>
-                {r.status === 'hidden' && <small>Motif : {r.hidden_reason}</small>}
-              </>
-            ),
-          },
-          {
-            id: 'author',
-            head: 'Client',
-            width: 'minmax(0, 0.9fr)',
-            cell: (r) => (
-              <>
-                <PeekLinks customerName={r.author} customerId={r.customer?.id} orderId={r.order?.id} orderNumber={r.order_number} />
-                {r.anonymous && <small>Anonyme pour les clients</small>}
-              </>
+              <span className="ls-thumbed rv-row">
+                {r.thumb ? <img className="ls-thumb" src={publicUrl(r.thumb)} alt="" loading="lazy" /> : <span className="ls-thumb" aria-hidden="true" />}
+                <span>
+                  <span className="ls-stars" role="img" aria-label={`${r.rating} sur 5`}>
+                    {stars(r.rating)}
+                  </span>{' '}
+                  <b>
+                    <QuickPeek kind="product" id={r.product_id} label={r.product_name} />
+                  </b>{' '}
+                  {r.status === 'hidden' && <Pill tone="mute">Masqué</Pill>}
+                  <span className="rv-text">{r.comment ?? <span className="mm-muted">Sans commentaire</span>}</span>
+                  {r.status === 'hidden' && <small>Motif : {r.hidden_reason}</small>}
+                  <small>
+                    <PeekLinks customerName={r.author} customerId={r.customer?.id} orderId={r.order?.id} orderNumber={r.order_number} />
+                    {r.anonymous && ' (anonyme pour les clients)'}, {dateTime(r.created_at)}
+                  </small>
+                </span>
+              </span>
             ),
           },
         ]}
@@ -293,7 +325,7 @@ export function ReviewsAdminPage() {
                 <span>Répondre publiquement</span>
                 <textarea
                   className="mm-input"
-                  rows={3}
+                  rows={4}
                   maxLength={500}
                   value={replying.text}
                   onChange={(e) => setReplying({ id: r.id, text: e.target.value })}
@@ -371,7 +403,7 @@ export function ReviewsAdminPage() {
           <p>Ils disparaissent du site avec leurs réponses et leurs photos.</p>
           <label className="mm-field">
             <span>Motif (communiqué aux clients)</span>
-            <textarea className="mm-input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <textarea className="mm-input" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
         </ConfirmDialog>
       )}

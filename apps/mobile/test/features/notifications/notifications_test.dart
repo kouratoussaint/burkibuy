@@ -135,14 +135,18 @@ void main() {
     expect(find.text('Il y a 12 min'), findsOneWidget);
     expect(find.byTooltip('Canaux et modèles'), findsNothing, reason: 'sans notifications.manage');
 
+    await tester.ensureVisible(find.text('Compte'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Compte'));
     await tester.pumpAndSettle();
     expect(find.text('Titre a'), findsNothing);
     expect(find.text('Titre c'), findsOneWidget);
+    await tester.ensureVisible(find.text('Toutes'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Toutes'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tout marquer comme lu'));
+    await tester.tap(find.byTooltip('Tout marquer comme lu'));
     await tester.pumpAndSettle();
     verify(repo.markRead).called(1);
 
@@ -184,7 +188,7 @@ void main() {
           active: any(named: 'active'),
         ),
       ).thenAnswer((_) async {});
-      tester.view.physicalSize = const Size(1080, 3000);
+      tester.view.physicalSize = const Size(1080, 4400);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

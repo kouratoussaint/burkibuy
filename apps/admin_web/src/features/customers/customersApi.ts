@@ -32,6 +32,10 @@ export type CustomerList = z.infer<typeof listSchema>
 const detailSchema = z.object({
   /** P2-A : nombre de notes de l'équipe sur ce client. */
   notes_count: z.number().optional(),
+  // Fenêtre du client (lot 3).
+  rating_avg: z.number().nullable().optional(),
+  insights: z.object({ preferred_payment: z.string().nullable() }).optional(),
+  titles: z.record(z.string(), z.string()).optional(),
   id: z.string(),
   name: z.string().nullable(),
   email: z.string().nullable(),
@@ -41,6 +45,9 @@ const detailSchema = z.object({
   profile_completed: z.boolean(),
   is_staff: z.boolean(),
   reviews_count: z.number(),
+  reviews: z
+    .array(z.object({ rating: z.number(), comment: z.string().nullable(), created_at: z.string(), status: z.string(), product_name: z.string() }))
+    .optional(),
   can_manage: z.boolean(),
   stats: z.object(statsShape),
   addresses: z.array(

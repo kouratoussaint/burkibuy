@@ -506,24 +506,26 @@ class AdminOrdersRepository {
     }
   }
 
-  Future<AdminOrderList> list({String? status, String? search, bool late = false, DateTime? from}) => _guard(() async {
-    final r = await _client.rpc<Map<String, dynamic>>(
-      'admin_list_orders',
-      params: {
-        'p_status': status,
-        'p_search': search,
-        'p_limit': 200,
-        if (late) 'p_late': true,
-        if (from != null) 'p_from': from.toIso8601String().substring(0, 10),
-      },
-    );
-    return (
-      items: [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) AdminOrderRow.fromJson(i)],
-      counts: {for (final e in (r['counts'] as Map).entries) e.key as String: (e.value as num).toInt()},
-      late: (r['late'] as num?)?.toInt() ?? 0,
-      awaiting: (r['awaiting'] as num?)?.toInt() ?? 0,
-    );
-  });
+  Future<AdminOrderList> list({String? status, String? search, bool late = false, DateTime? from, String? shopId}) =>
+      _guard(() async {
+        final r = await _client.rpc<Map<String, dynamic>>(
+          'admin_list_orders',
+          params: {
+            'p_status': status,
+            'p_search': search,
+            'p_limit': 200,
+            'p_shop_id': ?shopId,
+            if (late) 'p_late': true,
+            if (from != null) 'p_from': from.toIso8601String().substring(0, 10),
+          },
+        );
+        return (
+          items: [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) AdminOrderRow.fromJson(i)],
+          counts: {for (final e in (r['counts'] as Map).entries) e.key as String: (e.value as num).toInt()},
+          late: (r['late'] as num?)?.toInt() ?? 0,
+          awaiting: (r['awaiting'] as num?)?.toInt() ?? 0,
+        );
+      });
 
   Future<AdminOrderGroup> group(String id) => _guard(
     () async => AdminOrderGroup.fromJson(

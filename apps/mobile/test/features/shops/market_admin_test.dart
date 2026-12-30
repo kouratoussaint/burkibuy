@@ -10,6 +10,8 @@ import 'package:burkibuy/features/shops/admin/admin_market_settings_page.dart';
 import 'package:burkibuy/features/shops/admin/admin_reports_pages.dart';
 import 'package:burkibuy/features/shops/admin/admin_shops_pages.dart';
 import 'package:burkibuy/features/shops/admin/market_admin.dart';
+import 'package:burkibuy/features/shops/admin/shop_sheet.dart';
+import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show ProductSummary;
 import 'package:burkibuy/features/shops/shops.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +68,43 @@ final _badge = BadgeRequest(
   documents: const [(id: 'd1', kind: ShopDocument.idFront), (id: 'd2', kind: ShopDocument.idBack)],
 );
 
+final _robe = ProductSummary.fromList(const {
+  'id': 'p1',
+  'slug': 'robe',
+  'name': 'Robe longue brodée',
+  'status': 'published',
+  'colors': 1,
+  'sizes': 2,
+  'price_fcfa': 18000,
+  'available': 6,
+  'shop_id': 's1',
+  'shop_name': 'Awa Mode',
+});
+
+final _sheet = ShopSheetData.fromJson({
+  'owner': {'name': null, 'email': 'awa@test.bf', 'phone': '+22670000001', 'incomplete': true},
+  'figures': {
+    'sales_fcfa': 245000,
+    'orders': 18,
+    'commission_fcfa': 9800,
+    'rating': 4.6,
+    'reviews': 12,
+    'cancelled': 1,
+    'orders_total': 19,
+    'returns': 0,
+  },
+  'counts': {'products': 1, 'orders': 19, 'reviews': 12},
+  'money': {'available_fcfa': 45000, 'pending_fcfa': 12000, 'moves': <Object>[]},
+  'to_confirm': {'count': 2, 'oldest': '2026-12-30T08:00:00Z'},
+  'top': [
+    {'name': 'Pagne', 'thumb': null, 'price_fcfa': 9000, 'sold': 7},
+  ],
+  'confirm_minutes': 130,
+  'stockouts': <Object>[],
+  'statements': <Object>[],
+  'history': <Object>[],
+});
+
 const _settings = MarketSettings({
   'marketplace.blocked_words': ['arme'],
 }, rate: 5);
@@ -92,8 +131,9 @@ void main() {
       ),
     ).thenAnswer((_) async => AdminShops(counts: const {'all': 1, 'open': 1}, items: [_shop()], generalRate: 5));
     when(() => repo.shop('s1')).thenAnswer((_) async => (shop: _shop(), generalRate: 5));
-    when(() => repo.products('s1'))
-        .thenAnswer((_) async => [(id: 'p1', name: 'Robe longue brodée', priceFcfa: 18000, thumbPath: null)]);
+    when(() => repo.products('s1', status: any(named: 'status')))
+        .thenAnswer((_) async => (items: [_robe], counts: const {'all': 1, 'published': 1, 'out': 0, 'draft': 0}));
+    when(() => repo.remindShop('s1')).thenAnswer((_) async {});
     when(() => repo.reports(openOnly: true))
         .thenAnswer((_) async => [_report('r1'), _report('r2', minute: 58), _report('r3', product: null)]);
     when(() => repo.reports(openOnly: false)).thenAnswer(
@@ -172,12 +212,21 @@ void main() {
             (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
           ),
           marketAdminRepositoryProvider.overrideWithValue(repo),
+          shopSheetProvider.overrideWith((ref, key) async => _sheet),
           myPermissionsProvider.overrideWith((ref) async => perms),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     router.push(location).ignore();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tab(WidgetTester tester, String label) async {
+    final t = find.descendant(of: find.byType(TabBar), matching: find.text(label));
+    await tester.ensureVisible(t);
+    await tester.pumpAndSettle();
+    await tester.tap(t);
     await tester.pumpAndSettle();
   }
 
@@ -218,13 +267,15 @@ void main() {
     verify(() => repo.shops(filter: 'open', search: 'awa', page: 0)).called(1);
     await tester.tap(find.byKey(const ValueKey('shop-s1')));
     await tester.pumpAndSettle();
-    expect(find.text('Taux général, 5 %'), findsOneWidget);
     expect(find.text('Belleville, Bobo-Dioulasso'), findsOneWidget);
+    await tab(tester, 'Réglages');
+    expect(find.text('Taux général, 5 %'), findsOneWidget);
   });
 
   testWidgets('fiche : taux propre, retrait et suspension avec motif obligatoire', (tester) async {
     // Écran haut : la fiche a aussi la tuile « Paiement » (29/12/2026).
     await pump(tester, AdminShopPage.routeFor('s1'), size: const Size(390, 2400));
+    await tab(tester, 'Réglages');
     await tester.enterText(find.byKey(const ValueKey('own-rate-value')), '120');
     await tester.tap(find.byKey(const ValueKey('save-rate')));
     await tester.pumpAndSettle();
@@ -234,6 +285,10 @@ void main() {
     await tester.pumpAndSettle();
     verify(() => repo.setCommission(7.5, shopId: 's1')).called(1);
 
+    await tab(tester, 'Articles 1');
+    expect(find.text('En ligne'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('good-p1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('withdraw-p1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('reason-confirm')));
@@ -245,6 +300,8 @@ void main() {
     await tester.pumpAndSettle();
     verify(() => repo.withdrawProduct('p1', 'Contrefaçon')).called(1);
 
+    await tab(tester, 'Réglages');
+    await tester.ensureVisible(find.byKey(const ValueKey('shop-suspend')));
     await tester.tap(find.byKey(const ValueKey('shop-suspend')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('reason')), 'Arnaque');
@@ -258,6 +315,7 @@ void main() {
     when(() => repo.shop(any())).thenAnswer((_) async => (shop: _shop(banner: 'boutiques/s1/a.jpg'), generalRate: 5));
     when(() => repo.removeBanner(any(), any())).thenAnswer((_) async {});
     await pump(tester, AdminShopPage.routeFor('s1'), size: const Size(390, 2800));
+    await tab(tester, 'Réglages');
     await tester.tap(find.byKey(const ValueKey('banner-remove')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('banner-remove-confirm')));
@@ -276,7 +334,31 @@ void main() {
     await pump(tester, AdminShopPage.routeFor('s1'));
     expect(find.byKey(const ValueKey('shop-suspend')), findsNothing);
     expect(find.text('Commission'), findsNothing);
+    expect(find.text('Argent'), findsNothing);
+    await tab(tester, 'Articles 1');
+    await tester.tap(find.byKey(const ValueKey('good-p1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Voir l’article'), findsOneWidget);
     expect(find.byKey(const ValueKey('withdraw-p1')), findsNothing);
+  });
+
+  testWidgets('fiche : résumé, relance du vendeur, onglets selon les droits (lot 3)', (tester) async {
+    await pump(tester, AdminShopPage.routeFor('s1'));
+    expect(find.text('4,6 sur 5'), findsOneWidget);
+    expect(find.text('7 vendus'), findsOneWidget);
+    expect(find.text('Confirme en 2 h 10'), findsOneWidget);
+    expect(find.text('Propriétaire : nom pas encore donné'), findsOneWidget);
+    expect(find.text('awa@test.bf, +22670000001'), findsOneWidget);
+    expect(find.text('Commandes 19'), findsNothing, reason: 'demande le droit orders.read');
+    expect(find.text('Avis 12'), findsNothing, reason: 'demande le droit catalog.manage');
+    expect(find.textContaining('2 commandes à confirmer'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-remind')));
+    await tester.pumpAndSettle();
+    verify(() => repo.remindShop('s1')).called(1);
+  });
+
+  test('délais lisibles', () {
+    expect([shopDelay(45), shopDelay(130), shopDelay(120), shopDelay(4400)], ['45 min', '2 h 10', '2 h', '3 jours']);
   });
 
   testWidgets('signalements : un article signalé deux fois se traite en une fois', (tester) async {
@@ -447,6 +529,7 @@ void main() {
 
   testWidgets('fiche vendeur : qui livre cette boutique', (tester) async {
     await pump(tester, AdminShopPage.routeFor('s1'), size: const Size(390, 2400));
+    await tab(tester, 'Réglages');
     await tester.tap(find.byKey(const ValueKey('carrier-platform')));
     await tester.pumpAndSettle();
     verify(() => repo.setCarrier('s1', 'platform')).called(1);

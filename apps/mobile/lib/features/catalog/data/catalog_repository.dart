@@ -126,6 +126,7 @@ class ProductSummary {
     this.shopId = '',
     this.shopName = 'BurkiBuy',
     this.canEdit = true,
+    this.withdrawn = false,
   });
 
   /// Ligne de `admin_list_products`.
@@ -145,6 +146,7 @@ class ProductSummary {
     shopId: j['shop_id'] as String,
     shopName: j['shop_name'] as String,
     canEdit: j['can_edit'] == true,
+    withdrawn: j['withdrawn'] == true,
   );
 
   final String id;
@@ -156,6 +158,9 @@ class ProductSummary {
   final String shopId;
   final String shopName;
   final bool canEdit;
+
+  /// Retiré de la vente par BurkiBuy.
+  final bool withdrawn;
   final String? categoryName;
   final String? thumbPath;
   final int colorCount;

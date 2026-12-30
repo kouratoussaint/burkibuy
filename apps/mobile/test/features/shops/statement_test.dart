@@ -56,6 +56,16 @@ ShopSheetData _sheet({bool incomplete = false}) => ShopSheetData.fromJson({
     'orders_total': 19,
     'returns': 0,
   },
+  'money': {
+    'available_fcfa': 45000,
+    'pending_fcfa': 12000,
+    'debt_fcfa': 0,
+    'requested_fcfa': 0,
+    'paid_fcfa': 80000,
+    'moves': [
+      {'kind': 'order', 'number': 'BB-000087', 'amount_fcfa': 11400, 'at': '2026-12-20T10:00:00Z'},
+    ],
+  },
   'stockouts': [
     {'id': 'p1', 'name': 'Robe pagne'},
   ],
@@ -105,37 +115,24 @@ void main() {
     expect(h.last.line.title, 'Boutique ouverte');
   });
 
-  Future<void> pump(WidgetTester tester, ShopSheetData data) async {
-    await tester.binding.setSurfaceSize(const Size(390, 2400));
+  testWidgets('onglet Argent : quatre montants, mouvements, relevés', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [shopSheetProvider.overrideWith((ref, key) async => data)],
-        child: const MaterialApp(
+        child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(child: ShopSheetSection(shopId: 's1', ownRate: 4)),
+            body: ShopMoneyTab(shopId: 's1', sheet: _sheet()),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-  }
-
-  testWidgets('fiche d’une boutique : chiffres, ruptures, relevés, historique', (tester) async {
-    await pump(tester, _sheet());
-    expect(find.text('Robe pagne'), findsOneWidget);
-    expect(find.text('4,6 / 5'), findsOneWidget);
-    expect(find.text('Taux 4 %'), findsOneWidget);
+    for (final l in ['Disponible', 'En attente', 'Retraits demandés', 'Déjà retiré']) {
+      expect(find.text(l), findsOneWidget);
+    }
+    expect(find.textContaining('BB-000087'), findsOneWidget);
     expect(find.byKey(const ValueKey('statement-2026-11-01')), findsOneWidget);
     expect(find.text('En cours'), findsOneWidget);
-    expect(find.text('Commission propre : 4 %'), findsOneWidget);
-    expect(find.byKey(const ValueKey('owner-incomplete')), findsNothing);
-  });
-
-  testWidgets('fiche d’une boutique : propriétaire sans nom, son adresse et son téléphone', (tester) async {
-    await pump(tester, _sheet(incomplete: true));
-    expect(find.text('Propriétaire : nom pas encore donné'), findsOneWidget);
-    expect(find.text('awa@test.bf · +22670000001'), findsOneWidget);
-    expect(find.text('Profil incomplet'), findsOneWidget);
   });
 }

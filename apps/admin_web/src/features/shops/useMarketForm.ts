@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { countChanges } from '../settings/countChanges'
 import { useSession } from '../../app/session-context'
 import { getMarketSettings, type MarketSettings, parseRate, saveMarketSettings, setCommission } from './shopsApi'
 
@@ -36,5 +37,6 @@ export function useMarketForm(enabled = true) {
     setSaved(false)
     setDraft({ ...form, ...patch })
   }
-  return { q, form, set, saved, save, canRate, dirty: draft !== null }
+  return { q, form, set, saved, save, canRate, changes: countChanges(q.data, draft), reset: () => setDraft(null) }
 }
+export type MarketForm = ReturnType<typeof useMarketForm>

@@ -40,6 +40,10 @@ class AppNotification {
   final DateTime? readAt;
 
   bool get unread => readAt == null;
+
+  /// Retrait, règlement, somme due, paiement ou relevé (filtre « Argent »).
+  bool get isMoney =>
+      RegExp(r'payout|settlement|debt|payment|statement|refund|return_cash').hasMatch(templateCode ?? '');
 }
 
 /// Modèle de message modifiable par l'équipe (notifications.manage).

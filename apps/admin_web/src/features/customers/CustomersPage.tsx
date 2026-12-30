@@ -1,35 +1,25 @@
 import { LoadError } from '../../ui/LoadError'
-import { OrderPeek } from '../peek/Peek'
-import { CustomerEmails } from './CustomerEmails'
-import { CustomerNotes } from './CustomerNotes'
-import { CustomerLoyalty, LoyaltyChip } from './CustomerLoyalty'
-import { useOrderPoints } from './loyaltyHooks'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { type ExportSpec, exportName } from '../../lib/exporter'
 import { Avatar, Chip, Pill } from '../../ui/ui'
-import { DataList, Drawer, IconAction, ListBar, SelectionBar } from '../../ui/list/List'
+import { DataList, IconAction, ListBar, SelectionBar } from '../../ui/list/List'
 import { groupRows } from '../../ui/list/spec'
 import { useDebounced } from '../../ui/list/useDebounced'
 import { useSelection } from '../../ui/list/useSelection'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CustomerWindow } from './CustomerWindow'
 import { useSession } from '../../app/session-context'
-import { fcfa, type OrderStatus, STATUS_LABELS } from '../orders/ordersApi'
 import {
   type CustomerFilter,
   type CustomerSort,
-  day,
-  getCustomer,
   listCustomers,
   PAGE_SIZE,
-  setCustomerStatus,
   SORT_LABELS,
   type CustomerRow,
 } from './customersApi'
 import { dateTime, money } from '../../ui/format'
-
-const statusLabel = (s: string) => STATUS_LABELS[s as OrderStatus] ?? s
 
 const FILTERS: { id: CustomerFilter; label: string }[] = [
   { id: 'all', label: 'Tous' },
@@ -200,165 +190,8 @@ export function CustomersPage() {
         actions={wa ? [{ kind: 'chat', onClick: () => window.open(wa, '_blank', 'noopener') }] : []}
       />
       {selected && (
-        <Drawer wide title="Fiche client" onClose={() => setParams({})}>
-          <CustomerPanel key={selected} id={selected} />
-        </Drawer>
+        <CustomerWindow key={selected} id={selected} onClose={() => setParams({})} />
       )}
     </section>
-  )
-}
-
-function CustomerPanel(props: { id: string }) {
-  const queryClient = useQueryClient()
-  const customer = useQuery({ queryKey: ['customer', props.id], queryFn: () => getCustomer(props.id) })
-  const [confirming, setConfirming] = useState(false)
-  const orderPoints = useOrderPoints(props.id)
-  const status = useMutation({
-    mutationFn: (suspend: boolean) => setCustomerStatus(props.id, suspend),
-    onSuccess: async () => {
-      setConfirming(false)
-      await queryClient.invalidateQueries({ queryKey: ['customer', props.id] })
-      await queryClient.invalidateQueries({ queryKey: ['customers'] })
-    },
-  })
-
-  if (customer.error) {
-    return (
-      <p className="mm-banner mm-banner--error" role="alert">
-        {customer.error.message}
-      </p>
-    )
-  }
-  const c = customer.data
-  if (!c) return <p>Chargement…</p>
-  const s = c.stats
-  const suspended = c.status === 'suspended'
-  return (
-    <div className="mm-tile mm-stack" aria-label={`Fiche de ${c.name ?? c.email ?? 'client'}`}>
-      <h2>
-        {c.name ?? c.email ?? 'Client sans nom'}{' '}
-        {suspended && <Pill tone="bad" icon="lock">Suspendu</Pill>} <LoyaltyChip userId={props.id} />
-        {(c.notes_count ?? 0) > 0 && (
-          <Pill tone="warn">
-            {c.notes_count} note{(c.notes_count ?? 0) > 1 ? 's' : ''}
-          </Pill>
-        )}
-      </h2>
-      <p className="mm-muted">
-        {[
-          c.email,
-          c.whatsapp,
-          `inscrit le ${day(c.created_at)}`,
-          !c.profile_completed && 'profil incomplet',
-          c.is_staff && 'membre de l’équipe',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
-      {c.whatsapp && (
-        <p>
-          <a href={`https://wa.me/${c.whatsapp.replace('+', '')}`} target="_blank" rel="noreferrer">
-            Écrire sur WhatsApp
-          </a>
-        </p>
-      )}
-      {status.error && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {status.error.message}
-        </p>
-      )}
-      <h3>En chiffres</h3>
-      <dl className="mm-stats">
-        <dt>Commandes</dt>
-        <dd>
-          {s.orders_count}
-          {s.cancelled_count > 0 && ` (dont ${s.cancelled_count} annulée${s.cancelled_count > 1 ? 's' : ''})`}
-        </dd>
-        <dt>Montant commandé</dt>
-        <dd>{fcfa(s.ordered_fcfa)}</dd>
-        <dt>Montant encaissé</dt>
-        <dd>{fcfa(s.paid_fcfa)}</dd>
-        <dt>Reste à payer</dt>
-        <dd>
-          <strong>{fcfa(s.balance_fcfa)}</strong>
-        </dd>
-        <dt>Avis publiés</dt>
-        <dd>{c.reviews_count}</dd>
-      </dl>
-      <p className="mm-muted">
-        Montant commandé : commandes non annulées. Reste à payer : commandé non encore encaissé.
-      </p>
-      <CustomerNotes userId={props.id} />
-      <CustomerLoyalty userId={props.id} />
-      <CustomerEmails userId={props.id} />
-      <h3>Adresses</h3>
-      {c.addresses.length === 0 ? (
-        <p className="mm-muted">Aucune adresse enregistrée.</p>
-      ) : (
-        <ul>
-          {c.addresses.map((a) => (
-            <li key={a.id}>
-              {[
-                a.label,
-                a.city,
-                a.district,
-                a.sector && `secteur ${a.sector}`,
-                a.landmark,
-                a.phone,
-                a.is_default && 'par défaut',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>Commandes</h3>
-      {c.orders.length === 0 ? (
-        <p className="mm-muted">Aucune commande.</p>
-      ) : (
-        <ul>
-          {c.orders.map((o) => (
-            <li key={o.id}>
-              <OrderPeek orderId={o.id} number={o.number} /> · {fcfa(o.total_fcfa)} ·{' '}
-              {statusLabel(o.status)} · {day(o.created_at)} · {o.articles} article{o.articles > 1 ? 's' : ''}
-              {o.status !== 'cancelled' && o.paid_fcfa < (o.due_fcfa ?? o.total_fcfa) && ` · reste ${fcfa((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa)}`}
-              {orderPoints(o.id) && <Pill tone="info" icon="star">{orderPoints(o.id)}</Pill>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {c.can_manage &&
-        (confirming ? (
-          <div className="mm-row">
-            <span>
-              {suspended
-                ? 'Réactiver ce compte ? Le client pourra de nouveau commander.'
-                : 'Suspendre ce compte ? Le client ne pourra plus commander ni publier d’avis ; ses commandes en cours ne changent pas.'}
-            </span>
-            <button
-              type="button"
-              className={suspended ? 'mm-button' : 'mm-button mm-button--danger'}
-              disabled={status.isPending}
-              onClick={() => status.mutate(!suspended)}
-            >
-              {suspended ? 'Confirmer la réactivation' : 'Confirmer la suspension'}
-            </button>
-            <button type="button" className="mm-button mm-button--ghost" onClick={() => setConfirming(false)}>
-              Retour
-            </button>
-          </div>
-        ) : (
-          <div>
-            <button
-              type="button"
-              className={suspended ? 'mm-button' : 'mm-button mm-button--ghost'}
-              onClick={() => setConfirming(true)}
-            >
-              {suspended ? 'Réactiver le compte' : 'Suspendre le compte'}
-            </button>
-          </div>
-        ))}
-    </div>
   )
 }

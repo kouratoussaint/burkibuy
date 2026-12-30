@@ -202,6 +202,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: Routes.resetPassword, builder: (_, _) => const ResetPasswordPage()),
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShellPage()),
+      GoRoute(
+        path: '/decouvrir/:vue',
+        builder: (_, state) => DiscoverPage(view: state.pathParameters['vue']!),
+      ),
       GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfilePage()),
       GoRoute(path: Routes.findOrder, builder: (_, _) => const FindOrderPage()),
       GoRoute(path: Routes.addresses, builder: (_, _) => const AddressesPage()),

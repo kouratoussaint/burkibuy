@@ -453,6 +453,36 @@ void openArticles(BuildContext context, WidgetRef ref, ShopFilter filter) {
   context.go(Routes.home);
 }
 
+/// Lien d'une annonce (lot 3) : ouvre les articles en promotion ou les nouveautés, puis laisse la place à l'accueil.
+class DiscoverPage extends ConsumerStatefulWidget {
+  const DiscoverPage({super.key, required this.view});
+
+  final String view;
+
+  @override
+  ConsumerState<DiscoverPage> createState() => _DiscoverPageState();
+}
+
+class _DiscoverPageState extends ConsumerState<DiscoverPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      openArticles(
+        context,
+        ref,
+        widget.view == 'promo' ? const ShopFilter(promoOnly: true) : const ShopFilter(sort: ShopSort.newest),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+  );
+}
+
 AppBar _greenBar(String title, {PreferredSizeWidget? bottom}) => AppBar(
   title: Text(title, style: _headTitle),
   backgroundColor: MmColors.primary,

@@ -10,17 +10,17 @@ export const CHANNELS = { push: 'Notifications push', whatsapp: 'WhatsApp', sms:
 export type Channel = keyof typeof CHANNELS
 export type Channels = Record<Channel, boolean>
 
-/** Ce qu'il manque à chaque canal pour être réellement envoyé. */
+/** Ce que fait chaque canal, ou ce qu'il lui manque pour être envoyé. */
 export const CHANNEL_PROVIDERS: Record<Channel, string> = {
-  push: 'Projet Firebase à fournir (T5)',
+  push: 'Sur le téléphone, même application fermée',
   whatsapp: 'Fournisseur WhatsApp Business à choisir',
   sms: 'Fournisseur SMS à choisir',
-  email: 'Clé d’envoi Brevo à fournir',
+  email: 'Par Brevo ; contenu réglé dans Paramètres, E-mails',
 }
 
 export const templateSchema = z.object({
   code: z.string(),
-  category: z.enum(['orders', 'system']),
+  category: z.string(),
   audience: z.enum(['client', 'team']),
   title_tpl: z.string(),
   body_tpl: z.string(),

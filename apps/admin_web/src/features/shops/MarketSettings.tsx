@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
 import { Icon, type IconName } from '../../ui/Icon'
 import { APP_SECTIONS, type Carrier, type MarketSettings, SITE_SECTIONS } from './shopsApi'
-import { useMarketForm } from './useMarketForm'
+import type { MarketForm } from './useMarketForm'
 
 /** Sommaire de la page Place de marché (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
 const MARKET_SECTIONS: [string, IconName, string][] = [
@@ -19,10 +19,10 @@ const MARKET_SECTIONS: [string, IconName, string][] = [
 
 /**
  * Paramètres › Place de marché (B21 ; une page avec sommaire au lot C2) : boutiques, paiement, argent et livraison
- * des vendeurs, retours, articles, signalements et pièces, équipe. Un seul « Enregistrer ».
+ * des vendeurs, retours, articles, signalements et pièces, équipe. Enregistrés par la barre du bas de la page.
  */
-export function MarketSettingsTab() {
-  const { q, form, set, saved, save, canRate } = useMarketForm()
+export function MarketSettingsTab({ market }: { market: MarketForm }) {
+  const { q, form, set, canRate } = market
   const [word, setWord] = useState('')
   if (q.isError) {
     return (
@@ -39,16 +39,6 @@ export function MarketSettingsTab() {
   }
   return (
     <div className="mm-stack">
-      {saved && (
-        <p className="mm-banner mm-banner--success" role="status">
-          Réglages de la place de marché enregistrés.
-        </p>
-      )}
-      {save.isError && (
-        <p className="mm-banner mm-banner--error" role="alert">
-          {save.error.message}
-        </p>
-      )}
       <div className="pm-layout">
         <nav className="mm-tile pm-toc" aria-label="Sections de la place de marché">
           {MARKET_SECTIONS.map(([id, icon, title]) => (
@@ -457,11 +447,6 @@ export function MarketSettingsTab() {
           </label>
         </section>
         </div>
-      </div>
-      <div>
-        <button type="button" className="mm-button" disabled={save.isPending} onClick={() => save.mutate()}>
-          {save.isPending ? 'Enregistrement…' : 'Enregistrer les réglages'}
-        </button>
       </div>
     </div>
   )

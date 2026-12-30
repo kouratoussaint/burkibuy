@@ -19,9 +19,11 @@ class _BurkiBuyAppState extends ConsumerState<BurkiBuyApp> {
   void initState() {
     super.initState();
     // Notifications push : jeton enregistré à la connexion ; une notification touchée ouvre son écran.
-    ref
-        .read(pushServiceProvider)
-        .start((route) => ref.read(routerProvider).push(route), onForeground: _onForegroundPush);
+    ref.read(pushServiceProvider).start((route) {
+      final router = ref.read(routerProvider);
+      // L'accueil ne s'empile pas sur lui-même (annonce qui l'ouvre).
+      route == Routes.home ? router.go(route) : router.push(route);
+    }, onForeground: _onForegroundPush);
   }
 
   /// Notification reçue application ouverte : nouvelle commande → carillon, sinon son discret ; bandeau en haut.

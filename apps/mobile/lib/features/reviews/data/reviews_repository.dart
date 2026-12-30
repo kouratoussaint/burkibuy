@@ -342,8 +342,11 @@ class ReviewsRepository {
   Future<void> delete(String reviewId) =>
       _guard(() async => _client.rpc<dynamic>('delete_my_review', params: {'p_id': reviewId}));
 
-  Future<List<AdminReview>> adminList({String? status}) => _guard(() async {
-    final rows = await _client.rpc<List<dynamic>>('admin_list_reviews', params: {'p_status': status, 'p_limit': 100});
+  Future<List<AdminReview>> adminList({String? status, String? shopId}) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'admin_list_reviews',
+      params: {'p_status': status, 'p_limit': 100, 'p_shop_id': ?shopId},
+    );
     return [for (final r in rows.cast<Map<String, dynamic>>()) AdminReview.fromJson(r)];
   });
 

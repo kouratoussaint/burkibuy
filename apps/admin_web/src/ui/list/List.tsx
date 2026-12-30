@@ -5,6 +5,7 @@ import { exportExcel, exportPdf, type ExportSpec } from '../../lib/exporter'
 import { Icon, type IconName } from '../Icon'
 import { copySpec, type Group, printSpec } from './spec'
 import type { Selection } from './useSelection'
+import { useDialog } from './useDialog'
 import './list.css'
 
 /**
@@ -29,6 +30,9 @@ const ACTIONS = {
   confirm: { icon: 'check', label: 'Confirmer', tone: 'green' },
   courier: { icon: 'truck', label: 'Livreur', tone: 'ink' },
   copy: { icon: 'copy', label: 'Copier', tone: 'ink' },
+  suspend: { icon: 'lock', label: 'Suspendre', tone: 'red' },
+  call: { icon: 'phone', label: 'Appeler', tone: 'ink' },
+  withdraw: { icon: 'eyeOff', label: 'Retirer', tone: 'red' },
   reply: { icon: 'msg', label: 'Répondre', tone: 'green' },
 } as const satisfies Record<string, { icon: IconName; label: string; tone: 'green' | 'ink' | 'amber' | 'red' }>
 export type ActionKind = keyof typeof ACTIONS
@@ -232,24 +236,7 @@ function Tag({ label, onRemove }: { label: string; onRemove: () => void }) {
 
 /** Panneau posé à droite, par-dessus la liste : filtres ou détail d'une ligne. Échap le ferme. */
 export function Drawer({ title, onClose, children, foot, wide = false }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
-  const box = useRef<HTMLElement>(null)
-  const close = useRef(onClose)
-  useEffect(() => {
-    close.current = onClose
-  })
-  useEffect(() => {
-    const before = document.activeElement
-    box.current?.focus()
-    const key = (e: KeyboardEvent) => {
-      // Une fenêtre ouverte par-dessus (photo, aperçu) se ferme d'abord.
-      if (e.key === 'Escape' && !e.defaultPrevented && document.querySelectorAll('[role="dialog"]').length <= 1) close.current()
-    }
-    window.addEventListener('keydown', key)
-    return () => {
-      window.removeEventListener('keydown', key)
-      if (before instanceof HTMLElement) before.focus()
-    }
-  }, [])
+  const box = useDialog(onClose)
   return createPortal(
     <div className="ls-drawer-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`ls-drawer${wide ? ' ls-drawer--wide' : ''}`}>

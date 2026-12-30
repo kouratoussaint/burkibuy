@@ -31,6 +31,8 @@ void main() {
         overrides: [
           consoleOverviewProvider.overrideWith(
             (ref) async => ConsoleOverview.fromJson({
+              'cashed_week': 312500,
+              'sales_week': 640000,
               'cashed_today': 12500,
               'cashed_sellers_today': 27500,
               'orders_today': 3,
@@ -47,15 +49,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Lot C1 : mêmes chiffres et mêmes noms que la console Web.
-    expect(find.text('Encaissé par BurkiBuy'), findsOneWidget);
-    expect(find.text('Encaissé par les vendeurs'), findsOneWidget);
-    expect(find.text('Pour les vendeurs'), findsOneWidget);
-    expect(find.text('Reste à encaisser'), findsOneWidget);
-    expect(find.textContaining('12'), findsWidgets);
+    // Lot 3 : un bandeau sur 7 jours, puis ce qui attend, comme sur la console Web.
+    expect(find.text('Encaissé par BurkiBuy, 7 jours'), findsOneWidget);
+    expect(find.textContaining('312'), findsOneWidget);
+    expect(find.textContaining('Pour les vendeurs'), findsOneWidget);
+    expect(find.textContaining('Reste à encaisser'), findsOneWidget);
+    expect(find.text('Captures à vérifier'), findsOneWidget);
     expect(find.byKey(const ValueKey('task-proofs')), findsOneWidget);
     expect(find.byKey(const ValueKey('task-to_confirm')), findsNothing, reason: 'rien à confirmer : pas de tuile');
-    expect(find.text('Rien d\'autre en attente.'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('home-definitions')));
     await tester.pumpAndSettle();
     expect(find.text('Écran définitions'), findsOneWidget);
@@ -122,8 +123,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Pas encore encaissées (2)'), findsOneWidget);
-    expect(find.textContaining('1 déjà remise'), findsOneWidget);
+    expect(find.text('Pas encore encaissées'), findsOneWidget);
+    expect(find.text('Pas payée'), findsOneWidget);
     expect(find.textContaining('payé 4'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('unpaid-o1')));
     await tester.pumpAndSettle();

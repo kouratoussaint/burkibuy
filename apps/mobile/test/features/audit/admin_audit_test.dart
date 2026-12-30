@@ -9,20 +9,25 @@ import 'package:burkibuy/features/audit/audit_repository.dart';
 class _Repo extends Mock implements AuditRepository {}
 
 void main() {
-  test('résumé : champs changés', () {
+  test('phrase écrite par le serveur', () {
     final i = AuditItem.fromJson({
       'id': 1,
       'at': '2026-12-17T10:00:00Z',
       'action': 'update',
       'entity_label': 'Articles',
       'actor': 'Zongo Awa',
-      'changes': {
-        'price_fcfa': [5000, 5500],
+      'line': {
+        'tone': 'update',
+        'title': 'Article modifié',
+        'detail': 'Robe Awa : prix 5 000 F, puis 5 500 F',
+        'rows': [
+          {'label': 'prix', 'before': '5 000 F', 'after': '5 500 F'},
+        ],
       },
       'record': null,
     });
-    expect(i.summary, 'price_fcfa');
-    expect(i.actionLabel, 'Modification');
+    expect(i.title, 'Article modifié');
+    expect(i.rows.single, (label: 'prix', before: '5 000 F', after: '5 500 F'));
   });
 
   testWidgets('liste et détail', (tester) async {
@@ -42,8 +47,13 @@ void main() {
             'action': 'update',
             'entity_label': 'Articles',
             'actor': 'Zongo Awa',
-            'changes': {
-              'price_fcfa': [5000, 5500],
+            'line': {
+              'tone': 'update',
+              'title': 'Article modifié',
+              'detail': 'Robe Awa : prix 5 000 F, puis 5 500 F',
+              'rows': [
+                {'label': 'prix', 'before': '5 000 F', 'after': '5 500 F'},
+              ],
             },
           }),
         ],
@@ -61,9 +71,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Modification, Articles'), findsOneWidget);
-    await tester.tap(find.text('Modification, Articles'));
+    expect(find.text('Article modifié'), findsOneWidget);
+    await tester.tap(find.text('Article modifié'));
     await tester.pumpAndSettle();
-    expect(find.text('5000 → 5500'), findsOneWidget);
+    expect(find.textContaining('5 000 F, puis 5 500 F', findRichText: true), findsWidgets);
+    expect(find.byKey(const ValueKey('export-action')), findsOneWidget);
   });
 }

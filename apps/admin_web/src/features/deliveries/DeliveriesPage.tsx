@@ -1,3 +1,4 @@
+import { fold } from '../../lib/fold'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { type ExportSpec, exportName } from '../../lib/exporter'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -57,7 +58,6 @@ const GROUP_BY: Record<string, ((d: Delivery) => { id: string; label: string }) 
 }
 const idOf = (d: Delivery) => d.id
 const plural = (n: number) => `${n} livraison${n > 1 ? 's' : ''}`
-const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const NONE: Delivery[] = []
 
 /** Administration → Livraisons (lot 8.2) : par livreur, tris, filtres et sélection (lot 2). */
