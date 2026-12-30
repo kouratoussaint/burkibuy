@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker_android/image_picker_android.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -12,6 +14,9 @@ import 'core/storage/secure_session_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Sélecteur de photos d'Android : plusieurs images se cochent d'un toucher (B98). L'ancien demandait un appui long.
+  if (ImagePickerPlatform.instance case final ImagePickerAndroid picker) picker.useAndroidPhotoPicker = true;
 
   if (!Env.isConfigured) {
     runApp(const _MissingConfigApp());

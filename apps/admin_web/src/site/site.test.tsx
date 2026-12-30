@@ -189,4 +189,31 @@ describe('Site des clients', () => {
     fireEvent.click(screen.getByRole('button', { name: /lire les 1 avis/ }))
     expect(await screen.findByText('Très bien.')).toBeInTheDocument()
   })
+
+  it('« Promo » : toutes les promotions, anciens liens « Ventes flash » compris', async () => {
+    open('/recherche', <SearchPage />, { site_search: { total: 1, page: 1, size: 20, items: [card()], category: null, facets } }, '/recherche?flash=1')
+    expect(await screen.findByRole('heading', { name: 'Promo' })).toBeInTheDocument()
+    expect(db.rpc).toHaveBeenCalledWith('site_search', { p: expect.objectContaining({ promo: true }) })
+    expect(document.body.textContent).not.toMatch(/ventes? flash/i)
+  })
+
+  it('article : image en plein écran, téléchargement coupé par la console', async () => {
+    const product = {
+      ...card({ sold: 7 }), description: 'Savon au karité.', brand_slug: null, available: 5, published_at: null, path: [], media: [{ path: 'products/p1/a.webp', alt: null, color: null }, { path: 'products/p1/b.webp', alt: null, color: null }], size_guide: null,
+      variants: [{ id: 'v1', size: null, color: null, hex: null, material: null, available: true, regular: 3900, price: 3000 }],
+      seller: { id: 's1', name: 'Karité du Nord', logo_path: null, city: 'Ouagadougou', district: null, rating: null, reviews: 0, is_platform: false },
+      return_days: 7, pickup: false, delivery_fee: 1000, same_shop: [], similar: [],
+    }
+    const off = { ...menu, settings: { ...menu.settings, 'product.image_download': false } }
+    open('/article/savon', <ProductPage />, { site_product: product })
+    fireEvent.click(await screen.findByRole('button', { name: /agrandir l’image/ }))
+    const view = screen.getByRole('dialog', { name: /Images/ })
+    expect(within(view).getByRole('button', { name: 'Télécharger' })).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+    open('/article/savon', <ProductPage />, { site_product: product, site_menu: off })
+    fireEvent.click(await screen.findByRole('button', { name: /agrandir l’image/ }))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Télécharger' })).toBeNull()
+  })
 })

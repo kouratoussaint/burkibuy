@@ -444,7 +444,8 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
           TextField(
             controller: _description,
             maxLength: 1000,
-            maxLines: 3,
+            minLines: 5,
+            maxLines: 8,
             decoration: const InputDecoration(labelText: 'Précisions (facultatif)', border: OutlineInputBorder()),
           ),
           if (_photo != null)

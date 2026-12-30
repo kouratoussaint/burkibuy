@@ -6,6 +6,7 @@ import { getCards, getHome, type HomeBanner, imageUrl } from '../api'
 import { childrenOf, recentlySeen, rootCategories, searchPath, setting, useSite } from '../context'
 import { isDark, money, plural, quickLabel } from '../format'
 import { BrandTile, Cards, Countdown, Empty, Failed, Loading, RayonImage, Section, ShopTile } from '../parts'
+import { PromoLabel } from '../PromoLabel'
 import { RayonIcon, SiteIcon, type SiteIconName } from '../SiteIcon'
 import { SellButton, SellTile } from '../SiteLayout'
 import { bannerPath } from '../logic'
@@ -132,7 +133,7 @@ export function HomePage() {
   const quick = quickLabel(menu.settings, city)
 
   const shortcuts: { label: string; to: string; node: React.ReactNode }[] = [
-    { label: 'Ventes flash', to: searchPath({ flash: true }), node: <SiteIcon name="bolt" size={34} /> },
+    { label: 'Promo', to: searchPath({ promo: true }), node: <SiteIcon name="bolt" size={34} /> },
     { label: `Moins de ${money(budget)}`, to: searchPath({ max: budget }), node: <SiteIcon name="wallet" size={34} /> },
     ...(quick ? [{ label: quick, to: searchPath({ rapide: true }), node: <SiteIcon name="truck" size={34} /> }] : []),
     ...[...roots]
@@ -156,10 +157,11 @@ export function HomePage() {
       d && d.flash.length > 0 && (
         <section className="s-flash">
           <div className="s-box__head">
-            <SiteIcon name="bolt" size={26} stroke={2.2} />
-            <h2>Ventes flash</h2>
+            <h2>
+              <PromoLabel size={26} />
+            </h2>
             {d.flash[0]?.ends_at && <Countdown until={d.flash[0].ends_at} />}
-            <Link to={searchPath({ flash: true })} className="s-more">
+            <Link to={searchPath({ promo: true })} className="s-more">
               Tout voir
               <SiteIcon name="chev" size={16} />
             </Link>

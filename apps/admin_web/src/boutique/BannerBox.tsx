@@ -58,7 +58,7 @@ export function ShopBannerBox({ shop }: { shop: MyShop }) {
         {allowed
           ? 'Visible en haut de votre boutique. Idéal : 1200 × 400 px.'
           : shop.banner_state === 'verified_only'
-            ? 'Les bannières sont réservées aux boutiques vérifiées. Demandez votre badge pour en ajouter une.'
+            ? 'Les bannières sont réservées aux boutiques vérifiées. Demandez la vérification pour en ajouter une.'
             : 'Les bannières sont coupées pour le moment. La vôtre est gardée.'}
       </p>
       {picked && <CropDialog image={picked} shop={shop} busy={save.isPending} error={save.error?.message} onClose={() => setPicked(null)} onDone={(f) => save.mutate(f)} />}

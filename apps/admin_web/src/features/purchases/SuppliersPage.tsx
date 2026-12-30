@@ -100,7 +100,7 @@ export function SuppliersPage() {
       )}
       <div className="sp-grid">
         <Card>
-          <label className="v3-search sp-search">
+          <label className="v3-search sp-search is-pinned">
             <Icon name="search" size={16} />
             <input
               placeholder="Rechercher un fournisseur"

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/date_time.dart';
+import '../../../design_system/components/mm_pinned_search.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -43,10 +44,18 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Commandes')),
       body: switch (orders) {
-        AsyncValue(value: final o?) => RefreshIndicator(
-          color: MmColors.primary,
-          onRefresh: () => ref.refresh(sellerOrdersProvider.future).then((_) {}, onError: (_) {}),
-          child: ListView(padding: const EdgeInsets.all(MmSizes.pageGutter), children: _content(o)),
+        AsyncValue(value: final o?) => MmPinnedSearch(
+          search: TextField(
+            key: const ValueKey('orders-search'),
+            decoration: const InputDecoration(hintText: 'Numéro, client ou article', prefixIcon: Icon(Icons.search)),
+            textInputAction: TextInputAction.search,
+            onChanged: (v) => setState(() => _search = v.trim()),
+          ),
+          child: RefreshIndicator(
+            color: MmColors.primary,
+            onRefresh: () => ref.refresh(sellerOrdersProvider.future).then((_) {}, onError: (_) {}),
+            child: ListView(padding: const EdgeInsets.all(MmSizes.pageGutter), children: _content(o)),
+          ),
         ),
         AsyncError(:final error) => MmErrorState(
           message: mmErrorMessage(error, 'Chargement impossible.'),
@@ -65,13 +74,6 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
         .where((x) => q.isEmpty || foldText('${x.number} ${x.customer} ${x.city ?? ''} ${x.summary}').contains(q))
         .toList();
     return [
-      TextField(
-        key: const ValueKey('orders-search'),
-        decoration: const InputDecoration(hintText: 'Numéro, client ou article', prefixIcon: Icon(Icons.search)),
-        textInputAction: TextInputAction.search,
-        onChanged: (v) => setState(() => _search = v.trim()),
-      ),
-      const SizedBox(height: 12),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(

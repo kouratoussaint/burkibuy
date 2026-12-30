@@ -93,7 +93,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     path: '/badges',
-    label: 'Demandes de badge',
+    label: 'Demandes de vérification',
     group: 'Place de marché',
     icon: 'shield',
     anyOf: ['shops.verify'],

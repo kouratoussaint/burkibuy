@@ -127,231 +127,240 @@ class _ShopTabState extends ConsumerState<ShopTab> {
 
     return ColoredBox(
       color: MmColors.surfaceMuted,
-      child: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () => ref.read(shopCatalogProvider.notifier).refresh(),
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (n.metrics.extentAfter < 600 && _more) setState(() => _shown += _page);
-            return false;
-          },
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Container(
-                  color: MmColors.tile,
-                  padding: EdgeInsets.fromLTRB(widget.onBack == null ? 16 : 4, 8, 4, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          if (widget.onBack != null)
-                            IconButton(
-                              key: const ValueKey('articles-back'),
-                              tooltip: 'Retour',
-                              icon: const Icon(Icons.arrow_back, color: MmColors.ink),
-                              onPressed: widget.onBack,
-                            ),
-                          Expanded(
-                            child: Text(
-                              title,
-                              key: const ValueKey('articles-title'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: MmFonts.heading,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: MmColors.ink,
-                              ),
-                            ),
-                          ),
-                          if (widget.onSearch != null)
-                            IconButton(
-                              key: const ValueKey('articles-search'),
-                              tooltip: 'Rechercher',
-                              icon: const Icon(Icons.search, color: MmColors.ink),
-                              onPressed: widget.onSearch,
-                            ),
-                          IconButton(
-                            tooltip: 'Filtres',
-                            icon: Badge(
-                              isLabelVisible: filter.hasExtraFilters,
-                              label: Text('${filter.extraFilterCount}'),
-                              backgroundColor: MmColors.brandYellow,
-                              textColor: MmColors.ink,
-                              child: const Icon(Icons.tune, color: MmColors.ink),
-                            ),
-                            onPressed: c != null ? () => _openFilters(c, filter) : null,
-                          ),
-                          const CartButton(color: MmColors.ink),
-                        ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Titre, recherche et filtres restent en haut quand la liste défile (B98).
+          Container(
+            color: MmColors.tile,
+            padding: EdgeInsets.fromLTRB(widget.onBack == null ? 16 : 4, 8, 4, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (widget.onBack != null)
+                      IconButton(
+                        key: const ValueKey('articles-back'),
+                        tooltip: 'Retour',
+                        icon: const Icon(Icons.arrow_back, color: MmColors.ink),
+                        onPressed: widget.onBack,
                       ),
-                      if (widget.onSearch == null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(0, 6, 12, 0),
-                          child: TextField(
-                            key: const ValueKey('shop-search'),
-                            controller: _search,
-                            focusNode: _searchFocus,
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              hintText: 'Article, marque ou boutique',
-                              isDense: true,
-                              filled: true,
-                              fillColor: MmColors.surfaceMuted,
-                              prefixIcon: const Icon(Icons.search, color: MmColors.inkMuted),
-                              suffixIcon: _search.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Effacer la recherche',
-                                      icon: const Icon(Icons.close, color: MmColors.ink),
-                                      onPressed: () {
-                                        _search.clear();
-                                        _update(filter.copyWith(query: ''));
-                                        setState(() {});
-                                      },
-                                    ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(999),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
-                            onChanged: (v) {
-                              setState(() {});
-                              _debounce?.cancel();
-                              _debounce = Timer(
-                                const Duration(milliseconds: 250),
-                                () => _update(ref.read(shopFilterProvider).copyWith(query: v)),
-                              );
-                            },
-                          ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        key: const ValueKey('articles-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: MmFonts.heading,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: MmColors.ink,
                         ),
-                      if (c != null) ...[
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          key: const ValueKey('article-pills'),
-                          scrollDirection: Axis.horizontal,
-                          padding: EdgeInsets.only(left: widget.onBack == null ? 0 : 12),
-                          child: Row(
+                      ),
+                    ),
+                    if (widget.onSearch != null)
+                      IconButton(
+                        key: const ValueKey('articles-search'),
+                        tooltip: 'Rechercher',
+                        icon: const Icon(Icons.search, color: MmColors.ink),
+                        onPressed: widget.onSearch,
+                      ),
+                    IconButton(
+                      tooltip: 'Filtres',
+                      icon: Badge(
+                        isLabelVisible: filter.hasExtraFilters,
+                        label: Text('${filter.extraFilterCount}'),
+                        backgroundColor: MmColors.brandYellow,
+                        textColor: MmColors.ink,
+                        child: const Icon(Icons.tune, color: MmColors.ink),
+                      ),
+                      onPressed: c != null ? () => _openFilters(c, filter) : null,
+                    ),
+                    const CartButton(color: MmColors.ink),
+                  ],
+                ),
+                if (widget.onSearch == null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 6, 12, 0),
+                    child: TextField(
+                      key: const ValueKey('shop-search'),
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Article, marque ou boutique',
+                        isDense: true,
+                        filled: true,
+                        fillColor: MmColors.surfaceMuted,
+                        prefixIcon: const Icon(Icons.search, color: MmColors.inkMuted),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Effacer la recherche',
+                                icon: const Icon(Icons.close, color: MmColors.ink),
+                                onPressed: () {
+                                  _search.clear();
+                                  _update(filter.copyWith(query: ''));
+                                  setState(() {});
+                                },
+                              ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(999),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onChanged: (v) {
+                        setState(() {});
+                        _debounce?.cancel();
+                        _debounce = Timer(
+                          const Duration(milliseconds: 250),
+                          () => _update(ref.read(shopFilterProvider).copyWith(query: v)),
+                        );
+                      },
+                    ),
+                  ),
+                if (c != null) ...[
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    key: const ValueKey('article-pills'),
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.only(left: widget.onBack == null ? 0 : 12),
+                    child: Row(
+                      children: [
+                        pill(
+                          filter.sort == ShopSort.relevance ? 'Trier' : 'Tri : ${filter.sort.label}',
+                          on: filter.sort != ShopSort.relevance,
+                          icon: Icons.swap_vert,
+                          tooltip: 'Trier',
+                          onTap: () => _openSort(filter),
+                        ),
+                        if (filter.query.trim().isNotEmpty && widget.onSearch != null)
+                          pill(
+                            '${filter.query.trim()}  ×',
+                            on: true,
+                            tooltip: 'Effacer la recherche',
+                            onTap: () => _update(filter.copyWith(query: '')),
+                          ),
+                        if (filter.brand case final b?)
+                          pill(
+                            '$b  ×',
+                            on: true,
+                            tooltip: 'Retirer la marque',
+                            onTap: () => _update(filter.copyWith(brand: () => null)),
+                          ),
+                        if (filter.city case final city?)
+                          pill(
+                            'Livré vite à $city  ×',
+                            on: true,
+                            tooltip: 'Retirer',
+                            onTap: () => _update(filter.copyWith(city: () => null)),
+                          ),
+                        if (filter.maxPrice != null || filter.minPrice != null)
+                          pill(
+                            filter.minPrice == null ? 'Moins de ${mmAmount(filter.maxPrice!)} F  ×' : 'Prix  ×',
+                            on: true,
+                            tooltip: 'Retirer le prix',
+                            onTap: () => _update(filter.copyWith(minPrice: () => null, maxPrice: () => null)),
+                          ),
+                        pill(
+                          'Tous',
+                          on: filter.categoryId == null,
+                          onTap: () => _update(filter.copyWith(categoryId: () => null)),
+                        ),
+                        for (final r in c.usedRoots)
+                          pill(
+                            r.name,
+                            on: r == root,
+                            onTap: () => _update(filter.copyWith(categoryId: () => r.id)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (types.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: SingleChildScrollView(
+                        key: const ValueKey('types'),
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.only(left: widget.onBack == null ? 0 : 12),
+                        child: Row(
+                          spacing: 6,
+                          children: [
+                            for (final t in types)
+                              _TypeChip(
+                                label: t.name,
+                                on: filter.categoryId == t.id,
+                                onTap: () => _update(
+                                  filter.copyWith(categoryId: () => filter.categoryId == t.id ? root!.id : t.id),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: MmColors.primary,
+              onRefresh: () => ref.read(shopCatalogProvider.notifier).refresh(),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (n.metrics.extentAfter < 600 && _more) setState(() => _shown += _page);
+                  return false;
+                },
+                child: CustomScrollView(
+                  slivers: [
+                    if (c != null)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(14, MmSpace.s3, 14, MmSpace.s2),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              pill(
-                                filter.sort == ShopSort.relevance ? 'Trier' : 'Tri : ${filter.sort.label}',
-                                on: filter.sort != ShopSort.relevance,
-                                icon: Icons.swap_vert,
-                                tooltip: 'Trier',
-                                onTap: () => _openSort(filter),
+                              if (c.fromCache) ...[OfflineBanner(catalog: c), const SizedBox(height: MmSpace.s2)],
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: '$count article${count > 1 ? 's' : ''}',
+                                      style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
+                                    ),
+                                    if (filter.query.trim().isNotEmpty)
+                                      TextSpan(text: ' pour « ${filter.query.trim()} »'),
+                                  ],
+                                ),
+                                style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
                               ),
-                              if (filter.query.trim().isNotEmpty && widget.onSearch != null)
-                                pill(
-                                  '${filter.query.trim()}  ×',
-                                  on: true,
-                                  tooltip: 'Effacer la recherche',
-                                  onTap: () => _update(filter.copyWith(query: '')),
-                                ),
-                              if (filter.brand case final b?)
-                                pill(
-                                  '$b  ×',
-                                  on: true,
-                                  tooltip: 'Retirer la marque',
-                                  onTap: () => _update(filter.copyWith(brand: () => null)),
-                                ),
-                              if (filter.city case final city?)
-                                pill(
-                                  'Livré vite à $city  ×',
-                                  on: true,
-                                  tooltip: 'Retirer',
-                                  onTap: () => _update(filter.copyWith(city: () => null)),
-                                ),
-                              if (filter.maxPrice != null || filter.minPrice != null)
-                                pill(
-                                  filter.minPrice == null ? 'Moins de ${mmAmount(filter.maxPrice!)} F  ×' : 'Prix  ×',
-                                  on: true,
-                                  tooltip: 'Retirer le prix',
-                                  onTap: () => _update(filter.copyWith(minPrice: () => null, maxPrice: () => null)),
-                                ),
-                              pill(
-                                'Tous',
-                                on: filter.categoryId == null,
-                                onTap: () => _update(filter.copyWith(categoryId: () => null)),
-                              ),
-                              for (final r in c.usedRoots)
-                                pill(
-                                  r.name,
-                                  on: r == root,
-                                  onTap: () => _update(filter.copyWith(categoryId: () => r.id)),
-                                ),
                             ],
                           ),
                         ),
-                        if (types.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: SingleChildScrollView(
-                              key: const ValueKey('types'),
-                              scrollDirection: Axis.horizontal,
-                              padding: EdgeInsets.only(left: widget.onBack == null ? 0 : 12),
-                              child: Row(
-                                spacing: 6,
-                                children: [
-                                  for (final t in types)
-                                    _TypeChip(
-                                      label: t.name,
-                                      on: filter.categoryId == t.id,
-                                      onTap: () => _update(
-                                        filter.copyWith(categoryId: () => filter.categoryId == t.id ? root!.id : t.id),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
+                      ),
+                    ...switch (catalog) {
+                      AsyncData(:final value) => _results(context, value, filter),
+                      AsyncError(:final error) => [
+                        SliverToBoxAdapter(
+                          child: MmErrorState(
+                            message: mmErrorMessage(error, 'Catalogue indisponible.'),
+                            offline: mmIsOffline(error),
+                            onRetry: () => ref.invalidate(shopCatalogProvider),
                           ),
+                        ),
                       ],
-                    ],
-                  ),
+                      _ => [
+                        const SliverPadding(padding: EdgeInsets.all(MmSizes.pageGutter), sliver: ProductListSkeleton()),
+                      ],
+                    },
+                  ],
                 ),
               ),
-              if (c != null)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(14, MmSpace.s3, 14, MmSpace.s2),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (c.fromCache) ...[OfflineBanner(catalog: c), const SizedBox(height: MmSpace.s2)],
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '$count article${count > 1 ? 's' : ''}',
-                                style: const TextStyle(fontWeight: FontWeight.w700, color: MmColors.ink),
-                              ),
-                              if (filter.query.trim().isNotEmpty) TextSpan(text: ' pour « ${filter.query.trim()} »'),
-                            ],
-                          ),
-                          style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ...switch (catalog) {
-                AsyncData(:final value) => _results(context, value, filter),
-                AsyncError(:final error) => [
-                  SliverToBoxAdapter(
-                    child: MmErrorState(
-                      message: mmErrorMessage(error, 'Catalogue indisponible.'),
-                      offline: mmIsOffline(error),
-                      onRetry: () => ref.invalidate(shopCatalogProvider),
-                    ),
-                  ),
-                ],
-                _ => [const SliverPadding(padding: EdgeInsets.all(MmSizes.pageGutter), sliver: ProductListSkeleton())],
-              },
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

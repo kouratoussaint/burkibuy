@@ -169,6 +169,52 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.v3-me__actions {
+  display: grid;
+  gap: 5px;
+  padding: 6px 0 2px;
+}
+.v3-me__action {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.v3-me__action:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.v3-me__action:focus-visible {
+  outline: 2px solid var(--mm-color-highlight);
+  outline-offset: 1px;
+}
+/* Recherche d'une liste, toujours visible sous la barre du haut (B98). */
+.is-pinned {
+  position: sticky;
+  top: 64px;
+  z-index: 12;
+}
+.v3-toolbar.is-pinned,
+.mm-row.is-pinned,
+.sp-search.is-pinned {
+  background: var(--mm-color-background);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.mm-tile.mm-toolbar.is-pinned {
+  box-shadow: 0 4px 12px rgb(17 24 39 / 0.1);
+}
 .v3-body {
   min-width: 0;
   display: flex;
@@ -5966,7 +6012,7 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
 .v3-nav__badge.is-bump { animation: fx-bump .6s cubic-bezier(.2, 1.6, .4, 1); }
 .fx-shake { animation: fx-shake .42s ease-in-out; }
 .fx-settings { position: relative; }
-.fx-settings__panel { position: absolute; bottom: 44px; left: -200px; width: 280px; z-index: 80; display: grid; gap: 10px;
+.fx-settings__panel { position: absolute; bottom: 48px; left: 0; right: 0; z-index: 80; display: grid; gap: 10px;
   padding: 14px; border-radius: 14px; background: var(--mm-color-surface, #fff); color: var(--mm-color-ink, #111827);
   box-shadow: 0 16px 40px rgba(17, 24, 39, .25); animation: fx-in .25s ease-out both; }
 .fx-settings__panel small { color: var(--mm-color-ink-muted); font-weight: 400; }
@@ -7355,4 +7401,14 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   .v3-stat__value {
     font-size: 19px;
   }
+}
+
+/* Texte long : cinq lignes visibles au moins (B98). */
+.v3-content textarea,
+.mm-dialog textarea {
+  min-height: 120px;
+}
+.v3-content .tag-field textarea,
+.v3-content .tag-field__back {
+  min-height: 120px;
 }

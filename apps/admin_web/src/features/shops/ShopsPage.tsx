@@ -27,7 +27,7 @@ import {
 const FILTERS: { id: ShopFilter; label: string }[] = [
   { id: 'all', label: 'Toutes' },
   { id: 'open', label: 'Ouvertes' },
-  { id: 'badge_pending', label: 'Badge demandé' },
+  { id: 'badge_pending', label: 'Vérification demandée' },
   { id: 'suspended', label: 'Suspendues' },
   { id: 'closed', label: 'Fermées' },
 ]
@@ -73,7 +73,7 @@ export function ShopsPage() {
   const current = items.find((s) => s.id === selectedId) ?? items.find((s) => !s.is_platform) ?? items[0]
   return (
     <div className="v3-page">
-      <div className="v3-toolbar">
+      <div className="v3-toolbar is-pinned">
         <input
           type="search"
           className="mm-input sh-search"
@@ -227,7 +227,7 @@ function ShopPanel({ shop, general }: { shop: Shop; general: number | null }) {
       {shop.badge_pending && permissions.has('shops.verify') && (
         <Link to="/badges" className="sh-alert">
           <Icon name="shield" />
-          <span className="v3-grow">Badge demandé, documents à contrôler</span>
+          <span className="v3-grow">Vérification demandée, documents à contrôler</span>
           <Icon name="chev" />
         </Link>
       )}

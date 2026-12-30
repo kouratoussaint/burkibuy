@@ -69,16 +69,13 @@ export function SearchPage() {
   const single = f.marques.length === 1 ? brandName(f.marques[0]!) : undefined
   const title = f.q
     ? `« ${f.q} »`
-    : f.flash
-      ? 'Ventes flash'
-      : f.rapide
-        ? `${quick ?? 'Livraison rapide'} à ${city}`
-        : (single ?? catName ?? (f.promo ? 'Promotions' : f.tri === 'new' ? 'Nouveautés' : f.tri === 'best' ? 'Meilleures ventes' : f.max && !f.min ? `Moins de ${money(Number(f.max))}` : 'Tous les articles'))
+    : f.rapide
+      ? `${quick ?? 'Livraison rapide'} à ${city}`
+      : (single ?? catName ?? (f.promo ? 'Promo' : f.tri === 'new' ? 'Nouveautés' : f.tri === 'best' ? 'Meilleures ventes' : f.max && !f.min ? `Moins de ${money(Number(f.max))}` : 'Tous les articles'))
   usePageTitle(title)
 
   const tags: [string, () => void][] = [
     ...(f.rayon && title !== catName ? [[catName ?? f.rayon, () => set({ produits: null })] as [string, () => void]] : []),
-    ...(f.flash && title !== 'Ventes flash' ? [['Ventes flash', () => flip('flash')] as [string, () => void]] : []),
     ...(f.rapide ? [[quick ?? 'Livraison rapide', () => flip('rapide')] as [string, () => void]] : []),
     ...(f.retrait ? [['Retrait gratuit', () => flip('retrait')] as [string, () => void]] : []),
     ...f.marques.map((m) => [brandName(m), () => set({ marque: f.marques.filter((x) => x !== m) })] as [string, () => void]),

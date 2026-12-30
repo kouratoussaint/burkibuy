@@ -330,7 +330,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('badge-approve')));
     await tester.pumpAndSettle();
     verify(() => repo.decideBadge('b1', approve: true)).called(1);
-    expect(find.text('Demandes de badge'), findsOneWidget);
+    expect(find.text('Demandes de vérification'), findsOneWidget);
   });
 
   testWidgets('badge : pièce refusée par le serveur, message montré', (tester) async {

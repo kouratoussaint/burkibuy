@@ -2096,3 +2096,18 @@ summary.b-line--link {
   align-items: center;
   gap: 10px;
 }
+
+/* Recherche d'une liste, toujours visible (B98). */
+.b-filters:has(.b-search),
+.b-box > .b-search {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: #fff;
+  padding: 10px 0;
+  margin: -10px 0;
+}
+.b-search svg {
+  top: 50%;
+  transform: translateY(-50%);
+}

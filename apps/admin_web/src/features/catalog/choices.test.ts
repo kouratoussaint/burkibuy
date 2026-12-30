@@ -12,6 +12,7 @@ import {
   pickChoice,
   priceCombos,
   setFeature,
+  splitValues,
   stateFromOptions,
   templateSchema,
   toggleValue,
@@ -85,5 +86,10 @@ describe('Choix du client (B72)', () => {
     // Autre type sans modèle : les choix sans valeur cochée disparaissent, les autres restent.
     const other = applyTemplate(toggleValue(s, 0, '512 Go'), EMPTY_TEMPLATE, true)
     expect(other.drafts.map((d) => d.name)).toEqual(['RAM', 'Couleur'])
+  })
+
+  it('valeurs séparées par un point-virgule, virgule et tiret gardés', () => {
+    expect(splitValues('S ; M;L ;; l ; ')).toEqual(['S', 'M', 'L'])
+    expect(splitValues('1,5 L ; USB-C')).toEqual(['1,5 L', 'USB-C'])
   })
 })

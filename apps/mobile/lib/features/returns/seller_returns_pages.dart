@@ -358,7 +358,8 @@ class _SellerReturnPageState extends ConsumerState<SellerReturnPage> {
             TextField(
               key: const ValueKey('answer-note'),
               controller: _note,
-              maxLines: 3,
+              minLines: 5,
+              maxLines: 8,
               maxLength: 500,
               decoration: InputDecoration(
                 counterText: '',

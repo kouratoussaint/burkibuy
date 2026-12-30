@@ -32,7 +32,7 @@ import 'shop_providers.dart';
 import 'shop_widgets.dart';
 
 /// Accueil de l'application (maquette APP-Accueil validée le 25/12/2026, différent de celui du site) : bandeau vert
-/// avec la ville et la recherche, commande en cours, huit raccourcis, bannières, ventes flash, catégories, déjà
+/// avec la ville et la recherche, commande en cours, huit raccourcis, bannières, promo, catégories, déjà
 /// achetés, boutiques proches, marques, puis « Pour vous ». Les sections et leur ordre se règlent dans la console.
 /// Ni cœur ni panier sur les articles (B59).
 class HomeTab extends ConsumerWidget {
@@ -138,7 +138,8 @@ class HomeTab extends ConsumerWidget {
         _Strip(key: ValueKey(key), products: items, onOpen: openProduct),
       ],
     ];
-    final promos = all.where((p) => p.onPromo(now)).take(10).toList();
+    // Celles qui finissent bientôt d'abord ; sans date de fin, après.
+    final promos = (all.where((p) => p.onPromo(now)).toList()..sort(byPromoEnd)).take(10).toList();
 
     List<Widget> section(String id) => switch (id) {
       'shortcuts' => [_Shortcuts(catalog: catalog, promos: promos.isNotEmpty, open: open)],
@@ -431,7 +432,7 @@ class _Shortcuts extends ConsumerWidget {
     final items = <(String, IconData, (Color, Color), VoidCallback)>[
       if (promos)
         (
-          'Ventes flash',
+          'Promo',
           Icons.bolt_outlined,
           (const Color(0xFFFDE2E2), MmColors.brandRed),
           () => open.filter(const ShopFilter(promoOnly: true)),
@@ -542,7 +543,7 @@ class _Shortcuts extends ConsumerWidget {
   }
 }
 
-/// Bande rouge des ventes flash, avec le compte à rebours de la promotion qui finit la première.
+/// Bande rouge des promotions, avec le compte à rebours de la promotion qui finit la première.
 class FlashStrip extends StatefulWidget {
   const FlashStrip({super.key, required this.promos, required this.now, required this.onSeeAll, required this.child});
 
@@ -615,23 +616,9 @@ class _FlashStripState extends State<FlashStrip> {
             padding: const EdgeInsets.only(left: 12),
             child: Row(
               children: [
-                const Icon(Icons.bolt, color: MmColors.highlight, size: 22),
-                const SizedBox(width: 4),
                 Flexible(
                   flex: mmBigText(context) ? 2 : 1,
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'Ventes flash',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: MmFonts.heading,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                        color: MmColors.highlight,
-                      ),
-                    ),
-                  ),
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: PromoLabel()),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -660,7 +647,7 @@ class _FlashStripState extends State<FlashStrip> {
                         ),
                 ),
                 TextButton(
-                  key: const ValueKey('see-all-Ventes flash'),
+                  key: const ValueKey('see-all-promo'),
                   onPressed: widget.onSeeAll,
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
                   child: Text(

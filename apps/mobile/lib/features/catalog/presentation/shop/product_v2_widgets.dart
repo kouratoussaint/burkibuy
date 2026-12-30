@@ -11,7 +11,9 @@ import '../../../legal/legal_page.dart';
 import '../../../orders/presentation/order_tracking_widgets.dart' show friendlyDay;
 import '../../../profile/presentation/profile_providers.dart';
 import '../../data/shop_repository.dart';
+import '../../domain/catalog_helpers.dart' show slugify;
 import '../../domain/shop_models.dart';
+import 'image_download.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../payments/payment_logos.dart';
@@ -20,18 +22,23 @@ import '../../../auth/presentation/guest_widgets.dart' show requireAccount;
 /// Blocs de la fiche article v2 (lot 10.4, maquette V2-Article).
 
 /// Galerie plein écran : glisser entre les photos, pincer ou toucher deux fois pour zoomer, miniatures en bas.
-class FullScreenGallery extends StatefulWidget {
-  const FullScreenGallery({super.key, required this.paths, required this.initial, required this.title});
+class FullScreenGallery extends ConsumerStatefulWidget {
+  const FullScreenGallery({super.key, required this.paths, required this.initial, required this.title, this.shop});
 
   final List<String> paths;
   final int initial;
   final String title;
 
+  /// Boutique de l'article, inscrite sur les images téléchargées.
+  final String? shop;
+
   @override
-  State<FullScreenGallery> createState() => _FullScreenGalleryState();
+  ConsumerState<FullScreenGallery> createState() => _FullScreenGalleryState();
 }
 
-class _FullScreenGalleryState extends State<FullScreenGallery> {
+class _FullScreenGalleryState extends ConsumerState<FullScreenGallery> {
+  bool _saving = false;
+
   late final _pages = PageController(initialPage: widget.initial);
   late int _page = widget.initial;
   final _zoom = TransformationController();
@@ -43,6 +50,49 @@ class _FullScreenGalleryState extends State<FullScreenGallery> {
     super.dispose();
   }
 
+  Future<void> _askDownload() async {
+    var all = false;
+    if (widget.paths.length > 1) {
+      final r = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: MmColors.tile,
+        builder: (_) => _DownloadSheet(current: widget.paths[_page], count: widget.paths.length),
+      );
+      if (r == null || !mounted) return;
+      all = r;
+    }
+    setState(() => _saving = true);
+    final repo = ref.read(shopRepositoryProvider);
+    final paths = all ? widget.paths : [widget.paths[_page]];
+    String message;
+    var kind = MmBannerKind.success;
+    try {
+      final n = await ref.read(imageDownloaderProvider)(
+        [for (final p in paths) repo.publicUrl(p)],
+        mark: watermarkText(widget.shop),
+        name: slugify(widget.title),
+      );
+      if (n == paths.length) {
+        message = n == 1 ? 'Image enregistrée dans la galerie.' : '$n images enregistrées dans la galerie.';
+      } else {
+        kind = MmBannerKind.error;
+        message = n == 0
+            ? 'Téléchargement impossible. Vérifiez votre réseau et réessayez.'
+            : '$n image${n > 1 ? 's' : ''} sur ${paths.length} enregistrée${n > 1 ? 's' : ''}. Vérifiez votre réseau et réessayez.';
+      }
+    } on GalleryDenied {
+      kind = MmBannerKind.error;
+      message = 'Autorisez BurkiBuy à enregistrer des photos dans les réglages du téléphone.';
+    } catch (_) {
+      kind = MmBannerKind.error;
+      message = 'Téléchargement impossible. Réessayez.';
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    MmToast.show(context, message, kind: kind);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
@@ -50,6 +100,25 @@ class _FullScreenGalleryState extends State<FullScreenGallery> {
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       title: Text('${_page + 1} / ${widget.paths.length}'),
+      actions: [
+        if (shopDisplay(ref).imageDownload)
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.icon(
+              key: const ValueKey('gallery-download'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: MmColors.ink,
+                disabledBackgroundColor: Colors.white70,
+                disabledForegroundColor: MmColors.ink,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: _saving ? null : _askDownload,
+              icon: const Icon(Icons.download_outlined, size: 20),
+              label: Text(_saving ? 'Un instant…' : 'Télécharger'),
+            ),
+          ),
+      ],
     ),
     body: Column(
       children: [
@@ -102,6 +171,72 @@ class _FullScreenGalleryState extends State<FullScreenGallery> {
       ],
     ),
   );
+}
+
+/// « Cette image » ou « Toutes les images » (maquette L1-7). Rend vrai pour toutes.
+class _DownloadSheet extends StatelessWidget {
+  const _DownloadSheet({required this.current, required this.count});
+
+  final String current;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String key, Widget leading, String title, bool all) => Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        border: Border.all(color: MmColors.border),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          key: ValueKey(key),
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox.square(dimension: 48, child: leading),
+          ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('Dans la galerie du téléphone'),
+          trailing: const Icon(Icons.download_outlined, color: MmColors.primary),
+          onTap: () => Navigator.pop(context, all),
+        ),
+      ),
+    );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Télécharger', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            row(
+              'download-one',
+              CatalogImage(path: current, decodeWidth: 160, fit: BoxFit.contain),
+              'Cette image',
+              false,
+            ),
+            row(
+              'download-all',
+              const ColoredBox(
+                color: MmColors.iconTint,
+                child: Icon(Icons.photo_library_outlined, color: MmColors.primary),
+              ),
+              'Toutes les images ($count)',
+              true,
+            ),
+            const Text(
+              'Le nom BurkiBuy et celui de la boutique restent sur les images.',
+              style: TextStyle(fontSize: 13, color: MmColors.inkMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Miniatures sous la grande photo (une par photo).

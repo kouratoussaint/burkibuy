@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../presentation/public_shop_page.dart' show ShopBanner;
 import '../../../core/format/date_time.dart';
 import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_pinned_search.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_setting_row.dart';
@@ -107,61 +108,62 @@ class _AdminShopsPageState extends ConsumerState<AdminShopsPage> {
       allowed: perms.contains('shops.read'),
       child: Scaffold(
         appBar: AppBar(title: const Text('Boutiques')),
-        body: RefreshIndicator(
-          color: MmColors.primary,
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.all(MmSizes.pageGutter),
-            children: [
-              TextField(
-                key: const ValueKey('shops-search'),
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  hintText: 'Boutique, vendeur, ville, WhatsApp…',
-                  prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
+        body: MmPinnedSearch(
+          search: TextField(
+            key: const ValueKey('shops-search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              hintText: 'Boutique, vendeur, ville, WhatsApp…',
+              prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
+            ),
+            onChanged: (_) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 400), _load);
+            },
+          ),
+          child: RefreshIndicator(
+            color: MmColors.primary,
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.all(MmSizes.pageGutter),
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (id, label) in shopFilters)
+                      if (id == 'all' || id == 'open' || id == _filter || (_counts[id] ?? 0) > 0)
+                        MarketChip(
+                          key: ValueKey('shops-$id'),
+                          label: _counts[id] == null ? label : '$label ${_counts[id]}',
+                          selected: _filter == id,
+                          onSelected: () {
+                            _filter = id;
+                            _load();
+                          },
+                        ),
+                  ],
                 ),
-                onChanged: (_) {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 400), _load);
-                },
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (id, label) in shopFilters)
-                    if (id == 'all' || id == 'open' || id == _filter || (_counts[id] ?? 0) > 0)
-                      MarketChip(
-                        key: ValueKey('shops-$id'),
-                        label: _counts[id] == null ? label : '$label ${_counts[id]}',
-                        selected: _filter == id,
-                        onSelected: () {
-                          _filter = id;
-                          _load();
-                        },
-                      ),
+                const SizedBox(height: 12),
+                if (_error != null)
+                  MmErrorState(message: mmErrorMessage(_error!, 'Chargement impossible.'), onRetry: _load)
+                else if (_loading && _items.isEmpty)
+                  const MmListSkeleton(rows: 5, padding: EdgeInsets.zero)
+                else if (_items.isEmpty)
+                  const MmEmptyState(icon: Icons.storefront_outlined, title: 'Aucune boutique ne correspond.')
+                else ...[
+                  for (final s in _items) ...[_ShopCard(shop: s, onTap: () => _open(s)), const SizedBox(height: 10)],
+                  if (_hasMore)
+                    MmButton(
+                      label: 'Charger plus',
+                      variant: MmButtonVariant.secondary,
+                      loading: _loading,
+                      onPressed: () => _load(more: true),
+                    ),
                 ],
-              ),
-              const SizedBox(height: 12),
-              if (_error != null)
-                MmErrorState(message: mmErrorMessage(_error!, 'Chargement impossible.'), onRetry: _load)
-              else if (_loading && _items.isEmpty)
-                const MmListSkeleton(rows: 5, padding: EdgeInsets.zero)
-              else if (_items.isEmpty)
-                const MmEmptyState(icon: Icons.storefront_outlined, title: 'Aucune boutique ne correspond.')
-              else ...[
-                for (final s in _items) ...[_ShopCard(shop: s, onTap: () => _open(s)), const SizedBox(height: 10)],
-                if (_hasMore)
-                  MmButton(
-                    label: 'Charger plus',
-                    variant: MmButtonVariant.secondary,
-                    loading: _loading,
-                    onPressed: () => _load(more: true),
-                  ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -195,7 +197,7 @@ class _ShopCard extends StatelessWidget {
           children: [
             shopStatusPill(shop.status, debtBlocked: shop.debtBlocked),
             if (shop.verified) const MmStatusPill(label: 'Vérifiée', kind: MmPillKind.ok),
-            if (shop.badgePending) const MmStatusPill(label: 'Badge demandé', kind: MmPillKind.warn),
+            if (shop.badgePending) const MmStatusPill(label: 'Vérification demandée', kind: MmPillKind.warn),
             if (shop.openReports > 0)
               MmStatusPill(
                 label: '${shop.openReports} signalement${shop.openReports > 1 ? 's' : ''}',
@@ -317,7 +319,7 @@ class _AdminShopPageState extends ConsumerState<AdminShopPage> {
                   if (s.badgePending && perms.contains('shops.verify')) ...[
                     _Alert(
                       icon: Icons.verified_outlined,
-                      label: 'Badge demandé, documents à contrôler',
+                      label: 'Vérification demandée, documents à contrôler',
                       onTap: () => context.push(AdminBadgesPage.route),
                     ),
                     const SizedBox(height: 12),

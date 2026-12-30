@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_pinned_search.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -148,47 +149,48 @@ class _CustomersListState extends ConsumerState<_CustomersList> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () => _load(append: false),
-        child: ListView(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          children: [
-            TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Nom, e-mail, WhatsApp ou n° de commande',
-              ),
-              onChanged: (_) {
-                _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 400), () => _load(append: false));
-              },
-            ),
-            const SizedBox(height: MmSpace.s3),
-            const _CustomerKpis(),
-            const SizedBox(height: MmSpace.s2),
-            Text('$_total client${_total > 1 ? 's' : ''} · tri : ${_sort.label.toLowerCase()}', style: muted),
-            const SizedBox(height: MmSpace.s3),
-            if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
-            if (!_loading && _error == null && _rows.isEmpty)
-              const MmEmptyState(icon: Icons.people_outline, title: 'Aucun client ne correspond.'),
-            for (final c in _rows) ...[_CustomerTile(c), const SizedBox(height: MmSpace.s2)],
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(MmSpace.s4),
-                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-              )
-            else if (_rows.length < _total)
-              TextButton(
-                onPressed: () {
-                  _page++;
-                  _load(append: true);
-                },
-                child: const Text('Afficher plus'),
-              ),
-          ],
+      body: MmPinnedSearch(
+        search: TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: 'Nom, e-mail, WhatsApp ou n° de commande',
+          ),
+          onChanged: (_) {
+            _debounce?.cancel();
+            _debounce = Timer(const Duration(milliseconds: 400), () => _load(append: false));
+          },
+        ),
+        child: RefreshIndicator(
+          color: MmColors.primary,
+          onRefresh: () => _load(append: false),
+          child: ListView(
+            padding: const EdgeInsets.all(MmSizes.pageGutter),
+            children: [
+              const _CustomerKpis(),
+              const SizedBox(height: MmSpace.s2),
+              Text('$_total client${_total > 1 ? 's' : ''} · tri : ${_sort.label.toLowerCase()}', style: muted),
+              const SizedBox(height: MmSpace.s3),
+              if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
+              if (!_loading && _error == null && _rows.isEmpty)
+                const MmEmptyState(icon: Icons.people_outline, title: 'Aucun client ne correspond.'),
+              for (final c in _rows) ...[_CustomerTile(c), const SizedBox(height: MmSpace.s2)],
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(MmSpace.s4),
+                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                )
+              else if (_rows.length < _total)
+                TextButton(
+                  onPressed: () {
+                    _page++;
+                    _load(append: true);
+                  },
+                  child: const Text('Afficher plus'),
+                ),
+            ],
+          ),
         ),
       ),
     );

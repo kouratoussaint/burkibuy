@@ -193,6 +193,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late bool _limitStock = widget.initial.display.limitToStock;
   late final _maxQty = TextEditingController(text: '${widget.initial.display.maxQtyPerItem}');
   late bool _lowNote = widget.initial.display.lowStockNote;
+  late bool _blink = widget.initial.display.promoBlink;
+  late bool _download = widget.initial.display.imageDownload;
   // Lot F2 (maquettes F2-M).
   late final Map<String, int> _lead = {...widget.initial.leadHours};
   late final _defaultLead = TextEditingController(text: '${widget.initial.defaultLeadHours}');
@@ -346,6 +348,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 limitToStock: _limitStock,
                 maxQtyPerItem: maxQty,
                 lowStockNote: _lowNote,
+                promoBlink: _blink,
+                imageDownload: _download,
                 returnsEnabled: _returns,
                 returnDays: ints['Délai de retour']!,
                 returnConditions: _returnCond.text,
@@ -884,6 +888,23 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                       value: _lowNote,
                       activeTrackColor: MmColors.success,
                       onChanged: (v) => setState(() => _lowNote = v),
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('promo-blink'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Faire clignoter « Promo »'),
+                      value: _blink,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _blink = v),
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('image-download'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Téléchargement des images d’un article'),
+                      subtitle: const Text('Avec le nom BurkiBuy et celui de la boutique'),
+                      value: _download,
+                      activeTrackColor: MmColors.success,
+                      onChanged: (v) => setState(() => _download = v),
                     ),
                   ],
                 ),

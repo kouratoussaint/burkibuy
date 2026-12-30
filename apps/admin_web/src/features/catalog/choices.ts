@@ -100,6 +100,16 @@ export function toggleValue(s: ChoicesState, i: number, value: string): ChoicesS
   }
 }
 
+/** Valeurs saisies en une fois, séparées par un point-virgule (B98) : sans vide ni doublon. Même règle que l'application. */
+export function splitValues(text: string): string[] {
+  const out: string[] = []
+  for (const part of text.split(';')) {
+    const v = part.replace(/[·|]/g, '').trim()
+    if (v && !out.some((o) => lc(o) === lc(v))) out.push(v)
+  }
+  return out
+}
+
 export function addValue(s: ChoicesState, i: number, v: ChoiceValue): ChoicesState {
   const value = v.value.replace(/[·|]/g, '').trim()
   if (!value) return s

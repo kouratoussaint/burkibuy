@@ -220,7 +220,7 @@ class MmRichTextField extends StatefulWidget {
     required this.label,
     this.hint,
     this.maxLength,
-    this.minLines = 4,
+    this.minLines = 6,
   });
 
   final TextEditingController controller;

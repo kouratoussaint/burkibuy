@@ -153,7 +153,20 @@
 }
 
 /* ------------------------------------------------------------ En-tête */
+/* La barre verte et sa recherche restent en haut ; les autres lignes défilent (B98). */
 .s-header {
+  display: contents;
+}
+.s-top {
+  position: relative;
+  z-index: 22;
+}
+.s-green {
+  position: sticky;
+  top: 0;
+  z-index: 21;
+}
+.s-bar {
   position: relative;
   z-index: 20;
 }
@@ -2568,6 +2581,161 @@
   width: auto;
 }
 
+.s-shopbar {
+  position: sticky;
+  top: 68px;
+  z-index: 6;
+  background: #f1f3f5;
+  padding: 10px 0;
+  margin: -10px 0 6px;
+}
+
+/* ------------------------------------------------------------ Promo et images en plein écran (B98) */
+.s-promo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.s-blink {
+  animation: s-blink 1.1s ease-in-out infinite;
+}
+@keyframes s-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+.s-gallery__zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.s-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  min-height: 0;
+  background: #0b0f0c;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.s-viewer:focus {
+  outline: 0;
+}
+.s-viewer :focus-visible {
+  outline: 3px solid var(--yt);
+  outline-offset: 2px;
+}
+.s-viewer__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+}
+.s-viewer__head > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s-viewer__dl {
+  position: relative;
+}
+.s-viewer .s-viewer__btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.s-viewer__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 250px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 6px 0;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  z-index: 2;
+}
+.s-viewer .s-viewer__menu button {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.s-viewer__menu button:hover {
+  background: var(--soft);
+}
+.s-viewer__menu svg {
+  color: var(--g);
+}
+.s-viewer .s-viewer__round {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.s-viewer__stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+}
+.s-viewer__stage img {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.s-viewer__thumbs {
+  display: flex;
+  justify-content: safe center;
+  gap: 10px;
+  padding: 14px 20px;
+  overflow-x: auto;
+}
+.s-viewer__thumbs button {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.s-viewer__thumbs [aria-pressed='true'] {
+  border-color: var(--yt);
+}
+
 /* ------------------------------------------------------------ Panier, validation, commande */
 .s-checkout {
   display: grid;
@@ -3806,6 +3974,17 @@
     background: var(--g);
     border-color: var(--g);
   }
+  /* Page d'une boutique : ses catégories et sa recherche restent en haut, à la place de la barre verte. */
+  .site:has(.s-shopbody) .s-green {
+    position: relative;
+  }
+  .s-shopbar {
+    top: 0;
+    gap: 8px;
+  }
+  .s-shopcats ~ .s-shopmain .s-shopbar {
+    top: 48px;
+  }
   .s-shopbar h2 {
     font-size: 17px;
   }
@@ -3815,7 +3994,38 @@
   }
   .s-shopbar form {
     order: -1;
-    width: 100%;
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .site .s-shopbar select {
+    order: -1;
+    width: 128px;
+    padding-left: 10px;
+  }
+  .s-shopbar > .s-muted {
+    flex: 1 1 100%;
+  }
+  /* Sur un téléphone, seule la ligne de recherche de la barre verte reste en haut. */
+  .s-green {
+    top: calc(-1 * (var(--s-first, 44px) + 12px));
+  }
+  .s-viewer__head {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .s-viewer__stage {
+    position: relative;
+    padding: 0;
+  }
+  .s-viewer__stage .s-viewer__round {
+    position: absolute;
+    left: 8px;
+    z-index: 1;
+  }
+  .s-viewer__stage img + .s-viewer__round {
+    left: auto;
+    right: 8px;
   }
   .s-line {
     flex-wrap: wrap;
@@ -3887,6 +4097,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .s-blink,
   .s-skeleton,
   .s-toast {
     animation: none;
@@ -3954,4 +4165,10 @@
 }
 .s-paycard__head span {
   flex: 1;
+}
+
+/* Texte long : cinq lignes visibles au moins (B98). */
+.site textarea,
+.s-dialog textarea {
+  min-height: 120px;
 }

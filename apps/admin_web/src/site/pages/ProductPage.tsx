@@ -10,6 +10,8 @@ import { addToCart, getProduct, getReviews, type ProductData, rpc } from '../api
 import { cities, markSeen, mobileMoney, searchPath, setting, useSite, whatsappUrl } from '../context'
 import { arrivalLabel, dateOnly, decimal, discountPercent, money, plural } from '../format'
 import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Score, Star, Stars, Verified } from '../parts'
+import { ImageViewer } from '../ImageViewer'
+import { PromoLabel } from '../PromoLabel'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
 import { choiceAvailable, choiceList, choicePrice, defaultSelection, missingChoice, pickChoice, type Selection, variantFor } from '../../features/catalog/choices'
 import { same } from '../variants'
@@ -56,6 +58,7 @@ function Product({ p }: { p: ProductData }) {
   const [missing, setMissing] = useState(false)
   const [guide, setGuide] = useState(false)
   const [report, setReport] = useState(false)
+  const [zoom, setZoom] = useState(false)
   const variant = lacking ? null : variantFor(p.variants, selection)
   const shown = variant ?? p
   const off = discountPercent(shown.price, shown.regular)
@@ -139,7 +142,13 @@ function Product({ p }: { p: ProductData }) {
       <div className="s-product">
         <div className="s-box s-gallery">
           <div className="s-gallery__main">
-            <Photo path={photo?.path} alt={photo?.alt ?? p.name} eager />
+            {photo ? (
+              <button type="button" className="s-gallery__zoom" aria-label={`${photo.alt ?? p.name}, agrandir l’image`} onClick={() => setZoom(true)}>
+                <Photo path={photo.path} eager />
+              </button>
+            ) : (
+              <Photo path={null} alt={p.name} eager />
+            )}
             {off > 0 && <span className="s-off s-off--big">−{off} %</span>}
             <span className="s-gallery__btns">
               <button type="button" className="s-round" aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} onClick={() => toggleFavorite(p)}>
@@ -184,7 +193,7 @@ function Product({ p }: { p: ProductData }) {
           {p.ends_at && off > 0 && (
             <div className="s-flashline">
               <b>
-                <SiteIcon name="bolt" /> Vente flash
+                <PromoLabel size={20} />
               </b>
               <Countdown until={p.ends_at} />
             </div>
@@ -439,6 +448,9 @@ function Product({ p }: { p: ProductData }) {
           </div>
           {p.size_guide.note && <p className="s-muted">{p.size_guide.note}</p>}
         </Dialog>
+      )}
+      {zoom && photo && (
+        <ImageViewer images={photos.map((m) => ({ path: m.path, alt: m.alt ?? p.name }))} start={photos.indexOf(photo)} title={p.name} shop={p.shop} download={setting(menu, 'product.image_download', true)} onClose={() => setZoom(false)} />
       )}
       {report && <ReportDialog shopId={p.shop_id} productId={p.id} onClose={() => setReport(false)} />}
     </>

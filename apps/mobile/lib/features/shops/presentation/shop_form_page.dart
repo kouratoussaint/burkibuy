@@ -305,7 +305,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
         Text(switch (shop.bannerState) {
           'on' => 'Visible en haut de votre boutique. Idéal : 1200 × 400 px.',
           'verified_only' =>
-            'Les bannières sont réservées aux boutiques vérifiées. Demandez votre badge dans Ma boutique.',
+            'Les bannières sont réservées aux boutiques vérifiées. Demandez la vérification dans Ma boutique.',
           _ => 'Les bannières sont coupées pour le moment. La vôtre est gardée.',
         }, style: const TextStyle(fontSize: 13, color: MmColors.inkMuted)),
       ],

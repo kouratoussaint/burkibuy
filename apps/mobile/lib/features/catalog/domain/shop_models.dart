@@ -683,6 +683,15 @@ enum ShopSort {
   final String label;
 }
 
+/// Promotions : celle qui finit la première d'abord, puis celles sans date de fin, les plus récentes en tête.
+int byPromoEnd(ShopProduct a, ShopProduct b) {
+  final ea = a.promoEndsAt, eb = b.promoEndsAt;
+  if (ea != null && eb != null && ea != eb) return ea.compareTo(eb);
+  if ((ea == null) != (eb == null)) return ea == null ? 1 : -1;
+  final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+  return (b.publishedAt ?? epoch).compareTo(a.publishedAt ?? epoch);
+}
+
 class ShopFilter {
   const ShopFilter({
     this.query = '',
@@ -813,7 +822,11 @@ class ShopFilter {
 
     switch (sort) {
       case ShopSort.relevance:
-        if (scores.isNotEmpty) out.sort((a, b) => scores[b.id]!.compareTo(scores[a.id]!));
+        if (scores.isNotEmpty) {
+          out.sort((a, b) => scores[b.id]!.compareTo(scores[a.id]!));
+        } else if (promoOnly) {
+          out.sort(byPromoEnd);
+        }
       case ShopSort.newest:
         final epoch = DateTime.fromMillisecondsSinceEpoch(0);
         out.sort((a, b) => (b.publishedAt ?? epoch).compareTo(a.publishedAt ?? epoch));

@@ -394,12 +394,16 @@ void main() {
 
     testWidgets('P2-A : répondre publiquement, filtres Sans réponse / Avec réponse', (tester) async {
       await pumpAdmin(tester, {'catalog.manage'});
+      await tester.ensureVisible(find.byKey(const ValueKey('reply-open-r1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('reply-open-r1')));
       await tester.pumpAndSettle();
       expect(find.text('Répondre publiquement'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('reply-field-r1')), 'Merci Awa, nous corrigeons.');
       await tester.pump();
       expect(find.textContaining('Awa est prévenu'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('reply-publish-r1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('reply-publish-r1')));
       await tester.pumpAndSettle();
       verify(() => reviews.reply('r1', 'Merci Awa, nous corrigeons.')).called(1);
@@ -461,9 +465,13 @@ void main() {
       expect(find.textContaining('est prévenu'), findsNothing);
       await tester.enterText(find.byKey(const ValueKey('reply-field-r9')), 'Merci beaucoup Issa !');
       await tester.pump();
+      await tester.ensureVisible(find.byKey(const ValueKey('reply-publish-r9')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('reply-publish-r9')));
       await tester.pumpAndSettle();
       verify(() => reviews.reply('r9', 'Merci beaucoup Issa !')).called(1);
+      await tester.ensureVisible(find.byKey(const ValueKey('reply-delete-r9')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('reply-delete-r9')));
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Supprimer')));

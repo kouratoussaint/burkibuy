@@ -10,7 +10,7 @@ import '../shops.dart';
 const shopFilters = [
   ('all', 'Toutes'),
   ('open', 'Ouvertes'),
-  ('badge_pending', 'Badge demandé'),
+  ('badge_pending', 'Vérification demandée'),
   ('suspended', 'Suspendues'),
   ('closed', 'Fermées'),
 ];

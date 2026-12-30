@@ -66,6 +66,8 @@ const base = {
   limitToStock: true,
   maxQty: '0',
   lowStockNote: true,
+  promoBlink: true,
+  imageDownload: true,
   leadHours: [{ city: 'Bobo-Dioulasso', hours: '24' }],
   defaultLeadHours: '48',
   returnsEnabled: true,

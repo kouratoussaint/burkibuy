@@ -105,7 +105,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
           key: const ValueKey('customer-note-field'),
           controller: _ctrl,
           autofocus: true,
-          minLines: 4,
+          minLines: 5,
           maxLines: 8,
           maxLength: 500,
           decoration: const InputDecoration(

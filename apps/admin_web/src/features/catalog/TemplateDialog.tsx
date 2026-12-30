@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { getTypeTemplate, resetTypeTemplate, saveTypeTemplate, type Category } from './api'
 import type { Choice, ChoiceValue, TemplateFeature, TypeTemplate } from './choices'
 
-/** « Noir #111827, Blanc » ↔ valeurs ; la teinte n'est lue que pour un choix de couleurs. */
-const valuesText = (l: ChoiceValue[]) => l.map((v) => (v.hex ? `${v.value} ${v.hex}` : v.value)).join(', ')
+/** « Noir #111827 ; Blanc » ↔ valeurs ; la teinte n'est lue que pour un choix de couleurs. */
+const valuesText = (l: ChoiceValue[]) => l.map((v) => (v.hex ? `${v.value} ${v.hex}` : v.value)).join(' ; ')
 function parseValues(text: string, color: boolean): ChoiceValue[] {
   const out: ChoiceValue[] = []
-  for (const part of text.split(',')) {
+  for (const part of text.split(';')) {
     const m = /^(.*?)\s*(#[0-9a-fA-F]{6})?$/.exec(part.trim())
     const value = (color ? (m?.[1] ?? '') : part).replace(/[·|]/g, '').trim()
     if (value && !out.some((v) => v.value.toLowerCase() === value.toLowerCase())) out.push({ value, hex: color && m?.[2] ? m[2].toUpperCase() : null })
@@ -47,7 +47,7 @@ interface FeatureRow extends Omit<TemplateFeature, 'values'> {
 function Form({ category, initial, onClose }: { category: Category; initial: TypeTemplate; onClose: () => void }) {
   const queryClient = useQueryClient()
   const [choices, setChoices] = useState<ChoiceRow[]>(() => initial.choices.map((c) => ({ name: c.name, color: c.color, price: c.price, text: valuesText(c.values) })))
-  const [features, setFeatures] = useState<FeatureRow[]>(() => initial.features.map((f) => ({ name: f.name, list: f.list, required: f.required, text: f.values.join(', ') })))
+  const [features, setFeatures] = useState<FeatureRow[]>(() => initial.features.map((f) => ({ name: f.name, list: f.list, required: f.required, text: f.values.join(' ; ') })))
   const done = async () => {
     await queryClient.invalidateQueries({ queryKey: ['catalog', 'template'] })
     onClose()
@@ -82,7 +82,7 @@ function Form({ category, initial, onClose }: { category: Category; initial: Typ
               <input maxLength={40} value={c.name} placeholder="Ex. Stockage, Pointure, Poids" onChange={(e) => setC(i, { name: e.target.value })} />
             </label>
             <label className="mm-field">
-              <span>Valeurs proposées, séparées par des virgules{c.color ? ' (teinte facultative, ex. Noir #111827)' : ''}</span>
+              <span>Valeurs proposées, séparées par ;{c.color ? ' (teinte facultative, ex. Noir #111827)' : ''}</span>
               <input value={c.text} onChange={(e) => setC(i, { text: e.target.value })} />
             </label>
           </div>
@@ -114,7 +114,7 @@ function Form({ category, initial, onClose }: { category: Category; initial: Typ
             </label>
             {f.list && (
               <label className="mm-field">
-                <span>Valeurs, séparées par des virgules</span>
+                <span>Valeurs, séparées par ;</span>
                 <input value={f.text} onChange={(e) => setF(i, { text: e.target.value })} />
               </label>
             )}

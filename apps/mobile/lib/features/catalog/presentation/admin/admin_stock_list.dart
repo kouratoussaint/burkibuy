@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/mm_pinned_search.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
 import '../../../../design_system/components/mm_toast.dart';
@@ -78,108 +79,109 @@ class _AdminStockListState extends ConsumerState<AdminStockList> {
 
     return Stack(
       children: [
-        RefreshIndicator(
-          color: MmColors.primary,
-          onRefresh: () => ref.refresh(stockOverviewProvider(_filter).future),
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(10, 8, 10, widget.canManage ? 96 : 24),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
-                child: Row(
-                  children: [
-                    for (final (v, l, bg) in [
-                      ('$out', out > 1 ? 'épuisés' : 'épuisé', _redSoft),
-                      ('$low', 'stock bas', _amber),
-                      ('$pieces', 'pièces', MmColors.background),
-                    ]) ...[
-                      if (l != 'épuisé' && l != 'épuisés') const SizedBox(width: 8),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-                          child: Column(
-                            children: [
-                              Text(
-                                v,
-                                style: const TextStyle(
-                                  fontFamily: MmFonts.heading,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 20,
+        MmPinnedSearch(
+          search: TextField(
+            controller: _search,
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Article…', isDense: true),
+            onChanged: (v) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
+            },
+          ),
+          child: RefreshIndicator(
+            color: MmColors.primary,
+            onRefresh: () => ref.refresh(stockOverviewProvider(_filter).future),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(10, 8, 10, widget.canManage ? 96 : 24),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+                  child: Row(
+                    children: [
+                      for (final (v, l, bg) in [
+                        ('$out', out > 1 ? 'épuisés' : 'épuisé', _redSoft),
+                        ('$low', 'stock bas', _amber),
+                        ('$pieces', 'pièces', MmColors.background),
+                      ]) ...[
+                        if (l != 'épuisé' && l != 'épuisés') const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+                            child: Column(
+                              children: [
+                                Text(
+                                  v,
+                                  style: const TextStyle(
+                                    fontFamily: MmFonts.heading,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 20,
+                                  ),
                                 ),
-                              ),
-                              Text(l, style: const TextStyle(fontSize: 12)),
-                            ],
+                                Text(l, style: const TextStyle(fontSize: 12)),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _search,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Article…', isDense: true),
-                onChanged: (v) {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
-                },
-              ),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final k in _Kind.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          key: ValueKey('stock-filter-${k.name}'),
-                          label: Text('${k.label} ${rows.where(k.matches).length}'),
-                          selected: _kind == k,
-                          onSelected: (_) => setState(() => _kind = k),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              ...switch (stock) {
-                AsyncData() when visible.isEmpty => [
-                  MmEmptyState(
-                    icon: Icons.inventory_2_outlined,
-                    title: rows.isEmpty ? 'Aucun article' : 'Rien dans ce filtre',
-                  ),
-                ],
-                AsyncData() => [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-                    decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('Articles', style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                        Text(
-                          'Un stock par article, toutes couleurs et tailles confondues. Touchez un article pour une '
-                          'réception ou un inventaire.',
-                          style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
-                        ),
-                        for (final r in visible) _Row(row: r, onTap: () => _open(r)),
                       ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final k in _Kind.values)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            key: ValueKey('stock-filter-${k.name}'),
+                            label: Text('${k.label} ${rows.where(k.matches).length}'),
+                            selected: _kind == k,
+                            onSelected: (_) => setState(() => _kind = k),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...switch (stock) {
+                  AsyncData() when visible.isEmpty => [
+                    MmEmptyState(
+                      icon: Icons.inventory_2_outlined,
+                      title: rows.isEmpty ? 'Aucun article' : 'Rien dans ce filtre',
                     ),
-                  ),
-                ],
-                AsyncError(:final error) => [
-                  MmBanner(
-                    kind: MmBannerKind.error,
-                    message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-                  ),
-                ],
-                _ => [const MmListSkeleton()],
-              },
-            ],
+                  ],
+                  AsyncData() => [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                      decoration: BoxDecoration(color: MmColors.tile, borderRadius: BorderRadius.circular(14)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('Articles', style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          Text(
+                            'Un stock par article, toutes couleurs et tailles confondues. Touchez un article pour une '
+                            'réception ou un inventaire.',
+                            style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
+                          ),
+                          for (final r in visible) _Row(row: r, onTap: () => _open(r)),
+                        ],
+                      ),
+                    ),
+                  ],
+                  AsyncError(:final error) => [
+                    MmBanner(
+                      kind: MmBannerKind.error,
+                      message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+                    ),
+                  ],
+                  _ => [const MmListSkeleton()],
+                },
+              ],
+            ),
           ),
         ),
         if (widget.canManage && rows.isNotEmpty)

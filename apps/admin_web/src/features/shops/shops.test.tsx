@@ -420,7 +420,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     }
     wrap(<Harness />)
     fireEvent.click(await screen.findByRole('button', { name: 'Monter Boutiques à découvrir' }))
-    fireEvent.click(screen.getByLabelText('Afficher Ventes flash'))
+    fireEvent.click(screen.getByLabelText('Afficher Promo'))
     fireEvent.click(screen.getByLabelText('Afficher Meilleures ventes (application)'))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>

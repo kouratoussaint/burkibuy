@@ -41,11 +41,11 @@ export function historyLine(h: ShopHistoryItem): { icon: IconName; tone: Tone; t
     case 'debt_reopened':
       return { icon: 'check', tone: 'ok', title: 'Rouverte, somme due réglée', detail: null }
     case 'badge_request':
-      return { icon: 'shield', tone: 'wait', title: 'Badge demandé', detail: null }
+      return { icon: 'shield', tone: 'wait', title: 'Vérification demandée', detail: null }
     case 'badge_approved':
-      return { icon: 'shield', tone: 'ok', title: 'Badge accordé', detail: by }
+      return { icon: 'shield', tone: 'ok', title: 'Vérification accordée', detail: by }
     case 'badge_rejected':
-      return { icon: 'shield', tone: 'bad', title: 'Badge refusé', detail: by }
+      return { icon: 'shield', tone: 'bad', title: 'Vérification refusée', detail: by }
     case 'payout_paid':
       return { icon: 'send', tone: 'ok', title: `Retrait envoyé : ${money(Number(d.amount_fcfa ?? 0))}`, detail: by }
     case 'settlement':

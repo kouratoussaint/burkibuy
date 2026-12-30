@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/supabase/providers.dart';
+import '../../design_system/components/mm_pinned_search.dart';
 import '../../design_system/components/mm_banner.dart';
 import '../../design_system/tokens.g.dart';
 import 'audit_repository.dart';
@@ -81,61 +82,63 @@ class _AdminAuditPageState extends ConsumerState<AdminAuditPage> {
     final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: MmColors.inkMuted);
     return Scaffold(
       appBar: AppBar(title: const Text('Journal des opérations')),
-      body: ListView(
-        padding: const EdgeInsets.all(MmSizes.pageGutter),
-        children: [
-          DropdownButtonFormField<String?>(
-            initialValue: _entity,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Domaine'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Tous')),
-              for (final e in _entities) DropdownMenuItem(value: e.entity, child: Text(e.label)),
-            ],
-            onChanged: (v) {
-              setState(() => _entity = v);
-              _load();
-            },
+      body: MmPinnedSearch(
+        search: TextField(
+          key: const ValueKey('audit-search'),
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            labelText: 'Recherche',
+            hintText: 'N° de commande, article, code…',
+            prefixIcon: Icon(Icons.search),
           ),
-          const SizedBox(height: MmSpace.s2),
-          TextField(
-            key: const ValueKey('audit-search'),
-            controller: _search,
-            textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              labelText: 'Recherche',
-              hintText: 'N° de commande, article, code…',
-              prefixIcon: Icon(Icons.search),
-            ),
-            onSubmitted: (_) => _load(),
-          ),
-          const SizedBox(height: MmSpace.s3),
-          if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
-          for (final i in _items)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('${i.actionLabel} · ${i.entityLabel}'),
-              subtitle: Text(
-                '${_at(i.at)} · ${i.actor ?? 'Système'}${i.summary.isEmpty ? '' : ' · ${i.summary}'}',
-                style: muted,
-              ),
-              children: [
-                for (final c in i.changes.entries)
-                  ListTile(
-                    dense: true,
-                    title: Text(c.key),
-                    subtitle: Text('${auditValue(c.value.$1)} → ${auditValue(c.value.$2)}'),
-                  ),
-                if (i.changes.isEmpty)
-                  for (final r in i.record.entries)
-                    ListTile(dense: true, title: Text(r.key), subtitle: Text(auditValue(r.value))),
+          onSubmitted: (_) => _load(),
+        ),
+        child: ListView(
+          padding: const EdgeInsets.all(MmSizes.pageGutter),
+          children: [
+            DropdownButtonFormField<String?>(
+              initialValue: _entity,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Domaine'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('Tous')),
+                for (final e in _entities) DropdownMenuItem(value: e.entity, child: Text(e.label)),
               ],
+              onChanged: (v) {
+                setState(() => _entity = v);
+                _load();
+              },
             ),
-          if (!_loading && _items.isEmpty && _error == null) Text('Aucune opération pour ces filtres.', style: muted),
-          if (_loading) const Center(child: CircularProgressIndicator(color: MmColors.primary)),
-          if (_next != null && !_loading)
-            TextButton(onPressed: () => _load(more: true), child: const Text('Plus ancien')),
-        ],
+            const SizedBox(height: MmSpace.s2),
+            const SizedBox(height: MmSpace.s3),
+            if (_error != null) MmBanner(kind: MmBannerKind.error, message: _error!),
+            for (final i in _items)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text('${i.actionLabel} · ${i.entityLabel}'),
+                subtitle: Text(
+                  '${_at(i.at)} · ${i.actor ?? 'Système'}${i.summary.isEmpty ? '' : ' · ${i.summary}'}',
+                  style: muted,
+                ),
+                children: [
+                  for (final c in i.changes.entries)
+                    ListTile(
+                      dense: true,
+                      title: Text(c.key),
+                      subtitle: Text('${auditValue(c.value.$1)} → ${auditValue(c.value.$2)}'),
+                    ),
+                  if (i.changes.isEmpty)
+                    for (final r in i.record.entries)
+                      ListTile(dense: true, title: Text(r.key), subtitle: Text(auditValue(r.value))),
+                ],
+              ),
+            if (!_loading && _items.isEmpty && _error == null) Text('Aucune opération pour ces filtres.', style: muted),
+            if (_loading) const Center(child: CircularProgressIndicator(color: MmColors.primary)),
+            if (_next != null && !_loading)
+              TextButton(onPressed: () => _load(more: true), child: const Text('Plus ancien')),
+          ],
+        ),
       ),
     );
   }

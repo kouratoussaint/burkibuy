@@ -68,12 +68,12 @@ export function FxSettingsButton() {
     <div className="fx-settings" ref={box}>
       <button
         type="button"
-        className="v3-iconbtn v3-iconbtn--dark"
-        title="Animations et sons"
+        className="v3-me__action"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="spark" label="Animations et sons" />
+        <Icon name="spark" />
+        Animations et sons
       </button>
       {open && (
         <div className="fx-settings__panel" role="dialog" aria-label="Animations et sons">

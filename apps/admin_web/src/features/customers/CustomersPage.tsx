@@ -94,7 +94,7 @@ export function CustomersPage() {
         />
       </header>
       <form
-        className="mm-row"
+        className="mm-row is-pinned"
         onSubmit={(e) => {
           e.preventDefault()
           setPage(0)

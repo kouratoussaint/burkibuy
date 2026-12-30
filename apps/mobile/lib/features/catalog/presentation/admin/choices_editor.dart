@@ -99,9 +99,11 @@ class ChoicesController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addValue(ChoiceDraft d, ChoiceValue v) {
-    d.addOffered(v);
-    if (!d.isPicked(v.value)) d.picked.add(v.value);
+  void addValues(ChoiceDraft d, List<ChoiceValue> values) {
+    for (final v in values) {
+      d.addOffered(v);
+      if (!d.isPicked(v.value)) d.picked.add(v.value);
+    }
     notifyListeners();
   }
 
@@ -111,11 +113,12 @@ class ChoicesController extends ChangeNotifier {
   }
 
   /// Faux si un choix porte déjà ce nom.
-  bool addChoice(String name, {required bool color}) {
+  bool addChoice(String name, {required bool color, List<ChoiceValue> values = const []}) {
     final n = name.trim();
     if (n.isEmpty || choices.any((d) => d.key == n.toLowerCase())) return false;
-    choices.add(ChoiceDraft(name: n, color: color));
-    notifyListeners();
+    final d = ChoiceDraft(name: n, color: color);
+    choices.add(d);
+    addValues(d, values);
     return true;
   }
 
@@ -260,15 +263,95 @@ class ChoicesTile extends StatelessWidget {
   }
 
   Future<void> _addChoice(BuildContext context) async {
-    final r = await showDialog<(String, bool)>(context: context, builder: (_) => const _NewChoiceDialog());
-    if (r == null || r.$1.trim().isEmpty) return;
-    if (!controller.addChoice(r.$1, color: r.$2) && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Le choix « ${r.$1.trim()} » existe déjà.')));
+    final r = await showDialog<({String name, bool color, List<ChoiceValue> values})>(
+      context: context,
+      builder: (_) => const _NewChoiceDialog(),
+    );
+    if (r == null || r.name.trim().isEmpty) return;
+    if (!controller.addChoice(r.name, color: r.color, values: r.values)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Le choix « ${r.name.trim()} » existe déjà.')));
+      }
+      return;
     }
+    // Des couleurs : chacune a sa teinte, on les ajoute dans la foulée.
+    if (r.color && context.mounted) await _askValues(context, controller, controller.choices.last, palette);
   }
 }
 
-/// Nom d'un nouveau choix et s'il s'agit de couleurs.
+Future<void> _askValues(BuildContext context, ChoicesController controller, ChoiceDraft d, List<String> palette) async {
+  final r = await showDialog<List<ChoiceValue>>(
+    context: context,
+    builder: (_) => d.color ? _ColorsDialog(choice: d.name, palette: palette) : _ValuesDialog(choice: d.name),
+  );
+  if (r != null && r.isNotEmpty) controller.addValues(d, r);
+}
+
+/// Champ « Valeurs, séparées par ; » et aperçu de ce qui sera ajouté (maquette L1-1).
+class _ValuesField extends StatelessWidget {
+  const _ValuesField({required this.controller, required this.onChanged, this.autofocus = false});
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+  final bool autofocus;
+
+  static bool tooLong(List<String> values) => values.any((v) => v.length > 40);
+
+  @override
+  Widget build(BuildContext context) {
+    final values = splitValues(controller.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('other-value'),
+          controller: controller,
+          autofocus: autofocus,
+          maxLines: 3,
+          minLines: 1,
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(
+            labelText: 'Valeurs, séparées par ;',
+            hintText: 'Ex. S ; M ; L ; XL',
+            errorText: tooLong(values) ? '40 caractères au plus par valeur.' : null,
+          ),
+        ),
+        if (values.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _hint(values.length == 1 ? '1 valeur sera ajoutée' : '${values.length} valeurs seront ajoutées'),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final v in values) _Ready(v)]),
+        ],
+      ],
+    );
+  }
+}
+
+class _Ready extends StatelessWidget {
+  const _Ready(this.label, {this.hex});
+
+  final String label;
+  final String? hex;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(color: MmColors.iconTint, borderRadius: BorderRadius.circular(999)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        hex == null ? const Icon(Icons.check, size: 15, color: MmColors.primary) : ColorDot(hex: hex, size: 15),
+        Flexible(
+          child: Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Nom d'un nouveau choix et ses valeurs ; ou des couleurs, ajoutées juste après.
 class _NewChoiceDialog extends StatefulWidget {
   const _NewChoiceDialog();
 
@@ -278,41 +361,67 @@ class _NewChoiceDialog extends StatefulWidget {
 
 class _NewChoiceDialogState extends State<_NewChoiceDialog> {
   final _name = TextEditingController();
+  final _values = TextEditingController();
   bool _color = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _values.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Nouveau choix'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(
-          key: const ValueKey('new-choice-name'),
-          controller: _name,
-          autofocus: true,
-          maxLength: 40,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Nom', hintText: 'Ex. Pointure, Contenance, Parfum'),
+  Widget build(BuildContext context) {
+    final values = _color ? const <String>[] : splitValues(_values.text);
+    return AlertDialog(
+      title: const Text('Nouveau choix'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('new-choice-name'),
+              controller: _name,
+              autofocus: true,
+              maxLength: 40,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'Nom', hintText: 'Ex. Pointure, Contenance, Parfum'),
+            ),
+            if (!_color) _ValuesField(controller: _values, onChanged: () => setState(() {})),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _color,
+              onChanged: (v) => setState(() => _color = v),
+              title: const Text('Ce sont des couleurs'),
+            ),
+          ],
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _color,
-          onChanged: (v) => setState(() => _color = v),
-          title: const Text('Ce sont des couleurs'),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          key: const ValueKey('new-choice-add'),
+          onPressed: _name.text.trim().isEmpty || _ValuesField.tooLong(values)
+              ? null
+              : () => Navigator.pop(context, (
+                  name: _name.text,
+                  color: _color,
+                  values: [for (final v in values) ChoiceValue(v)],
+                )),
+          child: Text(
+            _color
+                ? 'Choisir les couleurs'
+                : values.length > 1
+                ? 'Ajouter les ${values.length}'
+                : 'Ajouter',
+          ),
         ),
       ],
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-      TextButton(onPressed: () => Navigator.pop(context, (_name.text, _color)), child: const Text('Ajouter')),
-    ],
-  );
+    );
+  }
 }
 
 class _ChoiceBox extends StatelessWidget {
@@ -366,7 +475,7 @@ class _ChoiceBox extends StatelessWidget {
                   key: ValueKey('other-${d.key}'),
                   avatar: const Icon(Icons.add, size: 16),
                   label: const Text('Autre'),
-                  onPressed: () => _other(context),
+                  onPressed: () => _askValues(context, controller, d, palette),
                 ),
               ],
             ),
@@ -375,92 +484,150 @@ class _ChoiceBox extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _other(BuildContext context) async {
-    final r = await showDialog<ChoiceValue>(
-      context: context,
-      builder: (_) => _ValueDialog(choice: draft.name, color: draft.color, palette: palette),
-    );
-    if (r != null) controller.addValue(draft, r);
-  }
 }
 
-/// Autre valeur d'un choix (et sa teinte pour une couleur).
-class _ValueDialog extends StatefulWidget {
-  const _ValueDialog({required this.choice, required this.color, required this.palette});
+/// Autres valeurs d'un choix, en une fois.
+class _ValuesDialog extends StatefulWidget {
+  const _ValuesDialog({required this.choice});
 
   final String choice;
-  final bool color;
-  final List<String> palette;
 
   @override
-  State<_ValueDialog> createState() => _ValueDialogState();
+  State<_ValuesDialog> createState() => _ValuesDialogState();
 }
 
-class _ValueDialogState extends State<_ValueDialog> {
-  final _value = TextEditingController();
-  String _hexValue = '#111827';
+class _ValuesDialogState extends State<_ValuesDialog> {
+  final _text = TextEditingController();
 
   @override
   void dispose() {
-    _value.dispose();
+    _text.dispose();
     super.dispose();
   }
 
   @override
+  Widget build(BuildContext context) {
+    final values = splitValues(_text.text);
+    return AlertDialog(
+      title: Text('${widget.choice} : autres valeurs'),
+      content: SingleChildScrollView(
+        child: _ValuesField(controller: _text, autofocus: true, onChanged: () => setState(() {})),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: values.isEmpty || _ValuesField.tooLong(values)
+              ? null
+              : () => Navigator.pop(context, [for (final v in values) ChoiceValue(v)]),
+          child: Text(values.length > 1 ? 'Ajouter les ${values.length}' : 'Ajouter'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Couleurs : la fenêtre reste ouverte, chacune a son nom et sa teinte (maquette L1-2).
+class _ColorsDialog extends StatefulWidget {
+  const _ColorsDialog({required this.choice, required this.palette});
+
+  final String choice;
+  final List<String> palette;
+
+  @override
+  State<_ColorsDialog> createState() => _ColorsDialogState();
+}
+
+class _ColorsDialogState extends State<_ColorsDialog> {
+  final _name = TextEditingController();
+  final _ready = <ChoiceValue>[];
+  String _hexValue = '#111827';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final v = _name.text.replaceAll(RegExp('[·|;]'), '').trim();
+    if (v.isEmpty) return;
+    _ready
+      ..removeWhere((r) => r.value.toLowerCase() == v.toLowerCase())
+      ..add(ChoiceValue(v, hex: _hexValue));
+    _name.clear();
+  }
+
+  @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('${widget.choice} : autre valeur'),
+    title: Text('${widget.choice} : autres valeurs'),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
+          if (_ready.isNotEmpty) ...[
+            _hint(_ready.length == 1 ? '1 couleur prête' : '${_ready.length} couleurs prêtes'),
+            Wrap(spacing: 6, runSpacing: 6, children: [for (final r in _ready) _Ready(r.value, hex: r.hex)]),
+          ],
           TextField(
-            key: const ValueKey('other-value'),
-            controller: _value,
+            key: const ValueKey('color-name'),
+            controller: _name,
             autofocus: true,
             maxLength: 40,
-            decoration: const InputDecoration(labelText: 'Valeur'),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => setState(_add),
+            decoration: const InputDecoration(labelText: 'Nom de la couleur'),
           ),
-          if (widget.color)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final h in widget.palette)
-                  Semantics(
-                    button: true,
-                    selected: normalizeHex(h) == _hexValue,
-                    label: 'Teinte $h',
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => setState(() => _hexValue = normalizeHex(h) ?? _hexValue),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: _hex(h),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: normalizeHex(h) == _hexValue ? MmColors.primary : MmColors.border,
-                            width: normalizeHex(h) == _hexValue ? 3 : 1,
-                          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final h in widget.palette)
+                Semantics(
+                  button: true,
+                  selected: normalizeHex(h) == _hexValue,
+                  label: 'Teinte $h',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _hexValue = normalizeHex(h) ?? _hexValue),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _hex(h),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: normalizeHex(h) == _hexValue ? MmColors.primary : MmColors.border,
+                          width: normalizeHex(h) == _hexValue ? 3 : 1,
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('color-add'),
+            onPressed: _name.text.trim().isEmpty ? null : () => setState(_add),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Ajouter cette couleur'),
+          ),
         ],
       ),
     ),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-      TextButton(
-        onPressed: () {
-          final v = _value.text.trim().replaceAll('·', '').replaceAll('|', '');
-          Navigator.pop(context, v.isEmpty ? null : ChoiceValue(v, hex: widget.color ? _hexValue : null));
-        },
-        child: const Text('Ajouter'),
+      FilledButton(
+        key: const ValueKey('colors-done'),
+        // Un nom déjà tapé compte aussi.
+        onPressed: _ready.isEmpty && _name.text.trim().isEmpty
+            ? null
+            : () {
+                _add();
+                Navigator.pop(context, _ready);
+              },
+        child: const Text('Terminer'),
       ),
     ],
   );

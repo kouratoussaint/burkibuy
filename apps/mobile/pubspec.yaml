@@ -42,6 +42,7 @@ dependencies:
   android_intent_plus: ^6.1.0
   shared_preferences: ^2.5.6
   image_picker: ^1.2.4
+  image_picker_platform_interface: ^2.11.2
   cached_network_image: ^4.1.1
   # Moteur de design (jalon 4, lot 4.1) : Dart pur, testé seul.
   mm_design_engine:
@@ -56,9 +57,10 @@ dependencies:
   archive: ^4.7.1
   printing: ^5.15.1
   audioplayers: ^6.8.1
+  gal: ^3.0.2
+  image_picker_android: ^0.8.13+26
 
 dev_dependencies:
-  image_picker_platform_interface: ^2.11.2
   flutter_test:
     sdk: flutter
 

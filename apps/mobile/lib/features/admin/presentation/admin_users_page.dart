@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/supabase/providers.dart';
+import '../../../design_system/components/mm_pinned_search.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/tokens.g.dart';
@@ -190,92 +191,93 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
         ],
       ),
       appBar: AppBar(title: Text('Équipe et rôles', style: text.titleLarge)),
-      body: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: _reload,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            TextField(
-              controller: _search,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Rechercher une personne',
-                prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
-                isDense: true,
+      body: MmPinnedSearch(
+        search: TextField(
+          controller: _search,
+          onChanged: _onSearchChanged,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            hintText: 'Rechercher une personne',
+            prefixIcon: Icon(Icons.search, color: MmColors.inkMuted),
+            isDense: true,
+          ),
+        ),
+        child: RefreshIndicator(
+          color: MmColors.primary,
+          onRefresh: _reload,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final f in _UsersFilter.values)
+                    ChoiceChip(
+                      label: Text(switch ((f, o)) {
+                        (_, null) => f.label,
+                        (_UsersFilter.staff, final o?) => '${f.label} ${o.staff}',
+                        (_UsersFilter.clients, final o?) => '${f.label} ${o.clients}',
+                        (_UsersFilter.suspended, final o?) => '${f.label} ${o.suspended}',
+                      }),
+                      selected: _filter == f,
+                      onSelected: (_) {
+                        setState(() => _filter = f);
+                        _reload();
+                      },
+                    ),
+                ],
               ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final f in _UsersFilter.values)
-                  ChoiceChip(
-                    label: Text(switch ((f, o)) {
-                      (_, null) => f.label,
-                      (_UsersFilter.staff, final o?) => '${f.label} ${o.staff}',
-                      (_UsersFilter.clients, final o?) => '${f.label} ${o.clients}',
-                      (_UsersFilter.suspended, final o?) => '${f.label} ${o.suspended}',
-                    }),
-                    selected: _filter == f,
-                    onSelected: (_) {
-                      setState(() => _filter = f);
-                      _reload();
-                    },
-                  ),
+              const SizedBox(height: 8),
+              if (_error != null) ...[
+                MmBanner(kind: MmBannerKind.error, message: _error!),
+                const SizedBox(height: MmSpace.s3),
               ],
-            ),
-            const SizedBox(height: 8),
-            if (_error != null) ...[
-              MmBanner(kind: MmBannerKind.error, message: _error!),
-              const SizedBox(height: MmSpace.s3),
-            ],
-            for (final w in invitations) ...[w, const SizedBox(height: 10)],
-            if (!_loading && _users.isEmpty && invitations.isEmpty && _error == null)
-              const MmEmptyState(icon: Icons.people_outline, title: 'Aucune personne ne correspond.'),
-            if (staff && _users.isNotEmpty) ...[const _Heading('Membres'), const SizedBox(height: 10)],
-            for (final u in _users) ...[
-              MarketCard(
-                key: ValueKey('user-${u.id}'),
-                leading: CircleAvatar(
-                  radius: 22,
-                  backgroundColor: MmColors.iconTint,
-                  child: Text(
-                    initialsOf(u.displayName),
-                    style: const TextStyle(color: MmColors.primary, fontWeight: FontWeight.w700),
+              for (final w in invitations) ...[w, const SizedBox(height: 10)],
+              if (!_loading && _users.isEmpty && invitations.isEmpty && _error == null)
+                const MmEmptyState(icon: Icons.people_outline, title: 'Aucune personne ne correspond.'),
+              if (staff && _users.isNotEmpty) ...[const _Heading('Membres'), const SizedBox(height: 10)],
+              for (final u in _users) ...[
+                MarketCard(
+                  key: ValueKey('user-${u.id}'),
+                  leading: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: MmColors.iconTint,
+                    child: Text(
+                      initialsOf(u.displayName),
+                      style: const TextStyle(color: MmColors.primary, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  onTap: () => _edit(u),
+                  child: _PersonText(
+                    name: u.displayName,
+                    detail: u.roles.isNotEmpty ? u.roles.map(_roleName).join(', ') : (u.whatsapp ?? u.email),
+                    pill: MmStatusPill(
+                      label: u.active ? 'Actif' : 'Suspendu',
+                      kind: u.active ? MmPillKind.ok : MmPillKind.bad,
+                    ),
                   ),
                 ),
-                onTap: () => _edit(u),
-                child: _PersonText(
-                  name: u.displayName,
-                  detail: u.roles.isNotEmpty ? u.roles.map(_roleName).join(', ') : (u.whatsapp ?? u.email),
-                  pill: MmStatusPill(
-                    label: u.active ? 'Actif' : 'Suspendu',
-                    kind: u.active ? MmPillKind.ok : MmPillKind.bad,
-                  ),
+                const SizedBox(height: 10),
+              ],
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(MmSpace.s4),
+                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                )
+              else if (_hasMore) ...[
+                const SizedBox(height: 10),
+                MmButton(
+                  label: 'Charger plus',
+                  variant: MmButtonVariant.secondary,
+                  onPressed: () {
+                    _page++;
+                    _load(append: true);
+                  },
                 ),
-              ),
-              const SizedBox(height: 10),
+              ],
             ],
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(MmSpace.s4),
-                child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-              )
-            else if (_hasMore) ...[
-              const SizedBox(height: 10),
-              MmButton(
-                label: 'Charger plus',
-                variant: MmButtonVariant.secondary,
-                onPressed: () {
-                  _page++;
-                  _load(append: true);
-                },
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

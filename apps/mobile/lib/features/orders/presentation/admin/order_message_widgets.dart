@@ -92,8 +92,8 @@ class _StepMessageSheetState extends State<StepMessageSheet> {
             TextField(
               key: const ValueKey('step-message'),
               controller: _text,
-              maxLines: 3,
-              minLines: 2,
+              minLines: 5,
+              maxLines: 8,
               maxLength: 200,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(

@@ -258,7 +258,7 @@ const n = (v: unknown, d: number) => String(typeof v === 'number' ? v : d)
 
 export const SITE_SECTIONS: Record<string, string> = {
   shortcuts: 'Raccourcis ronds',
-  flash: 'Ventes flash',
+  flash: 'Promo',
   categories: 'Tous les produits',
   brands: 'Les marques',
   best: 'Meilleures ventes',
@@ -273,7 +273,7 @@ export const APP_SECTIONS: Record<string, string> = {
   order: 'Commande en cours',
   shortcuts: 'Raccourcis',
   banners: 'Bannières',
-  flash: 'Ventes flash',
+  flash: 'Promo',
   categories: 'Catégories',
   again: 'Acheter de nouveau',
   shops: 'Boutiques près de vous',
@@ -392,7 +392,7 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'site.sections': s.siteSections.filter((x) => x.on).map((x) => x.id),
       'app.home_sections': s.appSections.filter((x) => x.on).map((x) => x.id),
       'site.hero_banners': int('Bannières dans le grand cadre', s.siteHero, 1, 10),
-      'site.flash_days': int('Vente flash', s.siteFlashDays, 1, 60),
+      'site.flash_days': int('Compte à rebours des promos', s.siteFlashDays, 1, 60),
       'site.budget_price': int('Raccourci « Moins de »', s.siteBudget, 100, 1000000),
       'site.rayon_blocks': int('Produits détaillés', s.siteBlocks, 0, 10),
       'site.page_size': int('Articles par page', s.sitePage, 6, 60),

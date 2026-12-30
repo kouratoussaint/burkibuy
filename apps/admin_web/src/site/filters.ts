@@ -22,14 +22,14 @@ export interface Filters {
   retrait: boolean
   verifiee: boolean
   promo: boolean
-  flash: boolean
   dispo: boolean
 }
-export const FLAGS = ['rapide', 'retrait', 'verifiee', 'promo', 'flash', 'dispo'] as const
+export const FLAGS = ['rapide', 'retrait', 'verifiee', 'promo', 'dispo'] as const
 export function readFilters(p: URLSearchParams): Filters {
   const s = (k: string) => p.get(k)?.trim() ?? ''
   const digits = (k: string) => (/^\d{1,9}$/.test(s(k)) ? s(k) : '')
   const tri = s('tri')
+  // « flash » : anciens liens « Ventes flash », devenus « Promo » (B98).
   return {
     q: s('q').slice(0, 100),
     rayon: s('produits'),
@@ -40,7 +40,7 @@ export function readFilters(p: URLSearchParams): Filters {
     couleur: s('couleur'),
     tri: tri in SORTS ? (tri as Sort) : 'relevance',
     page: Math.max(1, Number(digits('page')) || 1),
-    ...(Object.fromEntries(FLAGS.map((k) => [k, s(k) === '1'])) as Record<(typeof FLAGS)[number], boolean>),
+    ...(Object.fromEntries(FLAGS.map((k) => [k, s(k) === '1' || (k === 'promo' && s('flash') === '1')])) as Record<(typeof FLAGS)[number], boolean>),
   }
 }
 export function toQuery(f: Filters, city: string): Record<string, unknown> {
@@ -59,7 +59,6 @@ export function toQuery(f: Filters, city: string): Record<string, unknown> {
     ...(f.retrait ? { pickup: true } : {}),
     ...(f.verifiee ? { verified: true } : {}),
     ...(f.promo ? { promo: true } : {}),
-    ...(f.flash ? { flash: true } : {}),
     ...(f.dispo ? { stock: true } : {}),
   }
 }
