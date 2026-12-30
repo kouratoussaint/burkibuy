@@ -7,6 +7,7 @@ import { useMarketForm } from './useMarketForm'
 /** Sommaire de la page Place de marché (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
 const MARKET_SECTIONS: [string, IconName, string][] = [
   ['boutiques', 'shop', 'Boutiques'],
+  ['bannieres', 'img', 'Bannières des boutiques'],
   ['paiement', 'wallet', 'Paiement'],
   ['argent', 'send', 'Argent des vendeurs'],
   ['livraison', 'truck', 'Livraison des vendeurs'],
@@ -98,6 +99,30 @@ export function MarketSettingsTab() {
               <span className="set-num__unit">%</span>
             </span>
           </SettingRow>
+        </section>
+        <section className="mm-tile pm-sec" id="pm-bannieres" aria-labelledby="pm-bannieres-t">
+          <h2 className="pm-sec__title" id="pm-bannieres-t">
+            <span className="pm-ib pm-ib--ok">
+              <Icon name="img" size={18} />
+            </span>
+            Bannières des boutiques
+          </h2>
+          <SettingRow label="Afficher les bannières" hint="Coupé : elles sont gardées, mais plus visibles">
+            <Toggle label="Afficher les bannières" checked={form.bannersEnabled} onChange={(v) => set({ bannersEnabled: v })} />
+          </SettingRow>
+          {form.bannersEnabled && (
+            <SettingRow label="Qui peut en ajouter une" hint={form.bannersVerifiedOnly ? 'Celles des autres boutiques sont gardées, mais plus visibles' : undefined}>
+              <select
+                className="mm-input"
+                aria-label="Qui peut ajouter une bannière"
+                value={form.bannersVerifiedOnly ? 'verified' : 'all'}
+                onChange={(e) => set({ bannersVerifiedOnly: e.target.value === 'verified' })}
+              >
+                <option value="all">Toutes les boutiques</option>
+                <option value="verified">Boutiques vérifiées</option>
+              </select>
+            </SettingRow>
+          )}
         </section>
         <section className="mm-tile pm-sec" id="pm-paiement" aria-labelledby="pm-paiement-t">
           <h2 className="pm-sec__title" id="pm-paiement-t">

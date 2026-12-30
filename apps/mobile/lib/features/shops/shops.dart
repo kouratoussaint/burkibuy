@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/providers.dart';
 import 'seller_orders.dart';
+import '../reviews/data/reviews_repository.dart' show ReviewItem;
 import '../catalog/data/catalog_repository.dart';
 import '../catalog/domain/shop_models.dart';
 
@@ -75,6 +76,8 @@ class MyShop {
     this.description,
     this.district,
     this.logoPath,
+    this.bannerPath,
+    this.bannerState = 'off',
     this.pickup = false,
     this.cod = false,
     this.returnDays,
@@ -101,6 +104,8 @@ class MyShop {
       description: j['description'] as String?,
       district: j['district'] as String?,
       logoPath: j['logo_path'] as String?,
+      bannerPath: j['banner_path'] as String?,
+      bannerState: j['banner_state'] as String? ?? 'off',
       pickup: j['pickup_enabled'] == true,
       cod: j['cod_enabled'] == true,
       returnDays: (j['return_days'] as num?)?.toInt(),
@@ -130,6 +135,10 @@ class MyShop {
   final String? description;
   final String? district;
   final String? logoPath;
+  final String? bannerPath;
+
+  /// on, verified_only (réservées aux boutiques vérifiées) ou off (coupées par BurkiBuy).
+  final String bannerState;
   final bool pickup;
 
   /// Délai de retour propre ; null : délai commun.
@@ -316,7 +325,13 @@ class ShopsRepository {
       _guard(() => _client.rpc<dynamic>('update_shop', params: {'p_shop_id': shopId, 'p_changes': changes}));
 
   /// Envoie le logo, puis l'enregistre. L'ancien fichier est effacé par le serveur.
-  Future<void> setLogo(String shopId, PickedPhoto photo) => _guard(() async {
+  Future<void> setLogo(String shopId, PickedPhoto photo) => _setImage(shopId, 'logo_path', photo);
+
+  /// Bannière, déjà recadrée ; null la retire.
+  Future<void> setBanner(String shopId, PickedPhoto? photo) =>
+      photo == null ? update(shopId, {'banner_path': null}) : _setImage(shopId, 'banner_path', photo);
+
+  Future<void> _setImage(String shopId, String field, PickedPhoto photo) => _guard(() async {
     final path = 'boutiques/$shopId/${randomFileId()}.${photo.extension}';
     await _client.storage
         .from(catalogBucket)
@@ -325,7 +340,7 @@ class ShopsRepository {
       'update_shop',
       params: {
         'p_shop_id': shopId,
-        'p_changes': {'logo_path': path},
+        'p_changes': {field: path},
       },
     );
   });
@@ -414,12 +429,41 @@ class ShopsRepository {
     return r == null ? null : ShopSeller.fromJson(r);
   });
 
+  /// Bannière, note et avis d'une boutique ouverte ; null sinon.
+  Future<ShopPageInfo?> page(String shopId) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>?>('site_shop', params: {'p_id': shopId});
+    return r == null ? null : ShopPageInfo.fromJson(r);
+  });
+
   Future<void> report(String shopId, ReportReason reason, {String? details, String? productId}) => _guard(
     () => _client.rpc<dynamic>(
       'report_shop',
       params: {'p_shop_id': shopId, 'p_reason': reason.name, 'p_details': details, 'p_product_id': productId},
     ),
   );
+}
+
+/// Adresse d'une boutique sur le site, pour la partager.
+String shopLink(String id) => 'https://burkibuy.com/app/boutique/$id';
+
+/// Ce que la page d'une boutique ajoute aux colonnes publiques (`site_shop`).
+class ShopPageInfo {
+  const ShopPageInfo({this.banner, this.rating, this.reviews = 0, this.reviewItems = const []});
+
+  factory ShopPageInfo.fromJson(Map<String, dynamic> j) => ShopPageInfo(
+    banner: j['banner'] as String?,
+    rating: (j['rating'] as num?)?.toDouble(),
+    reviews: (j['reviews'] as num?)?.toInt() ?? 0,
+    reviewItems: [
+      for (final r in (j['avis'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (review: ReviewItem.fromJson(r), product: r['product'] as String? ?? ''),
+    ],
+  );
+
+  final String? banner;
+  final double? rating;
+  final int reviews;
+  final List<({ReviewItem review, String product})> reviewItems;
 }
 
 /// Nom de fichier imprévisible.
@@ -445,6 +489,11 @@ final myShopProvider = FutureProvider.autoDispose<MyShop?>(
 
 final myShopProductsProvider = FutureProvider.autoDispose.family<SellerProducts, ({String filter, String search})>(
   (ref, f) => ref.watch(shopsRepositoryProvider).myProducts(filter: f.filter, search: f.search),
+  retry: _noRetry,
+);
+
+final shopPageProvider = FutureProvider.autoDispose.family<ShopPageInfo?, String>(
+  (ref, id) => ref.watch(shopsRepositoryProvider).page(id),
   retry: _noRetry,
 );
 

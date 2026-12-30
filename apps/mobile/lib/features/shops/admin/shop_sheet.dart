@@ -128,6 +128,12 @@ class ShopHistoryItem {
         title: data['cod_enabled'] == true ? 'Paiement à la livraison accepté' : 'Paiement à la livraison coupé',
         detail: who,
       ),
+      'banner_removed' => (
+        icon: Icons.panorama_outlined,
+        tone: MmTone.bad,
+        title: 'Bannière retirée',
+        detail: [?data['reason'] as String?, ?who].join(' '),
+      ),
       'carrier' => (
         icon: Icons.local_shipping_outlined,
         tone: MmTone.info,

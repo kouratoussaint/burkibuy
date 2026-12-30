@@ -38,6 +38,7 @@ const shopSchema = z.object({
   /** Qui livre cette boutique ; vide : règle de la ville ou règle générale. */
   carrier: z.enum(['seller', 'platform']).nullable().default(null),
   suspended_reason: z.string().nullable(),
+  banner_path: z.string().nullable().default(null),
   /** Bloquée par la somme due à BurkiBuy (lot V3), et cette somme. */
   debt_blocked: z.boolean().default(false),
   debt_fcfa: z.number().nullable().default(0),
@@ -59,6 +60,8 @@ export const fetchShops = (search: string, filter: ShopFilter, page: number) =>
     { p_search: search || null, p_filter: filter, p_limit: SHOPS_PAGE_SIZE, p_offset: page * SHOPS_PAGE_SIZE },
     shopsSchema,
   )
+/** Retire la bannière d'une boutique ; le vendeur reçoit le motif (B97). */
+export const removeShopBanner = (shopId: string, reason: string) => run('admin_remove_shop_banner', { p_shop_id: shopId, p_reason: reason })
 export const setShopSuspended = (shopId: string, suspended: boolean, reason?: string) =>
   run('admin_set_shop_suspended', { p_shop_id: shopId, p_suspended: suspended, p_reason: reason ?? null })
 export const setCommission = (rate: number | null, shopId: string | null) =>
@@ -201,6 +204,8 @@ export interface MarketSettings {
   /** Les vendeurs répondent aux avis de leurs articles. */
   reviewReplies: boolean
   brandAuto: boolean
+  bannersEnabled: boolean
+  bannersVerifiedOnly: boolean
   brandPendingMax: string
   invitationDays: string
   /** E-mail automatique à la personne invitée. */
@@ -308,6 +313,8 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     brandProposals: v['marketplace.brand_proposals'] !== false,
     reviewReplies: v['marketplace.review_replies'] !== false,
     brandAuto: v['marketplace.brand_auto'] === true,
+    bannersEnabled: v['marketplace.banners_enabled'] !== false,
+    bannersVerifiedOnly: v['marketplace.banners_verified_only'] === true,
     brandPendingMax: n(v['marketplace.brand_pending_max'], 10),
     invitationDays: n(v['team.invitation_days'], 7),
     invitationEmail: v['team.invitation_email'] !== false,
@@ -396,6 +403,8 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.brand_proposals': s.brandProposals,
       'marketplace.review_replies': s.reviewReplies,
       'marketplace.brand_auto': s.brandAuto,
+      'marketplace.banners_enabled': s.bannersEnabled,
+      'marketplace.banners_verified_only': s.bannersVerifiedOnly,
       'marketplace.brand_pending_max': int('Marques en attente par boutique', s.brandPendingMax, 1, 200),
       'team.invitation_days': int('Durée d’une invitation', s.invitationDays, 1, 90),
       'team.invitation_email': s.invitationEmail,

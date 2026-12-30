@@ -6098,6 +6098,15 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
   flex-direction: column;
   gap: 8px;
 }
+.sh-banner {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  aspect-ratio: 3;
+  object-fit: cover;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
 .sh-commission legend {
   padding: 0 0 6px;
   font-weight: 700;

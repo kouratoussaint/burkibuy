@@ -18,6 +18,7 @@ vi.mock('../catalog/api', () => ({ publicUrl: (p: string) => `https://exemple.te
 const api = vi.hoisted(() => ({
   fetchShops: vi.fn(),
   setShopSuspended: vi.fn(),
+  removeShopBanner: vi.fn(),
   setCommission: vi.fn(),
   setShopCarrier: vi.fn(),
   fetchShopProducts: vi.fn(),
@@ -52,6 +53,7 @@ const shop: Shop = {
   status: 'open',
   is_platform: false,
   pickup_enabled: true,
+  banner_path: null,
   cod_enabled: true,
   created_at: new Date(2026, 11, 25, 10, 15).toISOString(),
   verified: false,
@@ -262,6 +264,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       brandProposals: true,
       reviewReplies: true,
       brandAuto: false,
+      bannersEnabled: true,
+      bannersVerifiedOnly: false,
       brandPendingMax: '10',
       invitationDays: '7',
       invitationEmail: true,
@@ -333,7 +337,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     const toc = screen.getByRole('navigation', { name: 'Sections de la place de marché' })
     expect([...toc.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
       'Boutiques',
-      'Paiement',
+      'Bannières des boutiques', 'Paiement',
       'Argent des vendeurs',
       'Livraison des vendeurs',
       'Retours',
@@ -360,6 +364,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
       brandProposals: true,
       reviewReplies: true,
       brandAuto: false,
+      bannersEnabled: true,
+      bannersVerifiedOnly: false,
       brandPendingMax: '10',
       invitationDays: '7',
       invitationEmail: true,
@@ -432,5 +438,18 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
         }),
       ),
     )
+  })
+
+  it('bannière : retirée avec un motif envoyé au vendeur', async () => {
+    permissions.add('shops.read').add('shops.manage')
+    api.fetchShops.mockResolvedValue({ ...list, items: [{ ...shop, banner_path: 'boutiques/s1/a.jpg' }] })
+    api.removeShopBanner.mockResolvedValue(undefined)
+    wrap(<ShopsPage />)
+    if (!screen.queryByAltText('Bannière de Awa Mode')) fireEvent.click((await screen.findAllByText('Awa Mode'))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer la bannière' }))
+    expect(screen.getByRole('button', { name: 'Retirer et prévenir le vendeur' })).toBeDisabled()
+    fireEvent.click(screen.getByLabelText('Image choquante ou interdite'))
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer et prévenir le vendeur' }))
+    await waitFor(() => expect(api.removeShopBanner).toHaveBeenCalledWith('s1', 'Image choquante ou interdite'))
   })
 })

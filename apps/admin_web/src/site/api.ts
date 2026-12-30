@@ -85,7 +85,12 @@ export interface ShopPageData extends ShopCardData {
   description: string | null
   is_platform: boolean
   return_days: number
-  rayons: { id: string; slug: string; name: string; count: number }[]
+  /** Bannière, si les réglages l'affichent. */
+  banner: string | null
+  /** Catégories principales, dans l'ordre du catalogue. */
+  groups: { id: string; slug: string; name: string; count: number }[]
+  /** Types qui ont un article ; [parent] : adresse de la catégorie principale. */
+  rayons: { id: string; slug: string; name: string; count: number; parent: string }[]
   avis: ShopReview[]
 }
 export interface HomeBanner {

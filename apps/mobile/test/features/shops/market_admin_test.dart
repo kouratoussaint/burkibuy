@@ -2,6 +2,9 @@ import 'package:burkibuy/core/supabase/providers.dart';
 import 'package:burkibuy/design_system/components/mm_toast.dart';
 import 'package:burkibuy/features/admin/domain/admin_console.dart';
 import 'package:burkibuy/features/catalog/data/catalog_repository.dart' show CatalogFailure;
+import 'package:burkibuy/features/catalog/data/shop_repository.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_widgets.dart' show catalogImageLoaderProvider;
 import 'package:burkibuy/features/shops/admin/admin_badges_pages.dart';
 import 'package:burkibuy/features/shops/admin/admin_market_settings_page.dart';
 import 'package:burkibuy/features/shops/admin/admin_reports_pages.dart';
@@ -18,7 +21,8 @@ class _Repo extends Mock implements MarketAdminRepository {}
 
 final _at = DateTime(2026, 12, 25, 10, 15);
 
-AdminShop _shop({num? ownRate, String status = 'open', bool platform = false}) => AdminShop(
+AdminShop _shop({num? ownRate, String status = 'open', bool platform = false, String? banner}) => AdminShop(
+  bannerPath: banner,
   id: 's1',
   name: 'Awa Mode',
   type: SellerType.individual,
@@ -65,6 +69,11 @@ final _badge = BadgeRequest(
 const _settings = MarketSettings({
   'marketplace.blocked_words': ['arme'],
 }, rate: 5);
+
+class _Photos extends Mock implements ShopRepository {
+  @override
+  String publicUrl(String path) => 'https://exemple.test/$path';
+}
 
 void main() {
   late _Repo repo;
@@ -158,6 +167,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          shopRepositoryProvider.overrideWithValue(_Photos()),
+          catalogImageLoaderProvider.overrideWithValue(
+            (url, {required fit, required decodeWidth, required placeholder}) => placeholder,
+          ),
           marketAdminRepositoryProvider.overrideWithValue(repo),
           myPermissionsProvider.overrideWith((ref) async => perms),
         ],
@@ -239,6 +252,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('reason-confirm')));
     await tester.pumpAndSettle();
     verify(() => repo.setSuspended('s1', suspended: true, reason: 'Arnaque')).called(1);
+  });
+
+  testWidgets('fiche : bannière retirée avec motif', (tester) async {
+    when(() => repo.shop(any())).thenAnswer((_) async => (shop: _shop(banner: 'boutiques/s1/a.jpg'), generalRate: 5));
+    when(() => repo.removeBanner(any(), any())).thenAnswer((_) async {});
+    await pump(tester, AdminShopPage.routeFor('s1'), size: const Size(390, 2800));
+    await tester.tap(find.byKey(const ValueKey('banner-remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('banner-remove-confirm')));
+    await tester.pumpAndSettle();
+    verifyNever(() => repo.removeBanner(any(), any()));
+    await tester.tap(find.byKey(const ValueKey('banner-reason-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('banner-remove-confirm')));
+    await tester.pumpAndSettle();
+    verify(() => repo.removeBanner('s1', 'Numéro ou paiement en dehors de BurkiBuy')).called(1);
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('fiche : la boutique de BurkiBuy ne se suspend pas et n’a pas de commission', (tester) async {
@@ -326,6 +356,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('marketplace.open_enabled')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('marketplace.open_enabled')));
+    await tester.ensureVisible(find.byKey(const ValueKey('banners-verified')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('banners-verified')));
     await tester.ensureVisible(find.byKey(const ValueKey('blocked-word')));
     await tester.enterText(find.byKey(const ValueKey('blocked-word')), 'cigarette');
     await tester.ensureVisible(find.byKey(const ValueKey('general-rate')));
@@ -337,6 +370,8 @@ void main() {
     expect(saved['marketplace.max_photos'], 8);
     expect(saved['marketplace.open_enabled'], isFalse);
     expect(saved['marketplace.return_days_max'], 90);
+    expect(saved['marketplace.banners_enabled'], isTrue);
+    expect(saved['marketplace.banners_verified_only'], isTrue);
     expect(saved['marketplace.blocked_words'], ['arme', 'cigarette']);
     verify(() => repo.setCommission(6.5)).called(1);
   });

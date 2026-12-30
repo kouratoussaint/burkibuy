@@ -392,6 +392,39 @@ class _FormState extends ConsumerState<_Form> {
               ],
             ),
             MmTile(
+              title: 'Bannières des boutiques',
+              icon: Icons.panorama_outlined,
+              children: [
+                _switch(
+                  'marketplace.banners_enabled',
+                  'Afficher les bannières',
+                  'Coupé : elles sont gardées, mais plus visibles',
+                ),
+                if (_on['marketplace.banners_enabled']!) ...[
+                  const MmSettingDivider(),
+                  const Text('Qui peut en ajouter une', style: TextStyle(fontWeight: FontWeight.w600)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final (verified, label) in const [
+                        (false, 'Toutes les boutiques'),
+                        (true, 'Boutiques vérifiées'),
+                      ])
+                        ChoiceChip(
+                          key: ValueKey('banners-${verified ? 'verified' : 'all'}'),
+                          label: Text(label),
+                          selected: _on['marketplace.banners_verified_only'] == verified,
+                          onSelected: (_) => setState(() => _on['marketplace.banners_verified_only'] = verified),
+                        ),
+                    ],
+                  ),
+                  if (_on['marketplace.banners_verified_only']!)
+                    const MmSettingNote('Celles des autres boutiques sont gardées, mais plus visibles.'),
+                ],
+              ],
+            ),
+            MmTile(
               title: 'Paiement',
               icon: Icons.account_balance_wallet_outlined,
               children: [

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/mm_button.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
@@ -206,6 +207,83 @@ Future<String?> askReason(
   context: context,
   builder: (_) => _ReasonDialog(title: title, message: message, confirm: confirm, hint: hint),
 );
+
+/// Motifs du retrait d'une bannière (maquette B5-10) ; « Autre motif » ouvre la saisie. null : annulé.
+Future<String?> askBannerReason(BuildContext context) async {
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: MmColors.tile,
+    builder: (_) => const _BannerReasonSheet(),
+  );
+  if (picked == null || picked.isNotEmpty || !context.mounted) return picked;
+  return askReason(
+    context,
+    title: 'Retirer la bannière ?',
+    message: 'Le vendeur reçoit ce motif et peut en ajouter une autre.',
+    confirm: 'Retirer',
+    hint: 'Ex. Image trop floue.',
+  );
+}
+
+class _BannerReasonSheet extends StatefulWidget {
+  const _BannerReasonSheet();
+
+  @override
+  State<_BannerReasonSheet> createState() => _BannerReasonSheetState();
+}
+
+class _BannerReasonSheetState extends State<_BannerReasonSheet> {
+  static const _reasons = [
+    'Image choquante ou interdite',
+    'Numéro ou paiement en dehors de BurkiBuy',
+    'Image copiée d’une autre marque',
+  ];
+  String? _value;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Retirer la bannière ?', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 6),
+          const Text(
+            'Elle disparaît tout de suite. Le vendeur reçoit le motif et peut en ajouter une autre.',
+            style: TextStyle(color: MmColors.inkMuted),
+          ),
+          RadioGroup<String>(
+            groupValue: _value,
+            onChanged: (v) => setState(() => _value = v),
+            child: Column(
+              children: [
+                for (final r in [..._reasons, ''])
+                  RadioListTile<String>(
+                    key: ValueKey('banner-reason-${r.isEmpty ? 'other' : _reasons.indexOf(r)}'),
+                    value: r,
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: MmColors.primary,
+                    title: Text(r.isEmpty ? 'Autre motif' : r),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          MmButton(
+            key: const ValueKey('banner-remove-confirm'),
+            label: _value == '' ? 'Écrire le motif' : 'Retirer et prévenir le vendeur',
+            variant: MmButtonVariant.danger,
+            onPressed: _value == null ? null : () => Navigator.pop(context, _value),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class _ReasonDialog extends StatefulWidget {
   const _ReasonDialog({required this.title, required this.message, required this.confirm, required this.hint});
