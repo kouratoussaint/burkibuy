@@ -17,7 +17,6 @@ typedef TestDataPurge = ({
   int photosLeft,
 });
 
-
 class TestDataRepository {
   TestDataRepository(this._client);
 
