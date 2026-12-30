@@ -31,6 +31,11 @@ async function run(action) {
 
 console.log('Vérification :', JSON.stringify(await run('verifier')))
 if (inputs.action === 'accord') console.log('Accord :', JSON.stringify(await run('accord')))
+if (inputs.action === 'marquer-test') {
+  // Jamais les articles repris de l'ancien site : ce sont de vrais articles.
+  if (inputs.liste !== 'complement') throw new Error('Seule la liste « complement » peut être marquée comme test.')
+  console.log('Test :', JSON.stringify(await run('marquer-test')))
+}
 if (inputs.action !== 'importer') process.exit(0)
 
 const articles = await run('importer')
