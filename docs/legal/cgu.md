@@ -1,7 +1,7 @@
 ---
 id: cgu
 title: Conditions générales d'utilisation et de vente
-version: 2026-12-29
+version: 2026-12-30
 ---
 
 # Conditions générales d'utilisation et de vente
@@ -76,8 +76,9 @@ Vous pouvez annuler la part d'une boutique depuis l'application ou le site tant 
 
 - **À la réception** (livraison ou retrait), quand la boutique le propose : vous payez chaque boutique séparément, en espèces ou par un moyen qu'elle accepte, pour la commande passée sur BurkiBuy.
 - **À l'avance** : vous payez à BurkiBuy, par Orange Money ou Moov Money, aux numéros marchands BurkiBuy affichés dans l'application ou sur le site, puis vous envoyez la capture de la transaction. Si votre commande réunit plusieurs boutiques, vous choisissez pour chacune de payer maintenant ou à la réception, quand elle le propose. Une boutique qui n'accepte pas le paiement à la réception ne reçoit votre commande qu'une fois votre paiement vérifié. BurkiBuy vérifie la capture : le paiement est enregistré et un reçu vous est remis, ou la capture est refusée avec un motif. BurkiBuy reverse ensuite à chaque boutique sa part.
+- **Frais de livraison** : vous les payez en espèces au livreur, à la réception, pour chaque boutique qui vous livre. Ils ne sont pas compris dans le paiement à l'avance, qui couvre seulement les articles. Ils s'affichent à part avant la confirmation de la commande et dans son suivi.
 - N'envoyez jamais votre code secret : ni BurkiBuy ni une boutique ne vous le demandera.
-- Un paiement peut se faire en plusieurs fois, jusqu'au total de la commande. Chaque paiement donne lieu à un reçu numéroté, visible dans le suivi de la commande.
+- Un paiement peut se faire en plusieurs fois, jusqu'au total des articles. Chaque paiement donne lieu à un reçu numéroté, visible dans le suivi de la commande.
 - **Aucune garantie en cas de paiement en dehors de BurkiBuy.** Ne payez jamais une boutique en dehors de BurkiBuy : envoi d'argent sur son numéro personnel, acompte demandé par message, achat conclu sans commande sur BurkiBuy. Dans ce cas, BurkiBuy ne donne aucune garantie : ni livraison, ni retour, ni échange, ni remboursement, ni aide en cas de litige. Vous payez à vos propres risques. Si une boutique vous le demande, refusez et signalez-la depuis l'application ou le site.
 
 ## 9. Retours, échanges et réclamations
@@ -99,7 +100,7 @@ Vous pouvez annuler la part d'une boutique depuis l'application ou le site tant 
 - Vous pouvez noter et commenter un article une fois la commande livrée ou retirée, y joindre jusqu'à 8 photos de l'article, et modifier ou retirer votre avis.
 - Un avis et ses photos doivent porter sur l'article et rester courtois. Sont interdits les propos injurieux, discriminatoires ou diffamatoires, les données personnelles d'autrui, la publicité et les liens.
 - La boutique peut répondre publiquement à votre avis. BurkiBuy peut masquer un avis, une réponse ou une seule photo qui ne respecte pas ces règles. Le motif vous est communiqué dans le suivi de votre commande.
-- Votre avis s'affiche avec votre prénom et l'initiale de votre nom.
+- Votre avis s'affiche avec votre photo de profil, si vous en avez une, votre prénom et l'initiale de votre nom. Si vous cochez « Avis anonyme », vos initiales remplacent votre photo et votre nom est masqué (par exemple « A*i Z***o ») ; l'équipe BurkiBuy voit toujours l'auteur. Vous pouvez changer ce choix en modifiant votre avis.
 
 ## 11. Vos informations et les boutiques
 
