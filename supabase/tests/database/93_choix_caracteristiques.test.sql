@@ -37,7 +37,7 @@ create function pg_temp.prices() returns jsonb language sql as $$ select '[
 
 -- 1. Modèles de départ
 select is((select count(*)::int from public.categories c where c.parent_id is not null and c.status = 'published'
-           and exists (select 1 from public.category_attributes a where a.category_id = c.id)), 73, 'chaque type a son modèle');
+           and exists (select 1 from public.category_attributes a where a.category_id = c.id)), 74, 'chaque type a son modèle');
 select is((select jsonb_agg(c ->> 'name') from jsonb_array_elements(public.category_template(pg_temp.cat('smartphones')) -> 'choices') c),
           '["Stockage", "RAM", "Couleur"]', 'smartphones : Stockage, RAM, Couleur');
 select is((select jsonb_agg(c ->> 'name') from jsonb_array_elements(public.category_template(pg_temp.cat('smartphones')) -> 'choices') c

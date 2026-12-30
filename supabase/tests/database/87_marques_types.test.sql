@@ -25,7 +25,7 @@ $$ select body from public.notifications where user_id = ('00000000-0000-0000-00
 create function pg_temp.set(k text, v jsonb) returns void language sql security definer as $$ update public.app_settings set value = v where key = k $$;
 
 -- Types de produits
-select is((select count(*)::integer from public.categories where parent_id is not null and status = 'published'), 73, 'types de départ');
+select is((select count(*)::integer from public.categories where parent_id is not null and status = 'published'), 74, 'types de départ et consoles (B90)');
 select is((select count(*)::integer from public.categories r where r.parent_id is null and not exists (select 1 from public.categories t where t.parent_id = r.id)), 0, 'chaque groupe de produits a ses types');
 select is((select name from public.categories where slug = 'sacs-d-ecole'), 'Sacs d’école', 'nom affiché');
 
