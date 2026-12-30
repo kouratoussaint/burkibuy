@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { useSession } from '../app/session-context'
+import { useSignOut } from '../app/SignOutDialog'
 import { rememberSpace } from '../app/space'
 import logoUrl from '../assets/brand/logo.png'
 import { supabase } from '../lib/supabase'
@@ -179,8 +180,8 @@ function WriteUs({ shop }: { shop: MyShop }) {
 
 function Header() {
   const { session, staff } = useSite()
-  const { signOut } = useSession()
   const navigate = useNavigate()
+  const out = useSignOut(() => navigate('/'))
   const profile = useProfile().data
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -220,6 +221,7 @@ function Header() {
         <SiteIcon name="bell" size={24} />
         {unread ? <i>{unread > 99 ? '99+' : unread}</i> : null}
       </Link>
+      {out.dialog}
       <div className="s-account" ref={ref}>
         <button type="button" className="b-top__me" aria-expanded={open} aria-label="Mon compte" onClick={() => setOpen((o) => !o)}>
           <span>{initialsOf(name || session?.user.email)}</span>
@@ -244,7 +246,7 @@ function Header() {
               {staff && (
                 <Link to="/console" className="s-menu__space">
                   <SiteIcon name="gear" />
-                  <b>Console BurkiBuy</b>
+                  <b>Console d’administration</b>
                 </Link>
               )}
             </div>
@@ -252,11 +254,14 @@ function Header() {
               <SiteIcon name="box" />
               Mes achats
             </Link>
-            <Link to="/compte/profil" className="s-menu__link">
+            <Link to="/compte/reglages" className="s-menu__link">
               <SiteIcon name="user" />
-              Mon profil
+              Réglages du compte
             </Link>
-            <button type="button" className="s-menu__link" onClick={() => void signOut().then(() => navigate('/'))}>
+            <button type="button" className="s-menu__link" onClick={() => {
+                setOpen(false)
+                out.ask()
+              }}>
               <SiteIcon name="logout" />
               Se déconnecter
             </button>

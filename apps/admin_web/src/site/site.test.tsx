@@ -6,7 +6,8 @@ import { vi } from 'vitest'
 import type { Card, Menu } from './api'
 import { CartPage } from './pages/CartPage'
 import { HomePage } from './pages/HomePage'
-import { PreferencesPage } from './pages/PreferencesPage'
+import { AccountPage } from './pages/AccountPage'
+import { AccountSettings } from './pages/AccountSettings'
 import { ProductPage } from './pages/ProductPage'
 import { SearchPage } from './pages/SearchPage'
 import { ShopPage } from './pages/ShopPage'
@@ -19,13 +20,13 @@ vi.mock('../lib/supabase', () => ({
     auth: db.auth,
     storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://img/${p}` } }) }) },
     from: () => {
-      const q = { select: () => q, eq: () => q, order: () => q, maybeSingle: async () => ({ data: null, error: null }), then: (f: (r: unknown) => void) => f({ data: [], error: null }) }
+      const q = { select: () => q, eq: () => q, is: () => q, order: () => q, maybeSingle: async () => ({ data: null, error: null }), then: (f: (r: unknown) => void) => f({ data: [], error: null }) }
       return q
     },
   },
 }))
-const who = vi.hoisted(() => ({ session: null as null | { user: { id: string; email?: string; is_anonymous?: boolean } }, permissions: new Set<string>() }))
-vi.mock('../app/session-context', () => ({ useSession: () => ({ ...who, loading: false, permissionsLoading: false, signOut: vi.fn() }) }))
+const who = vi.hoisted(() => ({ session: null as null | { user: { id: string; email?: string; is_anonymous?: boolean } }, permissions: new Set<string>(), signOut: vi.fn(async () => {}) }))
+vi.mock('../app/session-context', () => ({ useSession: () => ({ ...who, loading: false, permissionsLoading: false }) }))
 
 const card = (o: Partial<Card> = {}): Card => ({
   id: 'p1', slug: 'savon', name: 'Savon noir', brand: null, thumb: null, shop_id: 's1', shop: 'Karité du Nord', shop_city: 'Ouagadougou', verified: true,
@@ -83,7 +84,7 @@ describe('Site des clients', () => {
     who.permissions = new Set(['orders.read'])
     open('/', <HomePage />, { site_home: empty, get_cart: { items: [], total_fcfa: 0, complete: false } })
     fireEvent.click(await screen.findByRole('button', { name: /Mon compte/ }))
-    expect(screen.getByRole('link', { name: 'Console BurkiBuy' })).toHaveAttribute('href', '/console')
+    expect(screen.getByRole('link', { name: 'Console d’administration' })).toHaveAttribute('href', '/console')
   })
 
   it('accueil : ni cœur ni panier sur les articles (B59)', async () => {
@@ -262,19 +263,44 @@ describe('Site des clients', () => {
     expect(await screen.findByText('Les premiers articles arrivent')).toBeInTheDocument()
   })
 
-  it('mes préférences (lot 5) : chaque choix part tout de suite', async () => {
+  const noPrefs = {
+    get_cart: { items: [], total_fcfa: 0, complete: false },
+    my_shopping_preferences: { payment: 'ask', city: null, address_id: null },
+    set_my_shopping_preferences: { payment: 'cod', city: null, address_id: null },
+    get_my_notification_preferences: { orders: true, favorites: true },
+  }
+
+  it('réglages (CB-10) : une ligne par choix, chacun part tout de suite', async () => {
     who.session = { user: { id: 'u1', email: 'a@b.bf' } }
-    open('/compte/preferences', <PreferencesPage />, {
-      get_cart: { items: [], total_fcfa: 0, complete: false },
-      my_shopping_preferences: { payment: 'ask', city: null, address_id: null },
-      set_my_shopping_preferences: { payment: 'cod', city: null, address_id: null },
-      get_my_notification_preferences: { orders: true, favorites: true },
-    })
-    fireEvent.click(await screen.findByRole('radio', { name: /À la livraison/ }))
+    open('/compte/reglages', <AccountSettings />, noPrefs)
+    // Pas de programme de fidélité : pas de ligne « Points ».
+    expect(await screen.findByText('5 sur 5 activées')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier : Paiement préféré' }))
+    fireEvent.click(screen.getByRole('radio', { name: /À la livraison/ }))
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_my_shopping_preferences', { p_payment: 'cod' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('À la livraison')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir : Notifications' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Mes favoris' }))
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_my_notification_preferences', { p_prefs: { favorites: false } }))
-    // Pas de programme de fidélité : pas de ligne « Points ».
-    expect(screen.queryByText('Points de fidélité')).toBeNull()
+  })
+
+  it('compte (CB-9) : espaces de travail en tête selon les droits, déconnexion confirmée', async () => {
+    who.session = { user: { id: 'u1', email: 'a@b.bf' } }
+    who.permissions = new Set(['orders.read'])
+    open('/compte', <AccountPage />, { ...noPrefs, console_overview: { to_confirm: 2, proofs: 1 }, console_header: { returns_open: 1 }, my_shop: null })
+    const nav = await screen.findByRole('navigation', { name: 'Mon compte' })
+    const links = within(nav).getAllByRole('link').map((l) => l.textContent)
+    expect(links[0]).toContain('Console d’administration')
+    expect(links.some((l) => l?.includes('Ma boutique'))).toBe(false)
+    expect(await within(nav).findByLabelText('4 à traiter')).toBeInTheDocument()
+    fireEvent.click(within(nav).getByRole('button', { name: 'Se déconnecter' }))
+    const box = screen.getByRole('dialog', { name: 'Se déconnecter ?' })
+    fireEvent.click(within(box).getByRole('button', { name: 'Rester connecté' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(who.signOut).not.toHaveBeenCalled()
+    fireEvent.click(within(nav).getByRole('button', { name: 'Se déconnecter' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Se déconnecter' }))
+    await waitFor(() => expect(who.signOut).toHaveBeenCalledOnce())
   })
 })

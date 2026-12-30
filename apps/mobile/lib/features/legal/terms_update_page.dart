@@ -10,6 +10,7 @@ import '../auth/data/auth_repository.dart';
 import '../../core/supabase/providers.dart';
 import '../profile/data/profile_repository.dart';
 import '../profile/presentation/profile_providers.dart';
+import '../profile/presentation/widgets/sign_out.dart' show confirmSignOut;
 import 'legal_document.dart';
 import 'legal_page.dart';
 import '../../core/push/push_service.dart';
@@ -93,6 +94,7 @@ class _TermsUpdatePageState extends ConsumerState<TermsUpdatePage> {
             Center(
               child: TextButton(
                 onPressed: () async {
+                  if (!await confirmSignOut(context)) return;
                   try {
                     await ref.read(pushServiceProvider).beforeSignOut();
                     await ref.read(authRepositoryProvider).signOut();

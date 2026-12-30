@@ -10,26 +10,22 @@ import 'my_shop_page.dart';
 import 'shop_form_page.dart';
 import 'shop_widgets.dart';
 
-/// Mon compte : « Vendez sur BurkiBuy » pour qui n'a pas de boutique (maquette V1-M-Compte), sinon « Ma boutique ».
+/// Accueil : « Vendez sur BurkiBuy » pour qui n'a pas de boutique (maquette V1-M-Compte), sinon « Ma boutique ».
 /// Rien pendant le chargement, hors connexion, ou quand BurkiBuy a fermé les ouvertures.
 class SellCard extends ConsumerWidget {
-  const SellCard({super.key, this.offer = true});
-
-  /// Montre « Vendez sur BurkiBuy » à qui n'a pas de boutique ; sans cela, rien (Compte, design mixte du 27/12/2026).
-  final bool offer;
+  const SellCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref.watch(myShopProvider);
     if (!mine.hasValue) return const SizedBox.shrink();
     final shop = mine.value;
-    if (shop == null && !offer) return const SizedBox.shrink();
     if (shop == null) {
       final info = ref.watch(marketplaceInfoProvider).value;
       if (info == null || !info.openEnabled) return const SizedBox.shrink();
     }
     return Padding(
-      padding: offer ? const EdgeInsets.fromLTRB(10, 8, 10, 0) : const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
       child: Material(
         color: MmColors.tile,
         shape: RoundedRectangleBorder(

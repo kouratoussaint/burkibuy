@@ -74,125 +74,127 @@ class ConsoleHomePage extends ConsumerWidget {
 
 String _s(int n, String one, String many) => n > 1 ? many : one;
 
+typedef ConsoleTask = ({String key, int n, String label, String? hint, IconData icon, MmTone tone, String route});
+
+/// Un sujet par ligne ; le plus urgent en haut, comme sur la console Web.
+List<ConsoleTask> consoleTasks(ConsoleOverview o, int? returns) {
+  int n(String k) => o.count(k) ?? 0;
+  String? money(String k) => n(k) > 0 ? '${mmAmount(n(k))} F' : null;
+  final since = o.date('unassigned_since');
+  final due = o.date('payouts_due_at');
+  final confirm = n('to_confirm') + n('sellers_to_confirm');
+  return [
+    (
+      key: 'unassigned',
+      n: n('unassigned'),
+      label: _s(n('unassigned'), 'Livraison sans livreur', 'Livraisons sans livreur'),
+      hint: since == null ? null : 'Depuis le ${mmDateTime(since)}',
+      icon: MmIcons.codUpcoming,
+      tone: MmTone.bad,
+      route: '/admin/livraisons',
+    ),
+    (
+      key: 'late_sellers',
+      n: n('late_sellers'),
+      label: _s(n('late_sellers'), 'Boutique en retard', 'Boutiques en retard'),
+      hint: 'Commandes sans réponse du vendeur',
+      icon: MmIcons.late,
+      tone: MmTone.bad,
+      route: '/admin/commandes?statut=late',
+    ),
+    (
+      key: 'my_deliveries',
+      n: n('my_deliveries'),
+      label: _s(n('my_deliveries'), 'Livraison à faire', 'Livraisons à faire'),
+      hint: 'Confiées à vous',
+      icon: MmIcons.codUpcoming,
+      tone: MmTone.info,
+      route: '/admin/livraisons',
+    ),
+    (
+      key: 'to_confirm',
+      n: confirm,
+      label: 'À confirmer',
+      hint: '${n('to_confirm')} de BurkiBuy, ${n('sellers_to_confirm')} des boutiques',
+      icon: MmIcons.orders,
+      tone: MmTone.wait,
+      route: '/admin/commandes?statut=received',
+    ),
+    (
+      key: 'proofs',
+      n: n('proofs'),
+      label: _s(n('proofs'), 'Capture à vérifier', 'Captures à vérifier'),
+      hint: money('proofs_fcfa'),
+      icon: MmIcons.proofs,
+      tone: MmTone.wait,
+      route: '/admin/captures',
+    ),
+    (
+      key: 'payouts_to_send',
+      n: n('payouts_to_send'),
+      label: _s(n('payouts_to_send'), 'Retrait à envoyer', 'Retraits à envoyer'),
+      hint: [?money('payouts_fcfa'), if (due != null) 'avant le ${mmDateTime(due)}'].join(', '),
+      icon: MmIcons.forSellers,
+      tone: MmTone.wait,
+      route: '/admin/retraits',
+    ),
+    (
+      key: 'returns',
+      n: returns ?? 0,
+      label: _s(returns ?? 0, 'Retour à traiter', 'Retours à traiter'),
+      hint: null,
+      icon: Icons.assignment_return_outlined,
+      tone: MmTone.wait,
+      route: '/admin/retours',
+    ),
+    (
+      key: 'to_prepare',
+      n: n('to_prepare'),
+      label: 'À préparer',
+      hint: 'Boutique BurkiBuy',
+      icon: MmIcons.orders,
+      tone: MmTone.info,
+      route: '/admin/commandes?statut=approved',
+    ),
+    (
+      key: 'ready',
+      n: n('ready'),
+      label: _s(n('ready'), 'Commande prête', 'Commandes prêtes'),
+      hint: 'À remettre au livreur ou au client',
+      icon: Icons.check_circle_outline,
+      tone: MmTone.info,
+      route: '/admin/commandes?statut=ready',
+    ),
+    (
+      key: 'awaiting_payment',
+      n: n('awaiting_payment'),
+      label: _s(n('awaiting_payment'), 'Paiement attendu', 'Paiements attendus'),
+      hint: 'Le client doit encore payer',
+      icon: MmIcons.toCollect,
+      tone: MmTone.wait,
+      route: '/admin/commandes?statut=awaiting',
+    ),
+    (
+      key: 'low_stock',
+      n: n('low_stock'),
+      label: _s(n('low_stock'), 'Article en stock bas', 'Articles en stock bas'),
+      hint: 'Boutique BurkiBuy',
+      icon: MmIcons.lowStock,
+      tone: MmTone.wait,
+      route: '/admin/catalogue',
+    ),
+  ].where((t) => t.n > 0).toList();
+}
+
 class _Body extends StatelessWidget {
   const _Body({required this.o, this.returns});
 
   final ConsoleOverview o;
   final int? returns;
 
-  /// Un sujet par ligne ; le plus urgent en haut, comme sur la console Web.
-  List<({String key, int n, String label, String? hint, IconData icon, MmTone tone, String route})> get _tasks {
-    int n(String k) => o.count(k) ?? 0;
-    String? money(String k) => n(k) > 0 ? '${mmAmount(n(k))} F' : null;
-    final since = o.date('unassigned_since');
-    final due = o.date('payouts_due_at');
-    final confirm = n('to_confirm') + n('sellers_to_confirm');
-    return [
-      (
-        key: 'unassigned',
-        n: n('unassigned'),
-        label: _s(n('unassigned'), 'Livraison sans livreur', 'Livraisons sans livreur'),
-        hint: since == null ? null : 'Depuis le ${mmDateTime(since)}',
-        icon: MmIcons.codUpcoming,
-        tone: MmTone.bad,
-        route: '/admin/livraisons',
-      ),
-      (
-        key: 'late_sellers',
-        n: n('late_sellers'),
-        label: _s(n('late_sellers'), 'Boutique en retard', 'Boutiques en retard'),
-        hint: 'Commandes sans réponse du vendeur',
-        icon: MmIcons.late,
-        tone: MmTone.bad,
-        route: '/admin/commandes?statut=late',
-      ),
-      (
-        key: 'my_deliveries',
-        n: n('my_deliveries'),
-        label: _s(n('my_deliveries'), 'Livraison à faire', 'Livraisons à faire'),
-        hint: 'Confiées à vous',
-        icon: MmIcons.codUpcoming,
-        tone: MmTone.info,
-        route: '/admin/livraisons',
-      ),
-      (
-        key: 'to_confirm',
-        n: confirm,
-        label: 'À confirmer',
-        hint: '${n('to_confirm')} de BurkiBuy, ${n('sellers_to_confirm')} des boutiques',
-        icon: MmIcons.orders,
-        tone: MmTone.wait,
-        route: '/admin/commandes?statut=received',
-      ),
-      (
-        key: 'proofs',
-        n: n('proofs'),
-        label: _s(n('proofs'), 'Capture à vérifier', 'Captures à vérifier'),
-        hint: money('proofs_fcfa'),
-        icon: MmIcons.proofs,
-        tone: MmTone.wait,
-        route: '/admin/captures',
-      ),
-      (
-        key: 'payouts_to_send',
-        n: n('payouts_to_send'),
-        label: _s(n('payouts_to_send'), 'Retrait à envoyer', 'Retraits à envoyer'),
-        hint: [?money('payouts_fcfa'), if (due != null) 'avant le ${mmDateTime(due)}'].join(', '),
-        icon: MmIcons.forSellers,
-        tone: MmTone.wait,
-        route: '/admin/retraits',
-      ),
-      (
-        key: 'returns',
-        n: returns ?? 0,
-        label: _s(returns ?? 0, 'Retour à traiter', 'Retours à traiter'),
-        hint: null,
-        icon: Icons.assignment_return_outlined,
-        tone: MmTone.wait,
-        route: '/admin/retours',
-      ),
-      (
-        key: 'to_prepare',
-        n: n('to_prepare'),
-        label: 'À préparer',
-        hint: 'Boutique BurkiBuy',
-        icon: MmIcons.orders,
-        tone: MmTone.info,
-        route: '/admin/commandes?statut=approved',
-      ),
-      (
-        key: 'ready',
-        n: n('ready'),
-        label: _s(n('ready'), 'Commande prête', 'Commandes prêtes'),
-        hint: 'À remettre au livreur ou au client',
-        icon: Icons.check_circle_outline,
-        tone: MmTone.info,
-        route: '/admin/commandes?statut=ready',
-      ),
-      (
-        key: 'awaiting_payment',
-        n: n('awaiting_payment'),
-        label: _s(n('awaiting_payment'), 'Paiement attendu', 'Paiements attendus'),
-        hint: 'Le client doit encore payer',
-        icon: MmIcons.toCollect,
-        tone: MmTone.wait,
-        route: '/admin/commandes?statut=awaiting',
-      ),
-      (
-        key: 'low_stock',
-        n: n('low_stock'),
-        label: _s(n('low_stock'), 'Article en stock bas', 'Articles en stock bas'),
-        hint: 'Boutique BurkiBuy',
-        icon: MmIcons.lowStock,
-        tone: MmTone.wait,
-        route: '/admin/catalogue',
-      ),
-    ].where((t) => t.n > 0).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final tasks = _tasks;
+    final tasks = consoleTasks(o, returns);
     final known = [
       'to_confirm',
       'sellers_to_confirm',

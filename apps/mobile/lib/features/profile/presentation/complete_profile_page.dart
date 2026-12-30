@@ -16,13 +16,10 @@ import '../../../design_system/components/mm_text_field.dart';
 import '../../../design_system/components/mm_tile.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
-import '../../../design_system/components/mm_tone.dart';
-import '../../shops/presentation/options/option_parts.dart' show OptionRow;
 import 'crop_sheet.dart';
 import '../data/profile_repository.dart';
 import '../domain/avatar_crop.dart';
 import '../domain/phone.dart';
-import 'preferences_pages.dart' show MyPreferencesPage;
 import 'profile_providers.dart';
 import 'widgets/address_fields.dart';
 import 'widgets/profile_fields.dart';
@@ -236,22 +233,6 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
                       GenderField(value: _gender, onChanged: (v) => setState(() => _gender = v)),
                     ],
                   ),
-                  if (complete) ...[
-                    const SizedBox(height: MmSpace.s4),
-                    MmTile(
-                      children: [
-                        OptionRow(
-                          key: const ValueKey('my-preferences'),
-                          divider: false,
-                          icon: Icons.tune_rounded,
-                          tone: MmTone.info,
-                          label: 'Mes préférences',
-                          value: 'Paiement, ville, adresse par défaut',
-                          onTap: () => context.push(MyPreferencesPage.route),
-                        ),
-                      ],
-                    ),
-                  ],
                   if (!_hasAddress) ...[
                     const SizedBox(height: MmSpace.s4),
                     MmTile(

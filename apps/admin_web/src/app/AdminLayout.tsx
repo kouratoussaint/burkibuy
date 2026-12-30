@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from './session-context'
+import { useSignOut } from './SignOutDialog'
 import { groupedNavItems, navItemFor, visibleNavItems, type NavBadge } from './navigation'
 import { CommandPalette } from './CommandPalette'
 import { supabase } from '../lib/supabase'
@@ -20,7 +21,8 @@ import { showFx } from '../lib/fx'
  * permissions renvoyées par le serveur ; un compte sans rôle n'a pas accès à la console.
  */
 export function AdminLayout() {
-  const { session, loading, permissions, permissionsLoading, signOut } = useSession()
+  const { session, loading, permissions, permissionsLoading } = useSession()
+  const out = useSignOut()
   const location = useLocation()
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Le tiroir du menu (tablette) se referme dès qu'on change de page.
@@ -201,12 +203,13 @@ export function AdminLayout() {
           </span>
         </div>
         {/* Sous la photo et le nom : trois icônes sur une ligne, leur nom au survol (demande du 30/12/2026 à 15:26, B99). */}
+        {out.dialog}
         <div className="v3-me__actions">
           <Link to="/" className="v3-me__action" title="Voir le site" onClick={() => rememberSpace('site')}>
             <Icon name="eye" size={20} label="Voir le site" />
           </Link>
           <FxSettingsButton />
-          <button type="button" className="v3-me__action" title="Se déconnecter" onClick={() => void signOut()}>
+          <button type="button" className="v3-me__action" title="Se déconnecter" onClick={out.ask}>
             <Icon name="logout" size={20} label="Se déconnecter" />
           </button>
         </div>

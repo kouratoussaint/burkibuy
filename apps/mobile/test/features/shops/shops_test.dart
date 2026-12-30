@@ -16,6 +16,7 @@ import 'package:burkibuy/features/orders/presentation/order_detail_page.dart'
 import 'package:burkibuy/features/profile/data/profile_repository.dart';
 import 'package:burkibuy/features/profile/presentation/profile_providers.dart';
 import 'package:burkibuy/features/catalog/data/shop_repository.dart';
+import 'package:burkibuy/features/profile/presentation/account_team.dart' show AccountShopBlock;
 import 'package:burkibuy/features/shops/presentation/badge_page.dart';
 import 'package:burkibuy/features/shops/presentation/my_products_page.dart';
 import 'package:burkibuy/features/shops/presentation/my_shop_page.dart';
@@ -227,7 +228,7 @@ void main() {
         ),
         GoRoute(
           path: '/compte',
-          builder: (_, _) => Scaffold(body: ListView(children: const [SellCard(offer: false)])),
+          builder: (_, _) => Scaffold(body: ListView(children: const [AccountShopBlock()])),
         ),
         GoRoute(
           path: '/accueil',
