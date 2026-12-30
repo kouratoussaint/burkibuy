@@ -11,6 +11,11 @@ on:
         type: choice
         options: [verifier, importer, accord]
         default: verifier
+      liste:
+        description: Articles de l'ancien site, ou articles ajoutés à FS SHOP le 30/12/2026
+        type: choice
+        options: [reprise, complement]
+        default: reprise
       vendeur:
         description: E-mail du compte vendeur (jamais affiché)
         required: true
