@@ -208,8 +208,12 @@ export async function createProduct(input: ProductInput): Promise<string> {
 }
 
 export async function updateProduct(id: string, input: Partial<ProductInput>): Promise<void> {
-  const { error } = await supabase.from('products').update(input).eq('id', id)
+  // Une ligne écartée par les droits ne renvoie pas d'erreur : sans ligne en retour, rien n'est enregistré (B96).
+  const { data, error } = await supabase.from('products').update(input).eq('id', id).select('id')
   fail(error)
+  if (!data?.length) {
+    throw new Error('Cet article appartient à une boutique : seul son vendeur peut le modifier. Pour l’ouvrir à l’équipe, activez « L’équipe modifie leurs articles » dans Place de marché.')
+  }
 }
 
 export async function setProductStatus(id: string, next: PublicationStatus): Promise<void> {

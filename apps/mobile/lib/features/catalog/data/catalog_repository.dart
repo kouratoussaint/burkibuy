@@ -628,7 +628,14 @@ class CatalogRepository {
       _guard(() => _client.rpc<dynamic>('set_media_color', params: {'p_media_id': mediaId, 'p_color': color}));
 
   Future<void> updateProduct(String id, Map<String, dynamic> patch) => _guard(() async {
-    await _client.from('products').update(patch).eq('id', id);
+    // Une ligne écartée par les droits ne renvoie pas d'erreur : sans ligne en retour, rien n'est enregistré (B96).
+    final rows = await _client.from('products').update(patch).eq('id', id).select('id');
+    if (rows.isEmpty) {
+      throw const CatalogFailure(
+        'Cet article appartient à une boutique : seul son vendeur peut le modifier. Pour l’ouvrir à l’équipe, '
+        'activez « L’équipe modifie leurs articles » dans Place de marché.',
+      );
+    }
   });
 
   /// Article d'un vendeur : passe par la fonction qui contrôle sa boutique (nom, description, catégorie, prix, état).
