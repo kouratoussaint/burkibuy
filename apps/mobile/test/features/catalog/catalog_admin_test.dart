@@ -148,6 +148,8 @@ void main() {
         () => repo.listProducts(
           search: any(named: 'search'),
           status: any(named: 'status'),
+          sort: any(named: 'sort'),
+          platform: any(named: 'platform'),
         ),
       ).thenAnswer((_) async => [_tshirt, _mug]);
       when(() => repo.listCategories()).thenAnswer((_) async => const []);
@@ -187,25 +189,47 @@ void main() {
     testWidgets('liste les produits avec catégorie, couleurs, tailles et statut', (tester) async {
       await pump(tester, AdminCatalogPage.route);
       expect(find.text('T-shirt unisexe'), findsOneWidget);
-      expect(find.text('T-shirts · 2 couleurs · 3 tailles'), findsOneWidget);
-      expect(find.text('Sans catégorie · couleur unique · taille unique'), findsOneWidget);
+      expect(find.text('BurkiBuy, T-shirts'), findsOneWidget);
+      expect(find.text('BurkiBuy, Sans catégorie'), findsOneWidget);
       expect(find.text('Publié'), findsOneWidget);
       expect(find.text('Brouillon'), findsWidgets);
     });
 
     testWidgets('actions groupées (C6) : appui long, sélection, publication', (tester) async {
       when(() => repo.bulkProducts(any(), any(), categoryId: any(named: 'categoryId')))
-          .thenAnswer((_) async => (done: 2, skipped: const <String>[]));
+          .thenAnswer((_) async => (done: 2, archived: 0, skipped: const <String>[]));
       await pump(tester, AdminCatalogPage.route);
       await tester.longPress(find.text('T-shirt unisexe'));
       await tester.pump();
       await tester.tap(find.text('Mug blanc'));
-      await tester.pump();
-      expect(find.text('2 sélectionnés'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('bulk-publish')));
+      await tester.pumpAndSettle();
+      expect(find.text('2 articles'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('selection-publish')));
       await tester.pumpAndSettle();
       verify(() => repo.bulkProducts(['p1', 'p2'], 'publish', categoryId: null)).called(1);
       expect(find.byKey(const ValueKey('bulk-bar')), findsNothing);
+    });
+
+    testWidgets('lot 2 : supprimer en groupe annonce ce qui sera archivé, puis confirme', (tester) async {
+      when(() => repo.deletePreview(any())).thenAnswer((_) async => (deleted: 1, archived: 1, kept: 0));
+      when(() => repo.bulkProducts(any(), 'delete', categoryId: any(named: 'categoryId')))
+          .thenAnswer((_) async => (done: 1, archived: 1, skipped: const <String>[]));
+      await pump(tester, AdminCatalogPage.route);
+      await tester.longPress(find.text('T-shirt unisexe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('selection-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('selection-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text('Supprimer 2 articles ?'), findsOneWidget);
+      expect(find.textContaining('1 article déjà vendu ou acheté sera archivé'), findsOneWidget);
+      verifyNever(() => repo.bulkProducts(any(), any(), categoryId: any(named: 'categoryId')));
+      await tester.tap(find.byKey(const ValueKey('confirm-delete')));
+      await tester.pumpAndSettle();
+      verify(() => repo.bulkProducts(['p1', 'p2'], 'delete', categoryId: null)).called(1);
+      expect(find.text('1 article supprimé, 1 article archivé.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('filtre par statut', (tester) async {
@@ -678,6 +702,8 @@ void main() {
         () => repo.listProducts(
           search: any(named: 'search'),
           status: any(named: 'status'),
+          sort: any(named: 'sort'),
+          platform: any(named: 'platform'),
         ),
       );
     });

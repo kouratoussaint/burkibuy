@@ -61,8 +61,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Modification · Articles'), findsOneWidget);
-    await tester.tap(find.text('Modification · Articles'));
+    expect(find.text('Modification, Articles'), findsOneWidget);
+    await tester.tap(find.text('Modification, Articles'));
     await tester.pumpAndSettle();
     expect(find.text('5000 → 5500'), findsOneWidget);
   });

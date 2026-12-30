@@ -123,55 +123,39 @@ class ProductSummary {
     this.promoFcfa,
     this.stock,
     this.categoryId,
+    this.shopId = '',
+    this.shopName = 'BurkiBuy',
+    this.canEdit = true,
   });
 
-  factory ProductSummary.fromJson(Map<String, dynamic> j) {
-    final media = (j['product_media'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
-    final variants = (j['product_variants'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
-    return ProductSummary(
-      id: j['id'] as String,
-      slug: j['slug'] as String,
-      name: j['name'] as String,
-      status: PublicationStatus.parse(j['status'] as String),
-      categoryName: (j['categories'] as Map<String, dynamic>?)?['name'] as String?,
-      thumbPath: media.isEmpty ? null : media.first['path'] as String,
-      colorCount: {
-        for (final v in variants)
-          if (v['archived_at'] == null && v['color_name'] != null) (v['color_name'] as String).toLowerCase(),
-      }.length,
-      sizeCount: {
-        for (final v in variants)
-          if (v['archived_at'] == null && v['size'] != null) (v['size'] as String).toUpperCase(),
-      }.length,
-      priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
-      promoFcfa: _activePromo(j),
-      stock: _available(j['product_stock']),
-      categoryId: j['category_id'] as String?,
-    );
-  }
-
-  static int? _activePromo(Map<String, dynamic> j) {
-    final promo = (j['promo_price_fcfa'] as num?)?.toInt();
-    if (promo == null) return null;
-    final now = DateTime.now();
-    final from = DateTime.tryParse(j['promo_starts_at'] as String? ?? '');
-    final to = DateTime.tryParse(j['promo_ends_at'] as String? ?? '');
-    if (from != null && now.isBefore(from)) return null;
-    if (to != null && now.isAfter(to)) return null;
-    return promo;
-  }
-
-  /// Disponible (en main − réservé) de l'article ; null si le stock n'est pas lisible (permission).
-  static int? _available(Object? row) {
-    final m = row is List ? (row.isEmpty ? null : row.first) : row;
-    if (m is! Map<String, dynamic>) return null;
-    return (m['on_hand'] as num).toInt() - (m['reserved'] as num).toInt();
-  }
+  /// Ligne de `admin_list_products`.
+  factory ProductSummary.fromList(Map<String, dynamic> j) => ProductSummary(
+    id: j['id'] as String,
+    slug: j['slug'] as String,
+    name: j['name'] as String,
+    status: PublicationStatus.parse(j['status'] as String),
+    categoryName: j['category'] as String?,
+    thumbPath: j['thumb'] as String?,
+    colorCount: (j['colors'] as num).toInt(),
+    sizeCount: (j['sizes'] as num).toInt(),
+    priceFcfa: (j['price_fcfa'] as num?)?.toInt(),
+    promoFcfa: (j['promo_price_fcfa'] as num?)?.toInt(),
+    stock: (j['available'] as num).toInt(),
+    categoryId: j['category_id'] as String?,
+    shopId: j['shop_id'] as String,
+    shopName: j['shop_name'] as String,
+    canEdit: j['can_edit'] == true,
+  );
 
   final String id;
   final String slug;
   final String name;
   final PublicationStatus status;
+
+  /// Boutique ; un article de vendeur ne se modifie que si le réglage l'ouvre à l'équipe.
+  final String shopId;
+  final String shopName;
+  final bool canEdit;
   final String? categoryName;
   final String? thumbPath;
   final int colorCount;
@@ -458,41 +442,49 @@ class CatalogRepository {
   );
 
   // --- Produits ---------------------------------------------------------------
-  /// Lot C6 : publier, passer en brouillon, archiver, changer de catégorie ou dupliquer plusieurs articles.
+  /// Lot C6 : publier, passer en brouillon, archiver, restaurer, supprimer, changer de catégorie ou dupliquer plusieurs articles.
   /// Renvoie le nombre d'articles traités et les articles sans prix non publiés.
-  Future<({int done, List<String> skipped})> bulkProducts(List<String> ids, String action, {String? categoryId}) =>
-      _guard(() async {
-        final r = await _client.rpc<Map<String, dynamic>>(
-          'admin_bulk_products',
-          params: {'p_ids': ids, 'p_action': action, 'p_category_id': categoryId},
-        );
-        return (
-          done: (r['done'] as num).toInt(),
-          skipped: [for (final s in (r['skipped'] as List? ?? const [])) s.toString()],
-        );
-      });
+  Future<({int done, int archived, List<String> skipped})> bulkProducts(
+    List<String> ids,
+    String action, {
+    String? categoryId,
+  }) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_bulk_products',
+      params: {'p_ids': ids, 'p_action': action, 'p_category_id': categoryId},
+    );
+    return (
+      done: (r['done'] as num).toInt(),
+      archived: (r['archived'] as num? ?? 0).toInt(),
+      skipped: [for (final s in (r['skipped'] as List? ?? const [])) s.toString()],
+    );
+  });
 
-  Future<List<ProductSummary>> listProducts({String search = '', PublicationStatus? status}) => _guard(() async {
-    var query = _client
-        .from('products')
-        .select(
-          'id, slug, name, status, category_id, price_fcfa, promo_price_fcfa, promo_starts_at, promo_ends_at, '
-          'categories(name), product_media(path, position), product_variants(size, color_name, archived_at), '
-          'product_stock(on_hand, reserved)',
-        )
-        // Articles de BurkiBuy ; ceux des vendeurs se voient depuis leur boutique.
-        .eq('shop_id', platformShopId);
-    if (status != null) query = query.eq('status', status.name);
-    if (search.trim().isNotEmpty) {
-      query = query.textSearch('search', search.trim(), type: TextSearchType.websearch, config: 'french');
-    }
-    final rows = await query
-        .order('position', ascending: true)
-        .order('name', ascending: true)
-        .order('position', ascending: true, referencedTable: 'product_media')
-        .limit(1, referencedTable: 'product_media')
-        .limit(200);
-    return rows.map(ProductSummary.fromJson).toList();
+  /// Articles de toutes les boutiques (lot 2) ; `canEdit` dit si l'équipe peut y toucher.
+  Future<List<ProductSummary>> listProducts({
+    String search = '',
+    PublicationStatus? status,
+    String sort = 'recent',
+    bool platform = false,
+  }) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>(
+      'admin_list_products',
+      params: {
+        'p_search': search.trim().isEmpty ? null : search.trim(),
+        'p_status': status?.name ?? 'all',
+        'p_sort': sort,
+        if (platform) 'p_shop_ids': [platformShopId],
+        'p_limit': 200,
+      },
+    );
+    return [for (final i in (r['items'] as List).cast<Map<String, dynamic>>()) ProductSummary.fromList(i)];
+  });
+
+  /// Ce que fera une suppression en groupe : un article déjà vendu ou acheté est archivé, pas effacé.
+  Future<({int deleted, int archived, int kept})> deletePreview(List<String> ids) => _guard(() async {
+    final r = await _client.rpc<Map<String, dynamic>>('products_delete_preview', params: {'p_ids': ids});
+    int n(String k) => (r[k] as num).toInt();
+    return (deleted: n('deleted'), archived: n('archived'), kept: n('kept'));
   });
 
   Future<ProductDetail> getProduct(String id) => _guard(() async {

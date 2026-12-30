@@ -159,6 +159,8 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
   it('fiche (lot C3) : chiffres, ruptures, relevés, historique ; propriétaire sans nom', async () => {
     permissions.add('shops.read')
     wrap(<ShopsPage />)
+    expect(api.fetchShopSheet).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir Awa Mode' }))
     expect(await screen.findByText('Robe pagne')).toBeTruthy()
     expect(screen.getByText(/^245.000.F$/)).toBeTruthy()
     expect(screen.getByText('4,6 / 5')).toBeTruthy()
@@ -176,6 +178,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
   it('vendeurs : suspension avec motif, taux propre, article retiré', async () => {
     for (const p of ['shops.read', 'shops.manage', 'shops.commission', 'shops.verify']) permissions.add(p)
     wrap(<ShopsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir Awa Mode' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Suspendre' }))
     const confirm = screen.getByRole('button', { name: 'Suspendre la boutique' }) as HTMLButtonElement
     expect(confirm.disabled).toBe(true)

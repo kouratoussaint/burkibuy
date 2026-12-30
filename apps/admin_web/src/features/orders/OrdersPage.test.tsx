@@ -28,6 +28,9 @@ vi.mock('../deliveries/deliveriesApi', async (orig) => ({
 }))
 
 const ID2 = '70000000-0000-4000-8000-000000000002'
+const ALL = { from: '', to: '' }
+/** Ouvre l'aperçu par-dessus la liste. */
+const open = async (number: string) => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${number}`) }))
 const row = (over: Record<string, unknown>) => ({
   id: ID,
   number: 'BB-000001',
@@ -121,13 +124,14 @@ describe('Commandes v3 : liste et aperçu', () => {
     })
     api.remindPayment.mockResolvedValue(undefined)
     renderPage('/commandes?onglet=awaiting')
-    const list = await screen.findByRole('list', { name: 'Commandes' })
+    const list = await screen.findByRole('group', { name: 'Commandes' })
     expect(await within(list).findByText('Awa Zongo')).toBeTruthy()
     expect(within(list).queryByText('Issa Kaboré')).toBeNull()
     expect(within(list).getByText('À payer d’abord')).toBeTruthy()
     expect(within(list).getByText('Attend le paiement')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Attendent le paiement\s*1/ })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Reçues\s*1/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Attendent le paiement\s*1/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Reçues\s*1/ })).toBeTruthy()
+    await open('BB-000001')
     expect(await screen.findByText(/En attente du paiement du client/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Confirmer/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Rappeler au client de payer/ }))
@@ -152,32 +156,32 @@ describe('Commandes v3 : liste et aperçu', () => {
   it('onglets à compteurs, paiement et étape lisibles, recherche', async () => {
     permissions.add('orders.read')
     renderPage()
-    const list = await screen.findByRole('list', { name: 'Commandes' })
+    const list = await screen.findByRole('group', { name: 'Commandes' })
     expect(await within(list).findByText('Awa Zongo')).toBeTruthy()
     expect(within(list).getByText('Capture à vérifier')).toBeTruthy()
     expect(within(list).getByText('Payé')).toBeTruthy()
-    expect(within(list).getByText('Livraison · Ouagadougou')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Toutes\s*2/ })).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /Captures/ }))
+    expect(within(list).getByText('Ouagadougou')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Toutes\s*2/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Captures/ }))
     expect(within(list).queryByText('Issa Kaboré')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: /Terminées/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Terminées/ }))
     expect(within(list).getByText('Issa Kaboré')).toBeTruthy()
     expect(within(list).queryByText('Awa Zongo')).toBeNull()
     fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'zongo' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, 'zongo', 200, null, false))
+    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, 'zongo', 200, null, false, ALL))
   })
 
   it('reprend la recherche globale (?q=)', async () => {
     permissions.add('orders.read')
     renderPage('/commandes?q=BB-0001')
-    await waitFor(() => expect(api.listOrders).toHaveBeenCalledWith(null, 'BB-0001', 200, null, false))
+    await waitFor(() => expect(api.listOrders).toHaveBeenCalledWith(null, 'BB-0001', 200, null, false, ALL))
     expect((screen.getByLabelText('Rechercher') as HTMLInputElement).value).toBe('BB-0001')
   })
 
   it('aperçu : valide la capture et confirme sans quitter la liste', async () => {
     permissions.add('orders.read')
     renderPage()
+    await open('BB-000001')
     const preview = await screen.findByLabelText('Aperçu de BB-000001')
     const p = within(preview)
     expect(p.getByText('Capture reçue')).toBeTruthy()
@@ -194,8 +198,8 @@ describe('Commandes v3 : liste et aperçu', () => {
     permissions.add('orders.manage')
     renderPage()
     fireEvent.click(await screen.findByLabelText('Sélectionner BB-000001'))
-    const bar = screen.getByRole('region', { name: 'Actions groupées' })
-    expect(within(bar).getByText('1 sélectionnée')).toBeTruthy()
+    const bar = screen.getByRole('region', { name: 'Actions sur la sélection' })
+    expect(within(bar).getByText('1 commande, 9 000 F')).toBeTruthy()
     fireEvent.click(within(bar).getByRole('button', { name: /Confirmer/ }))
     await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'received', 'approved', null))
     expect(await screen.findByText('1 commande confirmée.')).toBeTruthy()
@@ -248,9 +252,10 @@ describe('Commandes v3 : liste et aperçu', () => {
       ],
     })
     renderPage('/commandes?onglet=late')
+    await open('BB-000123-2')
     const card = await screen.findByRole('article', { name: 'Awa Mode, BB-000123-2' })
-    expect(api.listOrders).toHaveBeenCalledWith(null, '', 200, null, true)
-    expect(screen.getByRole('tab', { name: /En retard\s*1/ })).toBeTruthy()
+    expect(api.listOrders).toHaveBeenCalledWith(null, '', 200, null, true, ALL)
+    expect(screen.getByRole('button', { name: /En retard\s*1/ })).toBeTruthy()
     expect(screen.getAllByRole('article')[0]).toBe(card)
     expect(within(card).getByText(/Pas confirmée depuis 6 h 10/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Confirmer la commande' })).toBeNull()
@@ -265,13 +270,44 @@ describe('Commandes v3 : liste et aperçu', () => {
     fireEvent.change(within(card).getByLabelText('Motif (envoyé au client)'), { target: { value: 'Ne répond pas' } })
     fireEvent.click(cancel)
     await waitFor(() => expect(api.transitionOrder).toHaveBeenCalledWith(ID, 'received', 'cancelled', 'Ne répond pas'))
-    fireEvent.change(screen.getByLabelText('Vendeur'), { target: { value: 's1' } })
-    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, '', 200, 's1', true))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: /Filtres/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Awa Mode/ }))
+    await waitFor(() => expect(api.listOrders).toHaveBeenLastCalledWith(null, '', 200, 's1', true, ALL))
+  })
+
+  it('lot 2 : groupes par boutique, tri, filtre par ville, ligne imprimée', async () => {
+    permissions.add('orders.read')
+    api.listOrders.mockResolvedValue({
+      items: [
+        row({ shop_id: 's0', total_fcfa: 5000, phone: '+22670000001' }),
+        row({ id: ID2, number: 'BB-000002', customer_name: 'Issa Kaboré', city: 'Koudougou', shop_id: 's1', shop_name: 'Awa Mode' }),
+      ],
+      counts: { received: 2 },
+      late: 0,
+    })
+    renderPage()
+    const shop = within(await screen.findByRole('region', { name: 'Awa Mode' }))
+    expect(shop.getByText('1 à confirmer')).toBeTruthy()
+    expect(screen.getByText('2 commandes, 14 000 F')).toBeTruthy()
+    fireEvent.click(shop.getByRole('button', { name: /^Awa Mode/ }))
+    expect(shop.queryByText('Issa Kaboré')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Écrire au client BB-000001' }).getAttribute('href')).toBe('https://wa.me/22670000001')
+    fireEvent.change(screen.getByLabelText('Regrouper'), { target: { value: 'none' } })
+    fireEvent.change(screen.getByLabelText('Trier'), { target: { value: 'amount' } })
+    const list = screen.getByRole('list', { name: 'Commandes' })
+    expect(within(list).getAllByRole('listitem')[0]!.textContent).toContain('BB-000002')
+    fireEvent.click(screen.getByRole('button', { name: /Filtres/ }))
+    fireEvent.click(screen.getByLabelText(/^Koudougou/))
+    expect(within(list).queryByText('Awa Zongo')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Voir 1 commande' })).toBeTruthy()
   })
 
   it('↓ passe à la commande suivante', async () => {
     permissions.add('orders.read')
     renderPage()
+    await open('BB-000001')
     await screen.findByLabelText('Aperçu de BB-000001')
     fireEvent.keyDown(window, { key: 'ArrowDown' })
     await waitFor(() => expect(api.getOrder).toHaveBeenCalledWith(ID2))

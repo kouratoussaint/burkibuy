@@ -149,6 +149,7 @@ void main() {
       () => shops.myProducts(
         filter: any(named: 'filter'),
         search: any(named: 'search'),
+        sort: any(named: 'sort'),
       ),
     ).thenAnswer((_) async => SellerProducts.fromJson({'counts': <String, dynamic>{}, 'items': []}));
     when(shops.orders).thenAnswer((_) async => _orders);

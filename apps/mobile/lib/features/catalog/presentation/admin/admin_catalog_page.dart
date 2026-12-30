@@ -8,7 +8,9 @@ import '../../../../design_system/components/mm_pinned_search.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/components/mm_banner.dart';
 import '../../../../design_system/components/mm_button.dart';
+import '../../../../design_system/components/mm_lists.dart';
 import '../../../../design_system/components/mm_text_field.dart';
+import '../../../admin/presentation/peek.dart';
 import '../../../../design_system/components/mm_tile.dart';
 import '../../../../design_system/components/mm_toast.dart';
 import '../../../../design_system/tokens.g.dart';
@@ -19,6 +21,7 @@ import 'admin_product_editor_page.dart';
 import 'admin_stock_list.dart';
 import 'category_template_page.dart';
 import 'catalog_admin_providers.dart';
+import 'product_bulk.dart';
 import '../../../exports/export_document.dart';
 import '../../../exports/export_widgets.dart';
 import '../../../pricing/data/pricing_repository.dart' show fcfa;
@@ -43,6 +46,7 @@ enum _Section { products, categories, stock }
 
 class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
   late _Section? _section = widget.openStock ? _Section.stock : null;
+  bool _selecting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -56,20 +60,23 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
       if (canStock) _Section.stock,
     ];
     final section = sections.contains(_section) ? _section! : (sections.isEmpty ? null : sections.first);
-    const labels = {_Section.products: 'Produits', _Section.categories: 'Catégories', _Section.stock: 'Stocks'};
+    const labels = {_Section.products: 'Articles', _Section.categories: 'Catégories', _Section.stock: 'Stocks'};
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Catalogue', style: text.titleLarge),
+        title: Text(section == _Section.products ? 'Articles' : 'Catalogue', style: text.titleLarge),
         actions: [
           if (section == _Section.products)
             ExportAction<ProductSummary>(
               load: () async => ExportSpec(
                 title: 'Articles',
                 filename: exportName('articles'),
-                rows: await ref.read(adminProductsProvider((search: '', status: null)).future),
+                rows: await ref.read(
+                  adminProductsProvider((search: '', status: null, sort: 'recent', platform: false)).future,
+                ),
                 columns: [
                   ExportColumn('Article', (p) => p.name, width: 30),
+                  ExportColumn('Boutique', (p) => p.shopName, width: 18),
                   ExportColumn('Catégorie', (p) => p.categoryName ?? '', width: 16),
                   ExportColumn('Statut', (p) => p.status.label, width: 12),
                   ExportColumn('Couleurs et tailles', (p) => p.optionsLabel, width: 22),
@@ -98,7 +105,7 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
             ),
         ],
       ),
-      floatingActionButton: section == _Section.products || section == _Section.categories
+      floatingActionButton: (section == _Section.products && !_selecting) || section == _Section.categories
           ? FloatingActionButton.extended(
               tooltip: section == _Section.categories ? 'Ajouter une catégorie' : 'Ajouter un produit',
               backgroundColor: MmColors.primary,
@@ -125,13 +132,24 @@ class _AdminCatalogPageState extends ConsumerState<AdminCatalogPage> {
                     runSpacing: MmSpace.s2,
                     children: [
                       for (final s in sections)
-                        _Segment(label: labels[s]!, selected: s == section, onTap: () => setState(() => _section = s)),
+                        _Segment(
+                          label: labels[s]!,
+                          selected: s == section,
+                          onTap: () => setState(() {
+                            _section = s;
+                            _selecting = false;
+                          }),
+                        ),
                     ],
                   ),
                 ),
                 Expanded(
                   child: switch (section) {
-                    _Section.products => const _ProductsList(),
+                    _Section.products => _ProductsList(
+                      onSelecting: (on) {
+                        if (on != _selecting) setState(() => _selecting = on);
+                      },
+                    ),
                     _Section.categories => const _CategoriesList(),
                     _Section.stock => AdminStockList(canManage: perms.contains('stock.manage')),
                   },
@@ -157,7 +175,10 @@ class _Segment extends StatelessWidget {
 
 // -----------------------------------------------------------------------------
 class _ProductsList extends ConsumerStatefulWidget {
-  const _ProductsList();
+  const _ProductsList({required this.onSelecting});
+
+  /// Le bouton « Article » laisse la place à la barre d'actions.
+  final ValueChanged<bool> onSelecting;
 
   @override
   ConsumerState<_ProductsList> createState() => _ProductsListState();
@@ -170,6 +191,7 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
   PublicationStatus? _status;
   // Lot C6 : sélection (appui long) pour les actions groupées.
   final _selected = <String>{};
+  MmOrganized _organized = const {};
   bool _bulkBusy = false;
 
   @override
@@ -179,21 +201,21 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
     super.dispose();
   }
 
-  ProductFilter get _filter => (search: _query, status: _status);
+  ProductFilter get _filter =>
+      (search: _query, status: _status, sort: _organized.one('sort', 'recent'), platform: false);
 
   void _toggle(String id) => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id));
 
-  Future<void> _bulk(String action) async {
+  Future<void> _bulk(String action, List<ProductSummary> list) async {
     String? category;
     if (action == 'category') {
       final cats = await ref.read(adminCategoriesProvider.future);
       if (!mounted) return;
-      final picked = await showDialog<String>(
+      category = await showDialog<String>(
         context: context,
         builder: (c) => SimpleDialog(
           title: const Text('Nouvelle catégorie'),
           children: [
-            SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Sans catégorie')),
             for (final (:item, :depth) in treeOrder(cats, id: (c) => c.id, parent: (c) => c.parentId))
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(c, item.id),
@@ -205,145 +227,266 @@ class _ProductsListState extends ConsumerState<_ProductsList> {
           ],
         ),
       );
-      if (picked == null) return;
-      category = picked.isEmpty ? null : picked;
+      if (category == null || !mounted) return;
     }
     setState(() => _bulkBusy = true);
-    try {
-      final r = await ref
-          .read(catalogRepositoryProvider)
-          .bulkProducts(_selected.toList(), action, categoryId: category);
-      ref.invalidate(adminProductsProvider);
-      if (!mounted) return;
-      setState(_selected.clear);
-      MmToast.show(
-        context,
-        '${r.done} article${r.done > 1 ? 's' : ''} traité${r.done > 1 ? 's' : ''}.'
-        '${r.skipped.isEmpty ? '' : ' Sans prix, non publiés : ${r.skipped.join(', ')}.'}',
-        kind: MmBannerKind.success,
-      );
-    } catch (e) {
-      if (mounted) MmToast.show(context, e.toString(), kind: MmBannerKind.error);
-    } finally {
-      if (mounted) setState(() => _bulkBusy = false);
-    }
+    final done = await runProductBulk(context, ref, [for (final p in list) p.id], action, categoryId: category);
+    if (!mounted) return;
+    setState(() {
+      _bulkBusy = false;
+      if (done) _selected.clear();
+    });
+    if (done) ref.invalidate(adminProductsProvider);
+  }
+
+  static ExportSpec<ProductSummary> _spec(List<ProductSummary> rows) => ExportSpec(
+    title: 'Articles',
+    filename: exportName('articles'),
+    rows: rows,
+    columns: [
+      ExportColumn('Article', (p) => p.name, width: 30),
+      ExportColumn('Boutique', (p) => p.shopName, width: 18),
+      ExportColumn('Catégorie', (p) => p.categoryName ?? '', width: 16),
+      ExportColumn('Statut', (p) => p.status.label, width: 12),
+      ExportColumn('Prix (FCFA)', (p) => p.priceFcfa, money: true),
+      ExportColumn('Stock', (p) => p.stock, width: 9),
+    ],
+  );
+
+  /// Un article géré par son vendeur se choisit pour l'exporter, pas pour le changer.
+  List<MmBarAction> _actions(List<ProductSummary> picked) {
+    final mine = [
+      for (final p in picked)
+        if (p.canEdit) p,
+    ];
+    bool has(PublicationStatus s) => mine.any((p) => p.status == s);
+    return [
+      if (has(PublicationStatus.draft))
+        MmBarAction(
+          'publish',
+          Icons.toggle_on_outlined,
+          'En ligne',
+          () => _bulk('publish', mine),
+          color: MmColors.primary,
+        )
+      else if (has(PublicationStatus.published))
+        MmBarAction('draft', Icons.toggle_off_outlined, 'Brouillon', () => _bulk('draft', mine))
+      else if (has(PublicationStatus.archived))
+        MmBarAction(
+          'restore',
+          Icons.unarchive_outlined,
+          'Restaurer',
+          () => _bulk('restore', mine),
+          color: MmColors.primary,
+        ),
+      if (mine.isNotEmpty) MmBarAction('duplicate', Icons.copy, 'Dupliquer', () => _bulk('duplicate', mine)),
+      if (has(PublicationStatus.published) || has(PublicationStatus.draft))
+        MmBarAction('archive', Icons.archive_outlined, 'Archiver', () => _bulk('archive', mine), color: mmAmber),
+      if (mine.isNotEmpty)
+        MmBarAction('delete', Icons.delete_outline, 'Supprimer', () => _bulk('delete', mine), color: mmDanger),
+      if (mine.isNotEmpty)
+        MmBarAction('category', Icons.sell_outlined, 'Changer de catégorie', () => _bulk('category', mine)),
+      if (has(PublicationStatus.draft) && has(PublicationStatus.published))
+        MmBarAction('draft', Icons.toggle_off_outlined, 'Brouillon', () => _bulk('draft', mine)),
+      MmBarAction(
+        'export',
+        Icons.file_download_outlined,
+        'Exporter',
+        () => showExportSheet(context, () async => _spec(picked)),
+      ),
+      MmBarAction('copy', Icons.content_copy, 'Copier', () => copyRows(context, _spec(picked))),
+    ];
+  }
+
+  Future<void> _organize(List<ProductSummary> all) async {
+    final shops = {for (final p in all) p.shopId: p.shopName};
+    final v = await showMmOrganize(
+      context,
+      sections: [
+        const MmOrganizeSection('group', 'Regrouper par', [
+          ('none', 'Aucun'),
+          ('category', 'Catégorie'),
+          ('shop', 'Boutique'),
+        ]),
+        const MmOrganizeSection('sort', 'Trier', [
+          ('recent', 'Modifiés récemment'),
+          ('name', 'Nom'),
+          ('price_desc', 'Plus chers'),
+          ('price_asc', 'Moins chers'),
+          ('stock', 'Stock le plus bas'),
+        ]),
+        MmOrganizeSection('shop', 'Boutique', [for (final e in shops.entries) (e.key, e.value)], multiple: true),
+      ],
+      value: {
+        'group': {'none'},
+        'sort': {'recent'},
+        ..._organized,
+      },
+      result: (v) {
+        final n = all.where((p) => v.keeps('shop', p.shopId)).length;
+        return 'Voir $n article${n > 1 ? 's' : ''}';
+      },
+    );
+    if (v != null && mounted) setState(() => _organized = v);
   }
 
   @override
   Widget build(BuildContext context) {
     final products = ref.watch(adminProductsProvider(_filter));
-    final repo = ref.read(catalogRepositoryProvider);
+    final all = products.value ?? const <ProductSummary>[];
+    final rows = [
+      for (final p in all)
+        if (_organized.keeps('shop', p.shopId)) p,
+    ];
+    final picked = [
+      for (final p in rows)
+        if (_selected.contains(p.id)) p,
+    ];
+    final group = _organized.one('group', 'none');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onSelecting(picked.isNotEmpty);
+    });
 
-    return MmPinnedSearch(
-      search: MmTextField(
-        label: 'Rechercher un produit',
-        hint: 'Rechercher un produit…',
-        icon: Icons.search,
-        controller: _search,
-        textInputAction: TextInputAction.search,
-        onChanged: (v) {
-          _debounce?.cancel();
-          _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
-        },
-      ),
-      child: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () => ref.refresh(adminProductsProvider(_filter).future),
-        child: ListView(
-          padding: const EdgeInsets.all(MmSizes.pageGutter),
-          children: [
-            MmTile(
+    return Column(
+      children: [
+        if (picked.isNotEmpty)
+          Material(
+            key: const ValueKey('bulk-bar'),
+            color: MmColors.primary,
+            child: Row(
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final s in <PublicationStatus?>[null, ...PublicationStatus.values]) ...[
-                        _Segment(
-                          label: s == null ? 'Tous' : '${s.label}s',
-                          selected: _status == s,
-                          onTap: () => setState(() => _status = s),
-                        ),
-                        const SizedBox(width: MmSpace.s2),
-                      ],
-                    ],
+                IconButton(
+                  key: const ValueKey('selection-close'),
+                  tooltip: 'Fermer la sélection',
+                  color: MmColors.onPrimary,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(_selected.clear),
+                ),
+                Expanded(
+                  child: Text(
+                    '${picked.length} article${picked.length > 1 ? 's' : ''}',
+                    style: const TextStyle(
+                      fontFamily: MmFonts.heading,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: MmColors.onPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('selection-all'),
+                  tooltip: 'Tout sélectionner',
+                  color: MmColors.highlight,
+                  icon: const Icon(Icons.checklist),
+                  onPressed: () => setState(
+                    () => picked.length == rows.length ? _selected.clear() : _selected.addAll(rows.map((p) => p.id)),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: MmSpace.s3),
-            if (_selected.isNotEmpty) ...[
-              MmTile(
-                key: const ValueKey('bulk-bar'),
-                title: '${_selected.length} sélectionné${_selected.length > 1 ? 's' : ''}',
-                icon: Icons.checklist,
-                trailing: TextButton(onPressed: () => setState(_selected.clear), child: const Text('Effacer')),
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (action, label) in const [
-                        ('publish', 'Publier'),
-                        ('draft', 'Brouillon'),
-                        ('archive', 'Archiver'),
-                        ('duplicate', 'Dupliquer'),
-                        ('category', 'Catégorie…'),
-                      ])
-                        OutlinedButton(
-                          key: ValueKey('bulk-$action'),
-                          onPressed: _bulkBusy ? null : () => _bulk(action),
-                          child: Text(label),
-                        ),
-                    ],
-                  ),
-                ],
+          ),
+        Expanded(
+          child: MmPinnedSearch(
+            search: MmSearchRow(
+              field: TextField(
+                key: const ValueKey('admin-products-search'),
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(hintText: 'Chercher un article', prefixIcon: Icon(Icons.search)),
+                onChanged: (v) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _query = v.trim()));
+                },
               ),
-              const SizedBox(height: MmSpace.s3),
-            ],
-            ...switch (products) {
-              AsyncData(:final value) when value.isEmpty => [
-                const MmTile(
-                  title: 'Aucun produit',
-                  icon: Icons.inventory_2_outlined,
-                  children: [Text('Appuyez sur « Article » pour ajouter votre premier produit.')],
-                ),
-              ],
-              AsyncData(:final value) => [
-                for (final p in value) ...[
-                  _ProductTile(
-                    product: p,
-                    imageUrl: p.thumbPath == null ? null : repo.publicUrl(p.thumbPath!),
-                    selected: _selected.contains(p.id),
-                    onLongPress: () => _toggle(p.id),
-                    onTap: _selected.isNotEmpty
-                        ? () => _toggle(p.id)
-                        : () async {
-                            await context.push(AdminProductEditorPage.routeFor(p.id));
-                            ref.invalidate(adminProductsProvider);
-                          },
+              organize: MmOrganizeButton(
+                filters: (_organized['shop']?.isNotEmpty ?? false) ? 1 : 0,
+                onPressed: () => _organize(all),
+              ),
+            ),
+            child: RefreshIndicator(
+              color: MmColors.primary,
+              onRefresh: () => ref.refresh(adminProductsProvider(_filter).future),
+              child: ListView(
+                padding: const EdgeInsets.all(MmSizes.pageGutter),
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final s in <PublicationStatus?>[null, ...PublicationStatus.values]) ...[
+                          _Segment(
+                            label: s == null ? 'Tous' : '${s.label}s',
+                            selected: _status == s,
+                            onTap: () => setState(() => _status = s),
+                          ),
+                          const SizedBox(width: MmSpace.s2),
+                        ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: MmSpace.s3),
+                  ...switch (products) {
+                    AsyncValue(hasValue: true) when rows.isEmpty => [
+                      const MmTile(
+                        title: 'Aucun article',
+                        icon: Icons.inventory_2_outlined,
+                        children: [Text('Appuyez sur « Article » pour ajouter votre premier article.')],
+                      ),
+                    ],
+                    AsyncValue(hasValue: true) when group != 'none' => [
+                      MmGroupedList<ProductSummary>(
+                        groups: mmGroupRows(
+                          rows,
+                          (p) => group == 'shop'
+                              ? (id: p.shopId, label: p.shopName)
+                              : (id: p.categoryId ?? '', label: p.categoryName ?? 'Sans catégorie'),
+                        ),
+                        detail: (g) => '${g.rows.length} article${g.rows.length > 1 ? 's' : ''}',
+                        expandAll: picked.isNotEmpty || _query.isNotEmpty,
+                        row: _tile,
+                      ),
+                    ],
+                    AsyncValue(hasValue: true) => [
+                      for (final p in rows) ...[_tile(p), const SizedBox(height: MmSpace.s3)],
+                    ],
+                    AsyncError(:final error) => [
+                      MmBanner(
+                        kind: MmBannerKind.error,
+                        message: error is CatalogFailure ? error.message : 'Chargement impossible.',
+                      ),
+                    ],
+                    _ => [
+                      const Padding(
+                        padding: EdgeInsets.all(MmSpace.s6),
+                        child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
+                      ),
+                    ],
+                  },
                 ],
-              ],
-              AsyncError(:final error) => [
-                MmBanner(
-                  kind: MmBannerKind.error,
-                  message: error is CatalogFailure ? error.message : 'Chargement impossible.',
-                ),
-              ],
-              _ => [
-                const Padding(
-                  padding: EdgeInsets.all(MmSpace.s6),
-                  child: Center(child: CircularProgressIndicator(color: MmColors.primary)),
-                ),
-              ],
-            },
-          ],
+              ),
+            ),
+          ),
         ),
-      ),
+        if (picked.isNotEmpty) MmSelectionBar(actions: _actions(picked), busy: _bulkBusy),
+      ],
     );
   }
+
+  Widget _tile(ProductSummary p) => _ProductTile(
+    product: p,
+    imageUrl: p.thumbPath == null ? null : ref.read(catalogRepositoryProvider).publicUrl(p.thumbPath!),
+    selected: _selected.contains(p.id),
+    selecting: _selected.isNotEmpty,
+    onLongPress: () => _toggle(p.id),
+    onTap: _selected.isNotEmpty
+        ? () => _toggle(p.id)
+        : !p.canEdit
+        ? () => showPeek(context, PeekType.product, p.id, side: PeekSide.team)
+        : () async {
+            await context.push(AdminProductEditorPage.routeFor(p.id));
+            ref.invalidate(adminProductsProvider);
+          },
+  );
 }
 
 class _ProductTile extends StatelessWidget {
@@ -353,6 +496,7 @@ class _ProductTile extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.selected = false,
+    this.selecting = false,
   });
 
   final ProductSummary product;
@@ -360,6 +504,7 @@ class _ProductTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final bool selected;
+  final bool selecting;
 
   @override
   Widget build(BuildContext context) {
@@ -381,6 +526,7 @@ class _ProductTile extends StatelessWidget {
             padding: const EdgeInsets.all(MmSpace.s3),
             child: Row(
               children: [
+                if (selecting) ...[MmPick(on: selected), const SizedBox(width: 10)],
                 ProductThumb(url: imageUrl, size: 56),
                 const SizedBox(width: MmSpace.s3),
                 Expanded(
@@ -395,7 +541,7 @@ class _ProductTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        [product.categoryName ?? 'Sans catégorie', product.optionsLabel].join(' · '),
+                        [product.shopName, product.categoryName ?? 'Sans catégorie'].join(', '),
                         style: text.bodySmall?.copyWith(color: MmColors.inkMuted),
                       ),
                       const SizedBox(height: 4),
@@ -440,10 +586,7 @@ class _ProductTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  selected ? Icons.check_circle : Icons.chevron_right,
-                  color: selected ? MmColors.primary : MmColors.inkMuted,
-                ),
+                if (!selecting) const Icon(Icons.chevron_right, color: MmColors.inkMuted),
               ],
             ),
           ),
@@ -507,7 +650,9 @@ class _CategoriesList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(adminCategoriesProvider);
-    final products = ref.watch(adminProductsProvider((search: '', status: null))).value ?? const <ProductSummary>[];
+    final products =
+        ref.watch(adminProductsProvider((search: '', status: null, sort: 'recent', platform: false))).value ??
+        const <ProductSummary>[];
     return RefreshIndicator(
       color: MmColors.primary,
       onRefresh: () => ref.refresh(adminCategoriesProvider.future),

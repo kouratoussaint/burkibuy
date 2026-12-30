@@ -173,9 +173,11 @@ class AdminReview {
     this.photos = const [],
     this.productId,
     this.anonymous = false,
+    this.shopName = 'BurkiBuy',
   });
 
   factory AdminReview.fromJson(Map<String, dynamic> j) => AdminReview(
+    shopName: (j['shop'] as Map?)?['name'] as String? ?? 'BurkiBuy',
     productId: j['product_id'] as String?,
     anonymous: j['anonymous'] as bool? ?? false,
     photos: _photos(j['photos']),
@@ -202,6 +204,9 @@ class AdminReview {
   final String status;
   final String? hiddenReason;
   final String productName;
+
+  /// Boutique de l'article (lot 2).
+  final String shopName;
   final String author;
   final String orderNumber;
   final DateTime createdAt;

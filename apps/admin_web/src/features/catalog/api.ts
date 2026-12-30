@@ -116,57 +116,64 @@ export async function deleteCategory(id: string): Promise<void> {
 }
 
 // --- Produits -----------------------------------------------------------------
+/** Une ligne de la liste (lot 2) : articles de toutes les boutiques ; `can_edit` dit si l'équipe peut y toucher. */
 const productRowSchema = z.object({
   id: z.uuid(),
-  slug: z.string(),
   name: z.string(),
   status,
   category_id: z.uuid().nullable(),
+  category: z.string().nullable(),
+  shop_id: z.uuid(),
+  shop_name: z.string(),
   updated_at: z.string(),
-  categories: z.object({ name: z.string() }).nullable(),
-  product_media: z.array(z.object({ path: z.string(), position: z.number() })),
-  product_variants: z.array(
-    z.object({ size: z.string().nullable(), color_name: z.string().nullable(), archived_at: z.string().nullable() }),
-  ),
+  price_fcfa: z.number().nullable(),
+  available: z.number(),
+  withdrawn: z.boolean(),
+  can_edit: z.boolean(),
+  thumb: z.string().nullable(),
+  colors: z.number(),
+  sizes: z.number(),
 })
 export type ProductRow = z.infer<typeof productRowSchema>
+/** « Sans catégorie » (lot C3) : articles non archivés à qui il manque la catégorie pour être publiés. */
+export type ProductFilter = PublicationStatus | 'all' | 'no_category' | 'out'
+export type ProductSort = 'recent' | 'name' | 'price_asc' | 'price_desc' | 'stock'
 
-/** Couleurs et tailles d'un article (combinaisons actives) : « 3 couleurs · 5 tailles ». */
-export function optionCounts(p: Pick<ProductRow, 'product_variants'>): { colors: number; sizes: number } {
-  const active = p.product_variants.filter((v) => !v.archived_at)
-  return {
-    colors: new Set(active.flatMap((v) => (v.color_name ? [v.color_name.toLowerCase()] : []))).size,
-    sizes: new Set(active.flatMap((v) => (v.size ? [v.size.toUpperCase()] : []))).size,
-  }
+const productListSchema = z.object({
+  total: z.number(),
+  counts: z.record(z.string(), z.number()),
+  shops: z.array(z.object({ id: z.string(), name: z.string(), products: z.number() })),
+  items: z.array(productRowSchema),
+})
+export type ProductList = z.infer<typeof productListSchema>
+
+export async function listProducts(p: {
+  search?: string
+  status?: ProductFilter
+  shops?: string[]
+  categories?: string[]
+  sort?: ProductSort
+  limit?: number
+  offset?: number
+}): Promise<ProductList> {
+  const { data, error } = await supabase.rpc('admin_list_products', {
+    p_search: p.search || null,
+    p_status: p.status ?? 'all',
+    p_shop_ids: p.shops?.length ? p.shops : null,
+    p_category_ids: p.categories?.length ? p.categories : null,
+    p_sort: p.sort ?? 'recent',
+    p_limit: p.limit ?? 50,
+    p_offset: p.offset ?? 0,
+  })
+  if (error) throw new Error(toFrench(error))
+  return productListSchema.parse(data)
 }
 
-export const PRODUCTS_PAGE_SIZE = 25
-
-export async function listProducts(params: {
-  search: string
-  /** « Sans catégorie » (lot C3) : articles non archivés à qui il manque la catégorie pour être publiés. */
-  status: PublicationStatus | 'all' | 'no_category'
-  page: number
-}): Promise<{ rows: ProductRow[]; total: number }> {
-  let query = supabase
-    .from('products')
-    .select(
-      'id, slug, name, status, category_id, updated_at, categories(name), product_media(path, position), product_variants(size, color_name, archived_at)',
-      { count: 'exact' },
-    )
-    .order('position')
-    .order('name')
-    .order('position', { referencedTable: 'product_media' })
-    .limit(1, { referencedTable: 'product_media' })
-    // Les articles des vendeurs ne se mêlent pas à ceux de BurkiBuy (V1-B).
-    .eq('shop_id', PLATFORM_SHOP_ID)
-    .range(params.page * PRODUCTS_PAGE_SIZE, params.page * PRODUCTS_PAGE_SIZE + PRODUCTS_PAGE_SIZE - 1)
-  if (params.status === 'no_category') query = query.is('category_id', null).neq('status', 'archived')
-  else if (params.status !== 'all') query = query.eq('status', params.status)
-  if (params.search) query = query.textSearch('search', params.search, { type: 'websearch', config: 'french' })
-  const { data, error, count } = await query
-  fail(error)
-  return { rows: z.array(productRowSchema).parse(data ?? []), total: count ?? 0 }
+/** Ce que fera une suppression en groupe : un article déjà vendu ou acheté est archivé, pas effacé. */
+export async function deletePreview(ids: string[]): Promise<{ deleted: number; archived: number; kept: number }> {
+  const { data, error } = await supabase.rpc('products_delete_preview', { p_ids: ids })
+  if (error) throw new Error(toFrench(error))
+  return z.object({ deleted: z.number(), archived: z.number(), kept: z.number() }).parse(data)
 }
 
 export const productSchema = z.object({
@@ -214,17 +221,6 @@ export async function updateProduct(id: string, input: Partial<ProductInput>): P
   if (!data?.length) {
     throw new Error('Cet article appartient à une boutique : seul son vendeur peut le modifier. Pour l’ouvrir à l’équipe, activez « L’équipe modifie leurs articles » dans Place de marché.')
   }
-}
-
-export async function setProductStatus(id: string, next: PublicationStatus): Promise<void> {
-  await updateProduct(id, { status: next })
-}
-
-/** Seuls les brouillons se suppriment (règle de la base) ; renvoie false si rien n'a été supprimé. */
-export async function deleteDraftProduct(id: string): Promise<boolean> {
-  const { data, error } = await supabase.from('products').delete().eq('id', id).select('id')
-  fail(error)
-  return (data ?? []).length > 0
 }
 
 /** Liste légère de tous les produits (sélecteurs), sans pagination. */
@@ -511,19 +507,19 @@ export function instantToDay(iso: string | null, end: boolean): string {
 }
 
 // --- Lot C6 : actions groupées -------------------------------------------------------------------
-export type BulkAction = 'publish' | 'draft' | 'archive' | 'category' | 'duplicate'
+export type BulkAction = 'publish' | 'draft' | 'archive' | 'category' | 'duplicate' | 'restore' | 'delete'
 
-/** Publier, passer en brouillon, archiver, changer de catégorie ou dupliquer plusieurs articles (serveur). */
+/** Publier, passer en brouillon, archiver, restaurer, supprimer, changer de catégorie ou dupliquer plusieurs articles (serveur). */
 export async function bulkProducts(
   ids: string[],
   action: BulkAction,
   categoryId: string | null = null,
-): Promise<{ done: number; skipped: string[] }> {
+): Promise<{ done: number; archived: number; skipped: string[] }> {
   const { data, error } = await supabase.rpc('admin_bulk_products', {
     p_ids: ids,
     p_action: action,
     p_category_id: categoryId,
   })
   fail(error)
-  return z.object({ done: z.number(), skipped: z.array(z.string()) }).parse(data)
+  return z.object({ done: z.number(), archived: z.number().default(0), skipped: z.array(z.string()) }).parse(data)
 }

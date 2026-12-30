@@ -81,12 +81,15 @@ export type CustomerSort = keyof typeof SORT_LABELS
 
 export const PAGE_SIZE = 50
 
-export async function listCustomers(search: string, sort: CustomerSort, page: number): Promise<CustomerList> {
+export type CustomerFilter = 'all' | 'buyers' | 'owing' | 'suspended'
+
+export async function listCustomers(search: string, sort: CustomerSort, page: number, filter: CustomerFilter = 'all'): Promise<CustomerList> {
   const { data, error } = await supabase.rpc('admin_list_customers', {
     p_search: search.trim() || null,
     p_sort: sort,
     p_limit: PAGE_SIZE,
     p_offset: page * PAGE_SIZE,
+    p_filter: filter,
   })
   if (error) throw new Error(toFrench(error))
   return listSchema.parse(data)

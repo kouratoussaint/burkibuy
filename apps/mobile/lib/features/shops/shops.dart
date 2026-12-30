@@ -172,6 +172,8 @@ class SellerProduct {
     this.thumbPath,
     this.withdrawnReason,
     this.lowStock = false,
+    this.category,
+    this.sold = 0,
   });
 
   factory SellerProduct.fromJson(Map<String, dynamic> j) {
@@ -189,6 +191,8 @@ class SellerProduct {
       thumbPath: j['thumb_path'] as String?,
       withdrawnReason: j['withdrawn_reason'] as String?,
       lowStock: j['low_stock'] == true,
+      category: j['category'] as String?,
+      sold: (j['sold'] as num? ?? 0).toInt(),
     );
   }
 
@@ -203,6 +207,8 @@ class SellerProduct {
   final String? thumbPath;
   final String? withdrawnReason;
   final bool lowStock;
+  final String? category;
+  final int sold;
 }
 
 class SellerProducts {
@@ -386,11 +392,16 @@ class ShopsRepository {
     }
   });
 
-  Future<SellerProducts> myProducts({String filter = 'all', String search = ''}) => _guard(
+  Future<SellerProducts> myProducts({String filter = 'all', String search = '', String sort = 'recent'}) => _guard(
     () async => SellerProducts.fromJson(
       await _client.rpc<Map<String, dynamic>>(
         'my_shop_products',
-        params: {'p_filter': filter, 'p_search': search.trim().isEmpty ? null : search.trim(), 'p_limit': 200},
+        params: {
+          'p_filter': filter,
+          'p_search': search.trim().isEmpty ? null : search.trim(),
+          'p_limit': 200,
+          'p_sort': sort,
+        },
       ),
     ),
   );
@@ -487,10 +498,11 @@ final myShopProvider = FutureProvider.autoDispose<MyShop?>(
   retry: _noRetry,
 );
 
-final myShopProductsProvider = FutureProvider.autoDispose.family<SellerProducts, ({String filter, String search})>(
-  (ref, f) => ref.watch(shopsRepositoryProvider).myProducts(filter: f.filter, search: f.search),
-  retry: _noRetry,
-);
+final myShopProductsProvider = FutureProvider.autoDispose
+    .family<SellerProducts, ({String filter, String search, String sort})>(
+      (ref, f) => ref.watch(shopsRepositoryProvider).myProducts(filter: f.filter, search: f.search, sort: f.sort),
+      retry: _noRetry,
+    );
 
 final shopPageProvider = FutureProvider.autoDispose.family<ShopPageInfo?, String>(
   (ref, id) => ref.watch(shopsRepositoryProvider).page(id),

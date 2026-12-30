@@ -63,6 +63,16 @@ const PATHS = {
   ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   palette:
     'M12 3a9 9 0 0 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-1.5-1.5-1.5-1.5-3 0-1 .8-1.5 1.8-1.5H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7z',
+  // Lot 2 (B100) : listes.
+  copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
+  archive: 'M3 5h18v4H3zM5 9v11h14V9M10 13h4',
+  switch: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM16 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  eyeOff: 'M4 4l16 16M10 5.300A9.500 9.500 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.700M6.500 6.700C3.700 8.600 2 12 2 12s4 7 10 7c1.700 0 3.200-.5 4.500-1.300M9.900 9.900a3 3 0 0 0 4.200 4.200',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  sort: 'M8 4v16M8 20l-4-4M8 20l4-4M16 20V4M16 4l-4 4M16 4l4 4',
+  group: 'M4 5h16M8 11h12M8 17h12M4 11v6',
+  checks: 'M3 7l3 3 5-6M3 17l3 3 5-6M14 7h7M14 17h7',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01',
 } as const
 
 export type IconName = keyof typeof PATHS

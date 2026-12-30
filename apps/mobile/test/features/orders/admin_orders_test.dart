@@ -139,6 +139,7 @@ void main() {
         status: any(named: 'status'),
         search: any(named: 'search'),
         late: any(named: 'late'),
+        from: any(named: 'from'),
       ),
     ).thenAnswer(
       (_) async => (
@@ -165,11 +166,11 @@ void main() {
     expect(find.text('BB-000001'), findsOneWidget);
     expect(find.text('Awa Zongo'), findsOneWidget);
     expect(find.text('Demande de modification en attente'), findsOneWidget);
-    expect(find.text('Toutes (1)'), findsOneWidget);
-    expect(find.text('Attendent le paiement (0)'), findsOneWidget);
-    await tester.ensureVisible(find.text('Reçue (1)'));
+    expect(find.text('Toutes 1'), findsOneWidget);
+    expect(find.text('Attendent le paiement 0'), findsOneWidget);
+    await tester.ensureVisible(find.text('À confirmer 1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Reçue (1)'));
+    await tester.tap(find.text('À confirmer 1'));
     await tester.pumpAndSettle();
     verify(() => repo.list(status: 'received', search: '')).called(1);
     await tester.enterText(find.byType(TextField), 'zongo');
@@ -184,6 +185,7 @@ void main() {
         status: any(named: 'status'),
         search: any(named: 'search'),
         late: any(named: 'late'),
+        from: any(named: 'from'),
       ),
     ).thenAnswer(
       (_) async => (
@@ -208,14 +210,21 @@ void main() {
       ),
     );
     await pump(tester, const AdminOrdersPage());
+    expect(find.text('BurkiBuy'), findsOneWidget);
+    expect(find.textContaining('2 commandes, '), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('orders-more')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('print-to-prepare')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 500));
+    await tester.pumpAndSettle();
     await tester.longPress(find.byKey(const ValueKey('admin-order-o1')));
     await tester.pumpAndSettle();
-    expect(find.text('1 sélectionnée'), findsOneWidget);
+    expect(find.textContaining('1 commande, '), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('admin-order-o2')));
     await tester.pumpAndSettle();
-    expect(find.text('2 sélectionnées'), findsOneWidget);
-    expect(find.text('Imprimer (2)'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.textContaining('2 commandes, ')), findsOneWidget);
+    // La barre reste au bas de l'écran : la liste garde sa place.
+    expect(tester.getSize(find.byKey(const ValueKey('selection-bar'))).height, lessThan(100));
     await tester.tap(find.byKey(const ValueKey('selection-print')));
     await tester.pumpAndSettle();
     expect(find.text('Imprimer 2 commandes'), findsOneWidget);

@@ -47,11 +47,11 @@ describe('Journal des opérations (C7)', () => {
   it('liste, détail des champs changés, filtre par domaine', async () => {
     permissions.add('audit.read')
     renderPage()
-    expect(await screen.findByText('Modification · Articles')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Modification · Articles/ }))
+    expect(await screen.findByText('Jeudi 17/12/2026')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Modification, Articles/ }))
     expect(screen.getByText('5500')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Domaine'), { target: { value: 'public.products' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Filtrer' }))
+    fireEvent.click(screen.getByRole('button', { name: /Filtres/ }))
+    fireEvent.click(screen.getByLabelText('Articles'))
     await waitFor(() =>
       expect(api.auditLog).toHaveBeenLastCalledWith(expect.objectContaining({ entity: 'public.products' }), null),
     )

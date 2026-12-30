@@ -31,7 +31,6 @@ export interface AuditFilter {
   from: string
   to: string
 }
-export const NO_FILTER: AuditFilter = { entity: '', actor: '', search: '', from: '', to: '' }
 
 export async function auditLog(f: AuditFilter, before: number | null): Promise<AuditPage> {
   const { data, error } = await supabase.rpc('admin_audit_log', {

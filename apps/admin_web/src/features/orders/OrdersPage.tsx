@@ -2,8 +2,13 @@ import { PrintDialog } from './PrintDialog'
 import { CustomerPeek } from '../peek/Peek'
 import { QuickPeek } from '../peek/QuickPeek'
 import { ExportMenu } from '../../ui/ExportMenu'
-import { exportName } from '../../lib/exporter'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type ExportSpec, exportName } from '../../lib/exporter'
+import { publicUrl } from '../catalog/api'
+import { ConfirmDialog, DataList, type DateRange, Drawer, type FilterValue, IconAction, ListBar, SelectionBar } from '../../ui/list/List'
+import { dayGroup, facet, groupRows } from '../../ui/list/spec'
+import { useDebounced } from '../../ui/list/useDebounced'
+import { useSelection } from '../../ui/list/useSelection'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
@@ -11,8 +16,8 @@ import { listCouriers, setDelivery } from '../deliveries/deliveriesApi'
 import { fetchOverview, count, reviewProof } from '../v2/v2Api'
 import { Icon, type IconName } from '../../ui/Icon'
 import { LoadError } from '../../ui/LoadError'
-import { Avatar, Chip, Kbd, PayMethod, Pill } from '../../ui/ui'
-import { dateTime, money, dateTimeShort } from '../../ui/format'
+import { Avatar, Chip, PayMethod, Pill } from '../../ui/ui'
+import { dateTime, money } from '../../ui/format'
 import { showFx } from '../../lib/fx'
 import { SellerParts } from './SellerParts'
 import {
@@ -58,9 +63,49 @@ const whatsappLink = (phone: string | null | undefined) => {
   return digits ? `https://wa.me/${digits}` : null
 }
 
+const NO_RANGE: DateRange = { from: '', to: '' }
+const shopOf = (o: OrderRow) => ({ id: o.shop_id ?? o.shop_name ?? 'burkibuy', label: o.shop_name ?? 'BurkiBuy' })
+const paidState = (o: OrderRow) =>
+  o.proof_pending
+    ? { id: 'proof', label: 'Capture à vérifier' }
+    : o.paid_fcfa >= (o.due_fcfa ?? o.total_fcfa)
+      ? { id: 'paid', label: 'Payée' }
+      : { id: 'due', label: 'Reste à payer' }
+const idOf = (o: OrderRow) => o.id
+
+const GROUPS = [
+  { id: 'shop', label: 'Boutique' },
+  { id: 'step', label: 'Étape' },
+  { id: 'city', label: 'Ville' },
+  { id: 'day', label: 'Jour' },
+  { id: 'none', label: 'Aucun' },
+] as const
+const GROUP_BY: Record<string, ((o: OrderRow) => { id: string; label: string }) | null> = {
+  shop: shopOf,
+  step: (o) => ({ id: o.status, label: STATUS_LABELS[o.status] }),
+  city: (o) => ({ id: o.city ?? '', label: o.city ?? 'Retrait en boutique' }),
+  day: (o) => dayGroup(o.created_at),
+  none: null,
+}
+const SORTS = [
+  { id: 'recent', label: 'Plus récentes' },
+  { id: 'old', label: 'Plus anciennes' },
+  { id: 'amount', label: 'Montant' },
+  { id: 'customer', label: 'Client' },
+] as const
+const SORT_BY: Record<string, (a: OrderRow, b: OrderRow) => number> = {
+  recent: (a, b) => b.created_at.localeCompare(a.created_at),
+  old: (a, b) => a.created_at.localeCompare(b.created_at),
+  amount: (a, b) => b.total_fcfa - a.total_fcfa,
+  customer: (a, b) => (a.customer_name ?? '~').localeCompare(b.customer_name ?? '~', 'fr'),
+}
+const plural = (n: number) => `${n} commande${n > 1 ? 's' : ''}`
+const sum = (rows: OrderRow[]) => rows.reduce((a, o) => a + o.total_fcfa, 0)
+const LIMIT = 200
+
 /**
- * Commandes (maquette W3-Commandes) : onglets par étape avec compteurs, filtres, sélection et actions groupées,
- * aperçu de la commande choisie à droite (valider une capture, confirmer) ; ↑ ↓ pour parcourir, Entrée pour ouvrir.
+ * Commandes (lot 2, maquettes L2-1 à L2-3) : regroupées par boutique, triées et filtrées, sélection et actions en
+ * icônes ; cliquer une ligne ouvre l'aperçu par-dessus la liste (valider une capture, confirmer).
  */
 export function OrdersPage() {
   const { permissions } = useSession()
@@ -72,7 +117,7 @@ export function OrdersPage() {
   const [params, setParams] = useSearchParams()
   // Recherche globale (Ctrl K) : /commandes?q=…
   const [search, setSearch] = useState(() => params.get('q') ?? '')
-  const [query, setQuery] = useState(() => params.get('q') ?? '')
+  const query = useDebounced(search)
   const [tab, setTab] = useState<OrderTab>(() => {
     const s = params.get('statut')
     if (s === 'received') return 'received'
@@ -80,44 +125,72 @@ export function OrdersPage() {
     if (s === 'late') return 'late'
     return (ORDER_TABS.find((t) => t.id === params.get('onglet'))?.id ?? 'all') as OrderTab
   })
-  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [group, setGroup] = useState('shop')
+  const [sort, setSort] = useState('recent')
+  const [range, setRange] = useState<DateRange>(NO_RANGE)
+  const [filter, setFilter] = useState<FilterValue>((): FilterValue => {
+    const shop = params.get('vendeur')
+    return shop ? { shop: [shop] } : {}
+  })
   const [message, setMessage] = useState<string | null>(null)
   const [courierFor, setCourierFor] = useState(false)
+  const [courier, setCourier] = useState('')
 
-  const shopId = params.get('vendeur')
+  const picks = (k: string) => filter[k] ?? []
+  // Une seule boutique : ses commandes sont lues à part, même plus anciennes que les 200 dernières.
+  const shopId = picks('shop').length === 1 ? picks('shop')[0]! : null
   const late = tab === 'late'
   const orders = useQuery({
     // « En retard » est lu à part : ces commandes peuvent être plus anciennes que les 200 dernières.
-    queryKey: ['orders', query, shopId, late],
-    queryFn: () => listOrders(null, query, 200, shopId, late),
+    queryKey: ['orders', query, shopId, late, range],
+    queryFn: () => listOrders(null, query, LIMIT, shopId, late, range),
     enabled: allowed,
+    placeholderData: keepPreviousData,
   })
   const shops = useQuery({ queryKey: ['order_shops'], queryFn: fetchOrderShops, enabled: allowed })
   const overview = useQuery({ queryKey: ['console_overview'], queryFn: fetchOverview, enabled: allowed })
   const couriers = useQuery({ queryKey: ['couriers'], queryFn: listCouriers, enabled: canDeliver && courierFor })
 
-  const rows = useMemo(() => (orders.data?.items ?? []).filter((o) => inTab(o, tab)), [orders.data, tab])
-  const selected = params.get('commande') ?? rows[0]?.id ?? null
-  const select = (id: string) =>
+  const loaded = useMemo(() => orders.data?.items ?? [], [orders.data])
+  const rows = useMemo(() => {
+    const keep = (k: string, v: string) => (filter[k]?.length ? filter[k].includes(v) : true)
+    return loaded
+      .filter(
+        (o) =>
+          inTab(o, tab) &&
+          keep('shop', shopOf(o).id) &&
+          keep('city', o.city ?? '') &&
+          keep('pay', paidState(o).id) &&
+          keep('mode', o.fulfillment),
+      )
+      .sort(SORT_BY[sort])
+  }, [loaded, tab, filter, sort])
+  const groups = useMemo(() => groupRows(rows, GROUP_BY[group] ?? null), [rows, group])
+  const sel = useSelection(rows, idOf)
+  const selected = params.get('commande')
+  const select = (id: string | null) =>
     setParams((p) => {
       const next = new URLSearchParams(p)
-      next.set('commande', id)
+      if (id) next.set('commande', id)
+      else next.delete('commande')
       return next
     })
 
-  // ↑ ↓ pour parcourir, Entrée pour ouvrir la fiche (hors champs de saisie).
+  // ↑ ↓ pour passer d'une commande à l'autre dans l'aperçu, Entrée pour ouvrir la fiche (hors champs de saisie).
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target instanceof HTMLElement ? e.target : null
-      if (el && (el.closest('input, textarea, select, [role="dialog"]') || el.isContentEditable)) return
-      const i = rows.findIndex((r) => r.id === selected)
+      if (!selected || (el && (el.closest('input, textarea, select') || el.isContentEditable))) return
+      if (document.querySelectorAll('[role="dialog"]').length > 1) return
+      const shown = groups.flatMap((g) => g.rows)
+      const i = shown.findIndex((r) => r.id === selected)
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const next = rows[Math.min(Math.max(i + (e.key === 'ArrowDown' ? 1 : -1), 0), rows.length - 1)]
+        const next = shown[Math.min(Math.max(i + (e.key === 'ArrowDown' ? 1 : -1), 0), shown.length - 1)]
         if (next) {
           e.preventDefault()
           select(next.id)
         }
-      } else if (e.key === 'Enter' && selected && !el?.closest('button, a')) {
+      } else if (e.key === 'Enter' && !el?.closest('button, a')) {
         void navigate(`/commandes/${selected}`)
       }
     }
@@ -132,9 +205,10 @@ export function OrdersPage() {
     await queryClient.invalidateQueries({ queryKey: ['order_group'] })
     await queryClient.invalidateQueries({ queryKey: ['console_overview'] })
   }
-  const picked = rows.filter((r) => checked.has(r.id))
+  const picked = sel.picked
   const [printing, setPrinting] = useState<{ ids: string[] | null } | null>(null)
-  const toConfirm = picked.filter((r) => r.status === 'received')
+  // Une commande qui attend encore le paiement du client n'est pas à confirmer.
+  const toConfirm = picked.filter((r) => r.status === 'received' && !r.awaiting_payment)
   const toAssign = picked.filter((r) => r.fulfillment === 'delivery' && r.handed_by === 'platform')
   const bulkConfirm = useMutation({
     mutationFn: async () => {
@@ -150,9 +224,10 @@ export function OrdersPage() {
       return done
     },
     onSuccess: (done) => {
-      setChecked(new Set())
-      if (done > 0) showFx({ kind: 'ok', title: `${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}` }, 'ok')
-      return refresh(`${done} commande${done > 1 ? 's' : ''} confirmée${done > 1 ? 's' : ''}.`)
+      sel.clear()
+      const text = `${plural(done)} confirmée${done > 1 ? 's' : ''}`
+      if (done > 0) showFx({ kind: 'ok', title: text }, 'ok')
+      return refresh(`${text}.`)
     },
   })
   const bulkAssign = useMutation({
@@ -162,7 +237,8 @@ export function OrdersPage() {
     },
     onSuccess: (n) => {
       setCourierFor(false)
-      setChecked(new Set())
+      setCourier('')
+      sel.clear()
       return refresh(`${n} livraison${n > 1 ? 's' : ''} confiée${n > 1 ? 's' : ''}.`)
     },
   })
@@ -176,306 +252,272 @@ export function OrdersPage() {
   }
   const counts = orders.data?.counts ?? {}
   const proofs = count(overview.data, 'proofs')
-  const toggle = (id: string) =>
-    setChecked((s) => {
-      const n = new Set(s)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
-    })
-  const error = bulkConfirm.error ?? bulkAssign.error
+  const inThisTab = loaded.filter((o) => inTab(o, tab))
+  const shopCounts = new Map(facet(inThisTab, shopOf).map((f) => [f.id, f.count]))
+  const spec = (list: OrderRow[]): ExportSpec<OrderRow> => ({
+    title: 'Commandes',
+    subtitle: [ORDER_TABS.find((t) => t.id === tab)?.label, plural(list.length), query && `recherche « ${query} »`].filter(Boolean).join(', '),
+    filename: exportName('commandes'),
+    totals: true,
+    rows: list,
+    columns: [
+      { header: 'Commande', value: (o) => o.number, width: 13 },
+      { header: 'Date', value: (o) => dateTime(o.created_at), width: 16 },
+      { header: 'Client', value: (o) => o.customer_name ?? '', width: 22 },
+      { header: 'Vendeur', value: (o) => o.shop_name ?? 'BurkiBuy', width: 18 },
+      {
+        header: 'Remise',
+        value: (o) => (o.fulfillment === 'delivery' ? `Livraison${o.city ? `, ${o.city}` : ''}` : 'Retrait'),
+        width: 20,
+      },
+      { header: 'Étape', value: (o) => STATUS_LABELS[o.status], width: 16 },
+      { header: 'Articles', value: (o) => o.articles, width: 9 },
+      { header: 'Total (FCFA)', value: (o) => o.total_fcfa, money: true, width: 14 },
+      { header: 'Payé (FCFA)', value: (o) => o.paid_fcfa, money: true, width: 14 },
+      { header: 'Reste (FCFA)', value: (o) => Math.max((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa, 0), money: true, width: 14 },
+    ],
+  })
+  const wa = picked.length === 1 ? whatsappLink(picked[0]!.phone) : null
+  const total = `${plural(rows.length)}, ${money(sum(rows))}`
 
   return (
-    <section className="v3-orders">
+    <section className="v3-page ls-page">
       <h1 className="v3-sr">Commandes</h1>
-      <div className="v3-orders__list v3-card v3-card--flush">
-        <div className="v3-tabs" role="tablist" aria-label="Étapes">
-          {ORDER_TABS.map((t) => {
-            const n = tabCount(counts, t.id, proofs, orders.data?.late ?? null, orders.data?.awaiting ?? 0)
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                className={`v3-tab${tab === t.id ? ' is-on' : ''}`}
-                onClick={() => {
-                  setTab(t.id)
-                  setChecked(new Set())
-                }}
-              >
-                <Icon name={t.icon} size={15} />
-                {t.label}
-                {n != null && <span className="v3-tab__count">{n}</span>}
-              </button>
-            )
-          })}
-        </div>
-        <form
-          className="v3-toolbar v3-orders__filters is-pinned"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setQuery(search.trim())
-          }}
+      <div className="ls-top">
+        {ORDER_TABS.map((t) => (
+          <Chip
+            key={t.id}
+            active={tab === t.id}
+            count={tabCount(counts, t.id, proofs, orders.data?.late ?? null, orders.data?.awaiting ?? 0)}
+            onClick={() => {
+              setTab(t.id)
+              sel.clear()
+            }}
+          >
+            {t.label}
+          </Chip>
+        ))}
+        <span className="v3-grow" />
+        <button
+          type="button"
+          className="ls-act ls-act--ink"
+          title="Imprimer toutes les commandes à préparer"
+          aria-label="Imprimer toutes les commandes à préparer"
+          onClick={() => setPrinting({ ids: null })}
         >
-          <label className="v3-input v3-input--sm v3-grow">
-            <Icon name="search" />
-            <input
-              aria-label="Rechercher"
-              placeholder="Numéro, client ou téléphone"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          <button type="submit" className="v3-btn v3-btn--sm">
-            Rechercher
-          </button>
-          {(shops.data?.length ?? 0) > 1 && (
-            <select
-              className="v3-orders__shop"
-              aria-label="Vendeur"
-              value={shopId ?? ''}
-              onChange={(e) => {
-                const id = e.target.value
-                setChecked(new Set())
-                setParams((p) => {
-                  const next = new URLSearchParams(p)
-                  next.delete('commande')
-                  if (id) next.set('vendeur', id)
-                  else next.delete('vendeur')
-                  return next
-                })
-              }}
-            >
-              <option value="">Tous les vendeurs</option>
-              {(shops.data ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
+          <Icon name="print" size={19} />
+        </button>
+        <ExportMenu compact load={() => spec(rows)} />
+        {canManage && (
+          <Link to="/commandes/nouvelle" className="v3-btn v3-btn--primary v3-btn-link">
+            <Icon name="plus" size={16} /> Nouvelle commande
+          </Link>
+        )}
+      </div>
+      <ListBar
+        search={{ placeholder: 'Numéro, client ou téléphone', value: search, onChange: setSearch }}
+        group={{ value: group, options: GROUPS, onChange: setGroup }}
+        sort={{ value: sort, options: SORTS, onChange: setSort }}
+        filters={{
+          range,
+          onRange: setRange,
+          value: filter,
+          onChange: setFilter,
+          sections: [
+            { id: 'shop', label: 'Boutique', options: (shops.data ?? []).map((s) => ({ id: s.id, label: s.name, count: shopId ? undefined : (shopCounts.get(s.id) ?? 0) })) },
+            { id: 'city', label: 'Ville', options: facet(inThisTab, (o) => (o.city ? { id: o.city, label: o.city } : null)) },
+            { id: 'pay', label: 'Paiement', options: facet(inThisTab, paidState) },
+            {
+              id: 'mode',
+              label: 'Remise',
+              options: facet(inThisTab, (o) => ({ id: o.fulfillment, label: o.fulfillment === 'delivery' ? 'Livraison' : 'Retrait en boutique' })),
+            },
+          ],
+        }}
+        total={orders.data && total}
+        result={`Voir ${plural(rows.length)}`}
+        onSelectAll={rows.length ? sel.toggleAll : undefined}
+      />
+      {message && (
+        <p className="mm-banner mm-banner--success" role="status">
+          {message}
+        </p>
+      )}
+      {bulkConfirm.error && (
+        <p className="mm-banner mm-banner--error" role="alert">
+          {bulkConfirm.error.message}
+        </p>
+      )}
+      {orders.isPending && <p className="ls-empty">Chargement…</p>}
+      {orders.error && <LoadError error={orders.error} retry={() => void orders.refetch()} what="les commandes" />}
+      {orders.data && rows.length === 0 && <p className="ls-empty">Aucune commande ici.</p>}
+      <DataList
+        label="Commandes"
+        groups={groups}
+        grouped={group !== 'none'}
+        expandAll={Boolean(query) || Object.values(filter).some((v) => v.length > 0)}
+        idOf={idOf}
+        nameOf={(o) => o.number}
+        selection={sel}
+        currentId={selected}
+        onOpen={(o) => select(o.id)}
+        groupInfo={(g) => {
+          const wait = g.rows.filter((o) => o.status === 'received' && !o.awaiting_payment).length
+          const logo = group === 'shop' ? g.rows[0]?.shop_logo : null
+          return {
+            avatar: group === 'shop' ? logo ? <img className="ls-logo" src={publicUrl(logo)} alt="" /> : <Avatar name={g.label} size={36} /> : undefined,
+            count: plural(g.rows.length),
+            badge: wait > 0 && (
+              <Pill tone="warn">
+                {wait} à confirmer
+              </Pill>
+            ),
+            total: money(sum(g.rows)),
+          }
+        }}
+        columns={[
+          {
+            id: 'number',
+            head: 'Commande',
+            width: '150px',
+            cell: (o) => (
+              <>
+                <b>{o.number}</b>
+                <small>{dateTime(o.created_at)}</small>
+              </>
+            ),
+          },
+          {
+            id: 'customer',
+            head: 'Client',
+            width: 'minmax(0, 1.2fr)',
+            cell: (o) => (
+              <>
+                {o.customer_name ?? 'Client sans nom'}
+                {o.pending_change && <small>Demande en attente</small>}
+              </>
+            ),
+          },
+          {
+            id: 'place',
+            head: 'Remise',
+            width: 'minmax(0, 1.2fr)',
+            cell: (o) => (
+              <>
+                {group === 'shop' ? (o.fulfillment === 'delivery' ? (o.city ?? 'Livraison') : 'Retrait') : (o.shop_name ?? 'BurkiBuy')}
+                <small>
+                  {group !== 'shop' && o.fulfillment === 'delivery' && o.city ? `${o.city}, l` : ''}
+                  {group !== 'shop' && o.fulfillment === 'delivery' && o.city ? handedLabel(o, !o.shop_name).slice(1) : handedLabel(o, !o.shop_name)}
+                </small>
+              </>
+            ),
+          },
+          { id: 'total', head: 'Total', width: '88px', num: true, cell: (o) => <b>{money(o.total_fcfa)}</b> },
+          {
+            id: 'pay',
+            head: 'Paiement',
+            width: '142px',
+            cell: (o) => {
+              const pay = payState(o)
+              return (
+                <Pill tone={pay.tone} icon={pay.icon}>
+                  {pay.label}
+                </Pill>
+              )
+            },
+          },
+          {
+            id: 'step',
+            head: 'Étape',
+            width: '132px',
+            cell: (o) => (
+              <span className="v3-orow__step">
+                {o.awaiting_payment ? (
+                  <Pill tone="mute" icon="clock">
+                    Attend le paiement
+                  </Pill>
+                ) : (
+                  <Pill tone={statusTone(o.status)} icon={stepIcon(o.status)}>
+                    {STATUS_LABELS[o.status]}
+                  </Pill>
+                )}
+                {/* Le retard s'ajoute à l'étape au lieu de la cacher (audit, lot C1). */}
+                {o.late && (
+                  <Pill tone="bad" icon="clock">
+                    En retard
+                  </Pill>
+                )}
+              </span>
+            ),
+          },
+        ]}
+        actions={(o) => {
+          const chat = whatsappLink(o.phone)
+          return (
+            <>
+              <IconAction kind="view" label="Ouvrir la commande" name={o.number} to={`/commandes/${o.id}`} />
+              <IconAction kind="print" name={o.number} onClick={() => setPrinting({ ids: [o.id] })} />
+              {chat && <IconAction kind="chat" label="Écrire au client" name={o.number} href={chat} />}
+            </>
+          )
+        }}
+      />
+      {loaded.length === LIMIT && (
+        <p className="v3-hint">Les {LIMIT} commandes les plus récentes sont affichées. Pour voir les autres, choisissez une date ou une boutique dans « Filtres ».</p>
+      )}
+      <SelectionBar
+        count={picked.length}
+        label={`${plural(picked.length)}, ${money(sum(picked))}`}
+        onClear={sel.clear}
+        spec={() => spec(picked)}
+        noPrint
+        actions={[
+          ...(canManage && toConfirm.length > 0
+            ? [{ kind: 'confirm' as const, disabled: bulkConfirm.isPending, onClick: () => bulkConfirm.mutate() }]
+            : []),
+          ...(canDeliver && toAssign.length > 0 ? [{ kind: 'courier' as const, onClick: () => setCourierFor(true) }] : []),
+          { kind: 'print' as const, onClick: () => setPrinting({ ids: picked.map((r) => r.id) }) },
+          ...(wa ? [{ kind: 'chat' as const, onClick: () => window.open(wa, '_blank', 'noopener') }] : []),
+        ]}
+      />
+      {courierFor && (
+        <ConfirmDialog
+          title="Confier à un livreur"
+          confirm="Confier"
+          busy={bulkAssign.isPending}
+          disabled={!courier}
+          error={bulkAssign.error}
+          onConfirm={() => bulkAssign.mutate(courier)}
+          onClose={() => setCourierFor(false)}
+        >
+          <p>
+            {toAssign.length} livraison{toAssign.length > 1 ? 's' : ''} par BurkiBuy.
+            {toAssign.length < picked.length && ' Les commandes livrées par leur boutique ou retirées sur place ne changent pas.'}
+          </p>
+          <label className="mm-field">
+            <span>Livreur</span>
+            <select className="mm-input" value={courier} onChange={(e) => setCourier(e.target.value)}>
+              <option value="">{couriers.isLoading ? 'Chargement…' : 'Choisir le livreur'}</option>
+              {(couriers.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
                 </option>
               ))}
             </select>
-          )}
-          <button type="button" className="v3-btn v3-btn--sm" onClick={() => setPrinting({ ids: null })}>
-            <Icon name="print" size={14} /> Toutes les commandes à préparer
-          </button>
-          {canManage && (
-            <Link to="/commandes/nouvelle" className="v3-btn v3-btn--sm v3-btn--primary v3-btn-link">
-              + Nouvelle commande
-            </Link>
-          )}
-          <ExportMenu
-            load={() => ({
-              title: 'Commandes',
-              subtitle: [ORDER_TABS.find((t) => t.id === tab)?.label, query && `recherche « ${query} »`]
-                .filter(Boolean)
-                .join(' · '),
-              filename: exportName('commandes'),
-              totals: true,
-              rows,
-              columns: [
-                { header: 'Commande', value: (o) => o.number, width: 13 },
-                {
-                  header: 'Date',
-                  value: (o) => dateTime(o.created_at),
-                  width: 16,
-                },
-                { header: 'Client', value: (o) => o.customer_name ?? '', width: 22 },
-                { header: 'Vendeur', value: (o) => o.shop_name ?? 'BurkiBuy', width: 18 },
-                {
-                  header: 'Remise',
-                  value: (o) => (o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : 'Retrait'),
-                  width: 20,
-                },
-                { header: 'Étape', value: (o) => STATUS_LABELS[o.status], width: 16 },
-                { header: 'Articles', value: (o) => o.articles, width: 9 },
-                { header: 'Total (FCFA)', value: (o) => o.total_fcfa, money: true, width: 14 },
-                { header: 'Payé (FCFA)', value: (o) => o.paid_fcfa, money: true, width: 14 },
-                {
-                  header: 'Reste (FCFA)',
-                  value: (o) => Math.max((o.due_fcfa ?? o.total_fcfa) - o.paid_fcfa, 0),
-                  money: true,
-                  width: 14,
-                },
-              ],
-            })}
-          />
-          {query && (
-            <Chip
-              active
-              onClick={() => {
-                setSearch('')
-                setQuery('')
-              }}
-            >
-              « {query} » ✕
-            </Chip>
-          )}
-        </form>
-        {message && (
-          <p className="mm-banner mm-banner--success v3-orders__msg" role="status">
-            {message}
-          </p>
-        )}
-        {error && (
-          <p className="mm-banner mm-banner--error v3-orders__msg" role="alert">
-            {error.message}
-          </p>
-        )}
-        {picked.length > 0 && (
-          <div className="v3-bulk" role="region" aria-label="Actions groupées">
-            <b>
-              {picked.length} sélectionnée{picked.length > 1 ? 's' : ''}
-            </b>
-            <span className="v3-grow" />
-            {canManage && toConfirm.length > 0 && (
-              <button
-                type="button"
-                className="v3-btn v3-btn--primary v3-btn--sm"
-                disabled={bulkConfirm.isPending}
-                onClick={() => bulkConfirm.mutate()}
-              >
-                <Icon name="check" size={14} stroke={2.5} />
-                Confirmer {toConfirm.length > 1 ? `les ${toConfirm.length}` : ''}
-              </button>
-            )}
-            <button
-              type="button"
-              className="v3-btn v3-btn--primary v3-btn--sm"
-              onClick={() => setPrinting({ ids: picked.map((r) => r.id) })}
-            >
-              <Icon name="print" size={14} />
-              Imprimer
-            </button>
-            {canDeliver && toAssign.length > 0 && !courierFor && (
-              <button type="button" className="v3-btn v3-btn--ghostdark v3-btn--sm" onClick={() => setCourierFor(true)}>
-                <Icon name="truck" size={14} />
-                Confier à un livreur
-              </button>
-            )}
-            {courierFor && (
-              <select
-                className="v3-select-dark"
-                aria-label="Livreur"
-                defaultValue=""
-                disabled={bulkAssign.isPending}
-                onChange={(e) => e.target.value && bulkAssign.mutate(e.target.value)}
-              >
-                <option value="">{couriers.isLoading ? 'Chargement…' : 'Choisir le livreur'}</option>
-                {(couriers.data ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button type="button" className="v3-btn v3-btn--ghostdark v3-btn--sm" onClick={() => setChecked(new Set())}>
-              Tout désélectionner
-            </button>
-          </div>
-        )}
-        <div className="v3-orders__head" aria-hidden="true">
-          <span>Commande</span>
-          <span>Client</span>
-          <span>Vendeur</span>
-          <span className="v3-num">Total</span>
-          <span>Paiement</span>
-          <span>Étape</span>
-        </div>
-        <ul className="v3-orders__rows" aria-label="Commandes">
-          {rows.map((o) => {
-            const pay = payState(o)
-            const on = o.id === selected
-            return (
-              <li key={o.id} className={`v3-orow${on ? ' is-on' : ''}`} aria-current={on ? 'true' : undefined}>
-                <input
-                  type="checkbox"
-                  className="v3-check"
-                  aria-label={`Sélectionner ${o.number}`}
-                  checked={checked.has(o.id)}
-                  onChange={() => toggle(o.id)}
-                />
-                <button
-                  type="button"
-                  className="v3-orow__main"
-                  onClick={() => {
-                    // Petit écran (lot C5) : l'aperçu n'est pas affiché, la carte ouvre la commande.
-                    if (window.matchMedia?.('(max-width: 1100px)').matches) void navigate(`/commandes/${o.id}`)
-                    else select(o.id)
-                  }}
-                  onDoubleClick={() => void navigate(`/commandes/${o.id}`)}
-                >
-                  <span className="v3-orow__num">
-                    <b>{o.number}</b>
-                    <small title={dateTime(o.created_at)}>{dateTimeShort(o.created_at)}</small>
-                  </span>
-                  <span className="v3-orow__cust">
-                    <Avatar name={o.customer_name} size={30} />
-                    <span>
-                      <b>{o.customer_name ?? 'Client sans nom'}</b>
-                      <small>
-                        {o.fulfillment === 'delivery' ? `Livraison${o.city ? ` · ${o.city}` : ''}` : `Retrait${o.shop_name ? '' : ' boutique'}`}
-                        {o.pending_change ? ' · demande en attente' : ''}
-                      </small>
-                    </span>
-                  </span>
-                  <span className="v3-orow__shop">
-                    <b>{o.shop_name ?? 'BurkiBuy'}</b>
-                    <small>{handedLabel(o, !o.shop_name)}</small>
-                  </span>
-                  <b className="v3-num">{money(o.total_fcfa)}</b>
-                  <span className="v3-orow__pay">
-                    <PayMethod method={o.pay_method} size={24} />
-                    <Pill tone={pay.tone} icon={pay.icon}>
-                      {pay.label}
-                    </Pill>
-                  </span>
-                  <span className="v3-orow__step">
-                    {o.awaiting_payment ? (
-                      <Pill tone="mute" icon="clock">
-                        Attend le paiement
-                      </Pill>
-                    ) : (
-                      <Pill tone={statusTone(o.status)} icon={stepIcon(o.status)}>
-                        {STATUS_LABELS[o.status]}
-                      </Pill>
-                    )}
-                    {/* Le retard s'ajoute à l'étape au lieu de la cacher (audit, lot C1). */}
-                    {o.late && (
-                      <Pill tone="bad" icon="clock">
-                        En retard
-                      </Pill>
-                    )}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-          {orders.isLoading && <li className="v3-empty">Chargement…</li>}
-          {orders.error && (
-            <li>
-              <LoadError error={orders.error} retry={() => void orders.refetch()} what="les commandes" />
-            </li>
-          )}
-          {orders.data && rows.length === 0 && <li className="v3-empty">Aucune commande dans cet onglet.</li>}
-        </ul>
-        <div className="v3-orders__foot">
-          {rows.length} commande{rows.length > 1 ? 's' : ''}
-          <span className="v3-grow" />
-          <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> pour parcourir · <Kbd>Entrée</Kbd> pour ouvrir
-        </div>
-      </div>
+          </label>
+        </ConfirmDialog>
+      )}
       {printing && <PrintDialog ids={printing.ids} onClose={() => setPrinting(null)} onDone={(m) => setMessage(m)} />}
-      {selected ? (
-        <OrderPreview key={selected} id={selected} onDone={refresh} />
-      ) : (
-        <aside className="v3-preview v3-preview--empty">Choisissez une commande.</aside>
+      {selected && (
+        <Drawer wide title="Aperçu de la commande" onClose={() => select(null)}>
+          <OrderPreview key={selected} id={selected} onDone={refresh} />
+        </Drawer>
       )}
     </section>
   )
 }
 
-/** Aperçu à droite : l'essentiel de la commande et les actions du moment (maquette W3-Commandes). */
+/** Aperçu par-dessus la liste : l'essentiel de la commande et les actions du moment (maquette W3-Commandes). */
 function OrderPreview({ id, onDone }: { id: string; onDone: (m: string) => Promise<void> }) {
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) })
   const review = useMutation({

@@ -233,6 +233,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     api.decideReturn.mockResolvedValue(null)
     api.finishReturn.mockResolvedValue(null)
     wrap(<ReturnsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir Robe' }))
     expect(await screen.findByText(/Trop petit/)).toBeTruthy()
     expect(screen.getByText('Le client conteste')).toBeTruthy()
     // Lot R1 : le nom du client (et non « Client »), cliquable pour l'aperçu.
@@ -243,6 +244,7 @@ describe('Console Web v2 (lot 10.8)', () => {
     fireEvent.click(refuse)
     await waitFor(() => expect(api.decideReturn).toHaveBeenCalledWith('r1', 'rejected', 'Article porté'))
     fireEvent.click(screen.getByRole('button', { name: /À rembourser/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir Robe' }))
     fireEvent.click(await screen.findByRole('button', { name: /Client remboursé de/ }))
     await waitFor(() => expect(api.finishReturn).toHaveBeenCalledWith('r1', 'refunded', ''))
   })

@@ -157,6 +157,7 @@ void main() {
       () => shops.myProducts(
         filter: any(named: 'filter'),
         search: any(named: 'search'),
+        sort: any(named: 'sort'),
       ),
     ).thenAnswer((_) async => _products);
     when(() => shops.seller(any())).thenAnswer((_) async => _seller);

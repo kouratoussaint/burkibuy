@@ -485,7 +485,7 @@ void main() {
       expect(find.text('Propos déplacé'), findsOneWidget);
       expect(find.text('Awa Z.'), findsOneWidget);
       expect(find.text('BB-000001'), findsOneWidget);
-      await tester.tap(find.text('Masquer'));
+      await tester.tap(find.byTooltip('Masquer'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Hors sujet');
       await tester.pump();
@@ -510,6 +510,8 @@ void main() {
       expect(find.byKey(const ValueKey('panel-customer')), findsNothing);
       expect(find.byKey(const ValueKey('panel-order')), findsOneWidget);
       expect(find.textContaining('payée Orange Money'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Fermer'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Fermer'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('panel-order')), findsNothing);
@@ -524,7 +526,7 @@ void main() {
           reason: any(named: 'reason'),
         ),
       ).thenThrow(const CatalogFailure('Avis introuvable.'));
-      await tester.tap(find.text('Masquer'));
+      await tester.tap(find.byTooltip('Masquer'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'x');
       await tester.pump();

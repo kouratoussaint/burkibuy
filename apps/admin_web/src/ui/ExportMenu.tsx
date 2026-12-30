@@ -17,11 +17,14 @@ export interface ExportItem {
 export function ExportMenu<T>({
   load,
   label = 'Exporter',
+  compact = false,
   extra,
   items,
 }: {
   load?: () => Promise<ExportSpec<T>> | ExportSpec<T>
   label?: string
+  /** Icône seule (lot 2) : le nom s'affiche au survol. */
+  compact?: boolean
   /** Formats en plus (ex. CSV), affichés après Excel et PDF. */
   extra?: { label: string; run: () => Promise<unknown> }[]
   /** Menu complet à la place d'Excel et PDF (statistiques : classeur, rapport, détail). */
@@ -66,15 +69,23 @@ export function ExportMenu<T>({
     <div className="v3-export" ref={box}>
       <button
         type="button"
-        className="v3-btn v3-btn--sm"
+        className={compact ? 'ls-act ls-act--ink ls-act--big' : 'v3-btn v3-btn--sm'}
+        title={compact ? label : undefined}
+        aria-label={compact ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={busy}
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="doc" size={16} />
-        {busy ? 'Export…' : label}
-        <Icon name="down" size={14} />
+        {compact ? (
+          <Icon name="download" size={19} />
+        ) : (
+          <>
+            <Icon name="doc" size={16} />
+            {busy ? 'Export…' : label}
+            <Icon name="down" size={14} />
+          </>
+        )}
       </button>
       {open && (
         <ul className="v3-export__menu" role="menu">

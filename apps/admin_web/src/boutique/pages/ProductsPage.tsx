@@ -1,5 +1,10 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { type BulkAction, bulkProducts } from '../../features/catalog/api'
+import { RemoveDialog } from '../../features/catalog/RemoveDialog'
+import { type ExportSpec, exportName } from '../../lib/exporter'
+import { type BarAction, Check, SelectionBar } from '../../ui/list/List'
+import { useSelection } from '../../ui/list/useSelection'
 import { Link, useSearchParams } from 'react-router'
 import { useSite, whatsappUrl } from '../../site/context'
 import { Dialog, Empty, Failed, Loading, Notice } from '../../site/parts'
@@ -22,6 +27,28 @@ const TABS: { id: ProductFilter; label: string }[] = [
 ]
 const SORTS = { recent: 'Les plus récents', sold: 'Les plus vendus', stock: 'Stock le plus bas', price_asc: 'Prix croissant' }
 const SIZE = 50
+const idOf = (p: SellerProduct) => p.id
+const STATES: Record<SellerProduct['state'], string> = { published: 'En ligne', draft: 'Brouillon', archived: 'Archivé', withdrawn: 'Retiré par BurkiBuy' }
+const DONE: Record<'publish' | 'draft' | 'archive' | 'duplicate', string> = {
+  publish: 'en vente',
+  draft: 'hors vente',
+  archive: 'dans « Archivés »',
+  duplicate: 'en copie, dans « Brouillons »',
+}
+const spec = (list: SellerProduct[]): ExportSpec<SellerProduct> => ({
+  title: 'Mes articles',
+  subtitle: plural(list.length, 'article'),
+  filename: exportName('mes-articles'),
+  rows: list,
+  columns: [
+    { header: 'Article', value: (p) => p.name, width: 30 },
+    { header: 'Catégorie', value: (p) => p.category ?? '', width: 18 },
+    { header: 'Prix (FCFA)', value: (p) => currentPrice(p).price, money: true, width: 13 },
+    { header: 'Stock', value: (p) => p.available, width: 9 },
+    { header: 'Vendus', value: (p) => p.sold, width: 9 },
+    { header: 'État', value: (p) => STATES[p.state], width: 14 },
+  ],
+})
 
 /** Champ de recherche : la demande part une fois la saisie finie. */
 export function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -61,7 +88,9 @@ export function ProductsPage() {
     getNextPageParam: (last, all) => (last.items.length === SIZE ? all.length * SIZE : undefined),
   })
   const counts = list.data?.pages[0]?.counts
-  const items = list.data?.pages.flatMap((p) => p.items) ?? []
+  const items = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
+  const sel = useSelection(items, idOf)
+  const [removing, setRemoving] = useState<SellerProduct[] | null>(null)
   const set = (next: Record<string, string>) =>
     setParams((p) => {
       const n = new URLSearchParams(p)
@@ -78,6 +107,35 @@ export function ProductsPage() {
     },
     onError: (e) => notify(e.message),
   })
+  // Lot 2 (B100) : actions sur les articles cochés ; un article déjà vendu s'archive au lieu de s'effacer.
+  const bulk = useMutation({
+    mutationFn: (v: { list: SellerProduct[]; action: BulkAction }) => bulkProducts(v.list.map(idOf), v.action),
+    onSuccess: (r, { action }) => {
+      setRemoving(null)
+      sel.clear()
+      const n = (x: number) => plural(x, 'article')
+      const left = r.skipped.length ? ` ${action === 'publish' ? 'Prix ou catégorie à compléter' : 'Laissé'} : ${r.skipped.join(', ')}.` : ''
+      notify(
+        action === 'delete'
+          ? `${[r.done > 0 && `${n(r.done)} supprimé${r.done > 1 ? 's' : ''}`, r.archived > 0 && `${n(r.archived)} archivé${r.archived > 1 ? 's' : ''}`].filter(Boolean).join(', ')}.${left}`
+          : `${n(r.done)} ${DONE[action as keyof typeof DONE]}.${left}`,
+      )
+      return queryClient.invalidateQueries({ queryKey: [KEY, 'products'] })
+    },
+    onError: (e) => notify(e.message),
+  })
+  const mine = sel.picked.filter((p) => p.state !== 'withdrawn')
+  const has = (state: SellerProduct['state']) => mine.some((p) => p.state === state)
+  const act = (action: BulkAction) => () => bulk.mutate({ list: mine, action })
+  const bar: BarAction[] = mine.length
+    ? [
+        ...(has('draft') || has('archived') ? [{ kind: 'publish' as const, onClick: act('publish') }] : []),
+        ...(has('published') ? [{ kind: 'draft' as const, label: 'Hors vente', onClick: act('draft') }] : []),
+        { kind: 'duplicate', onClick: act('duplicate') },
+        ...(has('published') || has('draft') ? [{ kind: 'archive' as const, onClick: act('archive') }] : []),
+        { kind: 'remove', onClick: () => setRemoving(mine) },
+      ]
+    : []
   const publish = (p: SellerProduct) => change.mutate({ run: () => setProductStatus(p.id, 'published'), done: `${p.name} est en vente.` })
   const write = (p: SellerProduct) => whatsappUrl(menu, `Bonjour BurkiBuy, mon article « ${p.name} » a été retiré.`)
   return (
@@ -128,6 +186,9 @@ export function ProductsPage() {
             <table className="b-table b-table--products">
               <thead>
                 <tr>
+                  <th className="b-cell-check">
+                    <Check checked={sel.picked.length === items.length} mixed={sel.picked.length > 0} label="Tout sélectionner" onChange={sel.toggleAll} />
+                  </th>
                   <th>Article</th>
                   <th className="is-num">Prix</th>
                   <th className="is-num">Stock</th>
@@ -142,7 +203,10 @@ export function ProductsPage() {
                 {items.map((p) => {
                   const { price, old } = currentPrice(p)
                   return (
-                    <tr key={p.id}>
+                    <tr key={p.id} className={sel.has(p.id) ? 'is-checked' : undefined}>
+                      <td className="b-cell-check">
+                        <Check checked={sel.has(p.id)} label={`Sélectionner ${p.name}`} onChange={() => sel.toggle(p.id)} />
+                      </td>
                       <td className="b-cell-main">
                         <span className="b-prod">
                           <Thumb path={p.thumb_path} />
@@ -199,6 +263,16 @@ export function ProductsPage() {
           </>
         )}
       </Box>
+      <SelectionBar
+        count={sel.picked.length}
+        label={plural(sel.picked.length, 'article')}
+        onClear={sel.clear}
+        spec={() => spec(sel.picked)}
+        actions={bar.map((a) => ({ ...a, disabled: bulk.isPending }))}
+      />
+      {removing && (
+        <RemoveDialog list={removing} busy={bulk.isPending} error={null} onClose={() => setRemoving(null)} onConfirm={() => bulk.mutate({ list: removing, action: 'delete' })} />
+      )}
       {ask?.kind === 'stock' && (
         <StockDialog p={ask.p} busy={change.isPending} onClose={() => setAsk(null)} onSave={(n) => change.mutate({ run: () => setStock(ask.p.id, n), done: `Stock de ${ask.p.name} : ${n}.` })} />
       )}

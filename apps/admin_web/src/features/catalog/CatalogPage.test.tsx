@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CatalogPage } from './CatalogPage'
@@ -12,40 +12,35 @@ vi.mock('../../app/session-context', () => ({
 const api = vi.hoisted(() => ({
   listProducts: vi.fn(),
   listCategories: vi.fn(),
-  setProductStatus: vi.fn(),
-  deleteDraftProduct: vi.fn(),
+  deletePreview: vi.fn(),
   saveCategory: vi.fn(),
   deleteCategory: vi.fn(),
   bulkProducts: vi.fn(),
 }))
-const stock = vi.hoisted(() => ({ stockByProduct: vi.fn(), stockOverview: vi.fn() }))
-vi.mock('./stockApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./stockApi')>()),
-  ...stock,
-}))
-vi.mock('./api', async (orig) => ({
+vi.mock('./api', () => ({
   ...api,
-  optionCounts: (await orig<typeof import('./api')>()).optionCounts,
-  PRODUCTS_PAGE_SIZE: 25,
   publicUrl: (p: string) => `https://cdn.test/${p}`,
 }))
 
 const tshirt = {
   id: '20000000-0000-4000-8000-000000000001',
-  slug: 't-shirt-unisexe',
   name: 'T-shirt unisexe',
   status: 'draft' as const,
   category_id: null,
+  category: 'T-shirts',
+  shop_id: 's0',
+  shop_name: 'BurkiBuy',
   updated_at: '2026-12-13T10:00:00Z',
-  categories: { name: 'T-shirts' },
-  product_media: [{ path: 'products/x/a.webp', position: 1 }],
-  product_variants: [
-    { size: 'M', color_name: 'Noir', archived_at: null },
-    { size: 'L', color_name: 'Noir', archived_at: null },
-    { size: 'L', color_name: 'Blanc', archived_at: null },
-    { size: 'S', color_name: 'Blanc', archived_at: '2026-12-16T10:00:00Z' },
-  ],
+  price_fcfa: 5000,
+  available: 4,
+  withdrawn: false,
+  can_edit: true,
+  thumb: 'products/x/a.webp',
+  colors: 2,
+  sizes: 2,
 }
+/** Article d'un vendeur que l'équipe n'a pas le droit de modifier. */
+const robe = { ...tshirt, id: '20000000-0000-4000-8000-000000000002', name: 'Robe pagne', status: 'published' as const, shop_id: 's1', shop_name: 'Awa Mode', available: 0, can_edit: false }
 
 function renderPage(url = '/catalogue') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -66,43 +61,35 @@ describe('Catalogue – Produits (maquette 09)', () => {
     vi.clearAllMocks()
     permissions.clear()
     permissions.add('catalog.manage')
-    api.listProducts.mockResolvedValue({ rows: [tshirt], total: 1 })
+    api.listProducts.mockResolvedValue({
+      total: 2,
+      counts: { all: 2, draft: 1, published: 1, out: 1 },
+      shops: [{ id: 's0', name: 'BurkiBuy', products: 1 }, { id: 's1', name: 'Awa Mode', products: 1 }],
+      items: [tshirt, robe],
+    })
     api.listCategories.mockResolvedValue([])
-    api.setProductStatus.mockResolvedValue(undefined)
-    stock.stockByProduct.mockResolvedValue(new Map([[tshirt.id, { available: -4, alerts: 1 }]]))
-    stock.stockOverview.mockResolvedValue([
-      {
-        variant_id: '30000000-0000-4000-8000-000000000001',
-        product_id: tshirt.id,
-        product_name: 'T-shirt unisexe',
-        sku: 'TS-M-BLANC',
-        size: 'M',
-        color_name: 'Blanc',
-        color_hex: '#FFFFFF',
-        on_hand: 8,
-        reserved: 12,
-        available: -4,
-        reorder_threshold: 5,
-        alert: 'shortage',
-      },
-    ])
   })
 
-  it('affiche les onglets, la vignette, la catégorie et les colonnes à venir', async () => {
+  it('articles de toutes les boutiques : onglets, prix, stock, état', async () => {
     renderPage()
-    expect(screen.getByRole('heading', { name: 'Catalogue – Produits' })).toBeInTheDocument()
     expect(await screen.findByText('T-shirt unisexe')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Produits (1)' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByRole('tab', { name: 'Stocks' })).not.toBeInTheDocument()
-    expect(screen.getByText('T-shirts')).toBeInTheDocument()
-    expect(screen.getByText('2 couleurs · 2 tailles')).toBeInTheDocument()
-    expect(screen.getByTitle('Défini dans la Tarification (jalon 6)')).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Articles (2)' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: /^Brouillons\s*1$/ })).toBeInTheDocument()
+    expect(screen.getAllByText('5 000 F')).toHaveLength(2)
+    expect(screen.getByText('Rupture')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Modifier T-shirt unisexe' })).toHaveAttribute('href', `/catalogue/produits/${tshirt.id}`)
+    // Article d'un vendeur : aucune icône pour y toucher.
+    expect(screen.getByText('Géré par son vendeur')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Supprimer Robe pagne' })).toBeNull()
   })
 
-  it("publie un produit avec l'interrupteur de statut", async () => {
+  it('tri et filtre par boutique : le serveur cherche', async () => {
     renderPage()
-    fireEvent.click(await screen.findByRole('switch', { name: 'Publier T-shirt unisexe' }))
-    await waitFor(() => expect(api.setProductStatus).toHaveBeenCalledWith(tshirt.id, 'published'))
+    await screen.findByText('T-shirt unisexe')
+    fireEvent.change(screen.getByLabelText('Trier'), { target: { value: 'price_desc' } })
+    fireEvent.click(screen.getByRole('button', { name: /Filtres/ }))
+    fireEvent.click(screen.getByLabelText(/Awa Mode/))
+    await waitFor(() => expect(api.listProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'price_desc', shops: ['s1'] })))
   })
 
   it('stock.read sans catalog.manage, ou ancien onglet Stocks : renvoie vers la page Stock', async () => {
@@ -118,19 +105,27 @@ describe('Catalogue – Produits (maquette 09)', () => {
     expect(await screen.findByText('Page Stock')).toBeInTheDocument()
   })
 
-  it("Produits : colonne Stock remplie quand l'équipe peut consulter le stock", async () => {
-    permissions.add('stock.read')
+  it('sélection : mettre en ligne, sans toucher à l’article du vendeur', async () => {
+    api.bulkProducts.mockResolvedValue({ done: 1, archived: 0, skipped: [] })
     renderPage()
-    expect(await screen.findByText('Stock bas')).toBeInTheDocument()
+    await screen.findByText('T-shirt unisexe')
+    fireEvent.click(screen.getByRole('button', { name: 'Tout sélectionner' }))
+    const bar = within(screen.getByRole('region', { name: 'Actions sur la sélection' }))
+    expect(bar.getByText('2 articles, dont 1 géré par son vendeur')).toBeInTheDocument()
+    fireEvent.click(bar.getByRole('button', { name: 'En ligne' }))
+    await waitFor(() => expect(api.bulkProducts).toHaveBeenCalledWith([tshirt.id], 'publish', null))
+    expect(await screen.findByText('1 article mis en ligne.')).toBeInTheDocument()
   })
 
-  it('actions groupées (C6) : sélection puis publication', async () => {
-    api.bulkProducts.mockResolvedValue({ done: 1, skipped: [] })
+  it('supprimer : annonce ce qui sera archivé, puis confirme', async () => {
+    api.deletePreview.mockResolvedValue({ deleted: 0, archived: 1, kept: 0 })
+    api.bulkProducts.mockResolvedValue({ done: 0, archived: 1, skipped: [] })
     renderPage()
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sélectionner T-shirt unisexe' }))
-    expect(screen.getByText('1 sélectionné')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Publier' }))
-    await waitFor(() => expect(api.bulkProducts).toHaveBeenCalledWith([tshirt.id], 'publish', null))
-    expect(await screen.findByText('1 article publié.')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer T-shirt unisexe' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Supprimer « T-shirt unisexe » ?' }))
+    expect(api.bulkProducts).not.toHaveBeenCalled()
+    fireEvent.click(await dialog.findByRole('button', { name: 'Archiver' }))
+    await waitFor(() => expect(api.bulkProducts).toHaveBeenCalledWith([tshirt.id], 'delete', null))
+    expect(await screen.findByText('1 article archivé.')).toBeInTheDocument()
   })
 })
