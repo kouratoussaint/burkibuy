@@ -45,6 +45,7 @@ describe('Données de test', () => {
       orders: 2,
       reviews: 1,
       products: 20,
+      kept_products: 1,
       categories: 4,
       kept_categories: 0,
       media_paths: [],
@@ -81,7 +82,7 @@ describe('Données de test', () => {
         categories: false,
       }),
     )
-    expect(await screen.findByText(/Effacé : 20 articles, 2 commandes/)).toBeInTheDocument()
+    expect(await screen.findByText(/Effacé : 20 articles, 2 commandes/)).toHaveTextContent('1 article gardé et retiré de la vente')
   })
 
   it('seulement les avis', async () => {

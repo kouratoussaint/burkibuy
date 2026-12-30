@@ -59,6 +59,7 @@ class _AdminTestDataPageState extends ConsumerState<AdminTestDataPage> {
           context,
           'Effacé : ${_n(r.products, 'article', 'articles')}, ${_n(r.orders, 'commande', 'commandes')}, '
           '${_n(r.reviews, 'avis', 'avis')}, ${_n(r.categories, 'catégorie', 'catégories')}.'
+          '${r.keptProducts > 0 ? ' ${_n(r.keptProducts, 'article gardé et retiré', 'articles gardés et retirés')} de la vente (vendus avec un vrai article).' : ''}'
           '${r.keptCategories > 0 ? ' ${_n(r.keptCategories, 'catégorie gardée', 'catégories gardées')} (articles restants).' : ''}'
           '${r.photosLeft > 0 ? ' ${r.photosLeft} photo(s) non retirée(s) du stockage.' : ''}',
           kind: MmBannerKind.success,
@@ -137,7 +138,7 @@ class _AdminTestDataPageState extends ConsumerState<AdminTestDataPage> {
                 if (s.products + s.categories + s.orders + s.reviews == 0) const Text('Aucune donnée de test.'),
                 box(
                   'Commandes',
-                  '${_n(s.orders, 'commande', 'commandes')} avec des articles de test, suivi et notifications compris',
+                  '${_n(s.orders, 'commande', 'commandes')} d’articles de test seulement, avec leur argent dans le solde des boutiques',
                   _c.orders,
                   (v) => setState(
                     () => _c = (orders: v, reviews: _c.reviews, products: _c.products, categories: _c.categories),

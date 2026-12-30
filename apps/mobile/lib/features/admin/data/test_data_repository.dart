@@ -5,7 +5,18 @@ import '../../catalog/data/catalog_repository.dart';
 /// Données de démonstration (15/12/2026) : résumé et effacement choisi. Réservé à settings.manage (serveur).
 typedef TestDataSummary = ({int products, int photos, int categories, int orders, int reviews});
 typedef TestDataChoice = ({bool orders, bool reviews, bool products, bool categories});
-typedef TestDataPurge = ({int orders, int reviews, int products, int categories, int keptCategories, int photosLeft});
+
+/// `keptProducts` : articles de test vendus avec un vrai article, gardés et retirés de la vente (B93).
+typedef TestDataPurge = ({
+  int orders,
+  int reviews,
+  int products,
+  int keptProducts,
+  int categories,
+  int keptCategories,
+  int photosLeft,
+});
+
 
 class TestDataRepository {
   TestDataRepository(this._client);
@@ -57,6 +68,7 @@ class TestDataRepository {
       orders: n('orders'),
       reviews: n('reviews'),
       products: n('products'),
+      keptProducts: n('kept_products'),
       categories: n('categories'),
       keptCategories: n('kept_categories'),
       photosLeft: left,
