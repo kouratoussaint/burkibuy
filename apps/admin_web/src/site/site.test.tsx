@@ -239,7 +239,7 @@ describe('Site des clients', () => {
     cleanup()
     open('/panier', <CartPage />, { get_cart: cart(30000, { min_shop: 0, free_min: 25000, free_cities: [] }) })
     expect(await screen.findByText('Livraison offerte à Ouagadougou')).toBeInTheDocument()
-    expect(screen.getByText('Offertes')).toBeInTheDocument()
+    expect(screen.getByText('Offerte')).toBeInTheDocument()
   })
 
   it('bandeau et maintenance (lot 5) : l’équipe garde le site', async () => {

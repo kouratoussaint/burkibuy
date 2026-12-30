@@ -36,7 +36,10 @@ describe('Règles du lot 5', () => {
     expect(missingFree(rules, 'ouagadougou', 12500)).toBe(12500)
     expect(missingFree(rules, 'Ouagadougou', 26000)).toBe(0)
     expect(missingFree(rules, 'Koudougou', 26000)).toBeNull()
-    expect(missingFree({ ...rules, free_cities: [] }, 'Koudougou', 0)).toBe(25000)
+    expect(missingFree({ ...rules, free_cities: [] }, 'Koudougou', 5000)).toBe(20000)
+    // Rien de commandable (boutique en pause) : ni minimum ni livraison offerte à compléter.
+    expect(missingMin(rules, 0)).toBe(0)
+    expect(missingFree(rules, 'Ouagadougou', 0)).toBeNull()
     expect(missingFree({ ...rules, free_min: null }, 'Ouagadougou', 0)).toBeNull()
   })
   it('partage de la remise sans perdre un franc', () => {
