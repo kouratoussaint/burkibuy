@@ -1,6 +1,6 @@
 -- Reprise des articles de l'ancien site (demande du 26/12/2026 à 00:49) et ajouts à FS SHOP (30/12/2026).
 -- DONNEES : articles.json ou complement.json, e-mail et
--- WhatsApp du vendeur, action (verifier, importer, publier ou accord). Rejouable : rien n'est créé deux fois.
+-- WhatsApp du vendeur, action (verifier, importer, publier, accord ou marquer-test). Rejouable : rien n'est créé deux fois.
 create function pg_temp.act_as(p uuid) returns void language sql as
 $f$ select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true) $f$;
 
@@ -33,6 +33,18 @@ begin
     update public.shop_private set terms_accepted_at = now()
      where shop_id = v_shop.id and lower(v_shop.name) = lower(d #>> '{boutique,nom}') and terms_accepted_at is null;
     return jsonb_build_object('boutique', v_shop.name, 'accord_du', (select terms_accepted_at from public.shop_private where shop_id = v_shop.id));
+  end if;
+
+  -- Articles de la liste marqués « test » : toujours visibles, effaçables ensemble dans « Données de test » (B91).
+  if d ->> 'action' = 'marquer-test' then
+    if lower(v_shop.name) is distinct from lower(d #>> '{boutique,nom}') then raise exception 'Boutique introuvable.'; end if;
+    update public.products p set is_test = true
+     where p.shop_id = v_shop.id and p.status <> 'archived' and not p.is_test
+       and p.name in (select x ->> 'nom' from jsonb_array_elements(d -> 'articles') x where x ->> 'boutique' = v_shop.name);
+    return jsonb_build_object('marques', (select count(*) from public.products where shop_id = v_shop.id and is_test),
+      'non_marques', (select coalesce(jsonb_agg(name order by name), '[]') from public.products where shop_id = v_shop.id and not is_test and status <> 'archived'),
+      'test_ailleurs', (select count(*) from public.products where shop_id <> v_shop.id and is_test),
+      'commandes_concernees', (select count(*) from private.test_order_ids()));
   end if;
 
   if d ->> 'action' = 'importer' then

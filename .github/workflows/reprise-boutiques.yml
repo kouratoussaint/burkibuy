@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Vérifier, importer, ou inscrire l'accord du vendeur aux conditions
+        description: Vérifier, importer, inscrire l'accord du vendeur aux conditions, ou marquer la liste comme test
         type: choice
-        options: [verifier, importer, accord]
+        options: [verifier, importer, accord, marquer-test]
         default: verifier
       liste:
         description: Articles de l'ancien site, ou articles ajoutés à FS SHOP le 30/12/2026
