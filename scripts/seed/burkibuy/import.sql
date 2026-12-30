@@ -1,4 +1,5 @@
--- Reprise des articles de l'ancien site (demande du 26/12/2026 à 00:49). DONNEES : articles.json, e-mail et
+-- Reprise des articles de l'ancien site (demande du 26/12/2026 à 00:49) et ajouts à FS SHOP (30/12/2026).
+-- DONNEES : articles.json ou complement.json, e-mail et
 -- WhatsApp du vendeur, action (verifier, importer, publier ou accord). Rejouable : rien n'est créé deux fois.
 create function pg_temp.act_as(p uuid) returns void language sql as
 $f$ select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true) $f$;
@@ -61,6 +62,9 @@ begin
       v_id := (public.create_product_full(jsonb_strip_nulls(jsonb_build_object('name', a ->> 'nom', 'shop_id', v_shop_id, 'category_id', v_cat, 'brand_id', v_brand,
                  'description', a ->> 'description', 'price_fcfa', (a ->> 'prix')::integer, 'promo_price_fcfa', (a ->> 'promo')::integer)),
                coalesce(a -> 'couleurs', '[]'), coalesce(a -> 'tailles', '[]'), '{}', (a ->> 'stock')::integer, 2) ->> 'id')::uuid;
+      -- Choix du client, prix par combinaison et caractéristiques (B72).
+      if a ? 'choix' then perform public.set_product_choices(v_id, a -> 'choix', coalesce(a -> 'prix_choix', '[]')); end if;
+      if a ? 'caracteristiques' then perform public.set_product_features(v_id, a -> 'caracteristiques'); end if;
     end if;
     if v_id is null then raise exception 'Article absent : %', a ->> 'nom'; end if;
     -- Photos déposées : rattachées, puis l'article est mis en vente.

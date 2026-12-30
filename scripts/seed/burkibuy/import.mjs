@@ -11,7 +11,8 @@ const email = inputs.vendeur.trim()
 console.log(`::add-mask::${email}`)
 
 const here = dirname(fileURLToPath(import.meta.url))
-const data = JSON.parse(await readFile(join(here, 'articles.json'), 'utf8'))
+const file = inputs.liste === 'complement' ? 'complement.json' : 'articles.json'
+const data = JSON.parse(await readFile(join(here, file), 'utf8'))
 const template = await readFile(join(here, 'import.sql'), 'utf8')
 
 // Numéro de la boutique sur l'ancien site, utilisé seulement si le profil du vendeur n'en a pas.
