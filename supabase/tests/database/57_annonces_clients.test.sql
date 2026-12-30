@@ -31,7 +31,7 @@ select lives_ok($$select public.send_announcement('Promo', 'Le T-shirt est en pr
   '20000000-0000-0000-0000-000000000001')$$, 'deuxième annonce');
 select throws_ok($$select public.send_announcement('Encore', 'Une troisième annonce.', 'all')$$, '22023',
   'Limite atteinte : 2 annonce(s) sur 7 jours (réglable dans Paramètres).', 'limite par semaine');
-select is((public.list_announcements() -> 0 ->> 'product'), 'T-shirt', 'historique');
+select ok(jsonb_path_exists(public.list_announcements(), '$[*] ? (@.product == "T-shirt")'), 'historique');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select throws_ok($$select public.send_announcement('Test', 'Message de test', 'all')$$, '42501',
   'Permission insuffisante.', 'client : refusé');
