@@ -2,7 +2,7 @@
 -- obligatoire pour publier. Mise en place reprise du test 97.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(49);
 alter sequence public.order_number_seq restart with 1;
 update public.app_settings set value = '{"orange_money": {"enabled": true, "number": "+22670000010", "holder": "BurkiBuy"}, "moov_money": {"enabled": false, "number": "+22660000010"}}'
 where key = 'payments.mobile_money';
@@ -162,5 +162,16 @@ update public.app_settings set value = '0' where key = 'orders.receipt_remind_ag
 select is(private.send_receipt_reminders(), 1, 'rappels rétablis : premier rappel de l''autre partie');
 update public.order_events set created_at = now() - interval '49 hours' where order_id = pg_temp.ord('BB-000001-2') and comment = 'Remise';
 select is(private.send_receipt_reminders(), 0, 'second rappel à 0 : un seul rappel');
+-- B92 : la confirmation remplace les rappels, qui ne reviennent plus avec leurs boutons.
+select pg_temp.as_user('c3');
+select lives_ok(format($$select public.confirm_order_received('%s')$$, pg_temp.ord('BB-000001-1')), 'le client confirme la réception');
+reset role;
+select is((select count(*)::integer from public.notifications where template_code = 'order.receipt_reminder'
+           and data ->> 'order_id' = pg_temp.ord('BB-000001-1')::text), 0, 'plus de rappel pour cette commande');
+select is((select count(*)::integer from public.notifications where template_code = 'order.receipt_confirmed' and title = 'Réception confirmée'
+           and body like '%BB-000001-1%' and read_at is not null), 2, 'les deux rappels disent « Réception confirmée » et sont lus');
+select is((select count(*)::integer from public.notifications where template_code = 'order.receipt_reminder'
+           and data ->> 'order_id' = pg_temp.ord('BB-000001-2')::text), 1, 'le rappel de l''autre partie reste à confirmer');
+select is(private.settle_receipt_reminders(pg_temp.ord('BB-000001-2')), 0, 'rien à régler sans confirmation');
 select * from finish();
 rollback;
