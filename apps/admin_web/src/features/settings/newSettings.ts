@@ -47,7 +47,31 @@ export interface ServiceDay {
   from: string
   to: string
 }
+export interface GuideItem {
+  title: string
+  text: string
+}
+export interface GuidePart {
+  on: boolean
+  /** Titre de la page ; vide pour les bulles. */
+  title: string
+  items: GuideItem[]
+  warningTitle: string
+  warning: string
+}
+export type GuidePartId = 'order' | 'protection' | 'bubbles'
+/** Guide de démarrage de l'application. Sa version (« Montrer de nouveau ») reste gérée par le serveur. */
+export type Guide = { on: boolean } & Record<GuidePartId, GuidePart>
+export const GUIDE_PARTS: { id: GuidePartId; label: string; hint: string; items: string[] }[] = [
+  { id: 'order', label: 'Comment se passe une commande', hint: '4 étapes', items: ['Étape 1', 'Étape 2', 'Étape 3', 'Étape 4'] },
+  { id: 'protection', label: 'Protection de l’acheteur', hint: '3 garanties et un avertissement', items: ['Garantie 1', 'Garantie 2', 'Garantie 3'] },
+  { id: 'bubbles', label: 'Bulles sur l’accueil', hint: 'Recherche, Articles, Panier, Compte', items: ['Recherche', 'Bouton Articles', 'Panier', 'Compte'] },
+]
+
 export interface NewSettings {
+  /** null : pas encore reçu du serveur, rien n'est envoyé. */
+  guide: Guide | null
+
   freeEnabled: boolean
   freeMin: string
   /** Vide : toutes les villes. */
@@ -77,6 +101,38 @@ const iso = (x: string) => (x ? `${x}:00Z` : null)
 
 const day = (x: unknown): ServiceDay => (Array.isArray(x) ? { on: true, from: str(x[0]), to: str(x[1]) } : { on: false, from: '08:00', to: '18:00' })
 
+function parseGuide(x: unknown): Guide | null {
+  if (!x || typeof x !== 'object') return null
+  const g = rec(x)
+  const part = (id: GuidePartId, n: number): GuidePart => {
+    const p = rec(g[id])
+    const items = Array.isArray(p['items']) ? p['items'].map(rec) : []
+    return {
+      on: p['on'] !== false,
+      title: str(p['title']),
+      items: Array.from({ length: n }, (_, i) => ({ title: str(items[i]?.['title']), text: str(items[i]?.['text']) })),
+      warningTitle: str(p['warning_title']),
+      warning: str(p['warning']),
+    }
+  }
+  return { on: g['on'] !== false, order: part('order', 4), protection: part('protection', 3), bubbles: part('bubbles', 4) }
+}
+
+function guideValue(g: Guide) {
+  const part = ({ id, label }: (typeof GUIDE_PARTS)[number]) => {
+    const p = g[id]
+    const texts = [...p.items.flatMap((i) => [i.title, i.text]), ...(id === 'bubbles' ? [] : [p.title]), ...(id === 'protection' ? [p.warningTitle, p.warning] : [])]
+    if (texts.some((t) => !t.trim())) throw new Error(`Guide de démarrage, ${label} : aucun texte ne peut rester vide.`)
+    return {
+      on: p.on,
+      ...(id === 'bubbles' ? {} : { title: p.title.trim() }),
+      items: p.items.map((i) => ({ title: i.title.trim(), text: i.text.trim() })),
+      ...(id === 'protection' ? { warning_title: p.warningTitle.trim(), warning: p.warning.trim() } : {}),
+    }
+  }
+  return { on: g.on, ...Object.fromEntries(GUIDE_PARTS.map((p) => [p.id, part(p)])) }
+}
+
 export function parseNewSettings(v: Record<string, unknown>): NewSettings {
   const hours = rec(v['delivery.service_hours'])
   const n = rec(v['app.notice'])
@@ -84,6 +140,7 @@ export function parseNewSettings(v: Record<string, unknown>): NewSettings {
   const holidays = v['delivery.holidays']
   const cities = v['delivery.free_cities']
   return {
+    guide: parseGuide(v['app.guide']),
     freeEnabled: v['delivery.free_enabled'] === true,
     freeMin: String(num(v['delivery.free_min'], 25000)),
     freeCities: Array.isArray(cities) ? cities.filter((c): c is string => typeof c === 'string') : [],
@@ -130,6 +187,7 @@ export function newSettingsValues(s: NewSettings): Record<string, unknown> {
   if (s.notice.on && !s.notice.text.trim()) throw new Error('Écrivez le texte du bandeau.')
   if (s.notice.from && s.notice.to && s.notice.to <= s.notice.from) throw new Error('Bandeau : la fin doit suivre le début.')
   return {
+    ...(s.guide ? { 'app.guide': guideValue(s.guide) } : {}),
     'delivery.free_enabled': s.freeEnabled,
     'delivery.free_min': int('Livraison offerte', s.freeMin),
     'delivery.free_cities': s.freeCities,

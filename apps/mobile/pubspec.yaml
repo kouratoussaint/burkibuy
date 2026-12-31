@@ -87,6 +87,8 @@ flutter:
     - assets/payments/
     # Textes juridiques (lot 9.3), générés depuis docs/legal par scripts/generate-legal.mjs.
     - assets/legal/
+    # Dessins du démarrage et du guide (31/12/2026), créés pour BurkiBuy.
+    - assets/guide/
     # Sons de l'application (D108), synthétisés par scripts/generate-sounds.py.
     - assets/sounds/
 

@@ -279,6 +279,38 @@ describe('Paramètres (lot 8.1)', () => {
     })
   })
 
+  it('guide de démarrage : textes, partie coupée, jamais de version envoyée', async () => {
+    permissions.add('settings.manage')
+    const text = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `T${i}`, text: `X${i}` }))
+    api.getSettings.mockResolvedValueOnce({
+      ...base,
+      ...parseNewSettings({
+        'app.guide': {
+          on: true,
+          version: 3,
+          order: { on: true, title: 'Suivez votre commande pas à pas', items: text(4) },
+          protection: { on: true, title: 'Protégé', items: text(3), warning_title: 'Payez ici', warning: 'Jamais dehors.' },
+          bubbles: { on: true, items: text(4) },
+        },
+      }),
+    })
+    renderPage('?section=boutique')
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier les textes : Comment se passe une commande' }))
+    fireEvent.change(screen.getByLabelText('Titre de la page'), { target: { value: 'Ma commande' } })
+    fireEvent.click(screen.getByRole('switch', { name: 'Bulles sur l’accueil' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Montrer' }))
+    const box = screen.getByRole('dialog', { name: /Montrer de nouveau le guide/ })
+    fireEvent.click(within(box).getByRole('button', { name: 'Annuler' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(api.saveSettings).toHaveBeenCalled())
+    const form = api.saveSettings.mock.calls[0]?.[0]
+    const guide = newSettingsValues(form)['app.guide'] as Record<string, unknown>
+    expect(guide).toMatchObject({ on: true, order: { title: 'Ma commande', items: text(4) }, bubbles: { on: false } })
+    expect(guide).not.toHaveProperty('version')
+    form.guide.order.items[0].text = ' '
+    expect(() => newSettingsValues(form)).toThrow('Comment se passe une commande')
+  })
+
   it('lot 5 : la maintenance se confirme en tapant FERMER', async () => {
     permissions.add('settings.manage')
     renderPage('?section=boutique')

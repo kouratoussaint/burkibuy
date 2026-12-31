@@ -91,6 +91,9 @@ class RulesRepository {
   Future<void> save(Map<String, dynamic> values) =>
       _guard(() async => _client.rpc<dynamic>('admin_update_settings', params: {'p_values': values}));
 
+  /// Guide de démarrage montré une fois de plus à tout le monde ; rend sa nouvelle version.
+  Future<int> showGuideAgain() => _guard(() async => (await _client.rpc<num>('admin_show_guide_again')).toInt());
+
   Future<int> openCarts() => _guard(() async => (await _client.rpc<num>('admin_open_carts')).toInt());
 
   static CategoryRates _rates(Map<String, dynamic> j) => (

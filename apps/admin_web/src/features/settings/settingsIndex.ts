@@ -78,6 +78,8 @@ export const SETTINGS_INDEX = {
     'Le client peut envoyer la capture de sa transaction',
   ],
   boutique: [
+    'Guide de démarrage',
+    'Montrer de nouveau à tout le monde',
     'Bandeau d’information',
     'Mode maintenance',
     'Message aux clients',

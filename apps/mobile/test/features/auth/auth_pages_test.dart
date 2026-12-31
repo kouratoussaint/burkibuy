@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:burkibuy/core/router/app_router.dart';
 import 'package:burkibuy/core/supabase/providers.dart';
 import 'package:burkibuy/design_system/theme.dart';
+import 'package:burkibuy/core/rules/app_guide.dart';
 import 'package:burkibuy/features/auth/data/auth_repository.dart';
 import 'package:burkibuy/features/auth/presentation/reset_password_page.dart';
 import 'package:burkibuy/features/auth/presentation/sign_in_page.dart';
@@ -17,7 +18,12 @@ import 'package:burkibuy/features/auth/presentation/verify_email_page.dart';
 class _MockAuth extends Mock implements AuthRepository {}
 
 /// Monte une page avec un routeur minimal qui enregistre les navigations.
-Future<List<String>> _pump(WidgetTester tester, Widget page, AuthRepository repo) async {
+Future<List<String>> _pump(
+  WidgetTester tester,
+  Widget page,
+  AuthRepository repo, {
+  AppGuide guide = const AppGuide(),
+}) async {
   final visited = <String>[];
   final router = GoRouter(
     initialLocation: '/test',
@@ -43,7 +49,7 @@ Future<List<String>> _pump(WidgetTester tester, Widget page, AuthRepository repo
   await tester.binding.setSurfaceSize(const Size(400, 1400));
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [authRepositoryProvider.overrideWithValue(repo), appGuideProvider.overrideWith((ref) async => guide)],
       child: MaterialApp.router(theme: MmTheme.light(), routerConfig: router),
     ),
   );
@@ -57,7 +63,7 @@ void main() {
 
   group('Sans compte', () {
     testWidgets('sans session : le splash ouvre la boutique sans créer de session', (tester) async {
-      SharedPreferences.setMockInitialValues({onboardingSeenKey: true});
+      SharedPreferences.setMockInitialValues({GuideMemory.legacyKey: true});
       when(() => repo.currentSession).thenReturn(null);
       final visited = await _pump(tester, const SplashPage(minDuration: Duration.zero), repo);
       verifyNever(repo.signInAsGuest);
@@ -70,6 +76,22 @@ void main() {
       final visited = await _pump(tester, const SplashPage(minDuration: Duration.zero), repo);
       verifyNever(repo.signInAsGuest);
       expect(visited, [Routes.onboarding]);
+    });
+
+    testWidgets('guide déjà vu : remontré quand la console le demande, jamais s’il est coupé', (tester) async {
+      when(() => repo.currentSession).thenReturn(null);
+      Future<List<String>> open(AppGuide g) async {
+        SharedPreferences.setMockInitialValues({GuideMemory.legacyKey: true});
+        await tester.pumpWidget(const SizedBox());
+        return _pump(tester, const SplashPage(minDuration: Duration.zero), repo, guide: g);
+      }
+
+      expect(await open(const AppGuide(version: 2)), [Routes.onboarding]);
+      expect(await open(const AppGuide(version: 2, on: false)), [Routes.home]);
+      // Seulement les bulles : tout de suite l'accueil.
+      const off = GuidePart(on: false, items: []);
+      expect(await open(const AppGuide(version: 2, order: off, protection: off)), [Routes.home]);
+      expect(GuideMemory.seen(await SharedPreferences.getInstance()), 2);
     });
 
     testWidgets('connexion depuis une session invitée : « Continuer sans compte »', (tester) async {

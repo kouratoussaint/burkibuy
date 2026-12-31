@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/rules/app_guide.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_v2.dart';
@@ -19,6 +20,7 @@ import '../../profile/presentation/profile_providers.dart';
 import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../catalog/presentation/shop/search_page.dart';
+import 'home_bubbles.dart';
 
 /// Coquille de l'espace client, design mixte validé le 27/12/2026 (maquettes KM) : Accueil · Catégories ·
 /// Articles (bouton rond central) · Boutiques · Compte. Le panier est l'icône du haut de chaque écran ; les commandes
@@ -54,6 +56,17 @@ const homeAccountTab = 4;
 void openProducts(BuildContext context, WidgetRef ref) {
   ref.read(homeTabRequestProvider.notifier).open(homeShopTab);
   context.go(Routes.home);
+}
+
+/// « Revoir le guide » (Compte) : ses pages, ou directement les bulles si elles sont seules.
+void replayGuide(BuildContext context, WidgetRef ref) {
+  final guide = ref.read(appGuideProvider).value ?? const AppGuide();
+  if (guide.order.on || guide.protection.on) {
+    context.push('${Routes.onboarding}?revoir=1');
+    return;
+  }
+  ref.read(homeTabRequestProvider.notifier).open(0);
+  ref.read(homeBubblesProvider.notifier).start();
 }
 
 /// Ouvre « Mes commandes » (l'étape éventuelle est demandée par [orderStageRequestProvider]).
@@ -143,6 +156,8 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   }
 
   void _onBack() {
+    // Bulles du guide : Retour les ferme.
+    if (ref.read(homeBubblesProvider) != null) return ref.read(homeBubblesProvider.notifier).stop();
     if (_history.isNotEmpty) {
       setState(() => _tab = _history.removeLast());
       return;
@@ -202,22 +217,30 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack();
       },
-      child: Scaffold(
-        body: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-          child: SafeArea(
-            top: !green,
-            child: AnimatedSwitcher(
-              duration: MmMotion.transition,
-              child: KeyedSubtree(key: ValueKey(_tab), child: body),
+      child: Stack(
+        children: [
+          Scaffold(
+            body: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: green ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+              child: SafeArea(
+                top: !green,
+                child: AnimatedSwitcher(
+                  duration: MmMotion.transition,
+                  child: KeyedSubtree(key: ValueKey(_tab), child: body),
+                ),
+              ),
+            ),
+            bottomNavigationBar: GuideTarget(
+              spot: GuideSpot.articles,
+              child: MmCenterNav(
+                items: [for (final d in _destinations) (icon: d.icon, selected: d.selected, label: d.label, badge: 0)],
+                selectedIndex: _tab,
+                onSelected: _select,
+              ),
             ),
           ),
-        ),
-        bottomNavigationBar: MmCenterNav(
-          items: [for (final d in _destinations) (icon: d.icon, selected: d.selected, label: d.label, badge: 0)],
-          selectedIndex: _tab,
-          onSelected: _select,
-        ),
+          if (_tab == 0) const Positioned.fill(child: HomeBubblesLayer()),
+        ],
       ),
     );
   }
