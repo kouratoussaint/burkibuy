@@ -1,7 +1,7 @@
 ---
 id: confidentialite
 title: Politique de confidentialité
-version: 2026-12-31
+version: 2026-12-31.1
 ---
 
 # Politique de confidentialité
@@ -31,6 +31,7 @@ Le traitement est soumis à la loi n° 037-2026/ALP portant protection des perso
 - **Paiements** : montant, moyen de paiement, référence de transaction éventuelle, reçu et, si vous payez à l'avance par Orange Money ou Moov Money, la capture de la transaction que vous envoyez. Nous ne collectons aucune donnée de carte bancaire ni code secret de paiement.
 - **Retours** : motif, description et photos éventuelles de l'article à retourner.
 - **Avis** : note, commentaire et photos éventuelles (8 au plus) des articles reçus. Un avis en ligne et ses photos sont visibles de tous, dans l'application et sur le site, avec votre photo de profil si vous en avez une, votre prénom et l'initiale de votre nom. Si vous cochez « Avis anonyme », vos initiales remplacent votre photo et votre nom est masqué (par exemple « A*i Z***o ») ; l'équipe BurkiBuy voit toujours l'auteur. Vous pouvez changer ce choix à tout moment en modifiant votre avis.
+- **Vérification des vendeurs** : si vous ouvrez une boutique, la photo de votre pièce d'identité, ou le RCCM ou l'IFU de votre entreprise, pour obtenir le badge « Boutique vérifiée » ou avant votre premier retrait. Ces documents restent privés.
 - **Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone.
 - **Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service.
 
@@ -43,6 +44,7 @@ Nous ne collectons pas de données sensibles. Nous n'utilisons ni publicité cib
 | Créer et gérer votre compte | Exécution du contrat |
 | Traiter, livrer et suivre vos commandes, vous contacter à leur sujet | Exécution du contrat |
 | Enregistrer les paiements et émettre les reçus, tenir la comptabilité | Obligation légale |
+| Vérifier l'identité des vendeurs et prévenir la fraude | Intérêt légitime |
 | Publier et modérer les avis | Exécution du contrat |
 | Vous envoyer les notifications et e-mails liés à vos commandes, avec le reçu de vos paiements | Exécution du contrat |
 | Vous envoyer des e-mails de promotions (points de fidélité, retours en stock, baisses de prix, offres), seulement si vous les avez acceptés | Consentement, retirable à tout moment (lien « Ne plus recevoir ces e-mails » ou Profil › Notifications) |
@@ -53,7 +55,7 @@ Nous ne vendons ni ne louons vos données.
 
 ## 4. Qui y a accès
 
-- **L'équipe BurkiBuy**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées.
+- **L'équipe BurkiBuy**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées. Seules les personnes chargées du contrôle peuvent ouvrir les documents de vérification d'un vendeur, et chaque ouverture est inscrite au journal.
 - **Nos prestataires techniques**, qui agissent sur nos instructions :
   - Supabase, pour l'hébergement de la base de données, des fichiers et de l'authentification ;
   - Brevo, pour l'envoi des e-mails ;
@@ -72,6 +74,7 @@ Certains prestataires hébergent les données hors du Burkina Faso. Ces transfer
 | Avis et leurs photos | Jusqu'à leur retrait ou la suppression du compte |
 | Commandes et paiements | 10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte |
 | Captures de paiement | 12 mois après leur vérification ; le reçu reste la pièce comptable |
+| Documents de vérification d'un vendeur | Tant que sa boutique est sur BurkiBuy, puis effacés |
 | Demandes de retour et leurs photos | 12 mois après leur clôture |
 | Journal des opérations sensibles | 3 ans, sans données personnelles d'un compte supprimé |
 | Historique des e-mails envoyés (date, objet, état) | 12 mois |

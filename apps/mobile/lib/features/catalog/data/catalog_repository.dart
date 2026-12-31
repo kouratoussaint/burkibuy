@@ -422,21 +422,48 @@ class CatalogRepository {
     return rows.cast<Map<String, dynamic>>().map(Brand.fromJson).toList();
   });
 
-  Future<void> saveBrand({String? id, required String name, bool visible = true}) => _guard(() async {
-    if (id != null) {
-      await _client
-          .from('brands')
-          .update({'name': name.trim(), 'status': visible ? 'published' : 'draft'})
-          .eq('id', id);
-      return;
-    }
-    final slug = slugify(name);
-    await _client.from('brands').insert({
-      'name': name.trim(),
-      'slug': slug.isEmpty ? 'marque-${_randomId().substring(0, 6)}' : slug,
-      'status': 'published',
-    });
+  /// Dépose le logo d'une marque (même dossier que la console Web) ; renvoie son chemin.
+  Future<String> uploadBrandLogo(Uint8List bytes) => _guard(() async {
+    // Le format est lu dans le fichier : le sélecteur de photos peut le changer en réduisant l'image.
+    final (ext, type) = switch (bytes) {
+      [0x89, 0x50, 0x4E, 0x47, ...] => ('png', 'image/png'),
+      [0xFF, 0xD8, 0xFF, ...] => ('jpg', 'image/jpeg'),
+      [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ...] => ('webp', 'image/webp'),
+      _ => throw const CatalogFailure('Choisissez une image JPEG, PNG ou WebP.'),
+    };
+    final path = 'marques/${_randomId()}.$ext';
+    await _client.storage
+        .from(catalogBucket)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: type, cacheControl: '31536000'),
+        );
+    return path;
   });
+
+  /// [logo] : null, le logo ne change pas ; chemin vide de l'enregistrement, il est retiré.
+  Future<void> saveBrand({String? id, required String name, bool visible = true, ({String? path})? logo}) =>
+      _guard(() async {
+        if (id != null) {
+          await _client
+              .from('brands')
+              .update({
+                'name': name.trim(),
+                'status': visible ? 'published' : 'draft',
+                if (logo != null) 'logo_path': logo.path,
+              })
+              .eq('id', id);
+          return;
+        }
+        final slug = slugify(name);
+        await _client.from('brands').insert({
+          'name': name.trim(),
+          'slug': slug.isEmpty ? 'marque-${_randomId().substring(0, 6)}' : slug,
+          'status': 'published',
+          'logo_path': ?logo?.path,
+        });
+      });
 
   /// [action] : accept, refuse (avec [reason]) ou merge (vers [into]).
   Future<void> decideBrand(String id, String action, {String? name, String? into, String? reason}) => _guard(

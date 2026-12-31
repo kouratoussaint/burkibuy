@@ -1,11 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:burkibuy/core/supabase/providers.dart';
 import 'package:burkibuy/features/admin/data/console_repository.dart';
 import 'package:burkibuy/features/catalog/data/catalog_repository.dart';
+import 'package:burkibuy/features/catalog/data/shop_repository.dart';
 import 'package:burkibuy/features/catalog/domain/catalog_helpers.dart';
 import 'package:burkibuy/features/catalog/domain/shop_models.dart';
 import 'package:burkibuy/features/catalog/presentation/admin/admin_brands_page.dart';
 import 'package:burkibuy/features/catalog/presentation/admin/brand_field.dart';
 import 'package:burkibuy/features/catalog/presentation/admin/catalog_admin_providers.dart';
+import 'package:burkibuy/features/catalog/presentation/shop/shop_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,9 +17,14 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockRepo extends Mock implements CatalogRepository {}
 
+class _MockShop extends Mock implements ShopRepository {}
+
 void main() {
   late _MockRepo repo;
   setUp(() => repo = _MockRepo());
+
+  final shop = _MockShop();
+  when(() => shop.publicUrl(any())).thenReturn('');
 
   Future<void> pump(WidgetTester tester, Widget child) async {
     tester.view.physicalSize = const Size(360, 1400);
@@ -25,6 +34,8 @@ void main() {
       ProviderScope(
         overrides: [
           catalogRepositoryProvider.overrideWithValue(repo),
+          shopRepositoryProvider.overrideWithValue(shop),
+          brandLogoPickerProvider.overrideWithValue(() async => Uint8List.fromList([1, 2, 3])),
           myPermissionsProvider.overrideWith((ref) async => const {'catalog.manage'}),
           consoleHeaderProvider.overrideWith((ref) => throw const CatalogFailure('')),
         ],
@@ -97,6 +108,41 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     verify(() => repo.saveBrand(id: 'b1', name: 'Faso Danfani', visible: false)).called(1);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('équipe : logo ajouté, puis retiré', (tester) async {
+    registerFallbackValue(Uint8List(0));
+    when(() => repo.adminBrands()).thenAnswer((_) async => const [Brand(id: 'b1', name: 'Faso Danfani', products: 4)]);
+    when(() => repo.uploadBrandLogo(any())).thenAnswer((_) async => 'marques/x.png');
+    when(
+      () => repo.saveBrand(
+        id: any(named: 'id'),
+        name: any(named: 'name'),
+        visible: any(named: 'visible'),
+        logo: any(named: 'logo'),
+      ),
+    ).thenAnswer((_) async {});
+    await pump(tester, const AdminBrandsPage());
+    await tester.tap(find.text('Faso Danfani'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('brand-logo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Changer'), findsOneWidget);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    verify(() => repo.saveBrand(id: 'b1', name: 'Faso Danfani', visible: true, logo: (path: 'marques/x.png')))
+        .called(1);
+    await tester.tap(find.text('Faso Danfani'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('brand-logo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('brand-logo-remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    // Toujours sans logo : rien à changer de ce côté.
+    verify(() => repo.saveBrand(id: 'b1', name: 'Faso Danfani', visible: true)).called(1);
     await tester.pump(const Duration(seconds: 6));
   });
 
