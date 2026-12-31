@@ -13,6 +13,7 @@ import '../../../../design_system/components/mm_logo.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../../design_system/tokens.g.dart';
 import '../../../cart/presentation/cart_page.dart' show CartButton;
+import '../../../home/presentation/home_bubbles.dart';
 import '../../../home/presentation/home_shell_page.dart' show homeShopsTab, homeTabRequestProvider;
 import '../../../home/presentation/notice_strip.dart';
 import '../../../loyalty/data/loyalty_repository.dart' show myLoyaltyProvider;
@@ -302,7 +303,7 @@ class _Header extends StatelessWidget {
                         onPressed: () => context.push(FavoritesPage.route),
                       ),
                       const NotificationBell(color: MmColors.onPrimary),
-                      const CartButton(),
+                      const GuideTarget(spot: GuideSpot.cart, child: CartButton()),
                     ],
                   ),
                 ),
@@ -311,7 +312,10 @@ class _Header extends StatelessWidget {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: MarketSearchField(key: const ValueKey('home-search'), onTap: onSearch),
+              child: GuideTarget(
+                spot: GuideSpot.search,
+                child: MarketSearchField(key: const ValueKey('home-search'), onTap: onSearch),
+              ),
             ),
             if (order case final o?)
               Padding(

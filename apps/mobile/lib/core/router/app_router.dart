@@ -1,3 +1,4 @@
+import '../../features/admin/presentation/admin_guide_page.dart';
 import '../../features/admin/presentation/admin_rules_pages.dart';
 import '../../features/admin/presentation/team_settings_page.dart';
 import '../../features/profile/presentation/preferences_pages.dart';
@@ -199,7 +200,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashPage()),
-      GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingPage()),
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (_, state) => OnboardingPage(replay: state.uri.queryParameters.containsKey('revoir')),
+      ),
       GoRoute(
         path: Routes.signUp,
         builder: (_, state) => SignUpPage(initialEmail: state.uri.queryParameters['email']),
@@ -370,6 +374,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: TeamSettingsPage.route, builder: (_, _) => const TeamSettingsPage()),
       GoRoute(path: AdminDeliveryRulesPage.route, builder: (_, _) => const AdminDeliveryRulesPage()),
       GoRoute(path: AdminNoticePage.route, builder: (_, _) => const AdminNoticePage()),
+      GoRoute(path: AdminGuidePage.route, builder: (_, _) => const AdminGuidePage()),
       GoRoute(path: AdminCommissionPage.route, builder: (_, _) => const AdminCommissionPage()),
       GoRoute(path: AdminTeamAlertsPage.route, builder: (_, _) => const AdminTeamAlertsPage()),
       GoRoute(path: MyReturnsPage.route, builder: (_, _) => const MyReturnsPage()),

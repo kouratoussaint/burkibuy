@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Jaune de l'écran de démarrage (maquette DG-1) : aucun éclair blanc avant le premier dessin. -->
+    <color name="launch_background">#FFE15A</color>
+</resources>

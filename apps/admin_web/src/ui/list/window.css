@@ -1534,3 +1534,39 @@ select.mm-input.set-city {
   align-items: center;
   gap: 8px;
 }
+
+/* Guide de démarrage : textes d'une partie, sous sa ligne. */
+.set-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px 20px;
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f6f7f5;
+}
+.set-guide > .mm-field,
+.set-guide > .set-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.set-guide fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.set-guide legend {
+  padding: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.set-guide textarea {
+  min-height: 88px;
+  padding-block: 10px;
+}
+.set-guide__tip {
+  border-top: 1px solid var(--v3-line);
+}

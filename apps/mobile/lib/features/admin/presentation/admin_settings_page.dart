@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../loyalty/presentation/admin_loyalty.dart';
 import '../../shops/admin/admin_market_settings_page.dart';
+import 'admin_guide_page.dart';
 import 'admin_rules_pages.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_banner.dart';
@@ -108,6 +109,13 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Message en haut de l’accueil, fermeture aux clients',
                         key: const ValueKey('settings-notice'),
                         () => context.push(AdminNoticePage.route),
+                      ),
+                      entry(
+                        Icons.lightbulb_outline_rounded,
+                        AdminGuidePage.title,
+                        'Commande pas à pas, protection de l’acheteur, bulles sur l’accueil',
+                        key: const ValueKey('settings-guide'),
+                        () => context.push(AdminGuidePage.route),
                       ),
                       entry(
                         Icons.percent_rounded,

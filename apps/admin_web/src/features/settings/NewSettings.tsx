@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { Icon } from '../../ui/Icon'
 import { useDialog } from '../../ui/list/useDialog'
 import { SettingRow, Toggle, UnitInput } from '../../ui/SettingRow'
-import { ALERT_ROLES, type AlertRole, NOTICE_COLORS, NOTICE_LINKS, type NoticeColor, type NoticeLink, type ServiceDay, TEAM_ALERTS } from './newSettings'
+import { ALERT_ROLES, type AlertRole, type Guide, GUIDE_PARTS, type GuidePart, type GuidePartId, NOTICE_COLORS, NOTICE_LINKS, type NoticeColor, type NoticeLink, type ServiceDay, TEAM_ALERTS } from './newSettings'
 import type { ShopSettings } from './settingsApi'
 import { Segmented, SettingGroup } from './SettingsSections'
 
@@ -220,6 +220,114 @@ export function NoticeSettings({ form, set, closed }: Props & { closed: boolean 
         />
       )}
     </>
+  )
+}
+
+/** Guide de démarrage de l'application (maquette DG-9) : le couper en tout ou en partie, ses textes, le remontrer. */
+export function GuideSettings({ form, set }: Props) {
+  const [editing, setEditing] = useState<GuidePartId | null>(null)
+  const [asking, setAsking] = useState(false)
+  const g = form.guide
+  if (!g) return null
+  const put = (id: GuidePartId, patch: Partial<GuidePart>) => set({ guide: { ...g, [id]: { ...g[id], ...patch } } as Guide })
+  return (
+    <>
+      <Group title="Guide de démarrage" right={<Toggle label="Guide de démarrage" checked={g.on} onChange={(on) => set({ guide: { ...g, on } })} />}>
+        {GUIDE_PARTS.map((p) => (
+          <div key={p.id}>
+            <SettingRow label={p.label} hint={p.hint}>
+              <button
+                type="button"
+                className="ls-act"
+                title="Modifier les textes"
+                aria-label={`Modifier les textes : ${p.label}`}
+                aria-expanded={editing === p.id}
+                onClick={() => setEditing(editing === p.id ? null : p.id)}
+              >
+                <Icon name="edit" size={18} />
+              </button>
+              <Toggle label={p.label} checked={g[p.id].on} onChange={(on) => put(p.id, { on })} />
+            </SettingRow>
+            {editing === p.id && <GuideTexts id={p.id} names={p.items} part={g[p.id]} put={(patch) => put(p.id, patch)} />}
+          </div>
+        ))}
+        <SettingRow label="Montrer de nouveau à tout le monde" hint="Une fois, à la prochaine ouverture de l’application">
+          <button type="button" className="v3-btn v3-btn--sm" onClick={() => setAsking(true)}>
+            Montrer
+          </button>
+        </SettingRow>
+        <p className="set-tip set-guide__tip">
+          <Icon name="eye" size={19} />
+          Affiché une fois à la première ouverture. Chacun peut le passer, puis le revoir depuis Compte.
+        </p>
+      </Group>
+      {asking && <ShowAgainDialog onClose={() => setAsking(false)} />}
+    </>
+  )
+}
+
+/** Textes d'une partie du guide, sous sa ligne. */
+function GuideTexts({ id, names, part, put }: { id: GuidePartId; names: string[]; part: GuidePart; put: (p: Partial<GuidePart>) => void }) {
+  const item = (n: number, patch: Partial<GuidePart['items'][number]>) => put({ items: part.items.map((x, i) => (i === n ? { ...x, ...patch } : x)) })
+  return (
+    <div className="set-guide">
+      {id !== 'bubbles' && (
+        <label className="mm-field">
+          <span>Titre de la page</span>
+          <input className="mm-input" maxLength={50} value={part.title} onChange={(e) => put({ title: e.target.value })} />
+        </label>
+      )}
+      {part.items.map((x, n) => (
+        <fieldset key={names[n]}>
+          <legend>{names[n]}</legend>
+          <input className="mm-input" aria-label={`${names[n]}, titre`} maxLength={40} value={x.title} onChange={(e) => item(n, { title: e.target.value })} />
+          <textarea className="mm-input" rows={2} aria-label={`${names[n]}, texte`} maxLength={140} value={x.text} onChange={(e) => item(n, { text: e.target.value })} />
+        </fieldset>
+      ))}
+      {id === 'protection' && (
+        <>
+          <fieldset>
+            <legend>Avertissement</legend>
+            <input className="mm-input" aria-label="Avertissement, titre" maxLength={50} value={part.warningTitle} onChange={(e) => put({ warningTitle: e.target.value })} />
+            <textarea className="mm-input" rows={2} aria-label="Avertissement, texte" maxLength={200} value={part.warning} onChange={(e) => put({ warning: e.target.value })} />
+          </fieldset>
+          <p className="set-note">« {'{jours}'} » : le nombre de jours suit le réglage du délai de retour.</p>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ShowAgainDialog({ onClose }: { onClose: () => void }) {
+  const box = useDialog(onClose)
+  const show = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('admin_show_guide_again')
+      if (error) throw new Error(toFrench(error))
+    },
+  })
+  return (
+    <div className="wn-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <section ref={box} role="dialog" aria-modal="true" aria-label="Montrer de nouveau le guide ?" tabIndex={-1} className="wn-mini set-close">
+        <h2>{show.isSuccess ? 'C’est fait' : 'Montrer de nouveau le guide ?'}</h2>
+        <p>{show.isSuccess ? 'Le guide sera montré à la prochaine ouverture de l’application.' : 'Chaque personne le verra une fois, à sa prochaine ouverture de l’application.'}</p>
+        {show.isError && (
+          <p className="mm-banner mm-banner--error" role="alert">
+            {show.error.message}
+          </p>
+        )}
+        <div className="set-close__acts">
+          <button type="button" className="v3-btn" onClick={onClose}>
+            {show.isSuccess ? 'Fermer' : 'Annuler'}
+          </button>
+          {!show.isSuccess && (
+            <button type="button" className="v3-btn v3-btn--primary" disabled={show.isPending} onClick={() => show.mutate()}>
+              Montrer
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
   )
 }
 

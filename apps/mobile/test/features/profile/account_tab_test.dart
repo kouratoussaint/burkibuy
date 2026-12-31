@@ -157,6 +157,7 @@ void main() {
       'Taille du texte',
       'Animations et sons',
       'Questions fréquentes',
+      'Revoir le guide',
       'Écrire à BurkiBuy',
       'Conditions et confidentialité',
       'Se déconnecter',

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/config/contact.dart' show developedBy;
 import '../../../core/feedback/feedback.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/rules/app_guide.dart';
 import '../../../core/rules/text_size.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_image_viewer.dart';
@@ -14,6 +15,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../cart/presentation/cart_page.dart' show CartButton;
 import '../../catalog/presentation/shop/product_page.dart' show FavoritesPage;
 import '../../catalog/presentation/shop/shop_providers.dart';
+import '../../home/presentation/home_shell_page.dart' show replayGuide;
 import '../../legal/legal_page.dart';
 import '../../loyalty/data/loyalty_repository.dart';
 import '../../loyalty/presentation/my_points_page.dart';
@@ -369,6 +371,13 @@ class _Help extends ConsumerWidget {
     title: 'Aide',
     rows: [
       AccountRow(Icons.help_outline, 'Questions fréquentes', onTap: () => context.push(HelpCenterPage.route)),
+      if (!(ref.watch(appGuideProvider).value ?? const AppGuide()).isEmpty)
+        AccountRow(
+          Icons.play_circle_outline_rounded,
+          'Revoir le guide',
+          key: const ValueKey('guide-replay'),
+          onTap: () => replayGuide(context, ref),
+        ),
       if (ref.watch(supportWhatsappProvider).value case final wa?)
         AccountRow(
           Icons.chat_outlined,
