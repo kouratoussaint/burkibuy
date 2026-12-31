@@ -61,7 +61,7 @@ select ok(not exists (select 1 from public.legal_drafts where document_id = 'cgu
 -- Nouvelle version : datée, unique, nouvelle acceptation.
 select public.admin_legal_save_draft('cgu', 'Conditions générales', 'Deuxième texte.');
 select is(public.admin_legal_publish('cgu', false) ->> 'version',
-  (select case when d = '2026-12-25' then d || '.4' when d in ('2026-12-16', '2026-12-17', '2026-12-26', '2026-12-29', '2026-12-30') then d || '.2' else d end
+  (select case when d = '2026-12-25' then d || '.4' when d in ('2026-12-16', '2026-12-17', '2026-12-26', '2026-12-29', '2026-12-30', '2026-12-31') then d || '.2' else d end
    from to_char(now() at time zone 'Africa/Ouagadougou', 'YYYY-MM-DD') d),
   'Nouvelle version datée du jour, suffixe .2 si la date est déjà prise');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'),
