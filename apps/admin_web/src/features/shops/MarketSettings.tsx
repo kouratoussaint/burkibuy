@@ -4,7 +4,7 @@ import { Icon, type IconName } from '../../ui/Icon'
 import { APP_SECTIONS, type Carrier, type MarketSettings, SITE_SECTIONS } from './shopsApi'
 import type { MarketForm } from './useMarketForm'
 
-/** Sommaire de la page Place de marché (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
+/** Sommaire de la page Market place (lot C2, maquette C2-4-W-PlaceDeMarche) : id, icône, titre. */
 const MARKET_SECTIONS: [string, IconName, string][] = [
   ['boutiques', 'shop', 'Boutiques'],
   ['commission', 'wallet', 'Commission'],
@@ -20,7 +20,7 @@ const MARKET_SECTIONS: [string, IconName, string][] = [
 ]
 
 /**
- * Paramètres › Place de marché (B21 ; une page avec sommaire au lot C2) : boutiques, paiement, argent et livraison
+ * Paramètres › Market place (B21 ; une page avec sommaire au lot C2) : boutiques, paiement, argent et livraison
  * des vendeurs, retours, articles, signalements et pièces, équipe. Enregistrés par la barre du bas de la page.
  */
 export function MarketSettingsTab({ market }: { market: MarketForm }) {
@@ -42,7 +42,7 @@ export function MarketSettingsTab({ market }: { market: MarketForm }) {
   return (
     <div className="mm-stack">
       <div className="pm-layout">
-        <nav className="mm-tile pm-toc" aria-label="Sections de la place de marché">
+        <nav className="mm-tile pm-toc" aria-label="Sections de la market place">
           {MARKET_SECTIONS.map(([id, icon, title]) => (
             <button
               key={id}

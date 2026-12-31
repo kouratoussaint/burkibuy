@@ -5,7 +5,7 @@ import '../../../core/supabase/providers.dart';
 import '../../catalog/data/catalog_repository.dart' show ProductSummary;
 import '../shops.dart';
 
-/// Place de marché dans la console Android (maquettes V1-A validées le 25/12/2026) : vendeurs, signalements, badges,
+/// Market place dans la console Android (maquettes V1-A validées le 25/12/2026) : vendeurs, signalements, badges,
 /// réglages. Mêmes fonctions que la console Web ; chaque droit est contrôlé par la base.
 
 const shopFilters = [
@@ -259,7 +259,7 @@ class BadgeRequest {
   final int documentMinutes;
 }
 
-/// Réglages de la place de marché : clé, valeur. Les nombres gardent leurs bornes, les mêmes que sur le Web.
+/// Réglages de la market place : clé, valeur. Les nombres gardent leurs bornes, les mêmes que sur le Web.
 class MarketSettings {
   const MarketSettings(this.values, {this.rate});
 

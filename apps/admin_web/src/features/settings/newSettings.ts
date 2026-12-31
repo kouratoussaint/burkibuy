@@ -32,7 +32,7 @@ export const TEAM_ALERTS: { group: string; items: { key: string; label: string }
     ],
   },
   {
-    group: 'Place de marché',
+    group: 'Market place',
     items: [
       { key: 'shop_check', label: 'Boutique à vérifier' },
       { key: 'report', label: 'Signalement' },

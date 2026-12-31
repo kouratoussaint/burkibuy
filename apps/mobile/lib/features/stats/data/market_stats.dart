@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../catalog/data/catalog_repository.dart';
 import 'stats.dart';
 
-/// Statistiques › Place de marché (lot C4, maquette C4-A-PlaceDeMarche validée le 29/12/2026), mêmes règles que la
+/// Statistiques › Market place (lot C4, maquette C4-A-PlaceDeMarche validée le 29/12/2026), mêmes règles que la
 /// console Web : admin_marketplace_stats. Lecture avec « Tableaux de bord » ; argent, commission et montants du
 /// classement avec « Statistiques financières ».
 class MarketStats {

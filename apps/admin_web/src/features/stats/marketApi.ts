@@ -3,7 +3,7 @@ import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
 /**
- * Statistiques › Place de marché (lot C4, maquette C4-W-PlaceDeMarche validée le 29/12/2026) : admin_marketplace_stats.
+ * Statistiques › Market place (lot C4, maquette C4-W-PlaceDeMarche validée le 29/12/2026) : admin_marketplace_stats.
  * Lecture avec « Tableaux de bord » ; argent, commission et montants du classement avec « Statistiques financières ».
  * Ventes des vendeurs = grand livre des boutiques (parties livrées et payées, retours déduits) ; boutique BurkiBuy =
  * ses parties livrées et payées, sans les frais de livraison.

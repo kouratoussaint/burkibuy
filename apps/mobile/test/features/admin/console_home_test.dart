@@ -52,8 +52,8 @@ void main() {
     // Lot 3 : un bandeau sur 7 jours, puis ce qui attend, comme sur la console Web.
     expect(find.text('Encaissé par BurkiBuy, 7 jours'), findsOneWidget);
     expect(find.textContaining('312'), findsOneWidget);
-    expect(find.textContaining('Pour les vendeurs'), findsOneWidget);
-    expect(find.textContaining('Reste à encaisser'), findsOneWidget);
+    expect(find.text('Pour les\nvendeurs'), findsOneWidget);
+    expect(find.text('Reste à\nencaisser'), findsOneWidget);
     expect(find.text('Captures à vérifier'), findsOneWidget);
     expect(find.byKey(const ValueKey('task-proofs')), findsOneWidget);
     expect(find.byKey(const ValueKey('task-to_confirm')), findsNothing, reason: 'rien à confirmer : pas de tuile');

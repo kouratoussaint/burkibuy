@@ -47,7 +47,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
     expect(allowedNavItems(perms).map((i) => i.path)).toContain('/donnees-test')
   })
 
-  it('place de marché : chaque droit ouvre sa page (B20)', () => {
+  it('market place : chaque droit ouvre sa page (B20)', () => {
     expect(visibleNavItems(new Set(['shops.read'])).map((i) => i.label)).toEqual(['Boutiques', 'Signalements'])
     expect(visibleNavItems(new Set(['shops.verify'])).map((i) => i.label)).toEqual(['Demandes de vérification'])
     expect(visibleNavItems(new Set(['shops.payouts'])).map((i) => i.label)).toEqual([
@@ -59,7 +59,7 @@ describe('Menu de la console Web v3 filtré par permissions', () => {
   it('groupe le menu par métier, comme le menu « Plus » de l’application (lot C2)', () => {
     const all = new Set(NAV_ITEMS.flatMap((i) => [...i.anyOf]))
     const groups = groupedNavItems(visibleNavItems(all)).map((g) => g.group)
-    expect(groups).toEqual(['Pilotage', 'Commandes', 'Place de marché', 'Catalogue', 'Vitrine', 'Administration'])
+    expect(groups).toEqual(['Pilotage', 'Commandes', 'Market place', 'Catalogue', 'Vitrine', 'Administration'])
   })
 
   it('retrouve l’entrée d’une page, y compris une sous-page', () => {

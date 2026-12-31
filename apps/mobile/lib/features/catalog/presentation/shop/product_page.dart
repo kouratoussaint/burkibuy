@@ -463,7 +463,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           if (forSale)
             section([
               DeliveryEstimateRow(seller: product.seller),
-              const PurchaseProtectionRows(),
+              PurchaseProtectionRows(seller: product.seller),
               if (whatsapp != null)
                 InkWell(
                   onTap: () async {

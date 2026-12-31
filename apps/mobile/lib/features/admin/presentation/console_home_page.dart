@@ -285,62 +285,102 @@ class _Header extends StatelessWidget {
     final week = o.count('cashed_week');
     final orders = o.count('orders_today');
     if (week == null && orders == null) return const SizedBox.shrink();
-    Widget small(String label, String value) => Text.rich(
-      TextSpan(
-        text: '$label ',
-        children: [
-          TextSpan(
-            text: value,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-      style: const TextStyle(color: Colors.white),
-    );
+    const line = Color(0x59FFFFFF);
+    final figures = [
+      if (week != null) ...[
+        if (o.count('sales_week') case final v?) ('Ventes,\n7 jours', v),
+        if (o.count('for_sellers') case final v?) ('Pour les\nvendeurs', v),
+        if (o.count('to_collect') case final v?) ('Reste à\nencaisser', v),
+      ],
+    ];
     return Container(
       key: const ValueKey('home-money'),
       color: MmColors.primary,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            week == null ? 'Commandes du jour' : 'Encaissé par BurkiBuy, 7 jours',
-            style: const TextStyle(color: Colors.white),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  week == null ? 'Commandes du jour' : 'Encaissé par BurkiBuy, 7 jours',
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+              Transform.translate(
+                offset: const Offset(12, 0),
+                child: IconButton(
+                  key: const ValueKey('home-definitions'),
+                  tooltip: 'Comment ces chiffres sont calculés',
+                  color: Colors.white,
+                  icon: const Icon(Icons.help_outline_rounded, size: 21),
+                  onPressed: () => context.push(ConsoleDefinitionsPage.route),
+                ),
+              ),
+            ],
           ),
-          Text(
-            week == null ? '$orders' : '${mmAmount(week)} F',
-            style: const TextStyle(
-              color: MmColors.highlight,
-              fontFamily: MmFonts.heading,
-              fontWeight: FontWeight.w700,
-              fontSize: 32,
-              height: 1.25,
-            ),
-          ),
-          if (week != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Wrap(
-                spacing: 20,
-                runSpacing: 4,
-                children: [
-                  if (o.count('sales_week') case final v?) small('Ventes', '${mmAmount(v)} F'),
-                  if (o.count('for_sellers') case final v?) small('Pour les vendeurs', '${mmAmount(v)} F'),
-                  if (o.count('to_collect') case final v?) small('Reste à encaisser', '${mmAmount(v)} F'),
-                ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              week == null ? '$orders' : '${mmAmount(week)} F',
+              style: const TextStyle(
+                color: MmColors.highlight,
+                fontFamily: MmFonts.heading,
+                fontWeight: FontWeight.w700,
+                fontSize: 36,
+                height: 1.15,
               ),
             ),
-          TextButton.icon(
-            key: const ValueKey('home-definitions'),
-            style: TextButton.styleFrom(foregroundColor: Colors.white, padding: EdgeInsets.zero),
-            onPressed: () => context.push(ConsoleDefinitionsPage.route),
-            icon: const Icon(MmIcons.info, size: 18),
-            label: const Text(
-              'Comment ces chiffres sont calculés',
-              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-            ),
           ),
+          if (figures.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 14),
+              padding: const EdgeInsets.only(top: 14),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: line)),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, (label, value)) in figures.indexed)
+                      Expanded(
+                        child: Container(
+                          padding: EdgeInsets.only(left: i == 0 ? 0 : 12, right: 8),
+                          decoration: i == 0
+                              ? null
+                              : const BoxDecoration(
+                                  border: Border(left: BorderSide(color: line)),
+                                ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            spacing: 2,
+                            children: [
+                              Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3)),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '${mmAmount(value)} F',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: MmFonts.heading,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -172,7 +172,7 @@ describe('Paramètres (lot 8.1)', () => {
     renderPage()
     const list = await screen.findByRole('navigation', { name: 'Sections des paramètres' })
     expect([...list.querySelectorAll('b')].map((b) => b.textContent)).toEqual([
-      'Place de marché',
+      'Market place',
       'Commandes et livraison',
       'Paiements',
       'Site et application',

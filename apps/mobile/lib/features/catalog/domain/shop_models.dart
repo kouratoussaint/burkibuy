@@ -159,6 +159,7 @@ class ShopSeller {
     this.description,
     this.logoPath,
     this.pickup = false,
+    this.cod = false,
     this.returnDays,
     this.verified = false,
     this.isPlatform = false,
@@ -177,6 +178,7 @@ class ShopSeller {
     description: j['description'] as String?,
     logoPath: j['logo_path'] as String?,
     pickup: j['pickup_enabled'] == true,
+    cod: j['cod_enabled'] == true,
     returnDays: (j['return_days'] as num?)?.toInt(),
     verified: j['verified_at'] != null,
     isPlatform: j['is_platform'] == true,
@@ -188,7 +190,7 @@ class ShopSeller {
   );
 
   static const columns =
-      'slug, paused_until, pause_message, opening, closed_days, id, name, city, district, description, logo_path, pickup_enabled, return_days, verified_at, is_platform';
+      'slug, paused_until, pause_message, opening, closed_days, id, name, city, district, description, logo_path, pickup_enabled, cod_enabled, return_days, verified_at, is_platform';
 
   final String id;
   final String name;
@@ -197,6 +199,9 @@ class ShopSeller {
   final String? description;
   final String? logoPath;
   final bool pickup;
+
+  /// Espèces acceptées à la livraison.
+  final bool cod;
 
   /// Délai de retour propre à la boutique ; null : délai commun.
   final int? returnDays;
@@ -228,6 +233,7 @@ class ShopSeller {
     'description': description,
     'logo_path': logoPath,
     'pickup_enabled': pickup,
+    'cod_enabled': cod,
     'return_days': returnDays,
     'verified_at': verified ? 'oui' : null,
     'is_platform': isPlatform,

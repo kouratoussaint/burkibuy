@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ReviewItem } from '../ReviewItem'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { useMyShop } from '../../boutique/api'
 import { Icon } from '../../ui/Icon'
 import { RichText } from '../../ui/RichText'
 import { addToCart, getProduct, getReviews, type ProductData, rpc } from '../api'
-import { cities, markSeen, mobileMoney, searchPath, setting, useSite, whatsappUrl } from '../context'
+import { cities, markSeen, searchPath, setting, useSite, whatsappUrl } from '../context'
 import { arrivalLabel, dateOnly, dateTime, decimal, discountPercent, money, plural } from '../format'
 import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Score, Star, Stars, Verified } from '../parts'
 import { ImageViewer } from '../ImageViewer'
@@ -103,7 +103,15 @@ function Product({ p }: { p: ProductData }) {
       // Partage fermé par la personne.
     }
   }
-  const pay = ['Espèces', ...mobileMoney(menu).map((m) => m.label)].join(', ')
+  // Paiement, retour et protection : textes réglés dans la console, les mêmes que dans l'application.
+  const saved = menu.settings['product.reassurance']
+  const texts = (Array.isArray(saved) ? saved : []) as { title: string; subtitle: string }[]
+  const fill = (t: string) => t.replaceAll('{jours_retour}', String(p.return_days))
+  const promises: [SiteIconName, (typeof texts)[number] | undefined][] = [
+    ['lock', texts[0]],
+    ...(setting(menu, 'returns.enabled', true) ? ([['ret', texts[1]]] as [SiteIconName, (typeof texts)[number] | undefined][]) : []),
+    ['shield', texts[2]],
+  ]
   const specs: [string, string][] = [
     ...(p.brand ? [['Marque', p.brand] as [string, string]] : []),
     ...(p.features ?? []).filter((f) => f.name.toLowerCase() !== 'marque').map((f) => [f.name, f.value] as [string, string]),
@@ -294,8 +302,8 @@ function Product({ p }: { p: ProductData }) {
             </label>
             {setting(menu, 'orders.delivery_enabled', true) && p.delivery_fee != null && fact('truck', arrivalLabel(p.lead_hours), money(p.delivery_fee))}
             {p.pickup && fact('pin', 'Retrait gratuit', p.seller.is_platform ? setting(menu, 'orders.pickup_place', '') || 'Lieu communiqué par BurkiBuy' : ['Chez ' + p.shop, p.seller.district, p.shop_city].filter(Boolean).join(', '))}
-            {fact('wallet', 'Payez à la livraison', pay)}
-            {setting(menu, 'returns.enabled', true) && fact('clock', `Retour pendant ${p.return_days} jours`, 'Après la livraison')}
+            {promises.map(([icon, x]) => x?.title.trim() && <Fragment key={icon}>{fact(icon, fill(x.title), fill(x.subtitle))}</Fragment>)}
+            {p.seller.cod && fact('wallet', 'Espèces acceptées à la livraison', 'Vous payez en recevant votre commande')}
             {!soldOut && (
               <div className="s-buy__qty">
                 <Qty value={Math.min(qty, max)} max={max} onChange={setQty} label="Quantité" />

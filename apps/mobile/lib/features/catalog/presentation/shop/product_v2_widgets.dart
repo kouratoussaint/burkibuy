@@ -476,7 +476,10 @@ class DeliveryEstimateRow extends ConsumerWidget {
 /// Paiement, retours et protection (renvoient aux conditions de vente) ; textes réglés dans la console
 /// (Paramètres › Textes et messages, lot F2). Retours fermés : la ligne des retours disparaît.
 class PurchaseProtectionRows extends ConsumerWidget {
-  const PurchaseProtectionRows({super.key});
+  const PurchaseProtectionRows({super.key, this.seller});
+
+  /// Vendeur de l'article : les espèces ne sont annoncées que s'il les accepte.
+  final ShopSeller? seller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -490,9 +493,9 @@ class PurchaseProtectionRows extends ConsumerWidget {
       children: [
         if (pay != null)
           _Row(
-            icon: Icons.payments_outlined,
+            icon: Icons.lock_outline_rounded,
             title: pay.title,
-            subtitle: pay.subtitle,
+            subtitle: seller?.cod == true ? '${pay.subtitle}\nEspèces acceptées à la livraison' : pay.subtitle,
             trailing: const Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 6,

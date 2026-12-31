@@ -152,7 +152,7 @@ describe('Statistiques v6', () => {
     )
   })
 
-  it('Place de marché (lot C4) : ventes de toutes les boutiques, argent, à surveiller, qualité, paiement', async () => {
+  it('Market place (lot C4) : ventes de toutes les boutiques, argent, à surveiller, qualité, paiement', async () => {
     permissions.add('stats.read')
     permissions.add('stats.finance')
     mapi.getMarketStats.mockResolvedValue(marketFixture(true))
@@ -175,7 +175,7 @@ describe('Statistiques v6', () => {
     expect(api.getStats).not.toHaveBeenCalled()
   })
 
-  it('Place de marché sans « Statistiques financières » : ni argent ni commission', async () => {
+  it('Market place sans « Statistiques financières » : ni argent ni commission', async () => {
     permissions.add('stats.read')
     mapi.getMarketStats.mockResolvedValue(marketFixture(false))
     renderPage('/statistiques?onglet=marche')

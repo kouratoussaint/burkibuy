@@ -12,6 +12,8 @@ export interface SiteState {
   /** Connecté avec un vrai compte (et non une session invitée). */
   member: boolean
   staff: boolean
+  /** Administrateur : sans boutique à lui, « Ma boutique » ouvre la boutique officielle dans la console. */
+  admin: boolean
   favorites: ReadonlySet<string>
   toggleFavorite: (card: Pick<Card, 'id' | 'name'>) => void
   cart: Cart | undefined
@@ -23,6 +25,9 @@ export interface SiteState {
   /** Propose de se connecter et renvoie false sans compte. */
   needAccount: (reason: string) => boolean
 }
+
+/** Boutique officielle, dans la console. */
+export const OFFICIAL_SHOP = '/vendeurs?q=BurkiBuy'
 
 export const SiteContext = createContext<SiteState | null>(null)
 export function useSite(): SiteState {

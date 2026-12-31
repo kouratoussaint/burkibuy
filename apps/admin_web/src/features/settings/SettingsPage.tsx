@@ -23,7 +23,7 @@ type Tone = 'ok' | 'wait' | 'info' | 'mute'
 const SECTIONS: { id: Tab; label: string; hint: string; icon: IconName; tone: Tone }[] = [
   {
     id: 'marche',
-    label: 'Place de marché',
+    label: 'Market place',
     hint: 'Boutiques, paiement à la livraison, argent des vendeurs, livraison des vendeurs, retours, articles',
     icon: 'shop',
     tone: 'ok',

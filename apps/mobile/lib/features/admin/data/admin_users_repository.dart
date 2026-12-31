@@ -162,7 +162,7 @@ class SentInvitation {
   final bool expired;
   final String? invitedBy;
 
-  /// Texte à envoyer à la personne (réglable : Place de marché, Équipe).
+  /// Texte à envoyer à la personne (réglable : Market place, Équipe).
   final String message;
 
   /// E-mail d'invitation : pending, sent, failed ; null quand l'envoi par e-mail est coupé.

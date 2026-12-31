@@ -288,7 +288,7 @@ class _ContactCard extends StatelessWidget {
   );
 }
 
-/// Demandes de retour d'une commande et bouton « Retourner un article » (délai réglé dans la console, lot F2).
+/// Demandes de retour d'une commande et bouton « Retour/réclamation » (délai réglé dans la console, lot F2).
 class OrderReturnsSection extends ConsumerWidget {
   const OrderReturnsSection({super.key, required this.order});
 
@@ -317,7 +317,7 @@ class OrderReturnsSection extends ConsumerWidget {
               key: const ValueKey('return-start'),
               style: OutlinedButton.styleFrom(foregroundColor: MmColors.ink, minimumSize: const Size.fromHeight(44)),
               icon: const Icon(Icons.assignment_return_outlined),
-              label: const Text('Retourner un article'),
+              label: const Text('Retour/réclamation'),
               onPressed: () async {
                 if (!await requireAccount(context, ref, 'Créez un compte pour demander un retour ou un échange.')) {
                   return;
@@ -410,7 +410,7 @@ class _ReturnRequestSheetState extends ConsumerState<ReturnRequestSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text('Retourner un article', style: Theme.of(context).textTheme.titleLarge),
+          Text('Retour/réclamation', style: Theme.of(context).textTheme.titleLarge),
           if (widget.order.items.length > 1)
             DropdownButtonFormField<String>(
               initialValue: _item,

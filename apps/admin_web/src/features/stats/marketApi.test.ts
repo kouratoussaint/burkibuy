@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { duration, share, watchLine } from './marketApi'
 
-describe('Place de marché (lot C4)', () => {
+describe('Market place (lot C4)', () => {
   it('part en % entière, rien sans base', () => {
     expect(share(58, 100)).toBe(58)
     expect(share(1, 3)).toBe(33)

@@ -234,6 +234,17 @@ void main() {
     expect(teamShortcutsFor({'production.read'}), isEmpty);
   });
 
+  testWidgets('administrateur sans boutique : « Ma boutique » est la boutique officielle ; pas pour un autre rôle', (
+    tester,
+  ) async {
+    await pumpAccount(tester, perms: {'users.manage', 'shops.read'}, roles: ['Administrateur']);
+    expect(find.byKey(const ValueKey('account-official-shop')), findsOneWidget);
+    expect(find.text('Ma boutique'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await pumpAccount(tester, perms: {'orders.manage'}, roles: ['Gestionnaire']);
+    expect(find.text('Ma boutique'), findsNothing);
+  });
+
   testWidgets('Compte d’un visiteur (CB-7) : créer un compte, retrouver sa commande', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;

@@ -386,7 +386,7 @@ void main() {
     expect(find.byKey(const ValueKey('payout-paid')), findsNothing);
   });
 
-  testWidgets('réglages (page Place de marché) : bornes puis enregistrement', (tester) async {
+  testWidgets('réglages (page Market place) : bornes puis enregistrement', (tester) async {
     await pump(tester, AdminMarketSettingsPage.route);
     await tester.ensureVisible(find.byKey(const ValueKey('payouts.debt_warn_percent')));
     await tester.enterText(find.byKey(const ValueKey('payouts.debt_warn_percent')), '120');

@@ -4,7 +4,7 @@ import logoUrl from '../assets/brand/logo.png'
 import { useSignOut } from '../app/SignOutDialog'
 import { LEGAL_PATHS } from '../features/legal/legalPaths'
 import { initialsOf } from '../ui/format'
-import { childrenOf, cities, identity, mobileMoney, rootCategories, searchPath, setting, useProfile, useSite, whatsappUrl } from './context'
+import { OFFICIAL_SHOP, childrenOf, cities, identity, mobileMoney, rootCategories, searchPath, setting, useProfile, useSite, whatsappUrl } from './context'
 import { localPhone, money } from './format'
 import { MaintenancePage, NoticeBar } from './NoticeBar'
 import { maintenance, quickLabel } from './rules'
@@ -253,7 +253,7 @@ function useCloseOutside(open: boolean, close: () => void) {
 
 /** Menu du compte selon le profil : visiteur, client ou équipe (maquette WEB-MenuSelonProfil). */
 function AccountMenu() {
-  const { session, member, staff } = useSite()
+  const { session, member, staff, admin } = useSite()
   const profile = useProfile().data
   const shop = useMyShop().data
   const navigate = useNavigate()
@@ -292,6 +292,15 @@ function AccountMenu() {
                       <span>
                         <b>Ma boutique</b>
                         <small>{shop.name}</small>
+                      </span>
+                    </Link>
+                  )}
+                  {shop === null && admin && (
+                    <Link to={OFFICIAL_SHOP} className="s-menu__space">
+                      <SiteIcon name="shop" />
+                      <span>
+                        <b>Ma boutique</b>
+                        <small>BurkiBuy</small>
                       </span>
                     </Link>
                   )}

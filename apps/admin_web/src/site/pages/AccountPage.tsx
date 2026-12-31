@@ -7,7 +7,7 @@ import { useMyShop, useOrderCounts } from '../../boutique/api'
 import { supabase } from '../../lib/supabase'
 import { initialsOf } from '../../ui/format'
 import { type Address, deleteAddress, getCards, getNotices, type Loyalty, rpc, saveAddress, SiteError } from '../api'
-import { cities, useAddresses, useOrders, useProfile, useSite } from '../context'
+import { OFFICIAL_SHOP, cities, useAddresses, useOrders, useProfile, useSite } from '../context'
 import { dateOnly, dateTime, groupOrders, isDone, isToPay, localPhone, money, type OrderRow, overallStatus, plural, stepIndex } from '../format'
 import { Cards, Dialog, Empty, Failed, Loading, Notice, Photo, Section } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
@@ -34,7 +34,7 @@ const MOVED: Record<string, string> = { profil: '/compte/reglages', preferences:
 /** Compte (maquettes CP-8 et CB-9) : les espaces de travail d'abord, puis les achats, puis les réglages. */
 export function AccountPage() {
   const { page } = useParams()
-  const { session, member, menu, staff } = useSite()
+  const { session, member, menu, staff, admin } = useSite()
   const { loading } = useSession()
   const navigate = useNavigate()
   const out = useSignOut(() => navigate('/'))
@@ -63,6 +63,13 @@ export function AccountPage() {
               <SiteIcon name="shop" />
               Ma boutique
               <ShopBadge />
+              <SiteIcon name="chev" size={16} />
+            </Link>
+          )}
+          {shop === null && admin && (
+            <Link to={OFFICIAL_SHOP}>
+              <SiteIcon name="shop" />
+              Ma boutique
               <SiteIcon name="chev" size={16} />
             </Link>
           )}

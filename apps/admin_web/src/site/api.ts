@@ -175,7 +175,7 @@ export interface ProductData extends Card {
   variants: Variant[]
   media: { path: string; alt: string | null; color: string | null }[]
   size_guide: { title: string; columns: string[]; rows: string[][]; note: string | null } | null
-  seller: ShopCardData & { is_platform: boolean }
+  seller: ShopCardData & { is_platform: boolean; cod?: boolean }
   return_days: number
   pickup: boolean
   delivery_fee: number | null

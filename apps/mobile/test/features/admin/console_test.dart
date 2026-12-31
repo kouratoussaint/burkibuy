@@ -60,16 +60,9 @@ void main() {
       expect(menu.first.$2.map((m) => m.route), ['/admin/tableau-de-bord']);
       expect(menu.last.$2.map((m) => m.label), ['Captures à vérifier', 'Encaissements et caisse', 'Clients']);
       final all = consoleMenuFor({..._manager, 'users.manage', 'settings.manage', 'zones.manage', 'shops.read'});
-      expect(all.map((g) => g.$1), [
-        'Pilotage',
-        'Commandes',
-        'Place de marché',
-        'Catalogue',
-        'Vitrine',
-        'Administration',
-      ]);
+      expect(all.map((g) => g.$1), ['Pilotage', 'Commandes', 'Market place', 'Catalogue', 'Vitrine', 'Administration']);
       final routes = all.expand((g) => g.$2).map((m) => m.route).toList();
-      // Une seule entrée par écran : réglages de la place de marché, paiement mobile et caisse sont ailleurs.
+      // Une seule entrée par écran : réglages de la market place, paiement mobile et caisse sont ailleurs.
       expect(
         routes,
         isNot(anyOf(contains('/admin/place-de-marche'), contains('/admin/paiement-mobile'), contains('/admin/caisse'))),

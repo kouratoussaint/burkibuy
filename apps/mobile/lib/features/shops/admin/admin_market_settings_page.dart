@@ -18,14 +18,14 @@ import 'market_admin.dart';
 import 'market_widgets.dart';
 import 'payouts_admin.dart' show adminPayoutsProvider;
 
-/// Réglages de la place de marché sur une seule page (lot C2, maquette C2-6-A-PlaceDeMarche) : boutiques,
+/// Réglages de la market place sur une seule page (lot C2, maquette C2-6-A-PlaceDeMarche) : boutiques,
 /// paiement, argent des vendeurs, livraison des vendeurs, retours, articles, signalements et pièces, équipe.
 /// Les mêmes options que sur le Web ; un seul « Enregistrer ».
 class AdminMarketSettingsPage extends ConsumerWidget {
   const AdminMarketSettingsPage({super.key});
 
   static const route = '/admin/place-de-marche';
-  static const _title = 'Place de marché';
+  static const _title = 'Market place';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

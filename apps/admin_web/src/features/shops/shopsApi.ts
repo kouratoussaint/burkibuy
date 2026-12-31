@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { toFrench } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
-/** Place de marché (lot V1) : boutiques, signalements, badges et réglages. Droits contrôlés par la base. */
+/** Market place (lot V1) : boutiques, signalements, badges et réglages. Droits contrôlés par la base. */
 async function rpc<T>(name: string, args: Record<string, unknown> | undefined, schema: z.ZodType<T>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args)
   if (error) throw new Error(toFrench(error))

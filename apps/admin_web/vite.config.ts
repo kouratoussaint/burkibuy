@@ -39,6 +39,8 @@ export default defineConfig({
   base: basePath(process.env.VITE_BASE_PATH),
   plugins: [react(), publicPages(['desabonnement'])],
   build: { sourcemap: false },
+  // Développement et tests : les textes juridiques sont lus dans docs/legal, à la racine du dépôt.
+  server: { fs: { allow: ['../..'] } },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -4,7 +4,7 @@ import { countChanges } from '../settings/countChanges'
 import { useSession } from '../../app/session-context'
 import { getCategoryRates, getMarketSettings, type MarketSettings, parseRate, saveCategoryRates, saveMarketSettings, setCommission } from './shopsApi'
 
-/** Brouillon des réglages de la place de marché, partagé par la page Place de marché et « Site et application ». */
+/** Brouillon des réglages de la market place, partagé par la page Market place et « Site et application ». */
 export function useMarketForm(enabled = true) {
   const { permissions } = useSession()
   const queryClient = useQueryClient()

@@ -72,7 +72,7 @@ export interface RightGroup {
 /** Droits rangés comme sur la maquette V1-W-Droits. */
 export const RIGHT_GROUPS: RightGroup[] = [
   {
-    title: 'Place de marché',
+    title: 'Market place',
     rights: [
       ['shops.read', 'Voir les vendeurs et les signalements'],
       ['shops.manage', 'Retirer un article, suspendre une boutique'],

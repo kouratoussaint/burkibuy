@@ -8,6 +8,8 @@ import '../../../design_system/components/mm_tone.dart' show MmIcons;
 import '../../admin/data/console_repository.dart';
 import '../../admin/presentation/console_home_page.dart' show consoleTasks;
 import '../../admin/presentation/team_settings_page.dart';
+import '../../catalog/data/catalog_repository.dart' show platformShopId;
+import '../../shops/admin/admin_shops_pages.dart' show AdminShopPage;
 import '../../shops/presentation/my_shop_page.dart';
 import '../../shops/seller_orders.dart';
 import '../../shops/shops.dart';
@@ -32,14 +34,30 @@ List<TeamShortcut> teamShortcutsFor(Set<String> perms) {
   ];
 }
 
-/// Vendeur : « Ma boutique » en premier, avec les commandes à confirmer (maquette CB-2).
+/// Vendeur : « Ma boutique » en premier (la boutique officielle pour un administrateur qui n'en a pas), avec les commandes à confirmer (maquette CB-2).
 class AccountShopBlock extends ConsumerWidget {
   const AccountShopBlock({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shop = ref.watch(myShopProvider).value;
-    if (shop == null) return const SizedBox.shrink();
+    final mine = ref.watch(myShopProvider);
+    final shop = mine.value;
+    if (shop == null) {
+      // Administrateur sans boutique à lui : la boutique officielle, dans la console (31/12/2026).
+      final perms = ref.watch(myPermissionsProvider).value ?? const <String>{};
+      if (mine.isLoading || !perms.contains('users.manage')) return const SizedBox.shrink();
+      return AccountBlock(
+        rows: [
+          AccountRow(
+            Icons.storefront_outlined,
+            'Ma boutique',
+            key: const ValueKey('account-official-shop'),
+            value: 'BurkiBuy',
+            onTap: () => context.push(AdminShopPage.routeFor(platformShopId)),
+          ),
+        ],
+      );
+    }
     return AccountBlock(
       rows: [
         AccountRow(
