@@ -1,5 +1,7 @@
 -- Marques proposées par les vendeurs et types de produits de départ (20261225220000).
 begin;
+-- Liste de marques vide pour ce test (102 marques de départ, B105).
+delete from public.brands;
 create extension if not exists pgtap with schema extensions;
 select plan(49);
 insert into auth.users (id, email, email_confirmed_at) values

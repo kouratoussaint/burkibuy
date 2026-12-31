@@ -1,5 +1,7 @@
 -- Site Web des clients : rayons, marques, recherche et filtres, accueil, fiche article, boutiques.
 begin;
+-- Liste de marques vide pour ce test (102 marques de départ, B105).
+delete from public.brands;
 create extension if not exists pgtap with schema extensions;
 select plan(68);
 insert into auth.users (id, email, email_confirmed_at) values
