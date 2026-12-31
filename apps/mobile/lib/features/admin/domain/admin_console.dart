@@ -56,13 +56,13 @@ ConsoleLanding consoleLandingFor(Set<String> permissions) {
 const consoleStockRoute = '/admin/catalogue?section=stock';
 
 /// Groupes du menu « Plus » en tuiles (lot C2, maquette C2-5-A-Plus, validée le 29/12/2026) : mêmes groupes que
-/// le menu Web. Une seule entrée par écran : les réglages (place de marché, paiement mobile) sont dans Paramètres.
+/// le menu Web. Une seule entrée par écran : les réglages (market place, paiement mobile) sont dans Paramètres.
 /// La barre du bas ne change pas.
 const consoleMenuGroups = <(String, List<String>)>[
   ('Pilotage', ['/admin/tableau-de-bord', '/admin/depenses']),
   ('Commandes', ['/admin/captures', '/admin/paiements', '/admin/retours', '/admin/clients']),
   (
-    'Place de marché',
+    'Market place',
     ['/admin/vendeurs', '/admin/retraits', '/admin/signalements', '/admin/badges', '/admin/avis', '/admin/marques'],
   ),
   ('Catalogue', [consoleStockRoute, '/admin/fournisseurs', '/admin/guides-tailles']),

@@ -69,6 +69,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     session,
     member,
     staff: permissions.size > 0,
+    admin: permissions.has('users.manage'),
     favorites,
     toggleFavorite: (card) => {
       if (needAccount('Gardez vos articles préférés')) favorite.mutate({ id: card.id, on: !favorites.has(card.id) })

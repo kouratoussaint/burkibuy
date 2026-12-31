@@ -12,7 +12,7 @@ import '../reviews/data/reviews_repository.dart' show ReviewItem;
 import '../catalog/data/catalog_repository.dart';
 import '../catalog/domain/shop_models.dart';
 
-/// Place de marché (lot V1-C) : ma boutique, mes articles, badge, boutique vue par le client, signalement.
+/// Market place (lot V1-C) : ma boutique, mes articles, badge, boutique vue par le client, signalement.
 /// Les droits et les règles sont contrôlés par la base ; l'application ne fait qu'afficher.
 
 enum SellerType {
@@ -25,7 +25,7 @@ enum SellerType {
   static SellerType parse(Object? v) => v == 'company' ? company : individual;
 }
 
-/// Options réglées par BurkiBuy (Paramètres › Place de marché).
+/// Options réglées par BurkiBuy (Paramètres › Market place).
 class MarketplaceInfo {
   const MarketplaceInfo({
     this.openEnabled = true,

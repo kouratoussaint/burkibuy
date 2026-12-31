@@ -51,14 +51,17 @@ class ShopDisplay {
   ];
   static const defaultReassurance = [
     (
-      title: 'Paiement à la réception ou par Orange Money / Moov Money',
-      subtitle: 'Espèces à la livraison, ou paiement mobile avec capture de la transaction',
+      title: 'Paiement rapide et sécurisé par mobile money',
+      subtitle: 'Payez par Orange Money ou Moov Money en toute sécurité',
     ),
     (
-      title: 'Retour ou échange sous {jours_retour} jours',
-      subtitle: 'Article non porté, avec étiquettes · voir les conditions',
+      title: 'Retour et échange sous {jours_retour} jours accepté',
+      subtitle: 'Si l’article n’a pas été utilisé, ouvert, porté ou consommé',
     ),
-    (title: 'Achat protégé', subtitle: 'Article défectueux ou non conforme : échangé ou remboursé'),
+    (
+      title: 'Votre achat est protégé',
+      subtitle: 'Si votre article n’est pas conforme à la description, demandez un échange ou un remboursement',
+    ),
   ];
 
   static const defaultShareMessage = 'Regarde « {nom} » sur BurkiBuy : {prix}. {lien}';

@@ -18,11 +18,11 @@ L'application et le site BurkiBuy sont édités et exploités par BURKIBUY. Ils 
 - Téléphone et WhatsApp : +226 65 25 82 01
 - Site web : burkibuy.com
 
-Dans ces conditions, « BurkiBuy » ou « nous » désigne BURKIBUY, qui exploite la place de marché ; « la boutique » ou « le vendeur » désigne la boutique qui vend un article ; « vous » désigne la personne qui utilise l'application ou le site.
+Dans ces conditions, « BurkiBuy » ou « nous » désigne BURKIBUY, qui exploite la market place ; « la boutique » ou « le vendeur » désigne la boutique qui vend un article ; « vous » désigne la personne qui utilise l'application ou le site.
 
 ## 2. Ce que propose BurkiBuy
 
-BurkiBuy est une place de marché en ligne. Elle réunit des boutiques tenues par des vendeurs, particuliers ou entreprises, ainsi que la boutique officielle BurkiBuy.
+BurkiBuy est une market place en ligne. Elle réunit des boutiques tenues par des vendeurs, particuliers ou entreprises, ainsi que la boutique officielle BurkiBuy.
 
 - Chaque article est vendu par une boutique. Son nom est indiqué sur la fiche de l'article, dans le panier, sur la commande et sur le reçu.
 - La boutique qui vend est responsable de son article : description, photos, prix, choix proposés (taille, couleur, stockage, poids…), caractéristiques, disponibilité et conformité.
@@ -83,7 +83,7 @@ Vous pouvez annuler la part d'une boutique depuis l'application ou le site tant 
 
 ## 9. Retours, échanges et réclamations
 
-- **Délai** : vous disposez d'au moins 7 jours à compter de la réception pour demander un retour ou un échange. Une boutique peut offrir un délai plus long : il est indiqué sur la fiche de l'article. La demande se fait depuis l'application ou le site (Commandes → la commande → « Retourner un article ») ou par WhatsApp.
+- **Délai** : vous disposez d'au moins 7 jours à compter de la réception pour demander un retour ou un échange. Une boutique peut offrir un délai plus long : il est indiqué sur la fiche de l'article. La demande se fait depuis l'application ou le site (Commandes → la commande → « Retour/réclamation ») ou par WhatsApp.
 - **Motifs acceptés** : article défectueux, article non conforme à la commande (modèle, couleur, taille, caractéristiques annoncées), taille qui ne convient pas.
 - **État de l'article** : non porté, non lavé, non utilisé, avec ses étiquettes et, le cas échéant, son emballage.
 - **Exclusions** : pour des raisons d'hygiène ou de conservation, les sous-vêtements, maillots de bain, articles portés près du corps, produits d'hygiène et de beauté ouverts et denrées alimentaires ne sont ni repris ni échangés, sauf défaut. Les articles personnalisés ne sont repris qu'en cas de défaut.

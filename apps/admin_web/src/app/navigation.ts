@@ -18,7 +18,7 @@ export interface NavItem {
   hidden?: boolean
 }
 
-export const NAV_GROUPS = ['Pilotage', 'Commandes', 'Place de marché', 'Catalogue', 'Vitrine', 'Administration'] as const
+export const NAV_GROUPS = ['Pilotage', 'Commandes', 'Market place', 'Catalogue', 'Vitrine', 'Administration'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
 
 /**
@@ -67,11 +67,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { path: '/retours', label: 'Retours', group: 'Commandes', icon: 'ret', anyOf: ['orders.manage'], badge: 'returns_open' },
   { path: '/clients', label: 'Clients', group: 'Commandes', icon: 'users', anyOf: ['customers.read'] },
-  { path: '/vendeurs', label: 'Boutiques', group: 'Place de marché', icon: 'shop', anyOf: ['shops.read'] },
+  { path: '/vendeurs', label: 'Boutiques', group: 'Market place', icon: 'shop', anyOf: ['shops.read'] },
   {
     path: '/retraits',
     label: 'Retraits et sommes dues',
-    group: 'Place de marché',
+    group: 'Market place',
     icon: 'send',
     anyOf: ['shops.payouts'],
     badge: 'payouts_pending',
@@ -79,14 +79,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     path: '/chiffres-boutiques',
     label: 'Chiffres par boutique',
-    group: 'Place de marché',
+    group: 'Market place',
     icon: 'chart',
     anyOf: ['shops.payouts', 'stats.finance'],
   },
   {
     path: '/signalements',
     label: 'Signalements',
-    group: 'Place de marché',
+    group: 'Market place',
     icon: 'flag',
     anyOf: ['shops.read'],
     badge: 'reports_open',
@@ -94,16 +94,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     path: '/badges',
     label: 'Demandes de vérification',
-    group: 'Place de marché',
+    group: 'Market place',
     icon: 'shield',
     anyOf: ['shops.verify'],
     badge: 'badges_pending',
   },
-  { path: '/avis', label: 'Avis', group: 'Place de marché', icon: 'star', anyOf: ['catalog.manage'] },
+  { path: '/avis', label: 'Avis', group: 'Market place', icon: 'star', anyOf: ['catalog.manage'] },
   {
     path: '/catalogue/marques',
     label: 'Marques',
-    group: 'Place de marché',
+    group: 'Market place',
     icon: 'tag',
     anyOf: ['catalog.manage'],
     badge: 'brands_pending',

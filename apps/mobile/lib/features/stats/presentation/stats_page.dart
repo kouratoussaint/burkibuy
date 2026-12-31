@@ -44,7 +44,7 @@ final loyaltyStatsProvider = FutureProvider.autoDispose.family<LoyaltyStats, ({D
 
 enum StatsTab {
   sales('Ventes'),
-  market('Place de marché'),
+  market('Market place'),
   clients('Clients'),
   loyalty('Fidélité'),
   profit('Gain'),
@@ -129,7 +129,7 @@ class _AdminStatsPageState extends ConsumerState<AdminStatsPage> {
     final isLoyalty = _tab == StatsTab.loyalty;
     final isProfit = _tab == StatsTab.profit;
     final isMarket = _tab == StatsTab.market;
-    // Les onglets Place de marché, Fidélité et Gain ont leurs propres chiffres : les statistiques de ventes ne sont pas
+    // Les onglets Market place, Fidélité et Gain ont leurs propres chiffres : les statistiques de ventes ne sont pas
     // chargées.
     final data = isLoyalty || isProfit || isMarket ? const AsyncValue<Stats>.loading() : ref.watch(statsProvider(q));
     final market = isMarket ? ref.watch(marketStatsProvider((from: q.from, to: q.to))) : null;

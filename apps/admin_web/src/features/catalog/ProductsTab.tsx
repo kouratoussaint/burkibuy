@@ -287,7 +287,7 @@ export function ProductsTab() {
               <IconAction kind="remove" name={p.name} disabled={run.isPending} onClick={() => setRemoving([p])} />
             </>
           ) : (
-            <small className="mm-muted" title="Pour l’ouvrir à l’équipe, activez « L’équipe modifie leurs articles » dans Place de marché.">
+            <small className="mm-muted" title="Pour l’ouvrir à l’équipe, activez « L’équipe modifie leurs articles » dans Market place.">
               Géré par son vendeur
             </small>
           )

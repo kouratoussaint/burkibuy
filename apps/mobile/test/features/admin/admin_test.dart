@@ -39,7 +39,7 @@ void main() {
         'Signalements',
         'Demandes de vérification',
         'Retraits et sommes dues',
-        'Place de marché',
+        'Market place',
         'Catalogue',
         'Marques',
         'Avis',

@@ -66,8 +66,8 @@ select is(public.admin_legal_publish('cgu', false) ->> 'version',
   'Nouvelle version datée du jour, suffixe .2 si la date est déjà prise');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'),
   (select version from public.legal_documents where id = 'cgu'), 'Nouvelle version : à accepter de nouveau');
-select is(jsonb_array_length(public.admin_legal_get('cgu') -> 'versions'), 10,
-  'Historique : départ, correction mineure R2 (photos dans les avis), B26, place de marché, B30, B59, B86, B94, correction, version');
+select is(jsonb_array_length(public.admin_legal_get('cgu') -> 'versions'), 11,
+  'Historique : départ, correction mineure R2 (photos dans les avis), B26, place de marché, B30, B59, B86, B94, market place, correction, version');
 
 -- Suppression de compte : nouvelle version sans nouvelle acceptation.
 select public.admin_legal_save_draft('suppression-compte', 'Supprimer votre compte', 'Texte.');

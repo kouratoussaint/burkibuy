@@ -233,12 +233,12 @@ void main() {
   test('menu : chaque droit ouvre sa tuile', () {
     List<String> routes(Set<String> perms) => [
       for (final (title, modules) in consoleMenuFor(perms))
-        if (title == 'Place de marché') ...[for (final m in modules) m.route],
+        if (title == 'Market place') ...[for (final m in modules) m.route],
     ];
     expect(routes({'orders.read'}), isEmpty);
     expect(routes({'shops.read'}), ['/admin/vendeurs', '/admin/signalements']);
     expect(routes({'shops.verify'}), ['/admin/badges']);
-    expect(routes({'settings.manage'}), isEmpty, reason: 'réglages de la place de marché : dans Paramètres');
+    expect(routes({'settings.manage'}), isEmpty, reason: 'réglages de la market place : dans Paramètres');
     expect(routes({'shops.payouts'}), ['/admin/retraits']);
   });
 
@@ -466,7 +466,7 @@ void main() {
     verifyNever(() => repo.setCommission(any(), shopId: any(named: 'shopId')));
   });
 
-  testWidgets('place de marché, livraison des vendeurs : exceptions par ville, délais contrôlés, tout enregistré', (
+  testWidgets('market place, livraison des vendeurs : exceptions par ville, délais contrôlés, tout enregistré', (
     tester,
   ) async {
     when(repo.settings).thenAnswer(
@@ -513,7 +513,7 @@ void main() {
         'orders.seller_auto_cancel': true,
       },
     );
-    // Une seule page, un seul enregistrement : les réglages de la place de marché et de l'argent partent ensemble.
+    // Une seule page, un seul enregistrement : les réglages de la market place et de l'argent partent ensemble.
     expect(saved['marketplace.max_photos'], isNotNull);
     expect(saved['payouts.min_amount'], 5000);
     // Lot C3 : rappels « J'ai bien reçu », 24 h puis 48 h par défaut.

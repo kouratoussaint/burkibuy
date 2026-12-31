@@ -52,7 +52,7 @@ import { exportProfitExcel } from './profitExport'
 
 const TABS = {
   ventes: 'Ventes',
-  marche: 'Place de marché',
+  marche: 'Market place',
   clients: 'Clients',
   fidelite: 'Fidélité',
   benefice: 'Gain de BurkiBuy',

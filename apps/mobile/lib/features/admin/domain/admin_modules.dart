@@ -21,7 +21,7 @@ const adminModules = <AdminModule>[
   AdminModule('/admin/signalements', 'Signalements', ['shops.read']),
   AdminModule('/admin/badges', 'Demandes de vérification', ['shops.verify']),
   AdminModule('/admin/retraits', 'Retraits et sommes dues', ['shops.payouts']),
-  AdminModule('/admin/place-de-marche', 'Place de marché', ['settings.manage']),
+  AdminModule('/admin/place-de-marche', 'Market place', ['settings.manage']),
   AdminModule('/admin/catalogue', 'Catalogue', ['catalog.manage', 'stock.read']),
   AdminModule('/admin/marques', 'Marques', ['catalog.manage']),
   AdminModule('/admin/avis', 'Avis', ['catalog.manage']),

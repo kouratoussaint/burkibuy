@@ -381,7 +381,7 @@ void main() {
       expect(find.byKey(const ValueKey('stats-tab-profit')), findsNothing);
     });
 
-    testWidgets('Place de marché (lot C4) : ventes, argent, boutiques, qualité, paiement', (tester) async {
+    testWidgets('Market place (lot C4) : ventes, argent, boutiques, qualité, paiement', (tester) async {
       await pump(tester, {'stats.read', 'stats.finance'});
       await tester.tap(find.byKey(const ValueKey('stats-tab-market')));
       await tester.pumpAndSettle();
@@ -409,7 +409,7 @@ void main() {
       expect(marketQueries.last, (from: DateTime(2026, 11), to: DateTime(2026, 11, 30)));
     });
 
-    testWidgets('Place de marché sans stats.finance : ni argent ni commission', (tester) async {
+    testWidgets('Market place sans stats.finance : ni argent ni commission', (tester) async {
       await pump(tester, {'stats.read'}, finance: false);
       await tester.tap(find.byKey(const ValueKey('stats-tab-market')));
       await tester.pumpAndSettle();
@@ -418,7 +418,7 @@ void main() {
       expect(find.text('Commission'), findsNothing);
     });
 
-    testWidgets('Place de marché : réservée à « Tableaux de bord »', (tester) async {
+    testWidgets('Market place : réservée à « Tableaux de bord »', (tester) async {
       await pump(tester, {'orders.read'}, finance: false);
       expect(find.byKey(const ValueKey('stats-tab-market')), findsNothing);
     });

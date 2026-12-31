@@ -33,7 +33,7 @@ final adminSettingsProvider = FutureProvider.autoDispose<ShopSettings>(
 );
 
 /// Sections des Paramètres (lot F2, ordre du lot C2, maquette C2-3) ; mêmes réglages que la console Web.
-/// « Place de marché » vient en tête, avant ces sections (page à part).
+/// « Market place » vient en tête, avant ces sections (page à part).
 enum SettingsSection {
   orders('Commandes et livraison', 'Délais, retours, frais, retrait, annulation', Icons.inventory_2_outlined),
   payments('Paiements', 'Orange Money, Moov Money, captures', Icons.account_balance_wallet_outlined),
@@ -51,7 +51,7 @@ enum SettingsSection {
   final IconData icon;
 }
 
-/// Administration → Paramètres : Place de marché, puis une entrée par section.
+/// Administration → Paramètres : Market place, puis une entrée par section.
 class AdminSettingsPage extends ConsumerWidget {
   const AdminSettingsPage({super.key});
 
@@ -91,7 +91,7 @@ class AdminSettingsPage extends ConsumerWidget {
                     children: [
                       entry(
                         Icons.storefront_outlined,
-                        'Place de marché',
+                        'Market place',
                         'Boutiques, paiement à la livraison, argent des vendeurs, livraison des vendeurs, retours, articles',
                         key: const ValueKey('settings-market'),
                         () => context.push(AdminMarketSettingsPage.route),

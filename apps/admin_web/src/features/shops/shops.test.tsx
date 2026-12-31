@@ -121,7 +121,7 @@ const sheet: ShopSheet = {
   ],
 }
 
-describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
+describe('Market place (lot V1, maquettes validées le 25/12/2026)', () => {
   beforeEach(() => {
     permissions.clear()
     vi.clearAllMocks()
@@ -360,7 +360,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     )
     expect(api.setCommission).toHaveBeenCalledWith(7.5, null)
     // Lot C2 : une page avec sommaire ; les accueils sont rangés dans « Site et application ».
-    const toc = screen.getByRole('navigation', { name: 'Sections de la place de marché' })
+    const toc = screen.getByRole('navigation', { name: 'Sections de la market place' })
     expect([...toc.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
       'Boutiques',
       'Commission',
@@ -377,7 +377,7 @@ describe('Place de marché (lot V1, maquettes validées le 25/12/2026)', () => {
     expect(screen.queryByText('Application Android')).toBeNull()
   })
 
-  it('Site et application : ordre des accueils enregistré avec les réglages de la place de marché (lot C2)', async () => {
+  it('Site et application : ordre des accueils enregistré avec les réglages de la market place (lot C2)', async () => {
     permissions.add('settings.manage')
     api.getMarketSettings.mockResolvedValue({
       openEnabled: true,

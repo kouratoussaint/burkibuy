@@ -657,7 +657,7 @@ class CatalogRepository {
     if (rows.isEmpty) {
       throw const CatalogFailure(
         'Cet article appartient à une boutique : seul son vendeur peut le modifier. Pour l’ouvrir à l’équipe, '
-        'activez « L’équipe modifie leurs articles » dans Place de marché.',
+        'activez « L’équipe modifie leurs articles » dans Market place.',
       );
     }
   });

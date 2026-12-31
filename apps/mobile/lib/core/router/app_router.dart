@@ -264,7 +264,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AdminPayoutPage.route,
         builder: (_, state) => AdminPayoutPage(payoutId: state.pathParameters['id']!),
       ),
-      // Lot C2 : argent et livraison des vendeurs réunis dans la page Place de marché.
+      // Lot C2 : argent et livraison des vendeurs réunis dans la page Market place.
       GoRoute(path: '/admin/argent-vendeurs', redirect: (_, _) => AdminMarketSettingsPage.route),
       GoRoute(path: '/admin/livraison-vendeurs', redirect: (_, _) => AdminMarketSettingsPage.route),
       GoRoute(path: AdminMarketSettingsPage.route, builder: (_, _) => const AdminMarketSettingsPage()),

@@ -13,7 +13,7 @@ import '../data/stats.dart';
 
 const _yellow = Color(0xFFFFE15A);
 
-/// Statistiques › Place de marché (lot C4, maquette C4-A-PlaceDeMarche validée le 29/12/2026).
+/// Statistiques › Market place (lot C4, maquette C4-A-PlaceDeMarche validée le 29/12/2026).
 class MarketView extends StatelessWidget {
   const MarketView({super.key, required this.m});
 

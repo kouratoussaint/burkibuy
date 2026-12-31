@@ -21,7 +21,7 @@ const teamAlerts = <String, List<(String, String)>>{
     ('return', 'Retour à décider'),
   ],
   'Argent': [('proof', 'Capture à vérifier'), ('payout', 'Retrait demandé'), ('payout_late', 'Retrait en retard')],
-  'Place de marché': [
+  'Market place': [
     ('shop_check', 'Boutique à vérifier'),
     ('report', 'Signalement'),
     ('review_low', 'Avis de 1 ou 2 étoiles'),

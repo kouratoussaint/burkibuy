@@ -36,7 +36,7 @@ const card = (o: Partial<Card> = {}): Card => ({
 const menu: Menu = {
   categories: [{ id: 'c1', parent_id: null, slug: 'beaute-sante', name: 'Beauté et santé', image_path: null, description: null, count: 1 }],
   brands: [],
-  settings: { 'address.cities': ['Ouagadougou', 'Banfora'], 'delivery.lead_hours': { Ouagadougou: 6 }, 'delivery.default_lead_hours': 24, 'site.budget_price': 4000 },
+  settings: { 'address.cities': ['Ouagadougou', 'Banfora'], 'delivery.lead_hours': { Ouagadougou: 6 }, 'delivery.default_lead_hours': 24, 'site.budget_price': 4000, 'product.reassurance': [{ title: 'Paiement rapide', subtitle: 'Mobile money' }, { title: 'Retour et échange sous {jours_retour} jours accepté', subtitle: 'Non utilisé' }, { title: 'Votre achat est protégé', subtitle: 'Remboursement' }] },
   loyalty: false,
   delivery_from: 1000,
 }
@@ -122,8 +122,14 @@ describe('Site des clients', () => {
     open('/article/savon', <ProductPage />, { site_product: product })
     expect(await screen.findByText('12 avis')).toBeInTheDocument()
     expect(screen.getByText('7 vendus')).toBeInTheDocument()
-    expect(screen.getByText('Savon au karité.').compareDocumentPosition(screen.getByText('Payez à la livraison')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(screen.getByText('Savon au karité.').compareDocumentPosition(screen.getByText('Votre achat est protégé')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    // Textes de la console, délai de la boutique ; espèces seulement si elle les accepte.
+    expect(screen.getByText('Retour et échange sous 7 jours accepté')).toBeInTheDocument()
+    expect(screen.queryByText('Espèces acceptées à la livraison')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Modifier cet article' })).not.toBeInTheDocument()
+    cleanup()
+    open('/article/savon', <ProductPage />, { site_product: { ...product, seller: { ...product.seller, cod: true } } })
+    expect(await screen.findByText('Espèces acceptées à la livraison')).toBeInTheDocument()
     cleanup()
     who.session = { user: { id: 'u1' } }
     open('/article/savon', <ProductPage />, { site_product: product, my_shop: { id: 's1', name: 'Karité du Nord' } })

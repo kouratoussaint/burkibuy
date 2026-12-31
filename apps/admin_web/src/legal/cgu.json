@@ -37,7 +37,7 @@
     },
     {
       "type": "p",
-      "text": "Dans ces conditions, « BurkiBuy » ou « nous » désigne BURKIBUY, qui exploite la place de marché ; « la boutique » ou « le vendeur » désigne la boutique qui vend un article ; « vous » désigne la personne qui utilise l'application ou le site."
+      "text": "Dans ces conditions, « BurkiBuy » ou « nous » désigne BURKIBUY, qui exploite la market place ; « la boutique » ou « le vendeur » désigne la boutique qui vend un article ; « vous » désigne la personne qui utilise l'application ou le site."
     },
     {
       "type": "h2",
@@ -45,7 +45,7 @@
     },
     {
       "type": "p",
-      "text": "BurkiBuy est une place de marché en ligne. Elle réunit des boutiques tenues par des vendeurs, particuliers ou entreprises, ainsi que la boutique officielle BurkiBuy."
+      "text": "BurkiBuy est une market place en ligne. Elle réunit des boutiques tenues par des vendeurs, particuliers ou entreprises, ainsi que la boutique officielle BurkiBuy."
     },
     {
       "type": "ul",
@@ -220,7 +220,7 @@
       "type": "ul",
       "items": [
         {
-          "text": "**Délai** : vous disposez d'au moins 7 jours à compter de la réception pour demander un retour ou un échange. Une boutique peut offrir un délai plus long : il est indiqué sur la fiche de l'article. La demande se fait depuis l'application ou le site (Commandes → la commande → « Retourner un article ») ou par WhatsApp."
+          "text": "**Délai** : vous disposez d'au moins 7 jours à compter de la réception pour demander un retour ou un échange. Une boutique peut offrir un délai plus long : il est indiqué sur la fiche de l'article. La demande se fait depuis l'application ou le site (Commandes → la commande → « Retour/réclamation ») ou par WhatsApp."
         },
         {
           "text": "**Motifs acceptés** : article défectueux, article non conforme à la commande (modèle, couleur, taille, caractéristiques annoncées), taille qui ne convient pas."

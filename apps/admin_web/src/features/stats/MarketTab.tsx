@@ -61,7 +61,7 @@ const REASONS: Record<WatchReason, { label: string; icon: IconName; tone: 'bad' 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
 const pctText = (v: number | null) => (v == null ? '—' : `${v} %`)
 
-/** Statistiques › Place de marché (lot C4, maquette C4-W-PlaceDeMarche validée le 29/12/2026). */
+/** Statistiques › Market place (lot C4, maquette C4-W-PlaceDeMarche validée le 29/12/2026). */
 export function MarketTab({ m }: { m: MarketStats }) {
   const s = m.sales
   const q = m.quality
@@ -74,7 +74,7 @@ export function MarketTab({ m }: { m: MarketStats }) {
   return (
     <div className="mk-page">
       <Card>
-        <CardTitle icon="bag">Ventes de la place de marché</CardTitle>
+        <CardTitle icon="bag">Ventes de la market place</CardTitle>
         <div className="mk-tiles">
           <Tile
             hero

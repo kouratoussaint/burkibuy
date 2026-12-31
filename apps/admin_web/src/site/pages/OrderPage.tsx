@@ -301,7 +301,7 @@ function Part({ p, orderId, many }: { p: OrderPart; orderId: string; many: boole
                 )}
                 {returnable && !asked && (
                   <button type="button" className="s-textbtn" onClick={() => setBack(i)}>
-                    Demander un retour
+                    Retour/réclamation
                   </button>
                 )}
               </span>
@@ -554,7 +554,7 @@ function ReturnDialog({ item, part, onClose }: { item: OrderItem; part: OrderPar
     },
   })
   return (
-    <Dialog title="Demander un retour" onClose={onClose}>
+    <Dialog title="Retour/réclamation" onClose={onClose}>
       {!member ? (
         <>
           <p>Un compte est nécessaire pour demander un retour.</p>
