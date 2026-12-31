@@ -12,6 +12,7 @@ import 'notification_preferences_page.dart';
 import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../orders/presentation/checkout_page.dart' show ordersRepositoryProvider;
+import 'blocked_notice.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.watch(supabaseClientProvider)),
@@ -133,6 +134,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         _ => ListView(
           padding: const EdgeInsets.all(MmSizes.pageGutter),
           children: [
+            const BlockedNotice(margin: EdgeInsets.only(bottom: MmSpace.s4)),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,

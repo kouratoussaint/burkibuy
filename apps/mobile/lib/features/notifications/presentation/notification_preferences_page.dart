@@ -8,6 +8,7 @@ import '../../../design_system/components/mm_v2.dart';
 import '../../../design_system/tokens.g.dart';
 import '../data/notifications_repository.dart';
 import 'notifications_page.dart' show notificationsRepositoryProvider;
+import 'blocked_notice.dart';
 
 final notificationPreferencesProvider = FutureProvider.autoDispose<NotificationPreferences>(
   (ref) => ref.watch(notificationsRepositoryProvider).preferences(),
@@ -126,6 +127,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                 ),
               ],
             ),
+            const BlockedNotice(margin: EdgeInsets.only(bottom: MmSpace.s4)),
             _Section(
               title: 'Comment',
               children: [
