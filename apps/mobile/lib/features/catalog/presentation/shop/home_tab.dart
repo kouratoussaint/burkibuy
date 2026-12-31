@@ -16,6 +16,7 @@ import '../../../cart/presentation/cart_page.dart' show CartButton;
 import '../../../home/presentation/home_bubbles.dart';
 import '../../../home/presentation/home_shell_page.dart' show homeShopsTab, homeTabRequestProvider;
 import '../../../home/presentation/notice_strip.dart';
+import '../../../notifications/presentation/blocked_notice.dart';
 import '../../../loyalty/data/loyalty_repository.dart' show myLoyaltyProvider;
 import '../../../loyalty/presentation/home_points_banner.dart';
 import '../../../loyalty/presentation/my_points_page.dart';
@@ -97,6 +98,7 @@ class HomeTab extends ConsumerWidget {
                 _ => context.push('/aide'),
               },
             ),
+            const BlockedNotice(closable: true, margin: EdgeInsets.fromLTRB(12, 12, 12, 0)),
             ...switch (catalog) {
               AsyncData(:final value) => [
                 if (value.fromCache)

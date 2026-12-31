@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../supabase/providers.dart';
 import 'firebase_options.dart';
+import 'phone_notifications.dart';
 
 /// Démarrage de Firebase en cours (lancé sans attendre, pour ne pas retarder l'ouverture de l'application).
 Future<bool> firebaseReady = Future.value(false);
@@ -34,9 +35,13 @@ typedef PushForeground = void Function(String? title, String? body, String? rout
 /// serveur à la connexion, retrait à la déconnexion, ouverture de l'écran lié quand on touche une notification.
 /// Sans Firebase (tests, échec de démarrage), ne fait rien.
 class PushService {
-  PushService(this._client);
+  PushService(this._client, {this.onAsked, this.onSignedOut});
 
   final SupabaseClient _client;
+
+  /// Autorisation demandée à la personne connectée ; plus personne de connecté.
+  final VoidCallback? onAsked;
+  final VoidCallback? onSignedOut;
   final _subs = <StreamSubscription<Object?>>[];
   String? _token;
 
@@ -74,6 +79,7 @@ class PushService {
     if (_client.auth.currentSession == null) return;
     try {
       await FirebaseMessaging.instance.requestPermission();
+      onAsked?.call();
       // ignore: deprecated_member_use
       final t = token ?? await FirebaseMessaging.instance.getToken();
       if (t == null) return;
@@ -85,6 +91,7 @@ class PushService {
   }
 
   Future<void> _unregister() async {
+    onSignedOut?.call();
     final t = _token;
     _token = null;
     if (t == null) return;
@@ -112,7 +119,11 @@ class PushService {
 }
 
 final pushServiceProvider = Provider<PushService>((ref) {
-  final s = PushService(ref.watch(supabaseClientProvider));
+  final s = PushService(
+    ref.watch(supabaseClientProvider),
+    onAsked: () => ref.read(notificationsBlockedProvider.notifier).asked(),
+    onSignedOut: () => ref.read(notificationsBlockedProvider.notifier).signedOut(),
+  );
   ref.onDispose(s.dispose);
   return s;
 });

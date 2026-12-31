@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/supabase/providers.dart';
@@ -14,7 +17,16 @@ import '../../../admin/data/console_repository.dart' show consoleHeaderProvider;
 import '../../../shops/admin/market_widgets.dart' show MarketGate;
 import '../../data/catalog_repository.dart';
 import '../../domain/catalog_helpers.dart';
+import '../shop/shop_widgets.dart' show CatalogImage;
 import 'catalog_admin_providers.dart';
+
+/// Photo du téléphone choisie pour un logo, réduite (remplaçable dans les tests).
+final brandLogoPickerProvider = Provider<Future<Uint8List?> Function()>(
+  (ref) => () async {
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 400, maxHeight: 400);
+    return f?.readAsBytes();
+  },
+);
 
 String _articles(int n) => '$n article${n > 1 ? 's' : ''}';
 
@@ -64,14 +76,23 @@ class _AdminBrandsPageState extends ConsumerState<AdminBrandsPage> {
       );
 
   Future<void> _edit(Brand? b) async {
-    final name = await _ask(
-      title: b == null ? 'Nouvelle marque' : 'Modifier la marque',
-      label: 'Nom',
-      action: 'Enregistrer',
-      initial: b?.name ?? '',
+    final v = await showModalBottomSheet<({String name, String? logo})>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: MmColors.tile,
+      builder: (_) => _BrandSheet(brand: b),
     );
-    if (name == null) return;
-    await _run((r) => r.saveBrand(id: b?.id, name: name, visible: b?.visible ?? true), 'Marque enregistrée');
+    if (v == null) return;
+    await _run(
+      (r) => r.saveBrand(
+        id: b?.id,
+        name: v.name,
+        visible: b?.visible ?? true,
+        logo: v.logo == b?.logoPath ? null : (path: v.logo),
+      ),
+      'Marque enregistrée',
+    );
   }
 
   Future<void> _refuse(Brand b) async {
@@ -205,6 +226,7 @@ class _AdminBrandsPageState extends ConsumerState<AdminBrandsPage> {
                           if (slugify(b.name).contains(key))
                             ListTile(
                               key: ValueKey('brand-${b.name}'),
+                              leading: _Logo(b.logoPath),
                               title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                               subtitle: Text('${_articles(b.products)}${b.visible ? '' : ', cachée'}'),
                               onTap: _busy ? null : () => _edit(b),
@@ -239,7 +261,144 @@ class _AdminBrandsPageState extends ConsumerState<AdminBrandsPage> {
   }
 }
 
-/// Feuille d'une seule saisie : nom d'une marque ou motif d'un refus.
+/// Logo sur fond blanc ; repère gris s'il manque.
+class _Logo extends StatelessWidget {
+  const _Logo(this.path, {this.size = 44});
+
+  final String? path;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    padding: const EdgeInsets.all(5),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: MmColors.border),
+    ),
+    child: path == null
+        ? const Icon(Icons.add_photo_alternate_outlined, size: 20, color: MmColors.inkMuted)
+        : CatalogImage(path: path, decodeWidth: 160, fit: BoxFit.contain),
+  );
+}
+
+/// Nom et logo d'une marque, comme dans la console Web.
+class _BrandSheet extends ConsumerStatefulWidget {
+  const _BrandSheet({required this.brand});
+
+  final Brand? brand;
+
+  @override
+  ConsumerState<_BrandSheet> createState() => _BrandSheetState();
+}
+
+class _BrandSheetState extends ConsumerState<_BrandSheet> {
+  late final _name = TextEditingController(text: widget.brand?.name ?? '');
+  late String? _logo = widget.brand?.logoPath;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final bytes = await ref.read(brandLogoPickerProvider)();
+      if (bytes == null) return;
+      final path = await ref.read(catalogRepositoryProvider).uploadBrandLogo(bytes);
+      if (mounted) setState(() => _logo = path);
+    } catch (e) {
+      if (mounted) setState(() => _error = mmErrorMessage(e, 'Envoi du logo impossible. Réessayez.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      MmSizes.pageGutter,
+      0,
+      MmSizes.pageGutter,
+      MediaQuery.viewInsetsOf(context).bottom + MmSpace.s4,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: MmSpace.s4,
+        children: [
+          Text(
+            widget.brand == null ? 'Nouvelle marque' : 'Modifier la marque',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          MmTextField(
+            key: const ValueKey('sheet-text'),
+            label: 'Nom',
+            controller: _name,
+            showLabelAbove: true,
+            onChanged: (_) => setState(() {}),
+          ),
+          Row(
+            spacing: 12,
+            children: [
+              _Logo(_logo, size: 72),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Logo (facultatif)', style: TextStyle(fontWeight: FontWeight.w600)),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        OutlinedButton(
+                          key: const ValueKey('brand-logo'),
+                          onPressed: _busy ? null : _pick,
+                          child: Text(
+                            _busy
+                                ? 'Envoi…'
+                                : _logo == null
+                                ? 'Ajouter une image'
+                                : 'Changer',
+                          ),
+                        ),
+                        if (_logo != null)
+                          TextButton(
+                            key: const ValueKey('brand-logo-remove'),
+                            onPressed: _busy ? null : () => setState(() => _logo = null),
+                            child: const Text('Retirer'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_error case final e?) MmBanner(kind: MmBannerKind.error, message: e),
+          MmButton(
+            label: 'Enregistrer',
+            onPressed: _busy || _name.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, (name: _name.text.trim(), logo: _logo)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Feuille d'une seule saisie : motif d'un refus.
 class _TextSheet extends StatefulWidget {
   const _TextSheet({required this.title, required this.label, required this.action, required this.initial});
 

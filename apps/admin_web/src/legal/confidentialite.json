@@ -1,7 +1,7 @@
 {
   "id": "confidentialite",
   "title": "Politique de confidentialité",
-  "version": "2026-12-31",
+  "version": "2026-12-31.1",
   "blocks": [
     {
       "type": "p",
@@ -74,6 +74,9 @@
           "text": "**Avis** : note, commentaire et photos éventuelles (8 au plus) des articles reçus. Un avis en ligne et ses photos sont visibles de tous, dans l'application et sur le site, avec votre photo de profil si vous en avez une, votre prénom et l'initiale de votre nom. Si vous cochez « Avis anonyme », vos initiales remplacent votre photo et votre nom est masqué (par exemple « A*i Z***o ») ; l'équipe BurkiBuy voit toujours l'auteur. Vous pouvez changer ce choix à tout moment en modifiant votre avis."
         },
         {
+          "text": "**Vérification des vendeurs** : si vous ouvrez une boutique, la photo de votre pièce d'identité, ou le RCCM ou l'IFU de votre entreprise, pour obtenir le badge « Boutique vérifiée » ou avant votre premier retrait. Ces documents restent privés."
+        },
+        {
           "text": "**Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone."
         },
         {
@@ -109,6 +112,10 @@
           "Obligation légale"
         ],
         [
+          "Vérifier l'identité des vendeurs et prévenir la fraude",
+          "Intérêt légitime"
+        ],
+        [
           "Publier et modérer les avis",
           "Exécution du contrat"
         ],
@@ -142,7 +149,7 @@
       "type": "ul",
       "items": [
         {
-          "text": "**L'équipe BurkiBuy**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées."
+          "text": "**L'équipe BurkiBuy**, selon son rôle et uniquement pour ses missions : la personne chargée des commandes, le livreur qui vous remet votre commande, le caissier, la personne chargée du stock. Chaque accès est contrôlé par des permissions, et les opérations sensibles sont journalisées. Seules les personnes chargées du contrôle peuvent ouvrir les documents de vérification d'un vendeur, et chaque ouverture est inscrite au journal."
         },
         {
           "text": "**Nos prestataires techniques**, qui agissent sur nos instructions :",
@@ -191,6 +198,10 @@
         [
           "Captures de paiement",
           "12 mois après leur vérification ; le reçu reste la pièce comptable"
+        ],
+        [
+          "Documents de vérification d'un vendeur",
+          "Tant que sa boutique est sur BurkiBuy, puis effacés"
         ],
         [
           "Demandes de retour et leurs photos",
