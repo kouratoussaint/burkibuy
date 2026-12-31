@@ -1,0 +1,25 @@
+name: logos-marques
+
+# Logos des marques (B106). Lancement manuel : envoie scripts/seed/marques/logos/<slug>.webp aux marques sans logo.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: logos-marques
+
+jobs:
+  logos:
+    name: Logos des marques
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/seed/marques/logos.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
