@@ -68,7 +68,22 @@ export const GUIDE_PARTS: { id: GuidePartId; label: string; hint: string; items:
   { id: 'bubbles', label: 'Bulles sur l’accueil', hint: 'Recherche, Articles, Panier, Compte', items: ['Recherche', 'Bouton Articles', 'Panier', 'Compte'] },
 ]
 
+export const DAILY_TOPICS = { deal: 'La meilleure promo', new: 'Les nouveautés', favorites: 'Ses favoris en promo', shop: 'Une boutique à découvrir', none: 'Rien' } as const
+export type DailyTopic = keyof typeof DAILY_TOPICS
+export const WEEK_DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const
+/** Rendez-vous du jour : une notification par personne et par jour, au plus. */
+export interface Daily {
+  on: boolean
+  time: string
+  /** Sujet de chaque jour, lundi en premier. */
+  week: DailyTopic[]
+  strict: boolean
+  slow: boolean
+}
+
 export interface NewSettings {
+  /** null : pas encore reçu du serveur, rien n'est envoyé. */
+  daily: Daily | null
   /** null : pas encore reçu du serveur, rien n'est envoyé. */
   guide: Guide | null
 
@@ -118,6 +133,19 @@ function parseGuide(x: unknown): Guide | null {
   return { on: g['on'] !== false, order: part('order', 4), protection: part('protection', 3), bubbles: part('bubbles', 4) }
 }
 
+function parseDaily(x: unknown): Daily | null {
+  if (!x || typeof x !== 'object') return null
+  const d = rec(x)
+  const week = Array.isArray(d['week']) ? d['week'].map(str) : []
+  return {
+    on: d['on'] === true,
+    time: str(d['time']) || '18:30',
+    week: WEEK_DAYS.map((_, i) => (week[i] && week[i] in DAILY_TOPICS ? (week[i] as DailyTopic) : 'none')),
+    strict: d['strict'] !== false,
+    slow: d['slow'] !== false,
+  }
+}
+
 function guideValue(g: Guide) {
   const part = ({ id, label }: (typeof GUIDE_PARTS)[number]) => {
     const p = g[id]
@@ -140,6 +168,7 @@ export function parseNewSettings(v: Record<string, unknown>): NewSettings {
   const holidays = v['delivery.holidays']
   const cities = v['delivery.free_cities']
   return {
+    daily: parseDaily(v['daily.rdv']),
     guide: parseGuide(v['app.guide']),
     freeEnabled: v['delivery.free_enabled'] === true,
     freeMin: String(num(v['delivery.free_min'], 25000)),
@@ -186,7 +215,9 @@ export function newSettingsValues(s: NewSettings): Record<string, unknown> {
   if (s.holidays.some((h) => !h.date)) throw new Error('Jours fériés : indiquez la date de chaque jour.')
   if (s.notice.on && !s.notice.text.trim()) throw new Error('Écrivez le texte du bandeau.')
   if (s.notice.from && s.notice.to && s.notice.to <= s.notice.from) throw new Error('Bandeau : la fin doit suivre le début.')
+  if (s.daily && (s.daily.time < '07:00' || s.daily.time > '21:00')) throw new Error('Rendez-vous du jour : choisissez une heure entre 07:00 et 21:00.')
   return {
+    ...(s.daily ? { 'daily.rdv': { ...s.daily, time: s.daily.time.slice(0, 5) } } : {}),
     ...(s.guide ? { 'app.guide': guideValue(s.guide) } : {}),
     'delivery.free_enabled': s.freeEnabled,
     'delivery.free_min': int('Livraison offerte', s.freeMin),

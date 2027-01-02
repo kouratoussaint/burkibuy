@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { LEGAL_PATHS } from '../../features/legal/legalPaths'
 import { PaymentLogo } from '../../components/PaymentLogo'
+import { NO_PLACE, type Place } from '../../ui/place/place'
+import { PlaceFields } from '../../ui/place/PlaceFields'
 import { type CartShop, placeOrder, rpc, saveAddress, saveProfile, SiteError } from '../api'
 import { cities, mobileMoney, setting, useAddresses, useCart, usePreferences, useProfile, useSite } from '../context'
 import { arrivalLabel, localPhone, money, plural, toE164 } from '../format'
@@ -40,6 +42,7 @@ export function CheckoutPage() {
   const [offers, setOffers] = useState(false)
   const [town, setTown] = useState(city)
   const [place, setPlace] = useState('')
+  const [spot, setSpot] = useState<Place>(NO_PLACE)
   const [addressId, setAddressId] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -122,7 +125,7 @@ export function CheckoutPage() {
       let id = deliveries > 0 && !withAddress ? (current?.id ?? null) : null
       if (withAddress) {
         if (!place.trim()) throw new SiteError('Indiquez votre quartier et un repère.')
-        id = await saveAddress(userId!, { label: 'Livraison', city: town, place, makeDefault: saved.length === 0 })
+        id = await saveAddress(userId!, { label: 'Livraison', city: town, place, makeDefault: saved.length === 0, spot })
         // Enregistrée : un nouvel essai la reprend au lieu d'en créer une autre.
         setAddressId(id)
         setAdding(false)
@@ -262,6 +265,13 @@ export function CheckoutPage() {
                     Quartier et repère
                     <input maxLength={200} placeholder="Gounghin, près de la pharmacie" value={place} onChange={(e) => setPlace(e.target.value)} />
                   </label>
+                  <PlaceFields
+                    value={spot}
+                    city={town}
+                    position={setting(menu, 'addresses.position', false)}
+                    voice={setting(menu, 'addresses.voice', false)}
+                    onChange={setSpot}
+                  />
                   {saved.length > 0 && (
                     <button type="button" className="s-textbtn" onClick={() => setAdding(false)}>
                       Garder une adresse enregistrée

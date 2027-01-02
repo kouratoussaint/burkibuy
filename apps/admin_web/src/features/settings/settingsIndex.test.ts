@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { countChanges } from './countChanges'
 import { findSettings, SETTINGS_INDEX } from './settingsIndex'
 
-const pages = Object.values(import.meta.glob(['./*.tsx', '../shops/MarketSettings.tsx'], { query: '?raw', import: 'default', eager: true })).join('\n')
+const pages = Object.values(import.meta.glob(['./*.tsx', '../shops/MarketSettings.tsx', '../daily/DailySettings.tsx'], { query: '?raw', import: 'default', eager: true })).join('\n')
 
 describe('Recherche d’un réglage (lot 3)', () => {
   it('chaque libellé connu existe dans les pages', () => {

@@ -89,6 +89,8 @@ Deno.serve(async (req) => {
         continue
       }
       const data = Object.fromEntries(Object.entries(item.data ?? {}).map(([k, v]) => [k, String(v)]))
+      // Photo de l'article (rendez-vous du jour), prise dans le catalogue public.
+      const image = data.image ? `${supabaseUrl}/storage/v1/object/public/catalog-public/${data.image.split('/').map(encodeURIComponent).join('/')}` : null
       const dead: string[] = []
       let ok = 0
       let lastError = ''
@@ -101,7 +103,10 @@ Deno.serve(async (req) => {
               token: t,
               notification: { title: item.title, body: item.body },
               data,
-              android: { priority: 'high', notification: { color: '#306E35', sound: 'default', channel_id: 'burkibuy' } },
+              android: {
+                priority: 'high',
+                notification: { color: '#306E35', sound: 'default', channel_id: 'burkibuy', ...(image ? { image } : {}) },
+              },
             },
           }),
         })

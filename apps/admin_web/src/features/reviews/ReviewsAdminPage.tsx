@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router'
+import { QuestionInbox } from '../questions/QuestionInbox'
 import { fold } from '../../lib/fold'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickPeek } from '../peek/QuickPeek'
@@ -53,6 +55,8 @@ const NONE: Review[] = []
 export function ReviewsAdminPage() {
   const { permissions } = useSession()
   const queryClient = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const questions = params.get('vue') === 'questions'
   const allowed = permissions.has('catalog.manage')
   const [status, setStatus] = useState<View>(null)
   const [hiding, setHiding] = useState<string | null>(null)
@@ -124,6 +128,25 @@ export function ReviewsAdminPage() {
       </p>
     )
   }
+  const tabs = (
+    <div className="qa-tabs" role="group" aria-label="Avis ou questions">
+      <button type="button" aria-pressed={!questions} onClick={() => setParams({})}>
+        Avis
+      </button>
+      <button type="button" aria-pressed={questions} onClick={() => setParams({ vue: 'questions' })}>
+        Questions
+      </button>
+    </div>
+  )
+  if (questions) {
+    return (
+      <section className="v3-page ls-page">
+        <h1 className="v3-sr">Questions des clients</h1>
+        {tabs}
+        <QuestionInbox team />
+      </section>
+    )
+  }
   const bulkError = bulk.error
   const spec = (list: Review[]): ExportSpec<Review> => ({
     title: 'Avis clients',
@@ -144,6 +167,7 @@ export function ReviewsAdminPage() {
   return (
     <section className="v3-page ls-page">
       <h1 className="v3-sr">Avis clients</h1>
+      {tabs}
       {stats.data && stats.data.total > 0 && (
         <section className="v3-card rv-top" aria-label="Résumé des avis">
           <div className="rv-top__avg">

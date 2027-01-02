@@ -1,0 +1,63 @@
+.dy-time {
+  width: 120px;
+}
+.dy-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+.dy {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--mm-color-border);
+  border-radius: 12px;
+}
+.dy label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dy label select {
+  width: auto;
+}
+.dy p {
+  margin: 0;
+}
+.dy dl {
+  margin: 0;
+}
+.dy dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--mm-color-border);
+}
+.dy dl > div:first-child {
+  border-top: 0;
+}
+.dy dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.dy small {
+  display: block;
+  color: var(--mm-color-ink-muted);
+  font-size: 13px;
+}
+.dy-topic i {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--mm-color-icon-tint);
+}
+.dy-topic i span {
+  display: block;
+  height: 100%;
+  background: var(--mm-color-primary);
+}

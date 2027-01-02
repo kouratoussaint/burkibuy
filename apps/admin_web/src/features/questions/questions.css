@@ -1,0 +1,131 @@
+.qa {
+  display: grid;
+  gap: 12px;
+}
+.qa p {
+  margin: 0;
+}
+.qa-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qa-tabs button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  cursor: pointer;
+}
+.qa-tabs button[aria-pressed='true'] {
+  background: var(--mm-color-primary);
+  border-color: var(--mm-color-primary);
+  color: #fff;
+}
+.qa-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--mm-color-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.qa-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.qa-card header span {
+  flex: 1;
+  min-width: 0;
+}
+.qa-card header small {
+  display: block;
+}
+.qa-card header img,
+.qa-card header > i {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--mm-color-icon-tint);
+}
+.qa-card em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+}
+.qa-q {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.qa-muted,
+.qa-card small {
+  color: var(--mm-color-ink-muted);
+  font-size: 13px;
+}
+.qa-error {
+  color: #b91c1c;
+}
+.qa-a {
+  margin-left: 20px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--mm-color-icon-tint);
+  overflow-wrap: anywhere;
+}
+.qa-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.qa-card textarea {
+  width: 100%;
+  border: 1px solid #9ca3af;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.qa-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.qa-acts button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #9ca3af;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  font: 600 14px var(--mm-font-heading);
+  cursor: pointer;
+}
+.qa-acts button.is-main {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary);
+  color: #fff;
+}
+.qa-acts button:disabled {
+  opacity: 0.55;
+}
+/* Sur la page de l'article. */
+.qa-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--mm-color-border);
+}
+.qa-item:first-of-type {
+  border-top: 0;
+}

@@ -345,6 +345,15 @@ export function MarketSettingsTab({ market }: { market: MarketForm }) {
           <SettingRow label="Les vendeurs répondent aux avis de leurs articles" hint="Coupé : seule l’équipe BurkiBuy répond">
             <Toggle label="Les vendeurs répondent aux avis de leurs articles" checked={form.reviewReplies} onChange={(v) => set({ reviewReplies: v })} />
           </SettingRow>
+          <SettingRow label="Questions sur les articles" hint="Le vendeur répond, tout le monde voit la réponse">
+            <Toggle label="Questions sur les articles" checked={form.questions} onChange={(v) => set({ questions: v })} />
+          </SettingRow>
+          <SettingRow label="Position sur la carte" hint="Le client peut placer sa porte ; le livreur a l’itinéraire">
+            <Toggle label="Position sur la carte" checked={form.position} onChange={(v) => set({ position: v })} />
+          </SettingRow>
+          <SettingRow label="Repère vocal" hint="Le client explique le chemin, 30 secondes au plus">
+            <Toggle label="Repère vocal" checked={form.voice} onChange={(v) => set({ voice: v })} />
+          </SettingRow>
           <SettingRow label="Les vendeurs peuvent proposer une marque" hint="Coupé : ils choisissent dans la liste">
             <Toggle label="Les vendeurs peuvent proposer une marque" checked={form.brandProposals} onChange={(v) => set({ brandProposals: v })} />
           </SettingRow>

@@ -1,3 +1,4 @@
+import { PlaceCard } from '../../ui/place/PlaceCard'
 import { SellerParts } from './SellerParts'
 import { CustomerPeek } from '../peek/Peek'
 import { QuickPeek } from '../peek/QuickPeek'
@@ -529,12 +530,15 @@ export function OrderDetailPage() {
               {o.fulfillment === 'delivery' ? 'Livraison' : 'Retrait'}
             </CardTitle>
             {o.fulfillment === 'delivery' ? (
+              <>
               <p className="v3-addr">
                 {[o.address?.label, o.address?.district, o.address?.landmark].filter(Boolean).join(' · ') || '—'}
                 <small>
                   {o.address?.city ?? ''} · frais {money(o.delivery_offered_fcfa || o.delivery_fee_fcfa)}
                 </small>
               </p>
+              <PlaceCard address={o.address} />
+              </>
             ) : (
               <p className="v3-addr">{o.pickup_place ?? 'À la boutique'}</p>
             )}

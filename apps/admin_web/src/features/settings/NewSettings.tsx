@@ -12,7 +12,7 @@ import { Segmented, SettingGroup } from './SettingsSections'
 type Props = { form: ShopSettings; set: (patch: Partial<ShopSettings>) => void }
 
 /** Carte avec un interrupteur ou un lien à droite du titre. */
-function Group({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
+export function Group({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
     <section className="set-card" aria-label={title}>
       <div className="set-card__head">

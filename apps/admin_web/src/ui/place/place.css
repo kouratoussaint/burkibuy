@@ -1,0 +1,203 @@
+/* Position sur la carte et repère vocal (site, Ma boutique, console). */
+.pl {
+  display: grid;
+  gap: 14px;
+}
+.pl fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.pl legend {
+  font-weight: 700;
+  padding: 0 0 8px;
+}
+.pl legend small {
+  font-weight: 400;
+  color: var(--mm-color-ink-muted);
+  margin-left: 6px;
+}
+.pl p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mm-color-ink-muted);
+}
+.pl .pl-error {
+  color: #b91c1c;
+}
+.pl-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e8ede6;
+  user-select: none;
+}
+.pl-map.is-live {
+  cursor: grab;
+  touch-action: none;
+}
+.pl-map.is-live:active {
+  cursor: grabbing;
+}
+.pl-map > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  pointer-events: none;
+}
+.pl-map > small {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 6px;
+  font-size: 11px;
+  background: rgb(255 255 255 / 0.85);
+  color: #374151;
+}
+.pl-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -88%);
+  color: var(--mm-color-primary);
+  pointer-events: none;
+  line-height: 0;
+}
+.pl-pin svg {
+  fill: #fff;
+}
+.pl-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 6px;
+}
+.pl-zoom button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pl-still {
+  position: relative;
+}
+.pl-still > button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pl-still > button span {
+  background: #fff;
+  color: #111827;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+.pl .pl-btn {
+  min-height: 46px;
+  border: 1.5px solid var(--mm-color-primary);
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  font: 600 15px var(--mm-font-heading);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.pl .pl-btn--main {
+  background: var(--mm-color-primary);
+  color: #fff;
+}
+.pl-link {
+  justify-self: start;
+  border: 0;
+  background: none;
+  padding: 8px 0;
+  color: var(--mm-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pl-voice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 12px;
+  background: var(--mm-color-icon-tint);
+}
+.pl-voice > span {
+  flex: 1;
+}
+.pl-play,
+.pl-del {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pl-voice button.pl-play {
+  background: var(--mm-color-primary);
+  color: #fff;
+}
+.pl-del {
+  background: none;
+  color: #b91c1c;
+}
+.pl-rec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 12px;
+  background: #fee2e2;
+  font-weight: 600;
+}
+.pl-rec button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pl button:disabled {
+  opacity: 0.6;
+}
+/* Liste des livraisons. */
+.dl-where {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.dl-where a {
+  color: var(--mm-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}

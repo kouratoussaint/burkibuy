@@ -397,7 +397,7 @@ begin
     where z.n >= 3 order by z.last nulls first, z.note desc nulls last, z.n desc, z.id limit 1;
     if s.id is null then return null; end if;
     return jsonb_build_object('titre', 'Une boutique à découvrir', 'message', s.name || case when s.note is not null then ', notée ' || replace(s.note::text, '.', ',') || ' sur 5' else '' end || ', vous propose ' || s.n || ' articles.',
-      'route', '/boutiques/' || s.id, 'shop_id', s.id);
+      'route', '/boutique/' || s.id, 'shop_id', s.id);
   end if;
   return null;
 end $$;
@@ -451,6 +451,8 @@ begin
     n := n + 1;
   end loop;
   update private.daily_sends set recipients = n where id = s.id;
+  -- Durée annoncée dans la politique de confidentialité : 12 mois.
+  delete from private.daily_sends where day < v_day - 365;
   return n;
 end $$;
 revoke all on function private.send_daily() from public;

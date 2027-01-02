@@ -1,3 +1,4 @@
+import { PlaceCard } from '../../ui/place/PlaceCard'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickPeek } from '../../features/peek/QuickPeek'
 import { useState } from 'react'
@@ -134,6 +135,7 @@ export function OrderPage() {
                 <small className="s-block-text">{[address.district, address.landmark].filter(Boolean).join(', ')}</small>
                 <small className="s-block-text">{localPhone(g.parts[0]?.contact_phone)}</small>
               </span>
+              <PlaceCard address={address} />
             </section>
           )}
           <Ask number={g.number} />
