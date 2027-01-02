@@ -35,6 +35,8 @@ import 'seller_money_page.dart';
 import 'seller_orders_page.dart';
 import 'seller_stats_page.dart';
 import 'shop_widgets.dart';
+import '../../questions/questions.dart';
+import '../../questions/questions_page.dart' show ShopQuestionsPage;
 
 const _all = (filter: 'all', search: '', sort: 'recent');
 
@@ -101,6 +103,7 @@ class _Body extends ConsumerWidget {
     final returns = back?.count('to_answer') ?? 0;
     final returnTotal = back == null ? 0 : back.count('to_answer') + back.count('open') + back.count('done');
     final o = ref.watch(shopOptionsProvider).value;
+    final questions = ref.watch(questionInboxProvider((team: false, filter: 'todo'))).value?.counts['todo'] ?? 0;
     const gap = SizedBox(height: MmSpace.s4);
     Future<void> go(String route) async {
       await context.push(route);
@@ -326,6 +329,15 @@ class _Body extends ConsumerWidget {
                   ? 'Aucun sans réponse'
                   : '${o.unanswered} sans réponse',
               onTap: () => go(ShopReviewsPage.route),
+            ),
+            OptionRow(
+              key: const ValueKey('my-questions'),
+              icon: Icons.help_outline,
+              tone: MmTone.info,
+              label: 'Questions des clients',
+              badge: questions,
+              value: questions == 0 ? null : '$questions sans réponse',
+              onTap: () => go(ShopQuestionsPage.route),
             ),
             OptionRow(
               key: const ValueKey('my-customers'),

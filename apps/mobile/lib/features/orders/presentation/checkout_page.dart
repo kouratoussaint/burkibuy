@@ -40,6 +40,8 @@ import '../../payments/payment_logos.dart' show MobileMoneyLogo;
 import '../../auth/presentation/guest_widgets.dart' show GuestAccountOffer;
 import '../../profile/domain/phone.dart';
 import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
+import '../../places/place.dart';
+import '../../places/place_widgets.dart';
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(
   (ref) => OrdersRepository(ref.watch(supabaseClientProvider)),
@@ -89,6 +91,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _phone = TextEditingController();
   final _city = TextEditingController();
   final _spot = TextEditingController();
+  Place _spotPlace = const Place();
   // D96 (maquette EC-M-Invite) : sans compte, e-mail facultatif pour le suivi, et accord pour les offres.
   final _email = TextEditingController();
   bool _emailOffers = false;
@@ -199,6 +202,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             city: _city.text.trim(),
             district: comma < 0 ? text : text.substring(0, comma).trim(),
             landmark: comma < 0 ? null : text.substring(comma + 1).trim(),
+            place: _spotPlace,
           ),
           makeDefault: true,
         );
@@ -499,6 +503,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       controller: _spot,
                       onChanged: (_) => setState(() {}),
                     ),
+                    PlaceFields(value: _spotPlace, city: _city.text, onChanged: (p) => setState(() => _spotPlace = p)),
                   ] else if (saved != null && !_pickAddress)
                     Row(
                       children: [

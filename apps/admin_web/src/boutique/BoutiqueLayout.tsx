@@ -1,3 +1,4 @@
+import { getInbox } from '../features/questions/questionsApi'
 import { useQuery } from '@tanstack/react-query'
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from 'react-router'
@@ -56,6 +57,7 @@ const NAV: NavItem[] = [
   { to: '/ma-boutique/commandes', icon: 'box', label: 'Commandes', short: 'Commandes', group: 'Clients' },
   { to: '/ma-boutique/retours', icon: 'ret', label: 'Retours', group: 'Clients' },
   { to: '/ma-boutique/avis', icon: 'star', label: 'Avis', group: 'Clients' },
+  { to: '/ma-boutique/questions', icon: 'help', label: 'Questions', group: 'Clients' },
   { to: '/ma-boutique/clients', icon: 'users', label: 'Mes clients', group: 'Clients' },
   { to: '/ma-boutique/argent', icon: 'wallet', label: 'Mon argent', short: 'Argent', group: 'Gérer' },
   { to: '/ma-boutique/partager', icon: 'share', label: 'Partager', group: 'Gérer' },
@@ -67,13 +69,15 @@ const NAV: NavItem[] = [
 function Shell({ shop }: { shop: MyShop }) {
   const options = useOptions().data
   const nav = NAV.filter((n) => !(n.option && options && !options.enabled[n.option]) && !(n.to.endsWith('/banniere') && shop.banner_state === 'off'))
+  const questions = useQuery({ queryKey: ['questions', false, 'todo'], queryFn: () => getInbox(false, 'todo') }).data?.counts?.todo ?? 0
   const badges: Record<string, number> = {
+    '/ma-boutique/questions': questions,
     '/ma-boutique/commandes': useOrderCounts().data?.counts.to_confirm ?? 0,
     '/ma-boutique/retours': useReturnsToAnswer().data?.counts.to_answer ?? 0,
     '/ma-boutique/avis': options?.unanswered ?? 0,
   }
   const state = shop.debt_blocked ? ['Bloquée', 'bad'] : shop.status === 'suspended' ? ['Suspendue', 'bad'] : options?.paused_until ? ['En pause', 'bad'] : [openState(options?.opening, options?.closed_days)?.label ?? 'Ouverte', 'ok']
-  const more = badges['/ma-boutique/retours']! + badges['/ma-boutique/avis']!
+  const more = badges['/ma-boutique/retours']! + badges['/ma-boutique/avis']! + questions
   const [plus, setPlus] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => rememberSpace('boutique'), [])

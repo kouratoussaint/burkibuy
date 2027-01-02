@@ -1,3 +1,4 @@
+import { PlaceCard } from '../../ui/place/PlaceCard'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickPeek } from '../../features/peek/QuickPeek'
 import { Fragment, useState } from 'react'
@@ -311,6 +312,7 @@ function Client({ o }: { o: SellerOrder }) {
           <span>{a.landmark}</span>
         </p>
       )}
+      <PlaceCard address={a} />
       {o.phone && (
         <Fragment>
           <div className="s-actions">

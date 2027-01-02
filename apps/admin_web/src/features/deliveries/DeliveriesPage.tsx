@@ -1,3 +1,5 @@
+import { directionsUrl, toPlace } from '../../ui/place/place'
+import { Voice } from '../../ui/place/Voice'
 import { fold } from '../../lib/fold'
 import { ExportMenu } from '../../ui/ExportMenu'
 import { type ExportSpec, exportName } from '../../lib/exporter'
@@ -268,7 +270,7 @@ export function DeliveriesPage() {
                 </>
               ),
             },
-            { id: 'place', head: 'Adresse', width: 'minmax(0, 1.2fr)', cell: (d) => place(d) },
+            { id: 'place', head: 'Adresse', width: 'minmax(0, 1.2fr)', cell: (d) => <Where d={d} /> },
             {
               id: 'plan',
               head: 'Prévue',
@@ -418,5 +420,21 @@ export function DeliveriesPage() {
         </ConfirmDialog>
       )}
     </section>
+  )
+}
+
+/** Adresse, avec l'itinéraire et le repère vocal laissés par le client. */
+function Where({ d }: { d: Delivery }) {
+  const p = toPlace(d.address)
+  return (
+    <span className="dl-where">
+      {place(d)}
+      {p.lat != null && p.lng != null && (
+        <a href={directionsUrl(p.lat, p.lng)} target="_blank" rel="noreferrer">
+          Itinéraire
+        </a>
+      )}
+      {p.voice && <Voice place={p} />}
+    </span>
   )
 }

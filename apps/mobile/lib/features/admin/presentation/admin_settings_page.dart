@@ -24,6 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../catalog/presentation/shop/home_v2_widgets.dart' show GuaranteesStrip;
 import '../../payments/admin_mobile_money_settings_page.dart';
+import '../../daily/admin_daily_page.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(supabaseClientProvider)),
@@ -109,6 +110,13 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Message en haut de l’accueil, fermeture aux clients',
                         key: const ValueKey('settings-notice'),
                         () => context.push(AdminNoticePage.route),
+                      ),
+                      entry(
+                        Icons.notifications_none_rounded,
+                        AdminDailyPage.title,
+                        'Une notification par jour, son heure, son sujet, ses résultats',
+                        key: const ValueKey('settings-daily'),
+                        () => context.push(AdminDailyPage.route),
                       ),
                       entry(
                         Icons.lightbulb_outline_rounded,

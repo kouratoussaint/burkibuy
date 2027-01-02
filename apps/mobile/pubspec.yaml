@@ -61,6 +61,10 @@ dependencies:
   audioplayers: ^6.8.1
   gal: ^3.0.2
   image_picker_android: ^0.8.13+26
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  geolocator: ^14.2.0
+  record: ^7.2.0
 
 dev_dependencies:
   flutter_test:

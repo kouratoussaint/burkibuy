@@ -11,6 +11,7 @@ import { AdminEmailSettingsTab } from './AdminEmailSettings'
 import { ClientEmailSettingsTab } from './ClientEmailSettings'
 import { countChanges } from './countChanges'
 import { LoyaltySettings } from './LoyaltySettings'
+import { DailySettings } from '../daily/DailySettings'
 import { DeliveryRules, GuideSettings, NoticeSettings, TeamAlertSettings } from './NewSettings'
 import { getSettings, saveSettings, type ShopSettings } from './settingsApi'
 import { findSettings } from './settingsIndex'
@@ -188,6 +189,7 @@ export function SettingsPage() {
         {tab === 'boutique' && (
           <>
             <NoticeSettings form={form} set={set} closed={query.data?.maintenance.on ?? false} />
+            <DailySettings form={form} set={set} />
             <GuideSettings form={form} set={set} />
             <ShopDisplaySettings form={form} set={set} />
             {market.form && <SiteHomeSettings form={market.form} set={market.set} />}

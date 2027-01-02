@@ -670,6 +670,20 @@ class _FormState extends ConsumerState<_Form> {
                 ),
                 const MmSettingDivider(),
                 _switch(
+                  'marketplace.questions',
+                  'Questions sur les articles',
+                  'Le vendeur répond, tout le monde voit la réponse',
+                ),
+                const MmSettingDivider(),
+                _switch(
+                  'addresses.position',
+                  'Position sur la carte',
+                  'Le client peut placer sa porte ; le livreur a l’itinéraire',
+                ),
+                const MmSettingDivider(),
+                _switch('addresses.voice', 'Repère vocal', 'Le client explique le chemin, 30 secondes au plus'),
+                const MmSettingDivider(),
+                _switch(
                   'marketplace.brand_proposals',
                   'Ils peuvent proposer une marque',
                   'Coupé : choix dans la liste',

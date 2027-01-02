@@ -1,3 +1,4 @@
+import { QuestionInbox } from '../../features/questions/QuestionInbox'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
@@ -120,6 +121,17 @@ function ReplyDialog({ r, onClose }: { r: ShopReviews['items'][number]; onClose:
         </button>
       </div>
     </Dialog>
+  )
+}
+
+/** Questions posées sur mes articles (maquette QA-2). */
+export function ShopQuestionsPage() {
+  usePageTitle('Questions des clients')
+  return (
+    <>
+      <Head title="Questions des clients" />
+      <QuestionInbox team={false} />
+    </>
   )
 }
 

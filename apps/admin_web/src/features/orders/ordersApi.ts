@@ -178,7 +178,9 @@ const detailSchema = z.object({
   number: z.string(),
   status: statusSchema,
   fulfillment: z.enum(['delivery', 'pickup']),
-  address: z.record(z.string(), z.string()).nullable(),
+  address: z
+    .looseObject({ label: z.string().nullish(), city: z.string().nullish(), district: z.string().nullish(), sector: z.string().nullish(), landmark: z.string().nullish() })
+    .nullable(),
   contact_phone: z.string().nullable(),
   note: z.string().nullable(),
   items_total_fcfa: z.number(),

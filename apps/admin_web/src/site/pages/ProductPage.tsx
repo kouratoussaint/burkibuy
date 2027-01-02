@@ -1,3 +1,4 @@
+import { ProductQuestions } from '../ProductQuestions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ReviewItem } from '../ReviewItem'
 import { Fragment, useEffect, useState } from 'react'
@@ -424,6 +425,7 @@ function Product({ p }: { p: ProductData }) {
             </>
           )}
         </section>
+        <ProductQuestions id={p.id} mine={mine} />
       </div>
       {p.same_shop.length > 0 && (
         <Section title="De la même boutique" icon="shop" to={`/boutique/${p.shop_id}`} more="Voir la boutique">

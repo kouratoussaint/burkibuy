@@ -75,6 +75,7 @@ const PromotionsShopPage = page(() => import('./boutique/pages/SellPages'), 'Pro
 const CodesPage = page(() => import('./boutique/pages/SellPages'), 'CodesPage')
 const ShopBannerPage = page(() => import('./boutique/pages/SellPages'), 'ShopBannerPage')
 const ShopReviewsPage = page(() => import('./boutique/pages/ClientPages'), 'ReviewsPage')
+const ShopQuestionsPage = page(() => import('./boutique/pages/ClientPages'), 'ShopQuestionsPage')
 const ShopCustomersPage = page(() => import('./boutique/pages/ClientPages'), 'ShopCustomersPage')
 const SharePage = page(() => import('./boutique/pages/SharePage'), 'SharePage')
 const SellerHelpPage = page(() => import('./boutique/pages/SellerHelpPage'), 'SellerHelpPage')
@@ -91,6 +92,7 @@ const ShopPage = page(() => import('./site/pages/ShopPage'), 'ShopPage')
 const CartPage = page(() => import('./site/pages/CartPage'), 'CartPage')
 const CheckoutPage = page(() => import('./site/pages/CheckoutPage'), 'CheckoutPage')
 const OrderPage = page(() => import('./site/pages/OrderPage'), 'OrderPage')
+const DailyOfferPage = page(() => import('./site/pages/DailyOfferPage'), 'DailyOfferPage')
 const AccountPage = page(() => import('./site/pages/AccountPage'), 'AccountPage')
 const ReturnPage = page(() => import('./site/pages/ReturnPage'), 'ReturnPage')
 const TrackPage = page(() => import('./site/pages/HelpPages'), 'TrackPage')
@@ -146,6 +148,7 @@ const router = createBrowserRouter(
         { path: 'codes', element: <CodesPage /> },
         { path: 'banniere', element: <ShopBannerPage /> },
         { path: 'avis', element: <ShopReviewsPage /> },
+        { path: 'questions', element: <ShopQuestionsPage /> },
         { path: 'clients', element: <ShopCustomersPage /> },
         { path: 'partager', element: <SharePage /> },
         { path: 'aide', element: <SellerHelpPage /> },
@@ -170,6 +173,7 @@ const router = createBrowserRouter(
         { path: '/rayon/:slug', element: <OldRayon /> },
         { path: '/recherche', element: <SearchPage /> },
         { path: '/article/:slug', element: <ProductPage /> },
+        { path: '/offre-du-jour', element: <DailyOfferPage /> },
         { path: '/marques', element: <BrandsPage /> },
         { path: '/boutiques', element: <SiteShopsPage /> },
         { path: '/boutique/:id', element: <ShopPage /> },

@@ -6,8 +6,10 @@ import { useSignOut } from '../../app/SignOutDialog'
 import { useMyShop, useOrderCounts } from '../../boutique/api'
 import { supabase } from '../../lib/supabase'
 import { initialsOf } from '../../ui/format'
+import { NO_PLACE, type Place, toPlace } from '../../ui/place/place'
+import { PlaceFields } from '../../ui/place/PlaceFields'
 import { type Address, deleteAddress, getCards, getNotices, type Loyalty, rpc, saveAddress, SiteError } from '../api'
-import { OFFICIAL_SHOP, cities, useAddresses, useOrders, useProfile, useSite } from '../context'
+import { OFFICIAL_SHOP, cities, setting, useAddresses, useOrders, useProfile, useSite } from '../context'
 import { dateOnly, dateTime, groupOrders, isDone, isToPay, localPhone, money, type OrderRow, overallStatus, plural, stepIndex } from '../format'
 import { Cards, Dialog, Empty, Failed, Loading, Notice, Photo, Section } from '../parts'
 import { SiteIcon, type SiteIconName } from '../SiteIcon'
@@ -416,6 +418,13 @@ function Addresses() {
   const queryClient = useQueryClient()
   const q = useAddresses()
   const [editing, setEditing] = useState<Partial<Address> | null>(null)
+  const [spot, setSpot] = useState<Place>(NO_PLACE)
+  const [town, setTown] = useState(city)
+  const edit = (a: Partial<Address>) => {
+    setSpot(toPlace(a))
+    setTown(a.city ?? city)
+    setEditing(a)
+  }
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['site', 'addresses'] })
   const remove = useMutation({ mutationFn: deleteAddress, onSettled: refresh })
   const main = useMutation({ mutationFn: (id: string) => rpc('set_default_address', { p_address_id: id }), onSettled: refresh })
@@ -429,6 +438,7 @@ function Addresses() {
         city: String(f.get('city') ?? ''),
         place,
         makeDefault: !q.data?.length,
+        spot,
       })
     },
     onSuccess: async () => {
@@ -455,7 +465,7 @@ function Addresses() {
                 Principale
               </button>
             )}
-            <button type="button" className="s-textbtn" onClick={() => setEditing(a)}>
+            <button type="button" className="s-textbtn" onClick={() => edit(a)}>
               Modifier
             </button>
             <button type="button" className="s-textbtn" onClick={() => remove.mutate(a.id)}>
@@ -464,7 +474,7 @@ function Addresses() {
           </span>
         </div>
       ))}
-      <button type="button" className="s-btn s-btn--line" onClick={() => setEditing({})}>
+      <button type="button" className="s-btn s-btn--line" onClick={() => edit({})}>
         Nouvelle adresse
       </button>
       {editing && (
@@ -482,7 +492,7 @@ function Addresses() {
             </label>
             <label className="s-field">
               Ville
-              <select name="city" defaultValue={editing.city ?? city}>
+              <select name="city" value={town} onChange={(e) => setTown(e.target.value)}>
                 {[...new Set([...(editing.city ? [editing.city] : []), ...cities(menu)])].map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -492,6 +502,13 @@ function Addresses() {
               Quartier et repère
               <input name="place" maxLength={200} placeholder="Gounghin, près de la pharmacie" defaultValue={[editing.district, editing.landmark].filter(Boolean).join(', ')} />
             </label>
+            <PlaceFields
+              value={spot}
+              city={town}
+              position={setting(menu, 'addresses.position', false)}
+              voice={setting(menu, 'addresses.voice', false)}
+              onChange={setSpot}
+            />
             {save.isError && <Notice>{save.error.message}</Notice>}
             <button type="submit" className="s-btn" disabled={save.isPending}>
               Enregistrer
@@ -526,7 +543,9 @@ function Notices() {
             <span>{n.body}</span>
             <small>{dateTime(n.created_at)}</small>
           </span>
-          {(n.data?.order_id || n.data?.route?.startsWith('/ma-boutique')) && (
+          {n.data?.route && /^\/(offre-du-jour|boutique|decouvrir)/.test(n.data.route) ? (
+            <NoticeLink route={n.data.route} />
+          ) : (n.data?.order_id || n.data?.route?.startsWith('/ma-boutique')) && (
             <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route : n.data.return_id ? `/compte/retours/${n.data.return_id}` : `/commande/${n.data.order_id}`} className="s-textbtn">
               Voir
             </Link>
@@ -534,5 +553,27 @@ function Notices() {
         </div>
       ))}
     </Section>
+  )
+}
+
+/** Écran de l'application ouvert par une notification : sa page sur le site. */
+function NoticeLink({ route }: { route: string }) {
+  const { city } = useSite()
+  const navigate = useNavigate()
+  const [path = '', query] = route.split('?')
+  const open = async () => {
+    const send = new URLSearchParams(query).get('rdv')
+    if (send) void rpc('daily_opened', { p_id: send }).catch(() => undefined)
+    const product = /^\/boutique\/produit\/([^/]+)/.exec(path)?.[1]
+    if (product) {
+      const [card] = await getCards([product], city).catch(() => [])
+      return navigate(card ? `/article/${card.slug}${path.endsWith('/questions') ? '#questions' : ''}` : '/recherche')
+    }
+    return navigate(path === '/decouvrir/nouveautes' ? '/recherche?tri=new' : path === '/decouvrir/promo' ? '/recherche?promo=1' : path)
+  }
+  return (
+    <button type="button" className="s-textbtn" onClick={() => void open()}>
+      Voir
+    </button>
   )
 }

@@ -202,6 +202,9 @@ export interface MarketSettings {
   brandProposals: boolean
   /** Les vendeurs répondent aux avis de leurs articles. */
   reviewReplies: boolean
+  questions: boolean
+  position: boolean
+  voice: boolean
   brandAuto: boolean
   bannersEnabled: boolean
   bannersVerifiedOnly: boolean
@@ -316,6 +319,9 @@ export async function getMarketSettings(): Promise<MarketSettings> {
     maxPhotos: n(v['marketplace.max_photos'], 10),
     brandProposals: v['marketplace.brand_proposals'] !== false,
     reviewReplies: v['marketplace.review_replies'] !== false,
+    questions: v['marketplace.questions'] !== false,
+    position: v['addresses.position'] !== false,
+    voice: v['addresses.voice'] !== false,
     brandAuto: v['marketplace.brand_auto'] === true,
     bannersEnabled: v['marketplace.banners_enabled'] !== false,
     bannersVerifiedOnly: v['marketplace.banners_verified_only'] === true,
@@ -411,6 +417,9 @@ export async function saveMarketSettings(s: MarketSettings): Promise<void> {
       'marketplace.max_photos': int('Photos par article', s.maxPhotos, 1, 50),
       'marketplace.brand_proposals': s.brandProposals,
       'marketplace.review_replies': s.reviewReplies,
+      'marketplace.questions': s.questions,
+      'addresses.position': s.position,
+      'addresses.voice': s.voice,
       'marketplace.brand_auto': s.brandAuto,
       'marketplace.banners_enabled': s.bannersEnabled,
       'marketplace.banners_verified_only': s.bannersVerifiedOnly,

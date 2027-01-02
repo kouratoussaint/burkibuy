@@ -31,6 +31,7 @@ import 'admin_orders_page.dart';
 import 'console_v3_widgets.dart';
 import 'order_message_widgets.dart';
 import '../../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
+import '../../../places/place_widgets.dart';
 
 final adminOrderProvider = FutureProvider.autoDispose.family<AdminOrderDetail, String>(
   (ref, id) => ref.watch(adminOrdersRepositoryProvider).detail(id),
@@ -346,6 +347,10 @@ class _AdminOrderPageState extends ConsumerState<AdminOrderPage> {
                                 Text(
                                   [a['sector'], a['landmark'], a['phone']].whereType<String>().join(' · '),
                                   style: muted,
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: PlaceCard(address: a),
                                 ),
                               ] else
                                 Text(

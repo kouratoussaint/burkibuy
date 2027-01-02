@@ -1,5 +1,6 @@
 import type { Choice, Feature, VariantOption } from '../features/catalog/choices'
 import { supabase } from '../lib/supabase'
+import { type Place, uploadVoice } from '../ui/place/place'
 
 /** Accès du site des clients : pages prêtes à afficher (fonctions `site_*`), panier, commandes, compte. */
 
@@ -232,6 +233,10 @@ export interface Address {
   landmark: string | null
   phone: string | null
   is_default: boolean
+  lat?: number | null
+  lng?: number | null
+  voice_path?: string | null
+  voice_seconds?: number | null
 }
 export interface Profile {
   id: string
@@ -280,7 +285,7 @@ export interface OrderPart {
   items: OrderItem[]
   thumbs: Record<string, string>
   events: { to_status: string; comment: string | null; created_at: string }[]
-  address: { label?: string; city: string; district?: string | null; landmark?: string | null } | null
+  address: { label?: string; city: string; district?: string | null; landmark?: string | null; lat?: number | null; lng?: number | null; voice?: string | null; voice_seconds?: number | null } | null
   contact_phone: string | null
   courier: { first_name: string | null; phone: string | null } | null
   can_cancel: boolean
@@ -425,7 +430,7 @@ export const savePreferences = (p: { payment?: PayChoice; city?: string }) =>
 export async function getAddresses(userId: string): Promise<Address[]> {
   const { data, error } = await supabase
     .from('addresses')
-    .select('id, label, city, district, sector, landmark, phone, is_default')
+    .select('id, label, city, district, sector, landmark, phone, is_default, lat, lng, voice_path, voice_seconds')
     .eq('user_id', userId)
     .order('is_default', { ascending: false })
     .order('created_at')
@@ -441,9 +446,17 @@ export function splitPlace(text: string): { district: string | null; landmark: s
 }
 export async function saveAddress(
   userId: string,
-  a: { id?: string; label: string; city: string; place: string; makeDefault: boolean },
+  a: { id?: string; label: string; city: string; place: string; makeDefault: boolean; spot?: Place },
 ): Promise<string> {
-  const row = { user_id: userId, label: a.label.trim() || 'Adresse', city: a.city, ...splitPlace(a.place) }
+  const spot = a.spot
+  const voice = spot?.blob ? await uploadVoice(userId, spot.blob) : (spot?.voice ?? null)
+  const row = {
+    user_id: userId,
+    label: a.label.trim() || 'Adresse',
+    city: a.city,
+    ...splitPlace(a.place),
+    ...(spot ? { lat: spot.lat, lng: spot.lng, voice_path: voice, voice_seconds: voice ? spot.seconds : null } : {}),
+  }
   let id = a.id
   if (id) {
     const { error } = await supabase.from('addresses').update(row).eq('id', id)

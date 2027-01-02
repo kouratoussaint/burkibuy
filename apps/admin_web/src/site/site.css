@@ -4595,3 +4595,53 @@ fieldset.s-pays legend {
     grid-column: 2;
   }
 }
+
+/* ------------------------------------------------------------ L'offre du jour */
+.s-daily {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.s-daily img {
+  width: 100%;
+  aspect-ratio: 1.2;
+  object-fit: contain;
+}
+.s-daily > div {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.s-daily h2 {
+  font: 700 24px var(--mm-font-heading);
+  margin: 0;
+}
+.s-daily__tag {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+}
+.s-daily__price {
+  margin: 0;
+  font-size: 16px;
+}
+.s-daily__price b {
+  font-size: 26px;
+}
+.s-daily__price s {
+  color: var(--mm-color-ink-muted);
+}
+.s-daily__price i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--red);
+}
+@media (max-width: 700px) {
+  .s-daily {
+    grid-template-columns: 1fr;
+  }
+}

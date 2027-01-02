@@ -34,6 +34,7 @@ import '../../../../design_system/components/mm_v2.dart';
 import 'product_share.dart';
 import 'product_v2_widgets.dart';
 import '../../../home/presentation/home_shell_page.dart';
+import '../../../questions/questions_page.dart' show ProductQuestionsSection;
 
 /// Fiche produit client : photos à faire défiler, nom, prix, choix, quantité, description.
 /// La personnalisation (éditeur, modèles) est retirée de l'application (lot C2, 29/12/2026).
@@ -496,6 +497,10 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   ref.watch(myShopProvider).value?.id == seller.id &&
                   (ref.watch(marketplaceInfoProvider).value?.reviewReplies ?? false),
             ),
+          ),
+          ProductQuestionsSection(
+            productId: product.id,
+            mine: seller != null && ref.watch(myShopProvider).value?.id == seller.id,
           ),
           if (catalog.value != null)
             SimilarProductsStrip(

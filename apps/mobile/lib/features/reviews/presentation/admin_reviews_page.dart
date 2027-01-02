@@ -23,6 +23,7 @@ import 'review_widgets.dart';
 import '../../admin/presentation/peek_panels.dart';
 
 import '../../catalog/presentation/shop/shop_widgets.dart' show CatalogImage;
+import '../../questions/questions_page.dart' show QuestionsInbox;
 
 final adminReviewsProvider = FutureProvider.autoDispose.family<List<AdminReview>, String?>(
   (ref, status) => ref.watch(reviewsRepositoryProvider).adminList(status: status),
@@ -38,7 +39,10 @@ enum _Panel { customer, order }
 /// Modération des avis (lot 7.3, catalog.manage ; maquette ADM4-Avis) : statistiques, filtres, masquer avec un motif
 /// communiqué au client ou remettre en ligne ; le nom du client et le numéro de commande ouvrent une zone de résumé.
 class AdminReviewsPage extends ConsumerStatefulWidget {
-  const AdminReviewsPage({super.key});
+  const AdminReviewsPage({super.key, this.questions = false});
+
+  /// Ouvre la liste des questions (lien d'une notification).
+  final bool questions;
 
   static const route = '/admin/avis';
 
@@ -47,6 +51,7 @@ class AdminReviewsPage extends ConsumerStatefulWidget {
 }
 
 class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
+  late bool _questions = widget.questions;
   String? _status;
   bool _lowOnly = false;
   bool _busy = false;
@@ -187,11 +192,34 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
         ),
       );
     }
+    final tabs = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('Avis')),
+          ButtonSegment(value: true, label: Text('Questions')),
+        ],
+        selected: {_questions},
+        onSelectionChanged: (s) => setState(() => _questions = s.first),
+      ),
+    );
+    if (_questions) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Avis et questions')),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            tabs,
+            const Expanded(child: QuestionsInbox(team: true)),
+          ],
+        ),
+      );
+    }
     final reviews = ref.watch(adminReviewsProvider(_status));
     final stats = ref.watch(adminReviewStatsProvider).value;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Avis clients'),
+        title: const Text('Avis et questions'),
         actions: [
           IconButton(
             key: const ValueKey('organize'),
@@ -205,6 +233,7 @@ class _AdminReviewsPageState extends ConsumerState<AdminReviewsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
         children: [
+          tabs,
           if (stats != null && stats.total > 0) _StatsCard(stats: stats),
           const SizedBox(height: 10),
           SingleChildScrollView(

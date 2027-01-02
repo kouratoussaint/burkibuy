@@ -22,6 +22,8 @@ import '../admin/market_widgets.dart' show MarketLine, MarketThumb, askReason;
 import '../seller_orders.dart';
 import '../shops.dart';
 import 'shop_widgets.dart' show ShopNote;
+import '../../places/place.dart';
+import '../../places/place_widgets.dart';
 
 /// Une commande de ma boutique (maquettes V2-V-Commande et V2-V-Livraison). Les boutons suivent ce que la base permet.
 class SellerOrderPage extends ConsumerStatefulWidget {
@@ -269,6 +271,7 @@ class _SellerOrderPageState extends ConsumerState<SellerOrderPage> {
         ),
         if (a.isNotEmpty) MarketLine('Adresse', [a['district'], a['sector'], a['city']].whereType<String>().join(', ')),
         if (a['landmark'] case final String l) MarketLine('Repère', l),
+        if (!Place.fromJson(a).isEmpty) PlaceCard(address: a),
         if (phone != null) ...[
           Row(
             spacing: 10,
