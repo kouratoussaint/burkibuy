@@ -1,5 +1,6 @@
+import { keepReferral, MyOffersSection, useMyOffers } from '../Offers'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useState, useEffect } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session-context'
 import { useSignOut } from '../../app/SignOutDialog'
@@ -23,12 +24,13 @@ const PAGES = {
   retours: 'Retours et échanges',
   favoris: 'Favoris',
   points: 'Mes points',
+  offres: 'Bons et parrainage',
   adresses: 'Mes adresses',
   reglages: 'Réglages',
   notifications: 'Notifications',
 } as const
 type Page = keyof typeof PAGES
-const ICONS: Record<Page, SiteIconName> = { commandes: 'box', retours: 'ret', favoris: 'heart', points: 'gift', adresses: 'pin', reglages: 'gear', notifications: 'bell' }
+const ICONS: Record<Page, SiteIconName> = { commandes: 'box', retours: 'ret', favoris: 'heart', points: 'star', offres: 'gift', adresses: 'pin', reglages: 'gear', notifications: 'bell' }
 
 /** Anciennes pages réunies dans « Réglages » (maquette CB-10). */
 const MOVED: Record<string, string> = { profil: '/compte/reglages', preferences: '/compte/reglages' }
@@ -38,6 +40,10 @@ export function AccountPage() {
   const { page } = useParams()
   const { session, member, menu, staff, admin } = useSite()
   const { loading } = useSession()
+  const [params] = useSearchParams()
+  const sponsor = params.get('code')
+  useEffect(() => void keepReferral(sponsor), [sponsor])
+  const offers = useMyOffers().data
   const navigate = useNavigate()
   const out = useSignOut(() => navigate('/'))
   const shop = useMyShop().data
@@ -88,6 +94,7 @@ export function AccountPage() {
           {entry('retours')}
           {entry('favoris')}
           {menu.loyalty && entry('points')}
+          {offers && (offers.vouchers.length > 0 || offers.referral || offers.visits) && entry('offres')}
           {entry('adresses')}
           <hr />
           {entry('reglages')}
@@ -111,6 +118,7 @@ export function AccountPage() {
         {current === 'favoris' && <Favorites />}
         {current === 'retours' && <Returns />}
         {current === 'points' && <Points />}
+        {current === 'offres' && <MyOffersSection />}
         {current === 'adresses' && <Addresses />}
         {current === 'notifications' && <Notices />}
         {current === 'reglages' && <AccountSettings />}
@@ -543,7 +551,7 @@ function Notices() {
             <span>{n.body}</span>
             <small>{dateTime(n.created_at)}</small>
           </span>
-          {n.data?.route && /^\/(offre-du-jour|boutique|decouvrir)/.test(n.data.route) ? (
+          {n.data?.route && /^\/(offre-du-jour|boutique|decouvrir|panier|profil\/offres)/.test(n.data.route) ? (
             <NoticeLink route={n.data.route} />
           ) : (n.data?.order_id || n.data?.route?.startsWith('/ma-boutique')) && (
             <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route : n.data.return_id ? `/compte/retours/${n.data.return_id}` : `/commande/${n.data.order_id}`} className="s-textbtn">
@@ -569,7 +577,7 @@ function NoticeLink({ route }: { route: string }) {
       const [card] = await getCards([product], city).catch(() => [])
       return navigate(card ? `/article/${card.slug}${path.endsWith('/questions') ? '#questions' : ''}` : '/recherche')
     }
-    return navigate(path === '/decouvrir/nouveautes' ? '/recherche?tri=new' : path === '/decouvrir/promo' ? '/recherche?promo=1' : path)
+    return navigate(path === '/decouvrir/nouveautes' ? '/recherche?tri=new' : path === '/decouvrir/promo' ? '/recherche?promo=1' : path === '/profil/offres' ? '/compte/offres' : path)
   }
   return (
     <button type="button" className="s-textbtn" onClick={() => void open()}>

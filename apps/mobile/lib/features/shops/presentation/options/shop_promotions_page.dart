@@ -11,6 +11,8 @@ import '../../admin/market_widgets.dart' show MarketThumb;
 import '../../shop_options.dart';
 import '../../shops.dart';
 import 'option_parts.dart';
+import '../../../offers/offers.dart';
+import '../../../offers/offers_pages.dart' show SeasonPicker;
 
 /// Prix après réduction, arrondi aux 5 F comme le fait la base.
 int promoPrice(int price, String kind, int value) {
@@ -130,6 +132,7 @@ class NewPromotionPage extends ConsumerStatefulWidget {
 class _NewPromotionPageState extends ConsumerState<NewPromotionPage> {
   String _kind = 'percent';
   int _value = 20;
+  SeasonSale? _season;
   DateTime? _from;
   late DateTime _to;
   final _picked = <String>{};
@@ -162,7 +165,14 @@ class _NewPromotionPageState extends ConsumerState<NewPromotionPage> {
       ref,
       () async => n = await ref
           .read(shopOptionsRepositoryProvider)
-          .createPromotion(kind: _kind, value: _value, productIds: _picked.toList(), startsAt: _from, endsAt: _to),
+          .createPromotion(
+            kind: _kind,
+            value: _value,
+            productIds: _picked.toList(),
+            startsAt: _from,
+            endsAt: _to,
+            seasonId: _season?.id,
+          ),
       _from == null ? 'Promotion en ligne.' : 'Promotion programmée.',
     );
     ref
@@ -207,6 +217,15 @@ class _NewPromotionPageState extends ConsumerState<NewPromotionPage> {
               children: [
                 MmPanel(
                   children: [
+                    SeasonPicker(
+                      value: _season,
+                      onChanged: (s) => setState(() {
+                        _season = s;
+                        if (s == null) return;
+                        _from = s.startsAt.isAfter(DateTime.now()) ? s.startsAt : null;
+                        _to = s.endsAt;
+                      }),
+                    ),
                     const Text('Réduction', style: TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     Wrap(

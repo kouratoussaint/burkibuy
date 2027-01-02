@@ -21,6 +21,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../catalog/presentation/shop/search_page.dart';
 import 'home_bubbles.dart';
+import '../../offers/offers.dart';
 
 /// Coquille de l'espace client, design mixte validé le 27/12/2026 (maquettes KM) : Accueil · Catégories ·
 /// Articles (bouton rond central) · Boutiques · Compte. Le panier est l'icône du haut de chaque écran ; les commandes
@@ -105,6 +106,16 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       _tab = asked.clamp(0, homeAccountTab);
       Future.microtask(() => ref.read(homeTabRequestProvider.notifier).clear());
     }
+    Future.microtask(_visit);
+  }
+
+  /// Visite du jour : points si l'offre est ouverte ; le serveur ne la compte qu'une fois par jour.
+  Future<void> _visit() async {
+    if (!mounted || ref.read(currentUserIdProvider) == null || ref.read(isGuestProvider)) return;
+    try {
+      final n = await ref.read(offersRepositoryProvider).visit();
+      if (n > 0 && mounted) MmToast.show(context, 'Visite du jour : $n point${n > 1 ? 's' : ''} pour vous.');
+    } catch (_) {}
   }
 
   /// Après connexion, propose « Compléter mon profil » une fois par lancement

@@ -1,7 +1,7 @@
 ---
 id: confidentialite
 title: Politique de confidentialité
-version: 2027-01-02
+version: 2027-01-02.1
 ---
 
 # Politique de confidentialité
@@ -33,6 +33,7 @@ Le traitement est soumis à la loi n° 037-2026/ALP portant protection des perso
 - **Retours** : motif, description et photos éventuelles de l'article à retourner.
 - **Avis** : note, commentaire et photos éventuelles (8 au plus) des articles reçus. Un avis en ligne et ses photos sont visibles de tous, dans l'application et sur le site, avec votre photo de profil si vous en avez une, votre prénom et l'initiale de votre nom. Si vous cochez « Avis anonyme », vos initiales remplacent votre photo et votre nom est masqué (par exemple « A*i Z***o ») ; l'équipe BurkiBuy voit toujours l'auteur. Vous pouvez changer ce choix à tout moment en modifiant votre avis.
 - **Questions** : vos questions sur un article. La question et la réponse de la boutique sont visibles de tous, avec votre prénom et l'initiale de votre nom. Les numéros de téléphone et les liens sont masqués.
+- **Offres** : vos bons d'achat, le code de parrainage que vous donnez ou utilisez, et la date de vos visites dans l'application si les points de visite sont ouverts. Votre parrain voit seulement le nombre de personnes inscrites avec son code.
 - **Vérification des vendeurs** : si vous ouvrez une boutique, la photo de votre pièce d'identité, ou le RCCM ou l'IFU de votre entreprise, pour obtenir le badge « Boutique vérifiée » ou avant votre premier retrait. Ces documents restent privés.
 - **Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone.
 - **Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service.
@@ -48,6 +49,8 @@ Nous ne collectons pas de données sensibles. Nous n'utilisons ni publicité cib
 | Enregistrer les paiements et émettre les reçus, tenir la comptabilité | Obligation légale |
 | Retrouver votre porte grâce à la position et au repère vocal | Consentement, retirable à tout moment en les supprimant de votre adresse |
 | Publier et modérer les questions sur les articles | Exécution du contrat |
+| Donner les bons d'achat, les récompenses de parrainage et les points | Exécution du contrat |
+| Vous rappeler un panier oublié, une seule fois | Intérêt légitime ; vous pouvez le couper dans Compte › Notifications |
 | Vous proposer une promotion ou une nouveauté par notification, une fois par jour au plus, et savoir si elle a été ouverte | Intérêt légitime ; vous pouvez la couper dans Compte › Notifications |
 | Vérifier l'identité des vendeurs et prévenir la fraude | Intérêt légitime |
 | Publier et modérer les avis | Exécution du contrat |
@@ -79,6 +82,7 @@ Certains prestataires hébergent les données hors du Burkina Faso. Ces transfer
 | Compte, profil, adresses, favoris, panier, notifications | Jusqu'à la suppression du compte |
 | Avis et leurs photos | Jusqu'à leur retrait ou la suppression du compte |
 | Position et repère vocal d'une commande | Effacés dès que la commande est terminée ; ceux de votre adresse restent jusqu'à ce que vous les retiriez |
+| Bons d'achat, parrainage et points | Jusqu'à la suppression du compte |
 | Questions sur les articles | Jusqu'à leur retrait ou la suppression du compte |
 | Envois et ouvertures des notifications de promotion | 12 mois |
 | Commandes et paiements | 10 ans, durée de conservation des pièces comptables (droit comptable OHADA), sans données personnelles après la suppression du compte |

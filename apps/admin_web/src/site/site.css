@@ -4645,3 +4645,63 @@ fieldset.s-pays legend {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------ Bons, parrainage, vente de saison */
+.s-voucher {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--y);
+  border-radius: 12px;
+  background: #fff8db;
+  color: #111827;
+}
+.s-voucher span {
+  flex: 1;
+}
+.s-voucher b {
+  display: block;
+}
+.s-voucher button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--g);
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+.s-refcode {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mm-color-icon-tint);
+  font: 700 24px var(--mm-font-heading);
+  user-select: all;
+}
+.s-season {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: var(--g);
+}
+.site .s-season,
+.site .s-season h1 {
+  color: #fff;
+}
+.s-season > span:first-child,
+.s-season h1 {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+.s-season > span:first-child b,
+.s-season h1 b {
+  display: block;
+  font: 700 20px var(--mm-font-heading);
+  color: var(--mm-color-highlight);
+}

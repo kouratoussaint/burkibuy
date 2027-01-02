@@ -1,3 +1,6 @@
+import { SeasonSelect } from '../offers/SeasonSelect'
+import { seasonStart } from '../offers/seasonStart'
+import { SeasonsSection } from '../offers/SeasonsSection'
 import { CategoryOptions } from '../catalog/CategoryOptions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -163,6 +166,12 @@ function PromotionsSection() {
               onChange={(e) => set({ name: e.target.value })}
             />
           </label>
+          <SeasonSelect
+            className="mm-field"
+            inputClass="mm-input"
+            value={draft.seasonId}
+            onChange={(s) => set(s ? { seasonId: s.id, name: draft.name || s.name, startsAt: seasonStart(s.starts_at), endsAt: s.ends_at.slice(0, 16) } : { seasonId: '' })}
+          />
           <KindValue kind={draft.kind} value={draft.value} onChange={(kind, value) => set({ kind, value })} />
           <div className="mm-row" role="radiogroup" aria-label="Articles concernés">
             <label className="no-radio">
@@ -436,6 +445,7 @@ export function PromotionsPage() {
       <div className="st-settings-grid">
         <PromotionsSection />
         <CodesSection />
+        <SeasonsSection />
       </div>
     </section>
   )

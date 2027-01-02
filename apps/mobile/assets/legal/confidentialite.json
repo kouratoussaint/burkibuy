@@ -1,7 +1,7 @@
 {
   "id": "confidentialite",
   "title": "Politique de confidentialité",
-  "version": "2027-01-02",
+  "version": "2027-01-02.1",
   "blocks": [
     {
       "type": "p",
@@ -80,6 +80,9 @@
           "text": "**Questions** : vos questions sur un article. La question et la réponse de la boutique sont visibles de tous, avec votre prénom et l'initiale de votre nom. Les numéros de téléphone et les liens sont masqués."
         },
         {
+          "text": "**Offres** : vos bons d'achat, le code de parrainage que vous donnez ou utilisez, et la date de vos visites dans l'application si les points de visite sont ouverts. Votre parrain voit seulement le nombre de personnes inscrites avec son code."
+        },
+        {
           "text": "**Vérification des vendeurs** : si vous ouvrez une boutique, la photo de votre pièce d'identité, ou le RCCM ou l'IFU de votre entreprise, pour obtenir le badge « Boutique vérifiée » ou avant votre premier retrait. Ces documents restent privés."
         },
         {
@@ -124,6 +127,14 @@
         [
           "Publier et modérer les questions sur les articles",
           "Exécution du contrat"
+        ],
+        [
+          "Donner les bons d'achat, les récompenses de parrainage et les points",
+          "Exécution du contrat"
+        ],
+        [
+          "Vous rappeler un panier oublié, une seule fois",
+          "Intérêt légitime ; vous pouvez le couper dans Compte › Notifications"
         ],
         [
           "Vous proposer une promotion ou une nouveauté par notification, une fois par jour au plus, et savoir si elle a été ouverte",
@@ -213,6 +224,10 @@
         [
           "Position et repère vocal d'une commande",
           "Effacés dès que la commande est terminée ; ceux de votre adresse restent jusqu'à ce que vous les retiriez"
+        ],
+        [
+          "Bons d'achat, parrainage et points",
+          "Jusqu'à la suppression du compte"
         ],
         [
           "Questions sur les articles",

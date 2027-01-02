@@ -1,3 +1,4 @@
+import { useMyOffers, VoucherCard } from '../Offers'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -30,6 +31,7 @@ export function CheckoutPage() {
   const cartQuery = useCart(userId)
   const profile = useProfile()
   const addresses = useAddresses()
+  const vouchers = useMyOffers().data?.vouchers
   const cart = cartQuery.data
   const cards = useCartCards(cart)
   const groups = cartGroups(cart)
@@ -79,8 +81,8 @@ export function CheckoutPage() {
     staleTime: 60_000,
   })
   const applyPromo = useMutation({
-    mutationFn: async () => {
-      const r = await rpc<{ code?: string; discount_fcfa?: number; shop_id?: string | null; shop?: string | null; error?: string }>('check_promo_code', { p_code: code.trim() })
+    mutationFn: async (voucher: string | null) => {
+      const r = await rpc<{ code?: string; discount_fcfa?: number; shop_id?: string | null; shop?: string | null; error?: string }>('check_promo_code', { p_code: voucher ?? code.trim() })
       if (r.error) throw new SiteError(r.error)
       return { code: r.code!, discount_fcfa: r.discount_fcfa!, shop_id: r.shop_id, shop: r.shop }
     },
@@ -439,6 +441,7 @@ export function CheckoutPage() {
                 <b className="is-yellow">−{money(discount)}</b>
               </div>
             )}
+            {!promo && vouchers?.map((v) => <VoucherCard key={v.code} v={v} busy={applyPromo.isPending} onUse={() => applyPromo.mutate(v.code)} />)}
             <div className="s-total__promo">
               <input
                 aria-label="Code promo"
@@ -452,11 +455,11 @@ export function CheckoutPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
-                    if (code.trim()) applyPromo.mutate()
+                    if (code.trim()) applyPromo.mutate(null)
                   }
                 }}
               />
-              <button type="button" disabled={!code.trim() || applyPromo.isPending} onClick={() => applyPromo.mutate()}>
+              <button type="button" disabled={!code.trim() || applyPromo.isPending} onClick={() => applyPromo.mutate(null)}>
                 Appliquer
               </button>
             </div>

@@ -161,7 +161,7 @@ export function pointsFor(c: LoyaltyConfig, base: number, nth: number) {
  * -------------------------------------------------------------------------------------------------------------- */
 const entrySchema = z.object({
   id: z.number(),
-  kind: z.enum(['earned', 'used', 'refunded', 'expired', 'removed', 'adjusted', 'review', 'review_removed']),
+  kind: z.enum(['earned', 'used', 'refunded', 'expired', 'removed', 'adjusted', 'review', 'review_removed', 'visit']),
   points: z.number(),
   label: z.string(),
   reason: z.string().nullable(),

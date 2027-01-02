@@ -92,6 +92,7 @@ const ShopPage = page(() => import('./site/pages/ShopPage'), 'ShopPage')
 const CartPage = page(() => import('./site/pages/CartPage'), 'CartPage')
 const CheckoutPage = page(() => import('./site/pages/CheckoutPage'), 'CheckoutPage')
 const OrderPage = page(() => import('./site/pages/OrderPage'), 'OrderPage')
+const SeasonPage = page(() => import('./site/pages/SeasonPage'), 'SeasonPage')
 const DailyOfferPage = page(() => import('./site/pages/DailyOfferPage'), 'DailyOfferPage')
 const AccountPage = page(() => import('./site/pages/AccountPage'), 'AccountPage')
 const ReturnPage = page(() => import('./site/pages/ReturnPage'), 'ReturnPage')
@@ -173,6 +174,7 @@ const router = createBrowserRouter(
         { path: '/rayon/:slug', element: <OldRayon /> },
         { path: '/recherche', element: <SearchPage /> },
         { path: '/article/:slug', element: <ProductPage /> },
+        { path: '/vente-de-saison', element: <SeasonPage /> },
         { path: '/offre-du-jour', element: <DailyOfferPage /> },
         { path: '/marques', element: <BrandsPage /> },
         { path: '/boutiques', element: <SiteShopsPage /> },

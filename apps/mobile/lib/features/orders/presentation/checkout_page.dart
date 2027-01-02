@@ -42,6 +42,8 @@ import '../../profile/domain/phone.dart';
 import '../../notifications/presentation/notifications_page.dart' show notificationsRepositoryProvider;
 import '../../places/place.dart';
 import '../../places/place_widgets.dart';
+import '../../offers/offers.dart';
+import '../../offers/offers_pages.dart' show VoucherCard;
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(
   (ref) => OrdersRepository(ref.watch(supabaseClientProvider)),
@@ -128,8 +130,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     super.dispose();
   }
 
-  Future<void> _applyPromo() async {
-    final code = _promoField.text.trim();
+  Future<void> _applyPromo([String? voucher]) async {
+    final code = voucher ?? _promoField.text.trim();
     if (code.isEmpty) return;
     setState(() {
       _checkingPromo = true;
@@ -713,6 +715,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   )
                 else ...[
                   const SizedBox(height: MmSpace.s2),
+                  for (final v in ref.watch(myOffersProvider).value?.vouchers ?? const <Voucher>[])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: MmSpace.s2),
+                      child: VoucherCard(v, busy: _checkingPromo, onUse: () => _applyPromo(v.code)),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

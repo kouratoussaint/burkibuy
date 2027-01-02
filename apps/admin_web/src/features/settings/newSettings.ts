@@ -81,7 +81,18 @@ export interface Daily {
   slow: boolean
 }
 
+/** Offres aux clients (lot 11) ; les nombres gardent leur texte pendant la saisie. */
+export interface Offers {
+  welcome: { on: boolean; amount: string; min: string; days: string }
+  referral: { on: boolean; referrer: string; referred: string; min: string; days: string; monthly: string }
+  visits: { on: boolean; points: string; monthly: string }
+  cart: { on: boolean; hours: string }
+}
+const OFFER_FIELDS = { welcome: ['amount', 'min', 'days'], referral: ['referrer', 'referred', 'min', 'days', 'monthly'], visits: ['points', 'monthly'], cart: ['hours'] } as const
+
 export interface NewSettings {
+  /** null : pas encore reçu du serveur, rien n'est envoyé. */
+  offers: Offers | null
   /** null : pas encore reçu du serveur, rien n'est envoyé. */
   daily: Daily | null
   /** null : pas encore reçu du serveur, rien n'est envoyé. */
@@ -146,6 +157,36 @@ function parseDaily(x: unknown): Daily | null {
   }
 }
 
+function parseOffers(v: Record<string, unknown>): Offers | null {
+  if (!v['offers.welcome']) return null
+  return Object.fromEntries(
+    Object.entries(OFFER_FIELDS).map(([k, fields]) => {
+      const o = rec(v[`offers.${k}`])
+      return [k, { on: o['on'] === true, ...Object.fromEntries(fields.map((f) => [f, String(num(o[f], 0))])) }]
+    }),
+  ) as unknown as Offers
+}
+function offersValue(o: Offers): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(OFFER_FIELDS).map(([k, fields]) => {
+      const x = o[k as keyof Offers] as unknown as Record<string, string | boolean>
+      return [
+        `offers.${k}`,
+        {
+          on: x['on'],
+          ...Object.fromEntries(
+            fields.map((f) => {
+              const t = String(x[f]).replace(/\s/g, '')
+              if (!/^\d{1,7}$/.test(t)) throw new Error('Offres aux clients : indiquez un nombre entier partout.')
+              return [f, Number(t)]
+            }),
+          ),
+        },
+      ]
+    }),
+  )
+}
+
 function guideValue(g: Guide) {
   const part = ({ id, label }: (typeof GUIDE_PARTS)[number]) => {
     const p = g[id]
@@ -168,6 +209,7 @@ export function parseNewSettings(v: Record<string, unknown>): NewSettings {
   const holidays = v['delivery.holidays']
   const cities = v['delivery.free_cities']
   return {
+    offers: parseOffers(v),
     daily: parseDaily(v['daily.rdv']),
     guide: parseGuide(v['app.guide']),
     freeEnabled: v['delivery.free_enabled'] === true,
@@ -217,6 +259,7 @@ export function newSettingsValues(s: NewSettings): Record<string, unknown> {
   if (s.notice.from && s.notice.to && s.notice.to <= s.notice.from) throw new Error('Bandeau : la fin doit suivre le début.')
   if (s.daily && (s.daily.time < '07:00' || s.daily.time > '21:00')) throw new Error('Rendez-vous du jour : choisissez une heure entre 07:00 et 21:00.')
   return {
+    ...(s.offers ? offersValue(s.offers) : {}),
     ...(s.daily ? { 'daily.rdv': { ...s.daily, time: s.daily.time.slice(0, 5) } } : {}),
     ...(s.guide ? { 'app.guide': guideValue(s.guide) } : {}),
     'delivery.free_enabled': s.freeEnabled,

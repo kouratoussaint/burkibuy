@@ -396,7 +396,7 @@ describe('Ma boutique', () => {
   })
   it('réglages : une notification coupée, le reste gardé', async () => {
     open('/ma-boutique/reglages/notifications')
-    fireEvent.click(await screen.findByLabelText('Nouvel avis'))
+    fireEvent.click(await screen.findByLabelText('Avis et questions'))
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('update_shop_options', { p_changes: { muted: ['review'] } }))
   })
   it('promotion sur plusieurs articles, code refusé puis créé', async () => {

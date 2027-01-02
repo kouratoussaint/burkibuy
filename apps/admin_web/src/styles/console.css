@@ -7094,3 +7094,11 @@ svg.fx-ico--ok path { fill: none; stroke: var(--mm-color-success-ink); stroke-wi
 .v3-content .tag-field__back {
   min-height: 120px;
 }
+
+/* Ventes de saison : plusieurs boutons par ligne, sous le texte s'il manque de place. */
+.pr-list--wrap li {
+  flex-wrap: wrap;
+}
+.pr-list--wrap li > .v3-grow {
+  flex: 1 1 260px;
+}

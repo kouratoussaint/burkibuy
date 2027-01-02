@@ -109,6 +109,8 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/daily/admin_daily_page.dart';
 import '../../features/daily/daily_offer_page.dart';
 import '../../features/questions/questions_page.dart';
+import '../../features/offers/admin_offers_pages.dart';
+import '../../features/offers/offers_pages.dart';
 
 abstract final class Routes {
   static const splash = '/';
@@ -321,6 +323,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: ShopPromotionsPage.route, builder: (_, _) => const ShopPromotionsPage()),
       GoRoute(path: ShopCodesPage.route, builder: (_, _) => const ShopCodesPage()),
       GoRoute(path: ShopQuestionsPage.route, builder: (_, _) => const ShopQuestionsPage()),
+      GoRoute(path: OffersPage.route, builder: (_, _) => const OffersPage()),
+      GoRoute(path: SeasonPage.route, builder: (_, _) => const SeasonPage()),
+      GoRoute(path: AdminOffersPage.route, builder: (_, _) => const AdminOffersPage()),
+      GoRoute(path: AdminOffersResultsPage.route, builder: (_, _) => const AdminOffersResultsPage()),
+      GoRoute(path: AdminSeasonsPage.route, builder: (_, _) => const AdminSeasonsPage()),
       GoRoute(path: DailyOfferPage.route, builder: (_, _) => const DailyOfferPage()),
       GoRoute(
         path: ProductQuestionsPage.route,
