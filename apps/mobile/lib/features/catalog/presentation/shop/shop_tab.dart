@@ -9,6 +9,7 @@ import '../../../../design_system/tokens.g.dart';
 import '../../domain/shop_models.dart';
 import '../../../../features/cart/presentation/cart_page.dart' show CartButton;
 import 'product_page.dart';
+import '../../../taste/taste.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_v2.dart';
@@ -395,7 +396,9 @@ class _ShopTabState extends ConsumerState<ShopTab> {
   }
 
   List<Widget> _results(BuildContext context, ShopCatalog catalog, ShopFilter filter) {
-    final products = filter.apply(catalog, forSaleOnly: true, popularity: ref.watch(salesCountsProvider).value);
+    final found = filter.apply(catalog, forSaleOnly: true, popularity: ref.watch(salesCountsProvider).value);
+    // Sans recherche, filtre ni tri : selon les goûts de la personne.
+    final products = filter.isPlain ? orderByFeed(found, ref.watch(feedProvider)) : found;
     if (products.isEmpty) {
       return [
         SliverPadding(

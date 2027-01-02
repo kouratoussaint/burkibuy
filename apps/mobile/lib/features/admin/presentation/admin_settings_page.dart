@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import '../../catalog/presentation/shop/home_v2_widgets.dart' show GuaranteesStrip;
 import '../../payments/admin_mobile_money_settings_page.dart';
 import '../../daily/admin_daily_page.dart';
+import '../../taste/taste_pages.dart';
 import '../../offers/admin_offers_pages.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -118,6 +119,13 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Une notification par jour, son heure, son sujet, ses résultats',
                         key: const ValueKey('settings-daily'),
                         () => context.push(AdminDailyPage.route),
+                      ),
+                      entry(
+                        Icons.auto_awesome_outlined,
+                        AdminTastePage.title,
+                        'Ce que chaque client voit d’abord, le mélange sur 10 articles',
+                        key: const ValueKey('settings-taste'),
+                        () => context.push(AdminTastePage.route),
                       ),
                       entry(
                         Icons.redeem_rounded,

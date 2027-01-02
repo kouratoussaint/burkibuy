@@ -12,6 +12,7 @@ import '../../../design_system/components/mm_v2.dart' show mmErrorMessage;
 import '../../../design_system/tokens.g.dart';
 import '../../payments/payment_logos.dart' show MobileMoneyLogo;
 import '../../shops/presentation/options/option_parts.dart';
+import '../../taste/taste_pages.dart' show TastePanel;
 import '../data/profile_repository.dart';
 import 'profile_providers.dart';
 
@@ -185,12 +186,14 @@ class MyPreferencesPage extends ConsumerWidget {
               ],
             ),
             const Padding(
-              padding: EdgeInsets.fromLTRB(4, 12, 4, 24),
+              padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
               child: Text(
                 'Déjà choisis quand vous commandez. Vous pouvez changer à chaque commande.',
                 style: TextStyle(color: MmColors.inkMuted),
               ),
             ),
+            const TastePanel(),
+            const SizedBox(height: 24),
           ],
         ),
       ),

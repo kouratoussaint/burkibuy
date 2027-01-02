@@ -81,6 +81,10 @@ export const SETTINGS_INDEX = {
     'Le client peut envoyer la capture de sa transaction',
   ],
   boutique: [
+    'Articles selon les goûts',
+    'Ce que le client regarde',
+    'Même grande catégorie',
+    'Découverte',
     'Rendez-vous du jour',
     'Heure d’envoi',
     'Rien sans vraie promo',

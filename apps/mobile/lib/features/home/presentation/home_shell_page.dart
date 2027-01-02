@@ -21,6 +21,7 @@ import '../../../design_system/tokens.g.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../catalog/presentation/shop/search_page.dart';
 import 'home_bubbles.dart';
+import '../../taste/taste.dart';
 import '../../offers/offers.dart';
 
 /// Coquille de l'espace client, design mixte validé le 27/12/2026 (maquettes KM) : Accueil · Catégories ·
@@ -81,12 +82,18 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   /// Retour y revient, au lieu de l'Accueil. Un appui sur la barre du bas efface cet historique.
   final _history = <int>[];
 
+  /// Accueil ou Articles rouverts : l'ordre suit ce qui vient d'être regardé.
+  void _freshFeed() {
+    if (_tab == 0 || _tab == homeShopTab) ref.read(feedProvider.notifier).refreshIfNeeded();
+  }
+
   void _goTab(int tab) {
     if (tab == _tab) return;
     setState(() {
       _history.add(_tab);
       _tab = tab;
     });
+    _freshFeed();
   }
 
   /// Articles, avec un filtre éventuel ; Retour ramène à l'écran d'avant.
@@ -171,10 +178,12 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
     if (ref.read(homeBubblesProvider) != null) return ref.read(homeBubblesProvider.notifier).stop();
     if (_history.isNotEmpty) {
       setState(() => _tab = _history.removeLast());
+      _freshFeed();
       return;
     }
     if (_tab != 0) {
       setState(() => _tab = 0);
+      _freshFeed();
       return;
     }
     final now = DateTime.now();
@@ -195,6 +204,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       _history.clear();
       _tab = tab;
     });
+    _freshFeed();
   }
 
   @override
@@ -203,6 +213,10 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       if (tab == null) return;
       tab == homeShopTab ? _openArticles() : _goTab(tab.clamp(0, homeAccountTab));
       ref.read(homeTabRequestProvider.notifier).clear();
+    });
+    // Catégorie ouverte, d'où que ce soit : compte pour les goûts.
+    ref.listen(shopFilterProvider.select((f) => f.categoryId), (_, id) {
+      if (id != null) ref.read(feedProvider.notifier).log(categoryId: id);
     });
     ref.listen(profileProvider, (_, _) => _maybeRemindProfile());
     ref.listen(currentTermsVersionProvider, (_, _) => _maybeRemindProfile());

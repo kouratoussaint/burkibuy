@@ -35,6 +35,7 @@ import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../offers/offers.dart';
+import '../../../taste/taste.dart';
 import '../../../offers/offers_pages.dart' show HomeOffers;
 
 /// Accueil de l'application (maquette APP-Accueil validée le 25/12/2026, différent de celui du site) : bandeau vert
@@ -89,6 +90,7 @@ class HomeTab extends ConsumerWidget {
                 ..invalidate(myOffersProvider)
                 ..invalidate(appRulesProvider)
                 ..invalidate(shopsListProvider);
+              unawaited(ref.read(feedProvider.notifier).refresh());
               return ref.read(shopCatalogProvider.notifier).refresh();
             },
             child: ListView(
@@ -151,6 +153,8 @@ class HomeTab extends ConsumerWidget {
     final now = DateTime.now();
     final all = const ShopFilter().apply(catalog, now: now, forSaleOnly: true);
     final byId = {for (final p in all) p.id: p};
+    // « Pour vous » : selon les goûts de la personne.
+    final forYou = orderByFeed(all, ref.watch(feedProvider));
     void openProduct(ShopProduct p) => context.push(ProductPage.routeFor(p.id));
     void openBanner(HomeBanner b) {
       switch (b.linkKind) {
@@ -235,8 +239,8 @@ class HomeTab extends ConsumerWidget {
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           gridDelegate: ProductGridDelegate(scaler: MediaQuery.textScalerOf(context)),
-          itemCount: all.take(20).length,
-          itemBuilder: (_, i) => ProductCard(product: all[i], onTap: () => openProduct(all[i])),
+          itemCount: forYou.take(20).length,
+          itemBuilder: (_, i) => ProductCard(product: forYou[i], onTap: () => openProduct(forYou[i])),
         ),
         if (all.length > 20)
           Padding(

@@ -7,7 +7,7 @@ import { useSession } from '../../app/session-context'
 import { useMyShop } from '../../boutique/api'
 import { Icon } from '../../ui/Icon'
 import { RichText } from '../../ui/RichText'
-import { addToCart, getProduct, getReviews, type ProductData, rpc } from '../api'
+import { addToCart, getProduct, logInterest, getReviews, type ProductData, rpc } from '../api'
 import { cities, markSeen, searchPath, setting, useSite, whatsappUrl } from '../context'
 import { arrivalLabel, dateOnly, dateTime, decimal, discountPercent, money, plural } from '../format'
 import { Cards, Countdown, Crumbs, Dialog, Empty, Failed, Loading, Notice, Photo, Qty, Rating, Section, ShopLogo, Score, Star, Stars, Verified } from '../parts'
@@ -21,13 +21,15 @@ import { usePageTitle } from '../usePageTitle'
 
 export function ProductPage() {
   const { slug = '' } = useParams()
-  const { city } = useSite()
+  const { city, member } = useSite()
   const q = useQuery({ queryKey: ['site', 'product', slug, city], queryFn: () => getProduct(slug, city) })
   usePageTitle(q.data?.name)
   const id = q.data?.id
   useEffect(() => {
-    if (id) markSeen(id)
-  }, [id])
+    if (!id) return
+    markSeen(id)
+    if (member) logInterest({ product: id })
+  }, [id, member])
   if (q.isPending) return <Loading cards={4} />
   if (q.isError) {
     return q.error.message.includes('en vente') ? (

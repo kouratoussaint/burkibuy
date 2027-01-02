@@ -763,6 +763,15 @@ class ShopFilter {
   bool get hasExtraFilters =>
       size != null || color != null || availableOnly || promoOnly || minPrice != null || maxPrice != null;
 
+  /// « Tous les articles », sans recherche, filtre ni tri choisi.
+  bool get isPlain =>
+      query.trim().isEmpty &&
+      categoryId == null &&
+      brand == null &&
+      city == null &&
+      !hasExtraFilters &&
+      sort == ShopSort.relevance;
+
   /// Nombre de filtres actifs (pastille du bouton Filtres).
   int get extraFilterCount => [
     size != null,

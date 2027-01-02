@@ -90,7 +90,18 @@ export interface Offers {
 }
 const OFFER_FIELDS = { welcome: ['amount', 'min', 'days'], referral: ['referrer', 'referred', 'min', 'days', 'monthly'], visits: ['points', 'monthly'], cart: ['hours'] } as const
 
+/** Articles selon les goûts : parts sur dix articles ; les nombres gardent leur texte pendant la saisie. */
+export interface Taste {
+  on: boolean
+  same: string
+  near: string
+  other: string
+}
+export const tasteTotal = (t: Taste) => [t.same, t.near, t.other].reduce((a, x) => a + (/^\d+$/.test(x.trim()) ? Number(x) : 0), 0)
+
 export interface NewSettings {
+  /** null : pas encore reçu du serveur, rien n'est envoyé. */
+  taste: Taste | null
   /** null : pas encore reçu du serveur, rien n'est envoyé. */
   offers: Offers | null
   /** null : pas encore reçu du serveur, rien n'est envoyé. */
@@ -157,6 +168,12 @@ function parseDaily(x: unknown): Daily | null {
   }
 }
 
+function parseTaste(x: unknown): Taste | null {
+  if (!x || typeof x !== 'object') return null
+  const t = rec(x)
+  return { on: t['on'] === true, same: String(num(t['same'], 5)), near: String(num(t['near'], 3)), other: String(num(t['other'], 2)) }
+}
+
 function parseOffers(v: Record<string, unknown>): Offers | null {
   if (!v['offers.welcome']) return null
   return Object.fromEntries(
@@ -210,6 +227,7 @@ export function parseNewSettings(v: Record<string, unknown>): NewSettings {
   const cities = v['delivery.free_cities']
   return {
     offers: parseOffers(v),
+    taste: parseTaste(v['reco.taste']),
     daily: parseDaily(v['daily.rdv']),
     guide: parseGuide(v['app.guide']),
     freeEnabled: v['delivery.free_enabled'] === true,
@@ -258,7 +276,9 @@ export function newSettingsValues(s: NewSettings): Record<string, unknown> {
   if (s.notice.on && !s.notice.text.trim()) throw new Error('Écrivez le texte du bandeau.')
   if (s.notice.from && s.notice.to && s.notice.to <= s.notice.from) throw new Error('Bandeau : la fin doit suivre le début.')
   if (s.daily && (s.daily.time < '07:00' || s.daily.time > '21:00')) throw new Error('Rendez-vous du jour : choisissez une heure entre 07:00 et 21:00.')
+  if (s.taste && tasteTotal(s.taste) !== 10) throw new Error(`Articles selon les goûts : le total doit faire 10 articles (${tasteTotal(s.taste)} ici).`)
   return {
+    ...(s.taste ? { 'reco.taste': { on: s.taste.on, same: int('Ce que le client regarde', s.taste.same, 10), near: int('Même grande catégorie', s.taste.near, 10), other: int('Découverte', s.taste.other, 10) } } : {}),
     ...(s.offers ? offersValue(s.offers) : {}),
     ...(s.daily ? { 'daily.rdv': { ...s.daily, time: s.daily.time.slice(0, 5) } } : {}),
     ...(s.guide ? { 'app.guide': guideValue(s.guide) } : {}),

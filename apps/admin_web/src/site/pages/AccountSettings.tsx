@@ -6,7 +6,7 @@ import { recoveryRedirect } from '../../features/auth/recovery'
 import { LEGAL_PATHS } from '../../features/legal/legalPaths'
 import { supabase } from '../../lib/supabase'
 import { Toggle } from '../../ui/SettingRow'
-import { getPreferences, type PayChoice, type Profile, rpc, savePreferences, saveProfile, SiteError } from '../api'
+import { getPreferences, getTastes, type PayChoice, type Profile, rpc, savePreferences, saveProfile, SiteError } from '../api'
 import { cities, mobileMoney, useProfile, useSite } from '../context'
 import { localPhone, toE164 } from '../format'
 import { Dialog, Failed, Loading, Notice, Section } from '../parts'
@@ -25,7 +25,7 @@ const SEXES = [
   ['', 'Ne pas préciser'],
 ] as const
 type Notices = Record<string, unknown>
-type Editing = 'name' | 'phone' | 'gender' | 'password' | 'payment' | 'city' | 'notices'
+type Editing = 'name' | 'phone' | 'gender' | 'password' | 'payment' | 'city' | 'notices' | 'tastes'
 
 function Row({ label, value, action = 'Modifier', onEdit }: { label: string; value: string; action?: string; onEdit?: () => void }) {
   return (
@@ -51,6 +51,15 @@ export function AccountSettings() {
   const profile = useProfile()
   const prefs = useQuery({ queryKey: ['site', 'preferences', id], queryFn: getPreferences })
   const notices = useQuery({ queryKey: ['site', 'notice-choices', id], queryFn: () => rpc<Notices>('get_my_notification_preferences') })
+  const tastes = useQuery({ queryKey: ['site', 'tastes', id], queryFn: getTastes })
+  const changeTastes = useMutation({
+    mutationFn: (on: boolean | 'clear') => (on === 'clear' ? rpc('clear_my_tastes') : rpc('set_my_tastes', { p_on: on })),
+    onSuccess: async (_, on) => {
+      if (on === 'clear') notify('Vos goûts sont effacés.')
+      await Promise.all([tastes.refetch(), queryClient.invalidateQueries({ queryKey: ['site', 'feed'] }), queryClient.invalidateQueries({ queryKey: ['site', 'search'] })])
+    },
+    onError: (e) => notify(e.message),
+  })
   const saveMe = useMutation({
     mutationFn: (p: Partial<Omit<Profile, 'id'>>) => saveProfile(id!, p),
     onSuccess: async () => {
@@ -150,6 +159,7 @@ export function AccountSettings() {
           <Row label="Paiement préféré" value={choices.find(([c]) => c === p.payment)?.[1] ?? 'Me demander'} onEdit={open('payment')} />
           <Row label="Ville" value={p.city ?? 'Me demander'} onEdit={open('city')} />
           <Row label="Notifications" value={`${on} sur ${kinds.length} activée${on > 1 ? 's' : ''}`} action="Choisir" onEdit={open('notices')} />
+          {tastes.data?.open && <Row label="Articles selon mes goûts" value={tastes.data.on ? 'Oui' : 'Non'} action="Choisir" onEdit={open('tastes')} />}
         </div>
       </Section>
       <Link to={LEGAL_PATHS['suppression-compte']} className="s-textbtn s-textbtn--muted s-set__delete">
@@ -234,6 +244,28 @@ export function AccountSettings() {
               ))}
             </select>
           </label>
+        </Dialog>
+      )}
+      {editing === 'tastes' && tastes.data && (
+        <Dialog title="Articles selon mes goûts" onClose={close}>
+          <div className="s-stack">
+            <div className="s-row">
+              <b>Montrer d’abord ce que j’aime</b>
+              <Toggle label="Montrer d’abord ce que j’aime" checked={tastes.data.on} onChange={(on) => changeTastes.mutate(on)} />
+            </div>
+            <p>
+              {!tastes.data.on
+                ? 'Coupé : vos goûts sont effacés et ne sont plus gardés.'
+                : tastes.data.names.length > 0
+                  ? `En ce moment : ${tastes.data.names.join(', ')}.`
+                  : 'Rien pour le moment. L’ordre des articles suivra ce que vous regardez.'}
+            </p>
+            {tastes.data.on && tastes.data.names.length > 0 && (
+              <button type="button" className="s-btn s-btn--line" disabled={changeTastes.isPending} onClick={() => changeTastes.mutate('clear')}>
+                Effacer mes goûts
+              </button>
+            )}
+          </div>
         </Dialog>
       )}
       {editing === 'notices' && (

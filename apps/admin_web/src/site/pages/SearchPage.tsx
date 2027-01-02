@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { logSearch, search } from '../api'
-import { useSite } from '../context'
+import { logInterest, logSearch, search } from '../api'
+import { recentlySeen, useSite } from '../context'
 import { money, plural } from '../format'
 import { quickLabel } from '../rules'
 import { Cards, Crumbs, Dialog, Empty, Failed, Loading, Star } from '../parts'
@@ -32,12 +32,14 @@ function Check({ label, count, checked, onChange, type = 'checkbox', name }: { l
 }
 
 export function SearchPage() {
-  const { menu, city } = useSite()
+  const { menu, city, member, session } = useSite()
   const [params, setParams] = useSearchParams()
   const f = readFilters(params)
+  const [seen] = useState(recentlySeen)
   const q = useQuery({
-    queryKey: ['site', 'search', toQuery(f, city)],
-    queryFn: () => search(toQuery(f, city)),
+    // Sans filtre, l'ordre suit les goûts : la réponse d'un compte ne sert jamais à un autre.
+    queryKey: ['site', 'search', toQuery(f, city), session?.user.id],
+    queryFn: () => search({ ...toQuery(f, city), seen }),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   })
@@ -51,6 +53,10 @@ export function SearchPage() {
   useEffect(() => {
     if (f.q && found) logSearch(f.q)
   }, [f.q, found])
+  const catId = menu.categories.find((c) => c.slug === f.rayon)?.id
+  useEffect(() => {
+    if (catId && member) logInterest({ category: catId })
+  }, [catId, member])
 
   /** Change un filtre et revient à la première page. */
   const set = (patch: Record<string, string | string[] | null>, keepPage = false) => {
