@@ -34,6 +34,8 @@ import 'market_pages.dart';
 import 'product_page.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
+import '../../../offers/offers.dart';
+import '../../../offers/offers_pages.dart' show HomeOffers;
 
 /// Accueil de l'application (maquette APP-Accueil validée le 25/12/2026, différent de celui du site) : bandeau vert
 /// avec la ville et la recherche, commande en cours, huit raccourcis, bannières, promo, catégories, déjà
@@ -81,6 +83,8 @@ class HomeTab extends ConsumerWidget {
         onRefresh: () {
           ref
             ..invalidate(homeInfoProvider)
+            ..invalidate(seasonNowProvider)
+            ..invalidate(myOffersProvider)
             ..invalidate(appRulesProvider)
             ..invalidate(shopsListProvider);
           return ref.read(shopCatalogProvider.notifier).refresh();
@@ -98,6 +102,7 @@ class HomeTab extends ConsumerWidget {
                 _ => context.push('/aide'),
               },
             ),
+            const HomeOffers(),
             const BlockedNotice(closable: true, margin: EdgeInsets.fromLTRB(12, 12, 12, 0)),
             ...switch (catalog) {
               AsyncData(:final value) => [

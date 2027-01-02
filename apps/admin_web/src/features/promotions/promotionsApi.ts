@@ -43,6 +43,8 @@ export interface PromotionDraft {
   scope: 'products' | 'category'
   productIds: string[]
   categoryId: string
+  /** Vente de saison choisie ; vide : aucune. */
+  seasonId: string
   startsAt: string
   endsAt: string
 }
@@ -67,6 +69,7 @@ export const NEW_PROMOTION: PromotionDraft = {
   scope: 'products',
   productIds: [],
   categoryId: '',
+  seasonId: '',
   startsAt: '',
   endsAt: '',
 }
@@ -124,7 +127,12 @@ export async function createPromotion(d: PromotionDraft): Promise<{ products: nu
     p_ends_at: iso(d.endsAt),
   })
   if (error) throw new Error(toFrench(error))
-  return z.object({ products: z.number(), skipped: z.number() }).parse(data)
+  const r = z.object({ id: z.string().optional(), products: z.number(), skipped: z.number() }).parse(data)
+  if (d.seasonId && r.id) {
+    const joined = await supabase.rpc('join_season', { p_promotion: r.id, p_season: d.seasonId })
+    if (joined.error) throw new Error(toFrench(joined.error))
+  }
+  return r
 }
 
 export async function endPromotion(id: string): Promise<void> {

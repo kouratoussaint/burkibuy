@@ -228,6 +228,7 @@ class _AdminDailyResultsPageState extends ConsumerState<AdminDailyResultsPage> {
         return MmTabList(
           children: [
             SegmentedButton<int>(
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: 7, label: Text('7 jours')),
                 ButtonSegment(value: 30, label: Text('30 jours')),

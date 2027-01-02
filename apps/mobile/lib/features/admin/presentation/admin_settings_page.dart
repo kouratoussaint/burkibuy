@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import '../../catalog/presentation/shop/home_v2_widgets.dart' show GuaranteesStrip;
 import '../../payments/admin_mobile_money_settings_page.dart';
 import '../../daily/admin_daily_page.dart';
+import '../../offers/admin_offers_pages.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(supabaseClientProvider)),
@@ -117,6 +118,20 @@ class AdminSettingsPage extends ConsumerWidget {
                         'Une notification par jour, son heure, son sujet, ses résultats',
                         key: const ValueKey('settings-daily'),
                         () => context.push(AdminDailyPage.route),
+                      ),
+                      entry(
+                        Icons.redeem_rounded,
+                        AdminOffersPage.title,
+                        'Bon de bienvenue, parrainage, points de visite, panier oublié',
+                        key: const ValueKey('settings-offers'),
+                        () => context.push(AdminOffersPage.route),
+                      ),
+                      entry(
+                        Icons.celebration_outlined,
+                        AdminSeasonsPage.title,
+                        'Tabaski, fête des mères, rentrée, Noël',
+                        key: const ValueKey('settings-seasons'),
+                        () => context.push(AdminSeasonsPage.route),
                       ),
                       entry(
                         Icons.lightbulb_outline_rounded,

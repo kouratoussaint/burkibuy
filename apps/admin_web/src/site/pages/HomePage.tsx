@@ -1,3 +1,4 @@
+import { SeasonStrip } from '../Offers'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -321,6 +322,7 @@ export function HomePage() {
           </Link>
         </div>
       </div>
+      <SeasonStrip />
       <Guarantees />
       {home.isPending && <Loading />}
       {home.isError && <Failed error={home.error} retry={() => void home.refetch()} />}

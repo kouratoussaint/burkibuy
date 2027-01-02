@@ -13,6 +13,8 @@ import '../catalog/presentation/admin/catalog_admin_providers.dart';
 import '../pricing/data/pricing_repository.dart' show fcfa;
 import 'promotions_repository.dart';
 import '../catalog/presentation/admin/category_items.dart';
+import '../offers/offers.dart';
+import '../offers/offers_pages.dart' show SeasonPicker;
 
 const _stateLabels = {'active': 'En cours', 'scheduled': 'Programmée', 'ended': 'Terminée'};
 
@@ -208,6 +210,7 @@ class _PromotionFormState extends ConsumerState<_PromotionForm> {
   bool _byCategory = false;
   final _products = <String>{};
   String? _category;
+  SeasonSale? _season;
   DateTime? _start;
   DateTime? _end;
   String? _error;
@@ -250,6 +253,7 @@ class _PromotionFormState extends ConsumerState<_PromotionForm> {
             categoryId: _byCategory ? _category : null,
             startsAt: _start,
             endsAt: _end,
+            seasonId: _season?.id,
           );
       ref.invalidate(promotionsProvider);
       if (!mounted) return;
@@ -292,6 +296,16 @@ class _PromotionFormState extends ConsumerState<_PromotionForm> {
       body: ListView(
         padding: const EdgeInsets.all(MmSizes.pageGutter),
         children: [
+          SeasonPicker(
+            value: _season,
+            onChanged: (s) => setState(() {
+              _season = s;
+              if (s == null) return;
+              _start = s.startsAt.isAfter(DateTime.now()) ? s.startsAt : null;
+              _end = s.endsAt;
+              if (_name.text.trim().isEmpty) _name.text = s.name;
+            }),
+          ),
           TextField(
             key: const ValueKey('promotion-name'),
             controller: _name,

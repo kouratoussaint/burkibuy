@@ -1,3 +1,4 @@
+import { OffersSettings } from '../offers/OffersSettings'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -35,7 +36,7 @@ const SECTIONS: { id: Tab; label: string; hint: string; icon: IconName; tone: To
   { id: 'catalogue', label: 'Catalogue et clients', hint: 'Teintes, clients, rapport', icon: 'bag', tone: 'info' },
   { id: 'textes', label: 'Textes et messages', hint: 'Messages rapides, garanties, fiche', icon: 'chat', tone: 'mute' },
   { id: 'alertes', label: 'Alertes de l’équipe', hint: 'Qui reçoit quoi, résumé du soir', icon: 'bell', tone: 'info' },
-  { id: 'fidelite', label: 'Fidélité', hint: 'Points gagnés, réductions, expiration', icon: 'star', tone: 'wait' },
+  { id: 'fidelite', label: 'Fidélité', hint: 'Points, bons, parrainage, panier oublié', icon: 'star', tone: 'wait' },
   { id: 'emails', label: 'E-mails', hint: 'À l’administrateur et aux clients, quota Brevo', icon: 'msg', tone: 'mute' },
   { id: 'identite', label: 'Identité de BurkiBuy', hint: 'Nom, adresse, RCCM, IFU, reçus, WhatsApp', icon: 'doc', tone: 'mute' },
 ]
@@ -197,7 +198,13 @@ export function SettingsPage() {
         )}
         {tab === 'catalogue' && <CatalogClientSettings form={form} set={set} />}
         {tab === 'textes' && <TextSettings form={form} set={set} />}
-        {tab === 'fidelite' && <LoyaltySettings value={form.loyalty} set={(loyalty) => set({ loyalty })} />}
+        {tab === 'fidelite' && (
+          <>
+            <LoyaltySettings value={form.loyalty} set={(loyalty) => set({ loyalty })} />
+            <h2 className="set-sub">Offres aux clients</h2>
+            <OffersSettings form={form} set={set} />
+          </>
+        )}
         {tab === 'identite' && <IdentitySettings form={form} set={set} />}
         {tab === 'emails' && (
           <>

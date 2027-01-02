@@ -34,6 +34,8 @@ import 'preferences_pages.dart' show MyPreferencesPage, TextSizePage, payChoices
 import 'profile_providers.dart';
 import 'widgets/account_rows.dart';
 import 'widgets/sign_out.dart';
+import '../../offers/offers.dart';
+import '../../offers/offers_pages.dart' show OffersPage;
 
 /// Version affichée en bas de « Mon compte ».
 const appVersionLabel = 'BurkiBuy, version 1.0';
@@ -52,6 +54,7 @@ class AccountTab extends ConsumerWidget {
     final orders = ref.watch(myOrdersProvider).value ?? const <OrderSummary>[];
     final favorites = ref.watch(favoritesProvider).value?.length ?? 0;
     final loyalty = ref.watch(myLoyaltyProvider).value;
+    final offers = ref.watch(myOffersProvider).value;
     final points = loyalty != null && loyalty.enabled;
     final addresses = ref.watch(addressesProvider).value;
     // Ville de l'adresse principale.
@@ -122,6 +125,16 @@ class AccountTab extends ConsumerWidget {
                       ? null
                       : '${_n(loyalty.balance)}, soit ${_n(loyalty.balance * loyalty.config.pointValue)} F',
                   onTap: () => context.push(MyPointsPage.route),
+                ),
+              if (offers != null && !offers.isEmpty)
+                AccountRow(
+                  Icons.redeem_rounded,
+                  'Bons et parrainage',
+                  key: const ValueKey('my-offers'),
+                  value: offers.vouchers.isEmpty
+                      ? null
+                      : '${offers.vouchers.length} bon${offers.vouchers.length > 1 ? 's' : ''}',
+                  onTap: () => context.push(OffersPage.route),
                 ),
               AccountRow(
                 Icons.location_on_outlined,

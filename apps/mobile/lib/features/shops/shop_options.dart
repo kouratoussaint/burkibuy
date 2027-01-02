@@ -110,7 +110,7 @@ enum ShopNotice {
   back('return', 'Demande de retour', null, true),
   review('review', 'Avis et questions', null, false),
   lowStock('low_stock', 'Stock bas', 'Quand un article atteint votre seuil', false),
-  tip('tip', 'Conseils de BurkiBuy', 'Annonces de l’équipe aux vendeurs', false);
+  tip('tip', 'Conseils de BurkiBuy', 'Annonces et ventes de saison', false);
 
   const ShopNotice(this.db, this.label, this.hint, this.isOrder);
   final String db;
@@ -359,15 +359,18 @@ class ShopOptionsRepository {
     required List<String> productIds,
     DateTime? startsAt,
     required DateTime endsAt,
-  }) async => _int(
-    (await _rpc<Map<String, dynamic>>('create_shop_promotion', {
+    String? seasonId,
+  }) async {
+    final r = await _rpc<Map<String, dynamic>>('create_shop_promotion', {
       'p_kind': kind,
       'p_value': value,
       'p_product_ids': productIds,
       'p_starts_at': startsAt?.toUtc().toIso8601String(),
       'p_ends_at': endsAt.toUtc().toIso8601String(),
-    }))['products'],
-  );
+    });
+    if (seasonId != null) await _rpc<dynamic>('join_season', {'p_promotion': r['id'], 'p_season': seasonId});
+    return _int(r['products']);
+  }
 
   Future<void> endPromotion(String id) => _rpc<dynamic>('end_shop_promotion', {'p_id': id});
 

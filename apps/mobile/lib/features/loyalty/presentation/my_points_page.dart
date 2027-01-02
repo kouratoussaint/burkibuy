@@ -236,6 +236,7 @@ class _Body extends StatelessWidget {
       'expired' => (Icons.hourglass_bottom, MmColors.surfaceMuted, MmColors.inkMuted, 'Points expirés'),
       'removed' => (Icons.remove_circle_outline, const Color(0xFFFEE2E2), MmColors.discount, 'Points retirés'),
       'review' => (Icons.rate_review_outlined, const Color(0xFFDCFCE7), MmColors.successInk, 'Premier avis'),
+      'visit' => (Icons.today_outlined, const Color(0xFFDCFCE7), MmColors.successInk, 'Visite du jour'),
       'review_removed' => (Icons.remove_circle_outline, const Color(0xFFFEE2E2), MmColors.discount, 'Points repris'),
       _ => (Icons.tune, const Color(0xFFEDE9FE), const Color(0xFF5B21B6), 'Geste de BurkiBuy'),
     };

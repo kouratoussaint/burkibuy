@@ -46,9 +46,9 @@ export const NOTICES: { id: string; label: string; hint?: string; group: 'Comman
   { id: 'reminder', label: 'Rappel si je ne confirme pas', group: 'Commandes' },
   { id: 'received', label: 'Le client a reçu sa commande', group: 'Commandes' },
   { id: 'return', label: 'Demande de retour', group: 'Commandes' },
-  { id: 'review', label: 'Nouvel avis', group: 'Boutique' },
+  { id: 'review', label: 'Avis et questions', group: 'Boutique' },
   { id: 'low_stock', label: 'Stock bas', hint: 'Quand un article atteint votre seuil', group: 'Boutique' },
-  { id: 'tip', label: 'Conseils de BurkiBuy', hint: 'Annonces de l’équipe aux vendeurs', group: 'Boutique' },
+  { id: 'tip', label: 'Conseils de BurkiBuy', hint: 'Annonces et ventes de saison', group: 'Boutique' },
 ]
 
 // ------------------------------------------------------------------------------------------------ Horaires
@@ -105,7 +105,7 @@ export interface Promotion {
 }
 export const getPromotions = () => rpc<Promotion[]>('my_shop_promotions')
 export const createPromotion = (kind: string, value: number, ids: string[], from: string | null, to: string) =>
-  rpc<{ products: number }>('create_shop_promotion', { p_kind: kind, p_value: value, p_product_ids: ids, p_starts_at: from, p_ends_at: to })
+  rpc<{ id: string; products: number }>('create_shop_promotion', { p_kind: kind, p_value: value, p_product_ids: ids, p_starts_at: from, p_ends_at: to })
 export const endPromotion = (id: string) => rpc('end_shop_promotion', { p_id: id })
 
 export interface Code {

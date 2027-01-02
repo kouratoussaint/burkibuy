@@ -1,3 +1,6 @@
+import { SeasonSelect } from '../../features/offers/SeasonSelect'
+import { joinSeason } from '../../features/offers/offersApi'
+import { seasonStart } from '../../features/offers/seasonStart'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BannerArt } from '../../banners/BannerArt'
@@ -93,6 +96,7 @@ function NewPromotion({ onClose }: { onClose: () => void }) {
   const refresh = useRefreshShop()
   const [kind, setKind] = useState<'percent' | 'amount'>('percent')
   const [value, setValue] = useState('20')
+  const [season, setSeason] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState(() => `${new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)}T23:59`)
   const [picked, setPicked] = useState<string[]>([])
@@ -108,7 +112,8 @@ function NewPromotion({ onClose }: { onClose: () => void }) {
     mutationFn: async () => {
       if (n < 1 || (kind === 'percent' && n > 90)) throw new SiteError(kind === 'percent' ? 'Réduction : de 1 à 90 %.' : 'Indiquez le montant de la réduction.')
       if (!to) throw new SiteError('Choisissez la date de fin.')
-      return createPromotion(kind, n, picked, fromLocalInput(from), fromLocalInput(to)!)
+      const r = await createPromotion(kind, n, picked, fromLocalInput(from), fromLocalInput(to)!)
+      if (season) await joinSeason(r.id, season)
     },
     onSuccess: async () => {
       notify(from ? 'Promotion programmée.' : 'Promotion en ligne.')
@@ -137,6 +142,16 @@ function NewPromotion({ onClose }: { onClose: () => void }) {
       </Head>
       {save.isError && <Notice>{save.error.message}</Notice>}
       <Box title="Réduction">
+        <SeasonSelect
+          className="b-field"
+          value={season}
+          onChange={(s) => {
+            setSeason(s?.id ?? '')
+            if (!s) return
+            setFrom(seasonStart(s.starts_at))
+            setTo(s.ends_at.slice(0, 16))
+          }}
+        />
         <div className="b-fields b-fields--4">
           <Field label="En">
             {(id) => (

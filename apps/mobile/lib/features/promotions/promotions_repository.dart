@@ -127,6 +127,7 @@ class PromotionsRepository {
     String? categoryId,
     DateTime? startsAt,
     DateTime? endsAt,
+    String? seasonId,
   }) => _guard(() async {
     final r = await _client.rpc<Map<String, dynamic>>(
       'admin_create_promotion',
@@ -140,6 +141,9 @@ class PromotionsRepository {
         'p_ends_at': endsAt?.toUtc().toIso8601String(),
       },
     );
+    if (seasonId != null) {
+      await _client.rpc<dynamic>('join_season', params: {'p_promotion': r['id'], 'p_season': seasonId});
+    }
     return (products: (r['products'] as num).toInt(), skipped: (r['skipped'] as num).toInt());
   });
 

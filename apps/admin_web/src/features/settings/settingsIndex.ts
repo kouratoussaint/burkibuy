@@ -136,6 +136,12 @@ export const SETTINGS_INDEX = {
   ],
   alertes: ['Qui reçoit quoi', 'Résumé du jour', 'Envoyer un résumé chaque soir'],
   fidelite: [
+    'Bon de bienvenue',
+    'Parrainage',
+    'Bon du parrain',
+    'Bon du filleul',
+    'Points de visite',
+    'Rappel de panier oublié',
     'Programme de fidélité',
     'Gagner des points',
     'Selon le montant payé',
