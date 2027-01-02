@@ -12,6 +12,8 @@ import '../domain/phone.dart';
 import 'profile_providers.dart';
 import 'widgets/address_fields.dart';
 import 'widgets/profile_fields.dart';
+import '../../places/place.dart';
+import '../../places/place_widgets.dart';
 
 /// « Nouvelle adresse » / modification (maquette validée).
 class AddressFormPage extends ConsumerStatefulWidget {
@@ -33,6 +35,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
   final _otherLabel = TextEditingController();
   final _phone = TextEditingController();
   late DialCode _dial;
+  late Place _place = widget.address?.place ?? const Place();
   String _label = 'Maison';
   bool _makeDefault = false;
   bool _saving = false;
@@ -82,6 +85,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
               district: _fields.district.text,
               sector: _fields.sector.text,
               landmark: _fields.landmark.text,
+              place: _place,
               phone: digitsOnly(_phone.text).isEmpty ? null : toE164(_dial, _phone.text),
             ),
             makeDefault: _makeDefault && !(widget.address?.isDefault ?? false),
@@ -133,7 +137,10 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
             MmTile(
               title: 'Localisation',
               icon: Icons.location_on_outlined,
-              children: [AddressLocationFields(controllers: _fields)],
+              children: [
+                AddressLocationFields(controllers: _fields),
+                PlaceFields(value: _place, city: _fields.city.text, onChanged: (p) => setState(() => _place = p)),
+              ],
             ),
             const SizedBox(height: MmSpace.s4),
             MmTile(

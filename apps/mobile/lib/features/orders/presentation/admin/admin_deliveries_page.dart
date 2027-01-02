@@ -18,6 +18,8 @@ import '../../../admin/data/console_repository.dart';
 import '../../../../design_system/components/mm_v2.dart';
 import '../../../exports/export_document.dart';
 import '../../../exports/export_widgets.dart';
+import '../../../places/place.dart';
+import '../../../places/place_widgets.dart';
 
 final deliveriesProvider = FutureProvider.autoDispose.family<List<DeliveryRow>, bool>(
   (ref, all) => ref.watch(adminOrdersRepositoryProvider).deliveries(all: all),
@@ -239,6 +241,7 @@ class _AdminDeliveriesPageState extends ConsumerState<AdminDeliveriesPage> {
                             ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
                             style: text.bodyMedium,
                           ),
+                        if (!Place.fromJson(d.address).isEmpty) PlaceCard(address: d.address),
                         if (d.contactPhone == null)
                           Text('Compte supprimé : aucun contact.', style: text.bodyMedium)
                         else

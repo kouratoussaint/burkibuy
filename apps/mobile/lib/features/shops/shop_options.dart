@@ -108,7 +108,7 @@ enum ShopNotice {
   reminder('reminder', 'Rappel si je ne confirme pas', null, true),
   received('received', 'Le client a reçu sa commande', null, true),
   back('return', 'Demande de retour', null, true),
-  review('review', 'Nouvel avis', null, false),
+  review('review', 'Avis et questions', null, false),
   lowStock('low_stock', 'Stock bas', 'Quand un article atteint votre seuil', false),
   tip('tip', 'Conseils de BurkiBuy', 'Annonces de l’équipe aux vendeurs', false);
 

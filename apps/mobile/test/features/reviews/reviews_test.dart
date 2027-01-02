@@ -374,6 +374,8 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       when(() => reviews.reply(any(), any())).thenAnswer((_) async {});
+      await tester.binding.setSurfaceSize(const Size(800, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -447,6 +449,8 @@ void main() {
         ),
       );
       when(() => reviews.reply(any(), any())).thenAnswer((_) async {});
+      await tester.binding.setSurfaceSize(const Size(800, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

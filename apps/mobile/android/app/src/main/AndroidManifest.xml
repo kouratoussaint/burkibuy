@@ -3,6 +3,13 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Notifications push (Android 13+), demandées à la connexion. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Position de la porte et repère vocal du client (lot 10), demandés seulement quand on s'en sert. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Position et micro facultatifs : l'application reste proposée aux téléphones qui n'en ont pas. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <!-- Images d'un article enregistrées dans la galerie : seulement Android 10 et avant (B98). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <application

@@ -8,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'design_system/components/mm_toast.dart';
 import 'design_system/theme.dart';
 import 'features/home/presentation/app_gate.dart';
+import 'features/daily/daily.dart';
 
 class BurkiBuyApp extends ConsumerStatefulWidget {
   const BurkiBuyApp({super.key});
@@ -38,7 +39,9 @@ class _BurkiBuyAppState extends ConsumerState<BurkiBuyApp> with WidgetsBindingOb
     if (state == AppLifecycleState.resumed) ref.read(notificationsBlockedProvider.notifier).refresh();
   }
 
-  void _open(String route) {
+  void _open(String link) {
+    final (:route, :sendId) = splitDailyRoute(link);
+    if (sendId != null) ref.read(dailyRepositoryProvider).opened(sendId);
     final router = ref.read(routerProvider);
     // L'accueil ne s'empile pas sur lui-même (annonce qui l'ouvre).
     route == Routes.home ? router.go(route) : router.push(route);

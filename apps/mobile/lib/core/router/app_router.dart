@@ -106,6 +106,9 @@ import '../../features/profile/presentation/complete_profile_page.dart';
 import '../supabase/providers.dart';
 import '../../features/auth/presentation/guest_widgets.dart' show FindOrderPage;
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/daily/admin_daily_page.dart';
+import '../../features/daily/daily_offer_page.dart';
+import '../../features/questions/questions_page.dart';
 
 abstract final class Routes {
   static const splash = '/';
@@ -317,6 +320,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: ShopBannerPage.route, builder: (_, _) => const ShopBannerPage()),
       GoRoute(path: ShopPromotionsPage.route, builder: (_, _) => const ShopPromotionsPage()),
       GoRoute(path: ShopCodesPage.route, builder: (_, _) => const ShopCodesPage()),
+      GoRoute(path: ShopQuestionsPage.route, builder: (_, _) => const ShopQuestionsPage()),
+      GoRoute(path: DailyOfferPage.route, builder: (_, _) => const DailyOfferPage()),
+      GoRoute(
+        path: ProductQuestionsPage.route,
+        builder: (_, state) => ProductQuestionsPage(productId: state.pathParameters['id']!),
+      ),
       GoRoute(path: ShopReviewsPage.route, builder: (_, _) => const ShopReviewsPage()),
       GoRoute(path: ShopCustomersPage.route, builder: (_, _) => const ShopCustomersPage()),
       GoRoute(path: ShopSharePage.route, builder: (_, _) => const ShopSharePage()),
@@ -374,6 +383,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: TeamSettingsPage.route, builder: (_, _) => const TeamSettingsPage()),
       GoRoute(path: AdminDeliveryRulesPage.route, builder: (_, _) => const AdminDeliveryRulesPage()),
       GoRoute(path: AdminNoticePage.route, builder: (_, _) => const AdminNoticePage()),
+      GoRoute(path: AdminDailyPage.route, builder: (_, _) => const AdminDailyPage()),
+      GoRoute(path: AdminDailyResultsPage.route, builder: (_, _) => const AdminDailyResultsPage()),
       GoRoute(path: AdminGuidePage.route, builder: (_, _) => const AdminGuidePage()),
       GoRoute(path: AdminCommissionPage.route, builder: (_, _) => const AdminCommissionPage()),
       GoRoute(path: AdminTeamAlertsPage.route, builder: (_, _) => const AdminTeamAlertsPage()),
@@ -392,7 +403,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AdminLegalEditPage.route,
         builder: (_, state) => AdminLegalEditPage(id: state.pathParameters['id']!),
       ),
-      GoRoute(path: AdminReviewsPage.route, builder: (_, _) => const AdminReviewsPage()),
+      GoRoute(
+        path: AdminReviewsPage.route,
+        builder: (_, state) => AdminReviewsPage(questions: state.uri.queryParameters['vue'] == 'questions'),
+      ),
       GoRoute(path: AdminExpensesPage.route, builder: (_, _) => const AdminExpensesPage()),
       GoRoute(path: AdminSuppliersPage.route, builder: (_, _) => const AdminSuppliersPage()),
       GoRoute(

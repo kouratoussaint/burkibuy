@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../places/place.dart';
+
 class Profile {
   const Profile({
     this.id,
@@ -54,6 +56,7 @@ class Address {
     this.landmark,
     this.phone,
     this.isDefault = false,
+    this.place = const Place(),
   });
 
   factory Address.fromJson(Map<String, dynamic> j) => Address(
@@ -65,6 +68,7 @@ class Address {
     landmark: j['landmark'] as String?,
     phone: j['phone'] as String?,
     isDefault: (j['is_default'] as bool?) ?? false,
+    place: Place.fromJson(j),
   );
 
   final String? id;
@@ -75,6 +79,9 @@ class Address {
   final String? landmark;
   final String? phone;
   final bool isDefault;
+
+  /// Position sur la carte et repère vocal.
+  final Place place;
 
   /// Ligne lisible : « Ouagadougou · Tampouy · Secteur 21 ».
   String get summary => [
@@ -91,6 +98,7 @@ class Address {
     'sector': _blankToNull(sector),
     'landmark': _blankToNull(landmark),
     'phone': _blankToNull(phone),
+    ...place.toRow(),
   };
 
   static String? _blankToNull(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
@@ -174,7 +182,7 @@ class ProfileRepository {
   Future<List<Address>> listAddresses() => _guard(() async {
     final rows = await _client
         .from('addresses')
-        .select('id, label, city, district, sector, landmark, phone, is_default')
+        .select('id, label, city, district, sector, landmark, phone, is_default, lat, lng, voice_path, voice_seconds')
         .eq('user_id', _uid)
         .order('is_default', ascending: false)
         .order('created_at');
@@ -183,11 +191,16 @@ class ProfileRepository {
 
   Future<String> saveAddress(Address address, {required bool makeDefault}) => _guard(() async {
     final String id;
+    final values = address.toRow(_uid);
+    if (address.place.voiceBytes case final bytes?) {
+      values['voice_path'] = await VoiceStore(_client).upload(bytes);
+      values['voice_seconds'] = address.place.voiceSeconds;
+    }
     if (address.id == null) {
-      final row = await _client.from('addresses').insert(address.toRow(_uid)).select('id').single();
+      final row = await _client.from('addresses').insert(values).select('id').single();
       id = row['id'] as String;
     } else {
-      await _client.from('addresses').update(address.toRow(_uid)).eq('id', address.id!);
+      await _client.from('addresses').update(values).eq('id', address.id!);
       id = address.id!;
     }
     if (makeDefault) await setDefaultAddress(id);

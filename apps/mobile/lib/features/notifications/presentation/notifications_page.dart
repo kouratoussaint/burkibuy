@@ -13,6 +13,7 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../orders/presentation/checkout_page.dart' show ordersRepositoryProvider;
 import 'blocked_notice.dart';
+import '../../daily/daily.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.watch(supabaseClientProvider)),
@@ -74,7 +75,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     if (n.unread) await ref.read(notificationsRepositoryProvider).markRead([n.id]);
     if (n.route == null || !mounted) return;
     // L'accueil ne s'empile pas sur lui-même (annonce qui l'ouvre).
-    n.route == '/accueil' ? context.go(n.route!) : await context.push(n.route!);
+    final (:route, :sendId) = splitDailyRoute(n.route!);
+    if (sendId != null) ref.read(dailyRepositoryProvider).opened(sendId);
+    route == '/accueil' ? context.go(route) : await context.push(route);
   }
 
   @override
