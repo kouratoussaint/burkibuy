@@ -120,8 +120,9 @@ class DailyRepository {
     }
   }
 
-  Future<DailyOffer> offer() async {
-    final j = await _rpc<Map<String, dynamic>>('daily_offer');
+  /// [article] : celui de la notification, tant qu'il est en promotion ; sinon la meilleure promo.
+  Future<DailyOffer> offer([String? article]) async {
+    final j = await _rpc<Map<String, dynamic>>('daily_offer', {'p_article': ?article});
     return (productId: j['product_id'] as String?, endsAt: DateTime.tryParse(j['ends_at'] as String? ?? '')?.toLocal());
   }
 
@@ -141,8 +142,8 @@ class DailyRepository {
 
 final dailyRepositoryProvider = Provider((ref) => DailyRepository(ref.watch(supabaseClientProvider)));
 
-final dailyOfferProvider = FutureProvider.autoDispose<DailyOffer>(
-  (ref) => ref.watch(dailyRepositoryProvider).offer(),
+final dailyOfferProvider = FutureProvider.autoDispose.family<DailyOffer, String?>(
+  (ref, article) => ref.watch(dailyRepositoryProvider).offer(article),
   retry: (_, _) => null,
 );
 

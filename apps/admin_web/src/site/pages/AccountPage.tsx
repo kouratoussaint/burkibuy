@@ -551,10 +551,10 @@ function Notices() {
             <span>{n.body}</span>
             <small>{dateTime(n.created_at)}</small>
           </span>
-          {n.data?.route && /^\/(offre-du-jour|boutique|decouvrir|panier|profil\/offres)/.test(n.data.route) ? (
+          {n.data?.route && /^\/(offre-du-jour|boutique|decouvrir|panier|profil\/(offres|points))/.test(n.data.route) ? (
             <NoticeLink route={n.data.route} />
           ) : (n.data?.order_id || n.data?.route?.startsWith('/ma-boutique')) && (
-            <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route : n.data.return_id ? `/compte/retours/${n.data.return_id}` : `/commande/${n.data.order_id}`} className="s-textbtn">
+            <Link to={n.data.route?.startsWith('/ma-boutique') ? n.data.route.replace('/ma-boutique/article/', '/ma-boutique/articles/') : n.data.return_id ? `/compte/retours/${n.data.return_id}` : `/commande/${n.data.order_id}`} className="s-textbtn">
               Voir
             </Link>
           )}
@@ -577,7 +577,9 @@ function NoticeLink({ route }: { route: string }) {
       const [card] = await getCards([product], city).catch(() => [])
       return navigate(card ? `/article/${card.slug}${path.endsWith('/questions') ? '#questions' : ''}` : '/recherche')
     }
-    return navigate(path === '/decouvrir/nouveautes' ? '/recherche?tri=new' : path === '/decouvrir/promo' ? '/recherche?promo=1' : path === '/profil/offres' ? '/compte/offres' : path)
+    const article = new URLSearchParams(query).get('article')
+    if (path === '/offre-du-jour' && article) return navigate(`${path}?article=${article}`)
+    return navigate(path === '/decouvrir/nouveautes' ? '/recherche?tri=new' : path === '/decouvrir/promo' ? '/recherche?promo=1' : path.startsWith('/profil/') ? path.replace('/profil', '/compte') : path)
   }
   return (
     <button type="button" className="s-textbtn" onClick={() => void open()}>

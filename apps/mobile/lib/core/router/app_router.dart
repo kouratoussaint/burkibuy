@@ -328,7 +328,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AdminOffersPage.route, builder: (_, _) => const AdminOffersPage()),
       GoRoute(path: AdminOffersResultsPage.route, builder: (_, _) => const AdminOffersResultsPage()),
       GoRoute(path: AdminSeasonsPage.route, builder: (_, _) => const AdminSeasonsPage()),
-      GoRoute(path: DailyOfferPage.route, builder: (_, _) => const DailyOfferPage()),
+      GoRoute(
+        path: DailyOfferPage.route,
+        builder: (_, state) => DailyOfferPage(article: state.uri.queryParameters['article']),
+      ),
       GoRoute(
         path: ProductQuestionsPage.route,
         builder: (_, state) => ProductQuestionsPage(productId: state.pathParameters['id']!),

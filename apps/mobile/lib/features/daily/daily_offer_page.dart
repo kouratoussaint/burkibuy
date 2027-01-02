@@ -15,16 +15,19 @@ import 'daily.dart';
 /// « L'offre du jour » (maquette MK-2) : la meilleure promo, puis les autres. Le compte à rebours est celui de la
 /// vraie fin de la promotion ; sans date de fin, aucun compte à rebours.
 class DailyOfferPage extends ConsumerWidget {
-  const DailyOfferPage({super.key});
+  const DailyOfferPage({super.key, this.article});
+
+  /// Article annoncé par la notification.
+  final String? article;
 
   static const route = '/offre-du-jour';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final offer = ref.watch(dailyOfferProvider);
+    final offer = ref.watch(dailyOfferProvider(article));
     final catalog = ref.watch(shopCatalogProvider);
     void retry() => ref
-      ..invalidate(dailyOfferProvider)
+      ..invalidate(dailyOfferProvider(article))
       ..invalidate(shopCatalogProvider);
     final error = offer.error ?? catalog.error;
     return Scaffold(
@@ -104,7 +107,7 @@ class _Body extends StatelessWidget {
                         color: MmColors.discount,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         child: const Text(
-                          'Notre meilleure promo aujourd’hui',
+                          'Promo du jour',
                           style: TextStyle(color: MmColors.onPrimary, fontWeight: FontWeight.w700),
                         ),
                       ),

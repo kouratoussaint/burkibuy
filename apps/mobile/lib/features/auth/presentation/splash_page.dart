@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/router/open_link.dart';
 import '../../../core/rules/app_guide.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_logo.dart';
@@ -52,6 +53,13 @@ class _SplashPageState extends ConsumerState<SplashPage> {
             ? await loading.timeout(widget.guideWait, onTimeout: () => null) ?? const AppGuide()
             : const AppGuide(version: 0));
     if (!mounted) return;
+    // Notification touchée, application fermée : son écran, posé sur l'accueil. Le guide attendra l'ouverture suivante.
+    final link = ref.read(pendingLinkProvider.notifier).take();
+    if (link != null) {
+      final router = GoRouter.of(context)..go(Routes.home);
+      await ref.read(linkOpenerProvider)(router, link);
+      return;
+    }
     // Sans compte : on visite la boutique sans session ; la session invitée ne naît qu'au premier panier
     // (16/12/2026). Aucun compte n'est créé sans demande de la personne.
     if (seen < guide.version && !guide.isEmpty) {
