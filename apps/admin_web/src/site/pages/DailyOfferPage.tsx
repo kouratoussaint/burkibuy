@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { type Card, rpc, search } from '../api'
 import { useSite } from '../context'
 import { discountPercent, money } from '../format'
@@ -10,7 +10,9 @@ import { usePageTitle } from '../usePageTitle'
 export function DailyOfferPage() {
   usePageTitle('L’offre du jour')
   const { city } = useSite()
-  const q = useQuery({ queryKey: ['site', 'daily'], queryFn: () => rpc<{ product_id: string | null; card?: Card; ends_at?: string | null }>('daily_offer'), staleTime: 60_000 })
+  // Article annoncé par la notification, tant qu'il est en promotion.
+  const article = useSearchParams()[0].get('article')
+  const q = useQuery({ queryKey: ['site', 'daily', article], queryFn: () => rpc<{ product_id: string | null; card?: Card; ends_at?: string | null }>('daily_offer', article ? { p_article: article } : {}), staleTime: 60_000 })
   const more = useQuery({ queryKey: ['site', 'daily', 'others', city], queryFn: () => search({ promo: 'true', stock: 'true', city, size: 24 }), staleTime: 60_000 })
   if (q.isPending) return <Loading cards={4} />
   if (q.isError) return <Failed error={q.error} retry={() => void q.refetch()} />
@@ -34,7 +36,7 @@ export function DailyOfferPage() {
             <Photo path={best.thumb} alt={best.name} eager />
           </Link>
           <div>
-            <p className="s-daily__tag">{q.data.ends_at ? <Countdown until={q.data.ends_at} /> : 'Notre meilleure promo aujourd’hui'}</p>
+            <p className="s-daily__tag">{q.data.ends_at ? <Countdown until={q.data.ends_at} /> : 'Promo du jour'}</p>
             <h2>{best.name}</h2>
             <small className="s-muted">{best.shop}</small>
             <p className="s-daily__price">

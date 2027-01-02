@@ -61,8 +61,9 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final router = GoRouter(
+      initialLocation: '/test',
       routes: [
-        GoRoute(path: '/', builder: (_, _) => home),
+        GoRoute(path: '/test', builder: (_, _) => home),
         GoRoute(
           path: NotificationsPage.route,
           builder: (_, _) => NotificationsPage(now: () => _now),

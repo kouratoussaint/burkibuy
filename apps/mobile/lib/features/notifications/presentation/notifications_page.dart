@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/router/open_link.dart';
 import '../../../core/supabase/providers.dart';
 import '../../../design_system/components/mm_tone.dart';
 import '../../../design_system/tokens.g.dart';
@@ -13,7 +14,6 @@ import '../../../design_system/components/mm_banner.dart';
 import '../../../design_system/components/mm_toast.dart';
 import '../../orders/presentation/checkout_page.dart' show ordersRepositoryProvider;
 import 'blocked_notice.dart';
-import '../../daily/daily.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.watch(supabaseClientProvider)),
@@ -74,10 +74,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   Future<void> _open(AppNotification n) async {
     if (n.unread) await ref.read(notificationsRepositoryProvider).markRead([n.id]);
     if (n.route == null || !mounted) return;
-    // L'accueil ne s'empile pas sur lui-même (annonce qui l'ouvre).
-    final (:route, :sendId) = splitDailyRoute(n.route!);
-    if (sendId != null) ref.read(dailyRepositoryProvider).opened(sendId);
-    route == '/accueil' ? context.go(route) : await context.push(route);
+    await ref.read(linkOpenerProvider)(GoRouter.of(context), n.route!);
   }
 
   @override

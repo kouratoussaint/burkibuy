@@ -5,10 +5,10 @@ import 'core/feedback/feedback.dart';
 import 'core/push/phone_notifications.dart';
 import 'core/push/push_service.dart';
 import 'core/router/app_router.dart';
+import 'core/router/open_link.dart';
 import 'design_system/components/mm_toast.dart';
 import 'design_system/theme.dart';
 import 'features/home/presentation/app_gate.dart';
-import 'features/daily/daily.dart';
 
 class BurkiBuyApp extends ConsumerStatefulWidget {
   const BurkiBuyApp({super.key});
@@ -39,13 +39,7 @@ class _BurkiBuyAppState extends ConsumerState<BurkiBuyApp> with WidgetsBindingOb
     if (state == AppLifecycleState.resumed) ref.read(notificationsBlockedProvider.notifier).refresh();
   }
 
-  void _open(String link) {
-    final (:route, :sendId) = splitDailyRoute(link);
-    if (sendId != null) ref.read(dailyRepositoryProvider).opened(sendId);
-    final router = ref.read(routerProvider);
-    // L'accueil ne s'empile pas sur lui-même (annonce qui l'ouvre).
-    route == Routes.home ? router.go(route) : router.push(route);
-  }
+  void _open(String link) => ref.read(linkOpenerProvider)(ref.read(routerProvider), link);
 
   /// Notification reçue application ouverte : nouvelle commande → carillon, sinon son discret ; vraie notification en
   /// haut de l'écran, ou message de l'application si le téléphone les bloque.
