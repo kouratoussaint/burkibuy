@@ -2,6 +2,7 @@ import { type FormEvent, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from 'react-router'
 import logoUrl from '../assets/brand/logo.png'
 import { useSignOut } from '../app/SignOutDialog'
+import { PaymentLogo } from '../components/PaymentLogo'
 import { LEGAL_PATHS } from '../features/legal/legalPaths'
 import { initialsOf } from '../ui/format'
 import { OFFICIAL_SHOP, childrenOf, cities, identity, mobileMoney, rootCategories, searchPath, setting, useProfile, useSite, whatsappUrl } from './context'
@@ -547,9 +548,17 @@ function Footer() {
         <div className="s-footer__pay">
           <span>Paiement</span>
           {mobileMoney(menu).map((m) => (
-            <b key={m.code}>{m.label}</b>
+            <b key={m.code} className="is-logo">
+              <span aria-hidden="true">
+                <PaymentLogo method={m.code} size={30} />
+              </span>
+              {m.label}
+            </b>
           ))}
-          <b className="is-cash">Espèces à la livraison</b>
+          <b className="is-cash">
+            <SiteIcon name="cash" />
+            Espèces à la livraison
+          </b>
           {app && (
             <a href={app} target="_blank" rel="noreferrer" className="s-footer__app">
               <SiteIcon name="mobile" />

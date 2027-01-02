@@ -215,9 +215,9 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
                     style: TextStyle(fontFamily: MmFonts.heading, fontWeight: FontWeight.w600, fontSize: 17),
                   ),
                 ),
-                BrandGrid(
+                BrandWrap(
                   brands: brands,
-                  columns: 2,
+                  lines: null,
                   onOpen: (b) => widget.onOpen(ShopFilter(brand: b.name, categoryId: root.id)),
                 ),
               ],
@@ -314,71 +314,165 @@ class _Type extends StatelessWidget {
   );
 }
 
-/// Marques en tuiles blanches : logo, sinon nom.
-class BrandGrid extends StatelessWidget {
-  const BrandGrid({super.key, required this.brands, required this.onOpen, this.columns = 3});
+/// Les marques qui ont le plus d'articles d'abord, douze au plus (même règle que le site).
+List<ShopBrand> popularBrands(List<ShopBrand> brands) {
+  final order = {for (final (i, b) in brands.indexed) b: i};
+  final sorted = [...brands]
+    ..sort((a, b) => b.count != a.count ? b.count.compareTo(a.count) : order[a]!.compareTo(order[b]!));
+  return sorted.take(12).toList();
+}
+
+/// Première lettre d'une marque, sans accent ; « 0-9 » pour un chiffre ou un signe (même règle que le site).
+String brandLetter(String name) {
+  final l = foldText(name).trimLeft().characters.firstOrNull?.toUpperCase() ?? '';
+  return RegExp('[A-Z]').hasMatch(l) ? l : '0-9';
+}
+
+/// Logo d'une marque à sa largeur réelle ; son nom tant que l'image n'est pas là, ou quand elle n'en a pas.
+class BrandLogo extends ConsumerWidget {
+  const BrandLogo(this.brand, {super.key, this.height = 26, this.maxWidth = 84});
+
+  final ShopBrand brand;
+  final double height;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = Text(
+      brand.name,
+      maxLines: 1,
+      style: const TextStyle(
+        fontFamily: MmFonts.heading,
+        fontWeight: FontWeight.w700,
+        fontSize: 15,
+        height: 1.3,
+        color: MmColors.ink,
+      ),
+    );
+    final logo = brand.logo;
+    if (logo == null) return FittedBox(fit: BoxFit.scaleDown, child: name);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: height),
+      child: ref.watch(catalogImageLoaderProvider)(
+        ref.read(shopRepositoryProvider).publicUrl(logo),
+        fit: BoxFit.contain,
+        decodeWidth: 240,
+        placeholder: FittedBox(fit: BoxFit.scaleDown, child: name),
+      ),
+    );
+  }
+}
+
+/// Cadre blanc d'une marque, touchable.
+class _BrandBox extends StatelessWidget {
+  const _BrandBox({required this.brand, required this.onOpen, required this.child});
+
+  final ShopBrand brand;
+  final ValueChanged<ShopBrand> onOpen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: brand.name,
+    excludeSemantics: true,
+    child: Material(
+      color: MmColors.tile,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MmColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(key: ValueKey('brand-${brand.name}'), onTap: () => onOpen(brand), child: child),
+    ),
+  );
+}
+
+/// Marques de l'accueil (maquette MQ-A du 02/01/2027) : chacune prend la largeur de son logo ou de son nom et passe
+/// à la ligne ; deux lignes au plus, « Toutes » montre le reste. Sans limite dans une catégorie.
+class BrandWrap extends StatelessWidget {
+  const BrandWrap({super.key, required this.brands, required this.onOpen, this.lines = 2});
+
+  final int? lines;
 
   final List<ShopBrand> brands;
   final ValueChanged<ShopBrand> onOpen;
-  final int columns;
 
   @override
-  Widget build(BuildContext context) => Column(
-    spacing: 8,
-    children: [
-      for (var i = 0; i < brands.length; i += columns)
-        Row(
-          spacing: 8,
-          children: [
-            for (var k = i; k < i + columns; k++)
-              Expanded(
-                child: k >= brands.length
-                    ? const SizedBox.shrink()
-                    : Semantics(
-                        button: true,
-                        label: brands[k].name,
-                        excludeSemantics: true,
-                        child: Material(
-                          color: MmColors.tile,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: const BorderSide(color: MmColors.border),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            key: ValueKey('brand-${brands[k].name}'),
-                            onTap: () => onOpen(brands[k]),
-                            child: Container(
-                              height: 44,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                              alignment: Alignment.center,
-                              child: brands[k].logo == null
-                                  ? FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        brands[k].name,
-                                        style: const TextStyle(
-                                          fontFamily: MmFonts.heading,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14,
-                                          color: MmColors.ink,
-                                        ),
-                                      ),
-                                    )
-                                  : SizedBox(
-                                      height: 24,
-                                      child: CatalogImage(path: brands[k].logo, decodeWidth: 160, fit: BoxFit.contain),
-                                    ),
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: lines == null ? double.infinity : lines! * 52 - 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        clipBehavior: Clip.hardEdge,
+        children: [
+          for (final b in brands)
+            _BrandBox(
+              brand: b,
+              onOpen: onOpen,
+              child: Container(
+                height: 44,
+                constraints: const BoxConstraints(minWidth: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Center(widthFactor: 1, child: BrandLogo(b)),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Marques en tuiles égales, trois par ligne : logo ou nom, puis le nombre d'articles (comme le site).
+class BrandGrid extends StatelessWidget {
+  const BrandGrid({super.key, required this.brands, required this.onOpen});
+
+  final List<ShopBrand> brands;
+  final ValueChanged<ShopBrand> onOpen;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: Column(
+      spacing: 8,
+      children: [
+        for (var i = 0; i < brands.length; i += 3)
+          Row(
+            spacing: 8,
+            children: [
+              for (var k = i; k < i + 3; k++)
+                Expanded(
+                  child: k >= brands.length
+                      ? const SizedBox.shrink()
+                      : _BrandBox(
+                          brand: brands[k],
+                          onOpen: onOpen,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                            child: Column(
+                              spacing: 4,
+                              children: [
+                                SizedBox(height: 26, child: Center(child: BrandLogo(brands[k], height: 24))),
+                                Text(
+                                  _articles(brands[k].count),
+                                  maxLines: 1,
+                                  style: const TextStyle(fontSize: 12, height: 1.25, color: MmColors.inkMuted),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-              ),
-          ],
-        ),
-    ],
+                ),
+            ],
+          ),
+      ],
+    ),
   );
 }
+
+String _articles(int n) => '$n article${n > 1 ? 's' : ''}';
 
 /// Nom de la boutique, badge et précision (ville, nombre d'articles).
 class ShopNameLine extends StatelessWidget {
@@ -870,15 +964,24 @@ class _ShopCard extends StatelessWidget {
 }
 
 /// Toutes les marques en vente : mêmes tuiles que l'accueil.
-class BrandsPage extends ConsumerWidget {
+class BrandsPage extends ConsumerStatefulWidget {
   const BrandsPage({super.key});
 
   static const route = '/marques';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(shopCatalogProvider).value;
-    final brands = catalog?.brands();
+  ConsumerState<BrandsPage> createState() => _BrandsPageState();
+}
+
+class _BrandsPageState extends ConsumerState<BrandsPage> {
+  String _text = '';
+
+  /// Lettre choisie ; null = toutes.
+  String? _letter;
+
+  @override
+  Widget build(BuildContext context) {
+    final brands = ref.watch(shopCatalogProvider).value?.brands();
     return Scaffold(
       backgroundColor: MmColors.surfaceMuted,
       appBar: _greenBar('Marques'),
@@ -886,15 +989,196 @@ class BrandsPage extends ConsumerWidget {
           ? const MmListSkeleton(rows: 4)
           : brands.isEmpty
           ? const MmEmptyState(icon: Icons.sell_outlined, title: 'Les premières marques arrivent')
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
+          : _list(context, brands),
+    );
+  }
+
+  Widget _list(BuildContext context, List<ShopBrand> brands) {
+    void open(ShopBrand b) => openArticles(context, ref, ShopFilter(brand: b.name));
+    final search = foldText(_text);
+    final found = [
+      for (final b in brands)
+        if (foldText(b.name).contains(search)) b,
+    ]..sort((a, b) => foldText(a.name).compareTo(foldText(b.name)));
+    final groups = <String, List<ShopBrand>>{};
+    for (final b in found) {
+      groups.putIfAbsent(brandLetter(b.name), () => []).add(b);
+    }
+    final letter = groups.containsKey(_letter) ? _letter : null;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(12, 14, 12, 24 + MediaQuery.paddingOf(context).bottom),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      children: [
+        TextField(
+          key: const ValueKey('brands-search'),
+          onChanged: (v) => setState(() {
+            _text = v;
+            _letter = null;
+          }),
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            hintText: 'Chercher une marque',
+            prefixIcon: Icon(Icons.search),
+            filled: true,
+            fillColor: MmColors.tile,
+          ),
+        ),
+        if (search.isEmpty)
+          _BrandBlock(
+            icon: Icons.trending_up,
+            title: 'Marques populaires',
+            child: BrandGrid(brands: popularBrands(brands), onOpen: open),
+          ),
+        _BrandBlock(
+          icon: Icons.sell_outlined,
+          title: 'De A à Z',
+          child: found.isEmpty
+              ? const Text('Aucune marque ne correspond.', style: TextStyle(color: MmColors.inkMuted))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final l in [null, ...groups.keys])
+                          _LetterButton(label: l ?? 'Tout', on: l == letter, onTap: () => setState(() => _letter = l)),
+                      ],
+                    ),
+                    for (final MapEntry(key: l, value: list) in groups.entries)
+                      if (letter == null || l == letter) ...[
+                        Container(
+                          margin: const EdgeInsets.only(top: 14),
+                          padding: const EdgeInsets.only(bottom: 2),
+                          decoration: const BoxDecoration(
+                            border: Border(bottom: BorderSide(color: Color(0xFFE1EFE3), width: 2)),
+                          ),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              l,
+                              style: const TextStyle(
+                                fontFamily: MmFonts.heading,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 17,
+                                color: MmColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        for (final b in list)
+                          InkWell(
+                            key: ValueKey('brand-row-${b.name}'),
+                            onTap: () => open(b),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              child: Row(
+                                spacing: 12,
+                                children: [
+                                  Expanded(
+                                    child: Text(b.name, style: const TextStyle(fontSize: 15, color: MmColors.ink)),
+                                  ),
+                                  Text(
+                                    '${b.count}',
+                                    semanticsLabel: _articles(b.count),
+                                    style: const TextStyle(color: MmColors.inkMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bloc blanc de la page Marques : icône verte, titre, contenu.
+class _BrandBlock extends StatelessWidget {
+  const _BrandBlock({required this.icon, required this.title, required this.child});
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 12),
+    child: Material(
+      color: MmColors.tile,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              spacing: 10,
               children: [
-                BrandGrid(
-                  brands: brands,
-                  onOpen: (b) => openArticles(context, ref, ShopFilter(brand: b.name)),
+                Icon(icon, color: MmColors.primary, size: 22),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontFamily: MmFonts.heading,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 17,
+                        color: MmColors.ink,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
-    );
-  }
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Bouton d'une lettre : vert quand elle est choisie.
+class _LetterButton extends StatelessWidget {
+  const _LetterButton({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    child: Material(
+      color: on ? MmColors.primary : MmColors.tile,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: on ? MmColors.primary : MmColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('letter-$label'),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(fontWeight: FontWeight.w700, color: on ? MmColors.onPrimary : MmColors.ink),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

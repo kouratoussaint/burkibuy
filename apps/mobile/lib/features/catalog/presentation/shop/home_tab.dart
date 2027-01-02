@@ -78,52 +78,65 @@ class HomeTab extends ConsumerWidget {
     );
     return ColoredBox(
       color: MmColors.surfaceMuted,
-      child: RefreshIndicator(
-        color: MmColors.primary,
-        onRefresh: () {
-          ref
-            ..invalidate(homeInfoProvider)
-            ..invalidate(seasonNowProvider)
-            ..invalidate(myOffersProvider)
-            ..invalidate(appRulesProvider)
-            ..invalidate(shopsListProvider);
-          return ref.read(shopCatalogProvider.notifier).refresh();
-        },
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: MmSpace.s6),
-          children: [
-            _Header(onSearch: onSearch ?? () => openFilter(const ShopFilter()), order: order),
-            NoticeStrip(
-              gap: order == null ? 0 : 12,
-              onOpen: (link) => switch (link) {
-                'promo' => openFilter(const ShopFilter(promoOnly: true)),
-                'newest' => openFilter(const ShopFilter(sort: ShopSort.newest)),
-                'shops' => ref.read(homeTabRequestProvider.notifier).open(homeShopsTab),
-                _ => context.push('/aide'),
-              },
-            ),
-            const HomeOffers(),
-            const BlockedNotice(closable: true, margin: EdgeInsets.fromLTRB(12, 12, 12, 0)),
-            ...switch (catalog) {
-              AsyncData(:final value) => [
-                if (value.fromCache)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                    child: OfflineBanner(catalog: value),
-                  ),
-                ..._sections(context, ref, value, sections, open),
-              ],
-              AsyncError(:final error) => [
-                MmErrorState(
-                  message: mmErrorMessage(error, 'Catalogue indisponible.'),
-                  offline: mmIsOffline(error),
-                  onRetry: () => ref.invalidate(shopCatalogProvider),
-                ),
-              ],
-              _ => [const SizedBox(height: MmSpace.s4), const ProductGridSkeleton(count: 6)],
+      child: Stack(
+        children: [
+          RefreshIndicator(
+            color: MmColors.primary,
+            onRefresh: () {
+              ref
+                ..invalidate(homeInfoProvider)
+                ..invalidate(seasonNowProvider)
+                ..invalidate(myOffersProvider)
+                ..invalidate(appRulesProvider)
+                ..invalidate(shopsListProvider);
+              return ref.read(shopCatalogProvider.notifier).refresh();
             },
-          ],
-        ),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: MmSpace.s6),
+              children: [
+                _Header(onSearch: onSearch ?? () => openFilter(const ShopFilter()), order: order),
+                NoticeStrip(
+                  gap: order == null ? 0 : 12,
+                  onOpen: (link) => switch (link) {
+                    'promo' => openFilter(const ShopFilter(promoOnly: true)),
+                    'newest' => openFilter(const ShopFilter(sort: ShopSort.newest)),
+                    'shops' => ref.read(homeTabRequestProvider.notifier).open(homeShopsTab),
+                    _ => context.push('/aide'),
+                  },
+                ),
+                const HomeOffers(),
+                const BlockedNotice(closable: true, margin: EdgeInsets.fromLTRB(12, 12, 12, 0)),
+                ...switch (catalog) {
+                  AsyncData(:final value) => [
+                    if (value.fromCache)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: OfflineBanner(catalog: value),
+                      ),
+                    ..._sections(context, ref, value, sections, open),
+                  ],
+                  AsyncError(:final error) => [
+                    MmErrorState(
+                      message: mmErrorMessage(error, 'Catalogue indisponible.'),
+                      offline: mmIsOffline(error),
+                      onRetry: () => ref.invalidate(shopCatalogProvider),
+                    ),
+                  ],
+                  _ => [const SizedBox(height: MmSpace.s4), const ProductGridSkeleton(count: 6)],
+                },
+              ],
+            ),
+          ),
+          // Bande verte sous l'heure et les icônes du téléphone, blanches : elles restent lisibles quand l'accueil défile.
+          Positioned(
+            key: const ValueKey('home-status-band'),
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top,
+            child: const IgnorePointer(child: ColoredBox(color: MmColors.primary)),
+          ),
+        ],
       ),
     );
   }
@@ -194,8 +207,8 @@ class HomeTab extends ConsumerWidget {
         _Title('Marques', more: 'Toutes', onSeeAll: () => context.push(BrandsPage.route)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: BrandGrid(
-            brands: catalog.brands().take(6).toList(),
+          child: BrandWrap(
+            brands: popularBrands(catalog.brands()),
             onOpen: (b) => open.filter(ShopFilter(brand: b.name)),
           ),
         ),

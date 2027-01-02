@@ -442,6 +442,81 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
+    testWidgets('Accueil : chaque marque prend sa largeur, deux lignes au plus', (tester) async {
+      final brands = <ShopBrand>[
+        for (var i = 0; i < 12; i++) (name: i == 0 ? 'HP' : 'Marque longue $i', logo: null, count: i == 11 ? 5 : 1),
+      ];
+      expect(popularBrands(brands).first.name, 'Marque longue 11', reason: 'le plus d’articles d’abord');
+      expect(popularBrands(brands)[1].name, 'HP', reason: 'à égalité, l’ordre du catalogue');
+      ShopBrand? opened;
+      await pump(
+        tester,
+        ListView(
+          children: [BrandWrap(brands: brands, onOpen: (b) => opened = b)],
+        ),
+      );
+      expect(tester.getSize(find.byType(BrandWrap)).height, 96);
+      final short = tester.getSize(find.byKey(const ValueKey('brand-HP')));
+      final long = tester.getSize(find.byKey(const ValueKey('brand-Marque longue 1')));
+      expect(short.height, 44);
+      expect(short.width < long.width / 2, isTrue);
+      await tester.tap(find.byKey(const ValueKey('brand-HP')));
+      expect(opened?.name, 'HP');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Accueil : bande verte fixe sous l’heure du téléphone, même après défilement', (tester) async {
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: const EdgeInsets.only(top: 30)),
+            child: HomeTab(onOpenShop: (_) {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await tester.pump();
+      expect(tester.getRect(find.byKey(const ValueKey('home-status-band'))), const Rect.fromLTWH(0, 0, 360, 30));
+    });
+
+    testWidgets('page Marques : populaires avec le nombre, de A à Z, lettre, recherche', (tester) async {
+      final json = Map<String, dynamic>.from(shopCatalogJson);
+      final products = (json['products'] as List).cast<Map<String, dynamic>>();
+      final mug = products.firstWhere((p) => p['id'] == 'p-mug');
+      json['products'] = [
+        for (final (i, name) in ['Élan', 'Etna', 'Etna', 'Zindo', '3M'].indexed)
+          {
+            ...mug,
+            'id': 'm$i',
+            'brands': {'name': name, 'logo_path': null, 'status': 'published'},
+          },
+      ];
+      when(repo.fetchCatalog).thenAnswer((_) async => ShopCatalog.fromJson(json));
+      await pump(tester, const BrandsPage());
+      await tester.pumpAndSettle();
+      expect(find.text('Marques populaires'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('brand-Etna')), matching: find.text('2 articles')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('letter-0-9')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('letter-E')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('brand-row-Élan')), findsOneWidget, reason: 'É se range avec E');
+      expect(find.byKey(const ValueKey('brand-row-Zindo')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('brands-search')), 'zin');
+      await tester.pumpAndSettle();
+      expect(find.text('Marques populaires'), findsNothing);
+      expect(find.byKey(const ValueKey('brand-row-Zindo')), findsOneWidget);
+      expect(find.byKey(const ValueKey('brand-row-Etna')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('brands-search')), 'xyz');
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune marque ne correspond.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     test('filtres marque et ville ; marques du catalogue ; jour d’arrivée', () {
       final json = Map<String, dynamic>.from(shopCatalogJson);
       json['products'] = [

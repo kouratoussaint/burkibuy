@@ -3343,14 +3343,24 @@
   padding-top: 14px;
 }
 .s-footer__pay b {
-  height: 32px;
-  border-radius: 6px;
+  height: 40px;
+  gap: 8px;
+  border-radius: 8px;
   background: #fff;
   color: var(--ink);
   font-size: 12.5px;
   padding: 0 10px;
   display: inline-flex;
   align-items: center;
+}
+.s-footer__pay .is-logo {
+  padding-left: 5px;
+}
+.s-footer__pay .is-logo span {
+  display: inline-flex;
+}
+.s-footer__pay .is-logo img {
+  margin: 0 !important;
 }
 .s-footer__pay .is-cash {
   background: var(--tint);
