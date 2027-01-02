@@ -103,6 +103,25 @@ describe('Site des clients', () => {
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Créer un compte' })).toBeInTheDocument()
   })
 
+  it('accueil : « Recommandé pour vous » suit les goûts ; sans eux, les recommandés habituels', async () => {
+    localStorage.setItem('bb.vus', '["p9"]')
+    open('/', <HomePage />, { site_home: { ...empty, total: 2, reco: [card({ id: 'p2', slug: 'robe', name: 'Robe' })] }, site_feed: [card({ id: 'p3', slug: 'ordi', name: 'Ordinateur' })] })
+    expect(await screen.findByText('Ordinateur')).toBeInTheDocument()
+    expect(screen.queryByText('Robe')).toBeNull()
+    expect(db.rpc).toHaveBeenCalledWith('site_feed', { p_city: 'Ouagadougou', p_seen: ['p9'], p_limit: 12 })
+  })
+
+  it('catégorie ouverte : comptée pour un compte, jamais pour un visiteur', async () => {
+    const replies = { site_search: { total: 1, page: 1, size: 20, items: [card()], category: null, facets } }
+    open('/recherche', <SearchPage />, replies, '/recherche?produits=beaute-sante')
+    await screen.findByText('Savon noir')
+    expect(db.rpc).not.toHaveBeenCalledWith('log_interest', expect.anything())
+    cleanup()
+    who.session = { user: { id: 'u1', email: 'awa@exemple.bf' } }
+    open('/recherche', <SearchPage />, replies, '/recherche?produits=beaute-sante')
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('log_interest', { p_product: null, p_category: 'c1' }))
+  })
+
   it('accueil : note et ventes sur la carte, sans le nombre d’avis', async () => {
     open('/', <HomePage />, { site_home: { ...empty, total: 2, reco: [card({ sold: 0, rating: null, reviews: 0 }), card({ id: 'p2', slug: 'robe', name: 'Robe', sold: 3 })] } })
     const [first, second] = [await screen.findByText('Savon noir'), await screen.findByText('Robe')].map((e) => e.closest('article')!)

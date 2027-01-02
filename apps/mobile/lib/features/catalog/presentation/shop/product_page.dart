@@ -27,6 +27,7 @@ import '../../../shops/presentation/public_shop_page.dart';
 import '../../../shops/presentation/report_page.dart';
 import '../../../shops/presentation/shop_widgets.dart';
 import '../../../shops/shops.dart';
+import '../../../taste/taste.dart';
 import 'shop_providers.dart';
 import 'shop_widgets.dart';
 import '../../../../design_system/components/mm_rich_text.dart';
@@ -59,6 +60,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
       try {
         await ref.read(shopRepositoryProvider).addRecentlyViewed(widget.productId);
         ref.invalidate(recentlyViewedProvider);
+        ref.read(feedProvider.notifier).log(productId: widget.productId);
       } catch (_) {}
     });
   }

@@ -14,10 +14,10 @@ select '00000000-0000-0000-0000-0000000000a2', id from public.roles where code =
 
 -- Données de départ.
 select is((select count(*)::int from public.legal_documents), 4, 'Quatre textes publiés');
-select is((select version from public.legal_documents where id = 'confidentialite'), '2027-01-02.1',
+select is((select version from public.legal_documents where id = 'confidentialite'), '2027-01-02.2',
   'Politique de confidentialité : version du 31/12/2026 (sexe facultatif, B103)');
 select is((select array_agg(version order by published_at) from public.legal_versions where document_id = 'confidentialite'),
-  array['2026-12-16', '2026-12-17', '2026-12-17', '2026-12-25', '2026-12-25.2', '2026-12-30', '2026-12-31', '2026-12-31.1', '2027-01-02', '2027-01-02.1'],
+  array['2026-12-16', '2026-12-17', '2026-12-17', '2026-12-25', '2026-12-25.2', '2026-12-30', '2026-12-31', '2026-12-31.1', '2027-01-02', '2027-01-02.1', '2027-01-02.2'],
   'Historique : 16/12, 17/12, sa correction mineure du 19/12 (photos dans les avis, R2), puis 25/12 (B26, B30) , 30/12 (B95) et 31/12 (B103)');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-30',
   'Version à accepter : 2026-12-30');
@@ -61,7 +61,7 @@ select ok(not exists (select 1 from public.legal_drafts where document_id = 'cgu
 -- Nouvelle version : datée, unique, nouvelle acceptation.
 select public.admin_legal_save_draft('cgu', 'Conditions générales', 'Deuxième texte.');
 select is(public.admin_legal_publish('cgu', false) ->> 'version',
-  (select case when d = '2026-12-25' then d || '.4' when d in ('2026-12-16', '2026-12-17', '2026-12-26', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-02') then d || '.2' else d end
+  (select case when d = '2026-12-25' then d || '.4' when d = '2027-01-02' then d || '.3' when d in ('2026-12-16', '2026-12-17', '2026-12-26', '2026-12-29', '2026-12-30', '2026-12-31') then d || '.2' else d end
    from to_char(now() at time zone 'Africa/Ouagadougou', 'YYYY-MM-DD') d),
   'Nouvelle version datée du jour, suffixe .2 si la date est déjà prise');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'),

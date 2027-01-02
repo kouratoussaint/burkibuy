@@ -1,7 +1,7 @@
 {
   "id": "confidentialite",
   "title": "Politique de confidentialité",
-  "version": "2027-01-02.1",
+  "version": "2027-01-02.2",
   "blocks": [
     {
       "type": "p",
@@ -89,6 +89,9 @@
           "text": "**Utilisation** : favoris, alertes de baisse de prix ou de retour en stock, panier, notifications reçues, préférences de notification et un identifiant technique de l'appareil pour les notifications sur le téléphone."
         },
         {
+          "text": "**Goûts** : si vous avez un compte, des points par catégorie d'articles, par marque et par niveau de prix, calculés à partir des articles et catégories que vous ouvrez, de vos recherches, de vos favoris, de votre panier et de vos achats. Nous ne gardons pas la liste des articles que vous avez ouverts."
+        },
+        {
           "text": "**Données techniques** : journaux de connexion et d'erreurs (date, heure, adresse IP), conservés par notre hébergeur pour la sécurité du service."
         }
       ]
@@ -139,6 +142,10 @@
         [
           "Vous proposer une promotion ou une nouveauté par notification, une fois par jour au plus, et savoir si elle a été ouverte",
           "Intérêt légitime ; vous pouvez la couper dans Compte › Notifications"
+        ],
+        [
+          "Classer les articles selon vos goûts, dans l'application et sur le site",
+          "Intérêt légitime ; vous pouvez le couper et effacer vos goûts dans Compte › Mes préférences (application) ou Compte › Réglages (site)"
         ],
         [
           "Vérifier l'identité des vendeurs et prévenir la fraude",
@@ -230,6 +237,10 @@
           "Jusqu'à la suppression du compte"
         ],
         [
+          "Goûts",
+          "Jusqu'à ce que vous les effaciez, 6 mois sans nouveau geste, ou la suppression du compte"
+        ],
+        [
           "Questions sur les articles",
           "Jusqu'à leur retrait ou la suppression du compte"
         ],
@@ -279,7 +290,7 @@
       "type": "ul",
       "items": [
         {
-          "text": "**Sont effacés** : le compte, le profil, les adresses, les positions et repères vocaux, les avis et leurs photos, les questions, les favoris et alertes, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises)."
+          "text": "**Sont effacés** : le compte, le profil, les adresses, les positions et repères vocaux, les avis et leurs photos, les questions, les favoris et alertes, les goûts, le panier, les notifications, les identifiants d'appareil, la photo de profil et les fichiers déposés (captures de paiement et photos de retour comprises)."
         },
         {
           "text": "**Commandes en cours** : elles sont menées à leur terme. La boutique garde votre téléphone et votre adresse le temps de vous les remettre, puis les efface automatiquement."
@@ -384,7 +395,7 @@
     },
     {
       "type": "p",
-      "text": "L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Elle n'utilise pas de traceur publicitaire. Les pages web de BurkiBuy n'utilisent que le stockage nécessaire à la connexion. Quand vous ouvrez le lien d'une boutique, un identifiant anonyme gardé sur votre appareil sert à compter les visites."
+      "text": "L'application garde sur votre téléphone votre session de connexion, quelques préférences, comme l'écran de présentation déjà vu, vos recherches récentes et les articles vus récemment. Vous pouvez effacer les recherches récentes depuis l'écran de recherche. Sans compte, les articles vus récemment servent à classer les articles affichés, sans être conservés par BurkiBuy. Elle n'utilise pas de traceur publicitaire. Les pages web de BurkiBuy n'utilisent que le stockage nécessaire à la connexion. Quand vous ouvrez le lien d'une boutique, un identifiant anonyme gardé sur votre appareil sert à compter les visites."
     },
     {
       "type": "h2",

@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { BannerArt } from '../../banners/BannerArt'
 import { readDesign } from '../../banners/design'
 import { RichText } from '../../ui/RichText'
-import { getCards, getHome, type HomeBanner, imageUrl } from '../api'
+import { getCards, getFeed, getHome, type HomeBanner, imageUrl } from '../api'
 import { childrenOf, recentlySeen, rootCategories, searchPath, setting, useSite } from '../context'
 import { isDark, money, plural } from '../format'
 import { quickLabel } from '../rules'
@@ -138,12 +138,14 @@ const BLOCK_COLORS = ['#111827', '#831843', '#306E35', '#1E3A8A', '#7C2D12']
 
 export function HomePage() {
   usePageTitle(undefined)
-  const { menu, city } = useSite()
+  const { menu, city, session } = useSite()
   const home = useQuery({ queryKey: ['site', 'home', city], queryFn: () => getHome(city), staleTime: 60_000 })
   const [seenIds] = useState(recentlySeen)
   const seen = useQuery({ queryKey: ['site', 'cards', seenIds, city], queryFn: () => getCards(seenIds.slice(0, 6), city), enabled: seenIds.length > 0 })
+  const feed = useQuery({ queryKey: ['site', 'feed', city, session?.user.id, seenIds], queryFn: () => getFeed(city, seenIds), staleTime: 60_000 })
   const roots = rootCategories(menu)
   const d = home.data
+  const reco = feed.data?.length ? feed.data : (d?.reco ?? [])
   const inHero = Math.max(1, setting(menu, 'site.hero_banners', 3))
   const order = Array.isArray(menu.settings['site.sections']) ? (menu.settings['site.sections'] as string[]) : SECTIONS
   const budget = setting(menu, 'site.budget_price', 5000)
@@ -273,10 +275,10 @@ export function HomePage() {
         </Section>
       ),
     reco: () =>
-      d && d.reco.length > 0 && (
+      d && !feed.isPending && reco.length > 0 && (
         <Section title="Recommandé pour vous" icon="heart" to="/recherche" more="Tout voir">
-          <Cards plain items={d.reco} />
-          {d.total > d.reco.length && (
+          <Cards plain items={reco} />
+          {d.total > reco.length && (
             <Link to="/recherche" className="s-btn s-btn--line s-btn--center">
               Voir les {plural(d.total, 'article')}
             </Link>

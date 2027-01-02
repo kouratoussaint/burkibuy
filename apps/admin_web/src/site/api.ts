@@ -362,6 +362,17 @@ export const imageUrl = (path: string) => supabase.storage.from('catalog-public'
 
 export const getMenu = () => rpc<Menu>('site_menu')
 export const getHome = (city: string) => rpc<HomeData>('site_home', { p_city: city })
+/** « Recommandé pour vous » selon les goûts ; vide quand la fonction est coupée dans la console. */
+export const getFeed = (city: string, seen: string[]) => rpc<Card[]>('site_feed', { p_city: city, p_seen: seen, p_limit: 12 })
+/** Article ou catégorie ouverts : compte pour les goûts d'un compte connecté. Une erreur est sans conséquence. */
+export const logInterest = (p: { product?: string; category?: string }) =>
+  void supabase.rpc('log_interest', { p_product: p.product ?? null, p_category: p.category ?? null }).then(() => undefined)
+export interface Tastes {
+  open: boolean
+  on: boolean
+  names: string[]
+}
+export const getTastes = () => rpc<Tastes>('my_tastes')
 export const getProduct = (slug: string, city: string) => rpc<ProductData>('site_product', { p_slug: slug, p_city: city })
 export const getCards = (ids: string[], city: string) =>
   ids.length ? rpc<Card[]>('site_products', { p_ids: ids, p_city: city }) : Promise.resolve([])

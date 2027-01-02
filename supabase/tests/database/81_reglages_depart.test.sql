@@ -21,7 +21,7 @@ select ok((select body ~ 'Aucune garantie en cas de paiement en dehors de BurkiB
 select is((select count(*)::integer from public.app_settings where is_public and value::text ~ 'KOURA|67402044|71222228'), 0,
   'plus aucun ancien numéro ni titulaire');
 select is((select array_agg(version order by id) from public.legal_documents where id in ('cgu', 'confidentialite')),
-  array['2026-12-30', '2027-01-02.1'], 'versions des textes');
+  array['2026-12-30', '2027-01-02.2'], 'versions des textes');
 select is((select value #>> '{}' from public.app_settings where key = 'legal.terms_version'), '2026-12-30', 'version à accepter');
 select ok((select body ~ 'le transport de l''article rendu est à votre charge' and body !~ 'frais de retour et de nouvel envoi'
            from public.legal_documents where id = 'cgu'), 'CGU : transport de l''article rendu');
